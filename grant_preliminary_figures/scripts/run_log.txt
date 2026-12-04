@@ -1,0 +1,68 @@
+{
+  "n_types": 85,
+  "n_excitatory": 32,
+  "n_inhibitory": 53,
+  "dale_purity_disk_rows_pre": {
+    "E_to_I_positive": 1.0,
+    "I_to_E_negative": 1.0
+  },
+  "diagonal_nonzero_types": 71,
+  "diagonal_total_abs_fraction_of_weight": 0.004727840766518769,
+  "raw_spectral_radius_with_self": 26213.130120909358,
+  "raw_spectral_radius_no_self": 14837.865933421048,
+  "rho_W_ws": 1.0000000000000004,
+  "alpha_W_ws": 1.0000000000000004,
+  "rho_W_ns": 0.9999999999999973,
+  "alpha_W_ns": 0.9999999999999973,
+  "alpha_W_EE_ws": 1.0419282697498584,
+  "alpha_W_EE_ns": 1.1716432575833926,
+  "cumfrac_ws_rank2_3_5_10": {
+    "2": 0.9324919066032351,
+    "3": 0.9719057657988829,
+    "5": 0.9984966782637776,
+    "10": 0.9999708788755781
+  },
+  "cumfrac_ns_rank2_3_5_10": {
+    "2": 0.9325707003223854,
+    "3": 0.9718982054255453,
+    "5": 0.998486823031019,
+    "10": 0.999969305611574
+  },
+  "J_spectral_abscissa_alpha": -0.050000000000000266,
+  "J_spectral_radius": 1.3102863465810308,
+  "J_numerical_abscissa": 29.579843270803767,
+  "J_condition_number_eigvec_proxy_norm2": 22293.13166761297,
+  "slowest_time_constant_tau": 19.999999999999893,
+  "surrogate_max_abs_dev_from_exp_alpha_t": 6.827871601444713e-15,
+  "surrogate_max_gain": 1.0,
+  "grid_max_gain_dt_0.01": 27.127352905123168,
+  "grid_max_gain_time_tau": 1.25,
+  "G_at_horizon_end": 2.694607641340364,
+  "refined_max_gain": 27.12745883757339,
+  "refined_max_gain_time_tau": 1.2464999999999893,
+  "saved_envelope_max_abs_diff_on_0.1_subset": 1.4030554496002878e-11,
+  "saved_envelope_max_gain": 27.109217787379144,
+  "saved_envelope_max_time": 1.2000000000000002,
+  "ISN_window_numeric_with_self": [
+    0.96,
+    1.0
+  ],
+  "ISN_window_numeric_no_self": [
+    0.854,
+    1.0
+  ],
+  "ISN_window_analytic_with_self": [
+    0.9597589671312744,
+    0.9999999999999996
+  ],
+  "ISN_window_analytic_no_self": [
+    0.8535021163887202,
+    1.0000000000000027
+  ],
+  "at_g0.95_alpha_full_ws": -0.050000000000000266,
+  "at_g0.95_alpha_EE_ws": -0.010168143737635749,
+  "at_g0.95_alpha_full_ns": -0.05000000000000289,
+  "at_g0.95_alpha_EE_ns": 0.11306109470422093,
+  "at_g0.95_is_ISN_with_self": false,
+  "at_g0.95_is_ISN_no_self": true
+}

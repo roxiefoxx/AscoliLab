@@ -1,0 +1,606 @@
+CELL 1
+# Version 2: Signed Markov Chain on the Full Hippocampal Weight Matrix
+**An investigation into where the mathematics leads when applied to `w_ij_gaa.csv`**
+
+## What this notebook is
+
+This is an **exploratory investigation**, not a standard method. Classical Markov chains require non-negative transition probabilities, so applying one to a signed weight matrix (with inhibitory edges as negative weights) is non-standard. The goal is to see what the mathematics produces and interpret the results biologically.
+
+## The central challenge
+
+In `w_ij_gaa.csv`, inhibitory connections have **negative weights**. When we row-normalise the full matrix to build transition probabilities, some rows will contain negative values — which breaks the probability interpretation. We explore three mathematically principled ways to handle this, each with a different biological interpretation:
+
+| Strategy | Formula | Biological interpretation |
+|---|---|---|
+| **A: Softmax normalisation** | $P_{ij} = \frac{e^{w_{ij}/T}}{\sum_k e^{w_{ik}/T}}$ | Signal routing as a soft competition — inhibitory weights suppress routing probability |
+| **B: Signed random walk** | $P_{ij} = \frac{\max(0, w_{ij})}{\sum_k \|w_{ik}\|}$, with net inhibitory effect tracked separately | Excitatory flow scaled by total synaptic load — inhibition acts as gain control |
+| **C: Laplacian / diffusion** | Normalised graph Laplacian extended to signed graphs | Treats the network as a diffusion process where inhibitory edges resist flow |
+
+## What we look for
+- Does a stationary distribution still exist and is it interpretable?
+- Which neuron types dominate steady-state activity under each strategy?
+- Where do the E and I strategies agree and disagree?
+- What does the spectral structure of the signed transition matrix reveal?
+- Does the system converge, oscillate, or diverge — and what does that mean biologically?
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from scipy.linalg import eig
+import warnings
+warnings.filterwarnings('ignore')
+
+WEIGHT_MATRIX = 'w_ij_gaa.csv'
+NEURON_PARAMS  = 'izhikevich_72_v3.csv'
+
+def region(name):
+    for r in ['DG','CA3','CA2','CA1','MEC','LEC','EC']:
+        if name.startswith(r): return r
+    return 'Other'
+
+region_colors = {
+    'DG':'#E67E22','CA3':'#2ECC71','CA2':'#1ABC9C',
+    'CA1':'#3498DB','MEC':'#9B59B6','LEC':'#E91E63',
+    'EC':'#95A5A6','Other':'#7F8C8D'
+}
+
+print('Libraries loaded.')
+CELL 3
+## 1. Load Data & Inspect the Signed Matrix
+CELL 4
+W_raw = pd.read_csv(WEIGHT_MATRIX, index_col=0)
+ei_df = pd.read_csv(NEURON_PARAMS)
+
+nodes      = list(W_raw.index)
+n          = len(nodes)
+excitatory = [nd for nd in ei_df[ei_df['E/I']=='e']['Neuron Type'].tolist() if nd in nodes]
+inhibitory = [nd for nd in ei_df[ei_df['E/I']=='i']['Neuron Type'].tolist() if nd in nodes]
+
+W = W_raw.copy()
+np.fill_diagonal(W.values, 0)   # exclude self-connections throughout
+W_arr = W.values.copy()
+
+print(f'Full matrix: {n} x {n}')
+print(f'Excitatory nodes: {len(excitatory)}')
+print(f'Inhibitory nodes: {len(inhibitory)}')
+print(f'\nWeight statistics (off-diagonal):')
+off_diag = W_arr[W_arr != 0]
+print(f'  Positive (excitatory): {(W_arr > 0).sum()} edges, max={W_arr[W_arr>0].max():.3e}')
+print(f'  Negative (inhibitory): {(W_arr < 0).sum()} edges, min={W_arr[W_arr<0].min():.3e}')
+print(f'  Zero (no connection):  {(W_arr == 0).sum() - n} entries')
+
+# Row sums of raw matrix — shows E/I balance per neuron type
+row_sums = W_arr.sum(axis=1)
+print(f'\nRow sums (net outgoing drive per neuron type):')
+rs_df = pd.DataFrame({'node': nodes, 'row_sum': row_sums,
+                      'ei': ['E' if nd in excitatory else 'I' for nd in nodes],
+                      'region': [region(nd) for nd in nodes]})
+rs_df = rs_df.sort_values('row_sum', ascending=False)
+print(rs_df.to_string(index=False))
+CELL 5
+## 2. Strategy A — Softmax Transition Matrix
+
+Replace row normalisation with **softmax**, which maps any real-valued row to a valid probability distribution:
+
+$$P_{ij}^A = \frac{e^{w_{ij}/T}}{\sum_k e^{w_{ik}/T}}$$
+
+Temperature $T$ controls how deterministic the routing is:
+- $T \to 0$: always route to the highest-weight neighbour (deterministic, like the greedy path)
+- $T \to \infty$: uniform random walk regardless of weights
+- Intermediate $T$: soft competition where inhibitory weights exponentially suppress routing probability
+
+**Biological interpretation:** Each neuron type 'decides' where to route signal through a soft-max competition among its targets, where inhibitory connections actively suppress routing rather than being absent.
+
+**Key property:** Negative weights become low-but-non-zero probabilities — inhibition doesn't block a pathway, it just makes it very unlikely.
+CELL 6
+def softmax_transition(W_arr, T=1.0):
+    """
+    Build softmax transition matrix.
+    Each row: P_ij = exp(w_ij / T) / sum_k exp(w_ik / T)
+    Zero-weight entries (no connection) are excluded by setting them to -inf before softmax.
+    """
+    n = W_arr.shape[0]
+    W_scaled = W_arr / T
+    # Mask true zeros (no connection) — don't route through non-existent edges
+    mask = (W_arr == 0)
+    W_scaled[mask] = -np.inf
+    # Numerically stable softmax per row
+    W_shifted = W_scaled - W_scaled.max(axis=1, keepdims=True)
+    exp_W = np.exp(W_shifted)
+    exp_W[mask] = 0.0   # restore true zeros
+    row_sums = exp_W.sum(axis=1, keepdims=True)
+    # Absorbing rows (no outgoing edges): self-loop
+    absorbing = (row_sums.flatten() == 0)
+    row_sums[absorbing] = 1.0
+    P = exp_W / row_sums
+    for i in range(n):
+        if absorbing[i]:
+            P[i, i] = 1.0
+    return P
+
+def stationary(P):
+    """Left eigenvector of P with eigenvalue closest to 1."""
+    vals, vecs = np.linalg.eig(P.T)
+    idx = np.argmin(np.abs(vals - 1.0))
+    pi = np.real(vecs[:, idx])
+    pi = np.abs(pi) / np.abs(pi).sum()
+    return pi, np.real(vals[idx])
+
+# Run across multiple temperatures
+temperatures = [0.01, 0.1, 1.0, 10.0, 100.0]
+results_A = {}
+
+for T in temperatures:
+    P_A = softmax_transition(W_arr.copy(), T=T)
+    pi_A, lam1 = stationary(P_A)
+    results_A[T] = {'P': P_A, 'pi': pi_A, 'lambda1': lam1}
+    print(f'T={T:7.2f}: dominant eigenvalue={lam1:.8f}, '
+          f'top node={nodes[np.argmax(pi_A)]} ({pi_A.max():.4f})')
+CELL 7
+# Visualise: stationary distribution at each temperature
+fig, axes = plt.subplots(1, len(temperatures), figsize=(22, 8), sharey=True)
+
+node_colors = ['#E74C3C' if nd in excitatory else '#3498DB' for nd in nodes]
+region_labels = [region(nd) for nd in nodes]
+
+for ax, T in zip(axes, temperatures):
+    pi_T = results_A[T]['pi']
+    sorted_idx = np.argsort(pi_T)[::-1]
+    y = range(n)
+    colors = [('tomato' if nodes[i] in excitatory else 'steelblue') for i in sorted_idx]
+    ax.barh(y, pi_T[sorted_idx], color=colors, alpha=0.8, height=0.7)
+    ax.set_yticks(y)
+    ax.set_yticklabels([nodes[i].split(' ',1)[-1][:20] for i in sorted_idx], fontsize=5.5)
+    ax.set_xlabel('pi', fontsize=9)
+    ax.set_title(f'T = {T}', fontsize=10, fontweight='bold')
+    ax.grid(axis='x', alpha=0.3)
+
+e_patch = mpatches.Patch(color='tomato', label='Excitatory')
+i_patch = mpatches.Patch(color='steelblue', label='Inhibitory')
+fig.legend(handles=[e_patch, i_patch], loc='lower center', ncol=2,
+           fontsize=9, bbox_to_anchor=(0.5, -0.01))
+plt.suptitle('Strategy A: Softmax Stationary Distribution at Different Temperatures\n'
+             '(T→0: deterministic routing, T→∞: uniform random walk)',
+             fontsize=12, fontweight='bold')
+plt.tight_layout()
+plt.savefig('signed_markov_A_softmax.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: signed_markov_A_softmax.png')
+CELL 8
+## 3. Strategy B — Signed Random Walk with Gain Control
+
+Route signal only through positive (excitatory) edges, but **scale routing probability by total synaptic load** (sum of absolute weights). Inhibitory inputs reduce the effective gain of the neuron without directly routing signal:
+
+$$P_{ij}^B = \frac{\max(0,\, w_{ij})}{\sum_k |w_{ik}|}$$
+
+A separate **inhibitory suppression vector** $s_i$ tracks the fractional inhibitory input to each node:
+
+$$s_i = \frac{\sum_k \max(0, -w_{ki})}{\sum_k |w_{ki}|}$$
+
+**Biological interpretation:** Excitation routes signal; inhibition reduces how much of that signal propagates forward (gain control / divisive normalisation). This maps onto the biophysical idea that inhibitory conductance shunts excitatory current.
+
+**Key property:** The transition matrix is non-negative (valid Markov chain) but rows don't sum to 1 — the 'missing' probability mass is the signal lost to inhibitory suppression at each step.
+CELL 9
+def signed_gaincontrol_transition(W_arr):
+    """
+    P_ij = max(0, w_ij) / sum_k |w_ik|
+    Rows don't sum to 1 — the deficit is inhibitory suppression.
+    Returns P and the suppression vector s.
+    """
+    exc_out  = np.maximum(0, W_arr)          # positive weights only
+    total_out = np.abs(W_arr).sum(axis=1, keepdims=True)
+    total_out_safe = np.where(total_out == 0, 1, total_out)
+    P = exc_out / total_out_safe
+
+    # Inhibitory suppression: fraction of incoming that is inhibitory
+    inh_in   = np.maximum(0, -W_arr)         # absolute inhibitory inputs (columns)
+    total_in = np.abs(W_arr).sum(axis=0)     # total absolute input per node
+    total_in_safe = np.where(total_in == 0, 1, total_in)
+    s = inh_in.sum(axis=0) / total_in_safe   # suppression per node
+
+    return P, s
+
+P_B, suppression = signed_gaincontrol_transition(W_arr)
+
+print('Strategy B — Signed Gain Control Transition Matrix:')
+print(f'  Row sums range: [{P_B.sum(axis=1).min():.4f}, {P_B.sum(axis=1).max():.4f}]')
+print(f'  (Deficit from 1.0 = inhibitory suppression per row)')
+print(f'\nInhibitory suppression per node (fraction of input that is inhibitory):')
+supp_df = pd.DataFrame({
+    'node': nodes,
+    'suppression': suppression,
+    'ei': ['E' if nd in excitatory else 'I' for nd in nodes],
+    'region': [region(nd) for nd in nodes]
+}).sort_values('suppression', ascending=False)
+print(supp_df.to_string(index=False))
+CELL 10
+# Iterate with suppression applied at each step
+# v(t+1) = v(t) @ P_B * (1 - s)  — signal attenuated by suppression at each node
+
+v_B       = np.zeros(n)
+v_B[nodes.index('MEC LII Stellate')] = 1.0  # canonical entry point
+history_B = [v_B.copy()]
+n_iter_B  = 40
+
+for _ in range(n_iter_B):
+    v_B = (v_B @ P_B) * (1.0 - suppression)
+    history_B.append(v_B.copy())
+
+history_B = np.array(history_B)   # shape: (n_iter+1, n)
+total_activity_B = history_B.sum(axis=1)
+
+# Final activity profile
+final_B = pd.Series(history_B[-1], index=nodes).sort_values(ascending=False)
+
+print('Strategy B — Final activity profile after iteration (top 20):')
+print(final_B.head(20).to_string())
+print(f'\nTotal signal remaining after {n_iter_B} steps: {total_activity_B[-1]:.6f}')
+print('(Signal < 1.0 reflects cumulative inhibitory suppression losses)')
+CELL 11
+fig, axes = plt.subplots(1, 2, figsize=(17, 6))
+
+# Total signal decay over iterations
+axes[0].plot(total_activity_B, color='#E74C3C', lw=2)
+axes[0].set_xlabel('Iteration', fontsize=11)
+axes[0].set_ylabel('Total signal remaining', fontsize=11)
+axes[0].set_title('Strategy B: Signal Decay Under Inhibitory Gain Control\n'
+                  '(loss = cumulative inhibitory suppression)', fontsize=10, fontweight='bold')
+axes[0].grid(alpha=0.3)
+axes[0].set_ylim(0, 1.05)
+
+# Top nodes over time
+top10_B = final_B.head(10).index.tolist()
+for node in top10_B:
+    idx_n = nodes.index(node)
+    col   = region_colors.get(region(node), '#7F8C8D')
+    axes[1].plot(history_B[:, idx_n], color=col, lw=1.8,
+                 label=node.split(' ',1)[-1][:22], alpha=0.9)
+
+axes[1].set_xlabel('Iteration', fontsize=11)
+axes[1].set_ylabel('Activity', fontsize=11)
+axes[1].set_title('Top 10 Nodes — Activity Over Iterations\n(Strategy B, start: MEC LII Stellate)', fontsize=10, fontweight='bold')
+axes[1].legend(fontsize=7, ncol=2); axes[1].grid(alpha=0.3)
+
+plt.suptitle('Strategy B: Signed Random Walk with Inhibitory Gain Control',
+             fontsize=12, fontweight='bold')
+plt.tight_layout()
+plt.savefig('signed_markov_B_gaincontrol.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: signed_markov_B_gaincontrol.png')
+CELL 12
+## 4. Strategy C — Signed Graph Laplacian / Diffusion
+
+The **normalised signed Laplacian** treats positive edges as diffusion conductances and negative edges as resistance:
+
+$$L^{\text{signed}} = D^+ - W^+ + |W^-|$$
+
+where $W^+$ contains excitatory weights, $|W^-|$ contains absolute inhibitory weights, and $D^+$ is the diagonal degree matrix of $W^+$.
+
+The **diffusion process** is:
+
+$$\frac{d\mathbf{v}}{dt} = -L^{\text{signed}} \mathbf{v}$$
+
+Discretised: $\mathbf{v}(t+1) = \mathbf{v}(t) - \alpha L^{\text{signed}} \mathbf{v}(t)$
+
+**Biological interpretation:** Activity diffuses along excitatory edges and is resisted by inhibitory edges. The spectrum of $L^{\text{signed}}$ reveals whether the network has stable, oscillatory, or unstable modes.
+
+**Key property:** If $L^{\text{signed}}$ has negative eigenvalues, the system has **unstable modes** — activity amplifies rather than decays. This corresponds to E/I imbalance in the circuit.
+CELL 13
+def signed_laplacian(W_arr):
+    """
+    Build the signed graph Laplacian.
+    L_signed = D_exc - W_exc + |W_inh|
+    where W_exc = max(0, W), W_inh = min(0, W)
+    """
+    W_exc = np.maximum(0, W_arr)
+    W_inh = np.abs(np.minimum(0, W_arr))
+    D_exc = np.diag(W_exc.sum(axis=1))
+    L = D_exc - W_exc + W_inh
+    return L, W_exc, W_inh
+
+L_signed, W_exc_arr, W_inh_arr = signed_laplacian(W_arr)
+
+# Eigenspectrum of the signed Laplacian
+eig_vals_L = np.linalg.eigvalsh(L_signed)   # symmetric approx (use eigvalsh for speed)
+eig_vals_L_sorted = np.sort(eig_vals_L)
+
+n_negative = (eig_vals_L < -1e-8).sum()
+n_zero     = (np.abs(eig_vals_L) <= 1e-8).sum()
+n_positive = (eig_vals_L > 1e-8).sum()
+
+print('Signed Laplacian eigenspectrum:')
+print(f'  Negative eigenvalues (unstable modes): {n_negative}')
+print(f'  Zero eigenvalues     (neutral modes) : {n_zero}')
+print(f'  Positive eigenvalues (stable modes)  : {n_positive}')
+print(f'\nSmallest 10 eigenvalues:')
+print(eig_vals_L_sorted[:10])
+print(f'\nLargest 10 eigenvalues:')
+print(eig_vals_L_sorted[-10:])
+
+if n_negative > 0:
+    print(f'\n*** {n_negative} negative eigenvalue(s) detected — the network has UNSTABLE MODES ***')
+    print('These correspond to E/I imbalance: excitatory drive exceeds inhibitory resistance')
+    print('in certain circuit subspaces.')
+else:
+    print('\nAll eigenvalues non-negative — the signed Laplacian is positive semi-definite.')
+    print('Inhibitory resistance is sufficient to stabilise all diffusion modes.')
+CELL 14
+# Diffusion simulation under signed Laplacian
+# v(t+1) = v(t) - alpha * L_signed @ v(t)
+# Choose alpha < 1/lambda_max for stability in positive modes
+
+lambda_max = eig_vals_L_sorted[-1]
+alpha = 0.9 / max(lambda_max, 1e-6)   # conservative step size
+
+v_C = np.zeros(n)
+v_C[nodes.index('MEC LII Stellate')] = 1.0
+history_C = [v_C.copy()]
+n_iter_C  = 60
+
+for _ in range(n_iter_C):
+    v_C = v_C - alpha * (L_signed @ v_C)
+    history_C.append(v_C.copy())
+
+history_C = np.array(history_C)
+
+print(f'Diffusion step size alpha = {alpha:.6e}')
+print(f'Activity range at final step: [{history_C[-1].min():.4e}, {history_C[-1].max():.4e}]')
+
+final_C = pd.Series(history_C[-1], index=nodes).sort_values(ascending=False)
+print(f'\nTop 15 active nodes after {n_iter_C} diffusion steps:')
+print(final_C.head(15).to_string())
+CELL 15
+fig, axes = plt.subplots(1, 3, figsize=(20, 6))
+
+# Eigenspectrum
+ax = axes[0]
+colors_eig = ['#E74C3C' if v < -1e-8 else ('#F39C12' if abs(v) <= 1e-8 else '#2ECC71')
+              for v in eig_vals_L_sorted]
+ax.bar(range(len(eig_vals_L_sorted)), eig_vals_L_sorted, color=colors_eig, alpha=0.8, width=0.8)
+ax.axhline(0, color='black', lw=0.8, ls='--')
+ax.set_xlabel('Eigenvalue index', fontsize=10)
+ax.set_ylabel('Eigenvalue', fontsize=10)
+ax.set_title('Signed Laplacian Eigenspectrum\n(red=unstable, green=stable)', fontsize=10, fontweight='bold')
+ax.grid(alpha=0.3)
+
+# Activity over time for top nodes
+ax = axes[1]
+top10_C = final_C.head(10).index.tolist()
+for node in top10_C:
+    idx_n = nodes.index(node)
+    col   = region_colors.get(region(node), '#7F8C8D')
+    ax.plot(history_C[:, idx_n], color=col, lw=1.8,
+            label=node.split(' ',1)[-1][:22], alpha=0.9)
+ax.set_xlabel('Iteration', fontsize=10)
+ax.set_ylabel('Activity', fontsize=10)
+ax.set_title('Top 10 Nodes — Diffusion Activity\n(Strategy C, start: MEC LII Stellate)', fontsize=10, fontweight='bold')
+ax.legend(fontsize=6.5, ncol=2); ax.grid(alpha=0.3)
+
+# Final activity heatmap (node x node — row = source, col = final activity contribution)
+ax = axes[2]
+final_vals = np.array([history_C[-1][nodes.index(nd)] for nd in nodes])
+final_abs  = np.abs(final_vals)
+sorted_idx = np.argsort(final_abs)[::-1][:30]
+y = range(30)
+bar_colors = ['tomato' if nodes[i] in excitatory else 'steelblue' for i in sorted_idx]
+ax.barh(y, final_vals[sorted_idx], color=bar_colors, alpha=0.8)
+ax.axvline(0, color='black', lw=0.8)
+ax.set_yticks(y)
+ax.set_yticklabels([nodes[i].split(' ',1)[-1][:22] for i in sorted_idx], fontsize=6)
+ax.set_xlabel('Final activity', fontsize=10)
+ax.set_title('Final Activity Profile\n(red=E, blue=I; negative = net inhibited)', fontsize=10, fontweight='bold')
+ax.grid(axis='x', alpha=0.3)
+
+plt.suptitle('Strategy C: Signed Graph Laplacian Diffusion', fontsize=12, fontweight='bold')
+plt.tight_layout()
+plt.savefig('signed_markov_C_laplacian.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: signed_markov_C_laplacian.png')
+CELL 16
+## 5. Cross-Strategy Comparison
+
+Which neuron types consistently emerge as dominant across all three strategies? Convergence across strategies suggests robustness; divergence reveals strategy-specific sensitivities.
+CELL 17
+# Collect final activity vectors for each strategy (use T=1.0 for softmax)
+pi_A_mid = results_A[1.0]['pi']   # softmax T=1.0
+act_B     = history_B[-1]          # gain control
+act_C     = np.abs(history_C[-1])  # laplacian (take abs for comparison)
+
+# Normalise all to [0,1] for comparison
+def norm01(v):
+    r = v - v.min()
+    return r / r.max() if r.max() > 0 else r
+
+compare_all = pd.DataFrame({
+    'A_softmax_T1':    norm01(pi_A_mid),
+    'B_gaincontrol':   norm01(act_B),
+    'C_laplacian':     norm01(act_C),
+}, index=nodes)
+compare_all['mean_rank'] = compare_all.mean(axis=1)
+compare_all['std_rank']  = compare_all.std(axis=1)
+compare_all['region']    = compare_all.index.map(region)
+compare_all['ei']        = compare_all.index.map(lambda nd: 'E' if nd in excitatory else 'I')
+compare_all = compare_all.sort_values('mean_rank', ascending=False)
+
+print('Cross-strategy comparison (normalised activity, sorted by mean rank):')
+print(compare_all[['region','ei','A_softmax_T1','B_gaincontrol','C_laplacian',
+                    'mean_rank','std_rank']].to_string())
+CELL 18
+fig, axes = plt.subplots(1, 2, figsize=(18, 9))
+
+# Heatmap of all three strategies
+ax = axes[0]
+top30 = compare_all.head(30)
+heat = top30[['A_softmax_T1','B_gaincontrol','C_laplacian']].values
+im = ax.imshow(heat, cmap='YlOrRd', aspect='auto', vmin=0, vmax=1)
+plt.colorbar(im, ax=ax, label='Normalised activity', shrink=0.7)
+ax.set_xticks([0,1,2])
+ax.set_xticklabels(['A: Softmax\n(T=1)', 'B: Gain\nControl', 'C: Laplacian'], fontsize=9)
+ax.set_yticks(range(30))
+ax.set_yticklabels(
+    [f"{'[E]' if top30.iloc[i]['ei']=='E' else '[I]'} {top30.index[i].split(' ',1)[-1][:25]}"
+     for i in range(30)], fontsize=7
+)
+ax.set_title('Top 30 Nodes by Mean Activity\nAcross All Three Strategies', fontsize=11, fontweight='bold')
+
+# Strategy agreement: std deviation (low = all strategies agree)
+ax = axes[1]
+df_plot = compare_all.sort_values('mean_rank', ascending=True)
+y = range(len(df_plot))
+colors = [region_colors.get(region(nd), '#7F8C8D') for nd in df_plot.index]
+ax.barh(y, df_plot['mean_rank'], color=colors, alpha=0.8, height=0.6, label='Mean activity')
+ax.errorbar(df_plot['mean_rank'], list(y),
+            xerr=df_plot['std_rank'], fmt='none',
+            ecolor='#333333', elinewidth=0.8, capsize=2, alpha=0.6)
+ax.set_yticks(y)
+ax.set_yticklabels(
+    [f"{'E' if df_plot.iloc[i]['ei']=='E' else 'I'} | {df_plot.index[i].split(' ',1)[-1][:22]}"
+     for i in range(len(df_plot))], fontsize=6
+)
+ax.set_xlabel('Mean normalised activity ± SD across strategies', fontsize=10)
+ax.set_title('Strategy Agreement\n(narrow error bar = consensus across A, B, C)', fontsize=11, fontweight='bold')
+ax.grid(axis='x', alpha=0.3)
+
+patches = [mpatches.Patch(color=c, label=r) for r,c in region_colors.items() if r != 'Other']
+fig.legend(handles=patches, title='Region', loc='lower center', ncol=7,
+           fontsize=8, bbox_to_anchor=(0.5,-0.01))
+
+plt.suptitle('Version 2 Signed Markov Chain — Cross-Strategy Comparison\n'
+             'Full w_ij_gaa.csv (72 neuron types, signed weights)',
+             fontsize=12, fontweight='bold')
+plt.tight_layout()
+plt.savefig('signed_markov_comparison.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: signed_markov_comparison.png')
+CELL 19
+## 6. Spectral Analysis — What the Signed Matrix Reveals
+
+The eigenspectrum of the raw signed weight matrix $W$ (not Laplacian) reveals the dominant modes of activity in the network. Complex eigenvalues indicate **oscillatory modes**; real eigenvalues indicate **monotone growth or decay**.
+CELL 20
+# Full eigenspectrum of raw signed W
+eig_vals_W, eig_vecs_W = np.linalg.eig(W_arr)
+
+n_complex = np.sum(np.abs(np.imag(eig_vals_W)) > 1e-6)
+n_real    = np.sum(np.abs(np.imag(eig_vals_W)) <= 1e-6)
+
+print(f'Eigenspectrum of W_arr:')
+print(f'  Complex eigenvalues (oscillatory modes): {n_complex}')
+print(f'  Real eigenvalues    (monotone modes):    {n_real}')
+print(f'  Spectral radius (|lambda_max|):          {np.abs(eig_vals_W).max():.4e}')
+print(f'  Largest real eigenvalue:                 {np.real(eig_vals_W).max():.4e}')
+print(f'  Most negative eigenvalue:                {np.real(eig_vals_W).min():.4e}')
+
+# Dominant eigenvector (leading mode)
+dom_idx   = np.argmax(np.abs(eig_vals_W))
+dom_vec   = np.abs(np.real(eig_vecs_W[:, dom_idx]))
+dom_vec  /= dom_vec.sum()
+dom_series = pd.Series(dom_vec, index=nodes).sort_values(ascending=False)
+
+print(f'\nDominant eigenvector (leading mode of signed W):')
+print(dom_series.head(15).to_string())
+
+fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+
+# Complex plane plot
+ax = axes[0]
+ax.scatter(np.real(eig_vals_W), np.imag(eig_vals_W),
+           c=['#E74C3C' if abs(np.imag(v)) > 1e-6 else '#2ECC71' for v in eig_vals_W],
+           s=60, alpha=0.8, edgecolors='white', linewidths=0.5)
+ax.axhline(0, color='black', lw=0.8, ls='--', alpha=0.5)
+ax.axvline(0, color='black', lw=0.8, ls='--', alpha=0.5)
+theta = np.linspace(0, 2*np.pi, 200)
+r_max = np.abs(eig_vals_W).max()
+ax.plot(r_max*np.cos(theta), r_max*np.sin(theta), 'k--', lw=0.6, alpha=0.3, label='Spectral radius')
+ax.set_xlabel('Real part', fontsize=10); ax.set_ylabel('Imaginary part', fontsize=10)
+ax.set_title('Eigenspectrum of Signed W\n(red=complex/oscillatory, green=real/monotone)',
+             fontsize=10, fontweight='bold')
+ax.legend(fontsize=8); ax.grid(alpha=0.3); ax.set_aspect('equal')
+
+# Dominant eigenvector
+ax = axes[1]
+top20_dom = dom_series.head(20)
+y = range(len(top20_dom))
+bar_colors = [region_colors.get(region(nd),'#7F8C8D') for nd in top20_dom.index]
+ax.barh(y, top20_dom.values[::-1], color=bar_colors[::-1], alpha=0.85)
+ax.set_yticks(y)
+ax.set_yticklabels([nd.split(' ',1)[-1][:25] for nd in top20_dom.index[::-1]], fontsize=7)
+ax.set_xlabel('Component weight', fontsize=10)
+ax.set_title('Leading Eigenvector of Signed W\n(dominant activity mode)', fontsize=10, fontweight='bold')
+ax.grid(axis='x', alpha=0.3)
+
+plt.suptitle('Signed Weight Matrix Spectral Analysis', fontsize=12, fontweight='bold')
+plt.tight_layout()
+plt.savefig('signed_markov_spectral.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: signed_markov_spectral.png')
+CELL 21
+## 7. Interpretation & Biological Meaning
+
+Summary table and biological interpretation of what each strategy reveals.
+CELL 22
+print('=' * 70)
+print('INTERPRETATION SUMMARY')
+print('=' * 70)
+
+print('\n--- Strategy A: Softmax ---')
+print('Top nodes at T=1.0 (balanced temperature):')
+top5_A = pd.Series(pi_A_mid, index=nodes).sort_values(ascending=False).head(5)
+for nd, val in top5_A.items():
+    print(f'  {nd:<45} pi={val:.5f}  [{"E" if nd in excitatory else "I"}]')
+print('Interpretation: These nodes attract signal flow under soft competition.')
+print('Inhibitory edges here suppress routing, not block it.')
+
+print('\n--- Strategy B: Gain Control ---')
+top5_B = pd.Series(act_B, index=nodes).sort_values(ascending=False).head(5)
+for nd, val in top5_B.items():
+    print(f'  {nd:<45} activity={val:.5f}  [{"E" if nd in excitatory else "I"}]')
+print('Interpretation: These nodes receive the most excitatory drive AFTER')
+print('inhibitory gain control has attenuated the signal at each step.')
+total_loss = 1.0 - total_activity_B[-1]
+print(f'Total signal lost to inhibitory suppression: {total_loss*100:.1f}%')
+
+print('\n--- Strategy C: Signed Laplacian ---')
+top5_C = pd.Series(np.abs(history_C[-1]), index=nodes).sort_values(ascending=False).head(5)
+for nd, val in top5_C.items():
+    print(f'  {nd:<45} |activity|={val:.5f}  [{"E" if nd in excitatory else "I"}]')
+if n_negative > 0:
+    print(f'UNSTABLE MODES DETECTED: {n_negative} negative Laplacian eigenvalue(s).')
+    print('This means excitatory drive EXCEEDS inhibitory resistance in these subspaces.')
+    print('Biological interpretation: these circuit modes could sustain runaway excitation')
+    print('(analogous to seizure-like activity) without additional inhibitory control.')
+else:
+    print('Network is Laplacian-stable: inhibitory resistance sufficient for all modes.')
+
+print('\n--- Cross-strategy consensus nodes ---')
+top_consensus = compare_all[compare_all['std_rank'] < 0.15].head(10)
+print('Nodes with high mean activity AND low strategy disagreement (std < 0.15):')
+print(top_consensus[['region','ei','mean_rank','std_rank']].to_string())
+print('\nThese are the most robustly dominant nodes regardless of how signed')
+print('weights are handled — strong candidates for key information hubs.')
+
+print('\n--- Spectral structure ---')
+print(f'Complex eigenvalues: {n_complex} ({100*n_complex/n:.0f}% of spectrum)')
+if n_complex > 0:
+    print('Complex eigenvalues indicate OSCILLATORY modes in the signed network.')
+    print('These likely correspond to E/I feedback loops that produce rhythmic activity')
+    print('(theta, gamma oscillations) — a known hippocampal phenomenon.')
+print(f'Spectral radius: {np.abs(eig_vals_W).max():.4e}')
+print('The spectral radius determines the rate of signal amplification/decay.')
+CELL 23
+## Notes for Discussion with Dr. Ascoli
+
+**What Version 2 adds beyond Layer 0:**
+- Inhibitory neurons now participate directly in signal routing, not just as modulators applied post-hoc
+- The Laplacian eigenspectrum reveals whether the E/I balance in the full network is stable or has amplifying modes
+- Complex eigenvalues in the signed weight matrix correspond to oscillatory modes — connecting to hippocampal theta/gamma physiology
+
+**The key question:** Do the consensus nodes (high mean activity, low strategy disagreement) match the nodes that Dr. Ascoli's Layer 0→Layer 1 iteration converges on? If yes, the two frameworks are identifying the same biological reality through different mathematical paths. If not, the disagreement reveals something about what the iterative inhibitory modulation adds beyond what the signed matrix structure alone predicts.
+
+**Recommended next step:** Compare the stationary $\pi$ from Layer 0 Markov chain (cells 13+ in layer0 notebook) against the consensus nodes from this notebook. Nodes that are dominant in both are the strongest candidates for circuit hubs.
+
+**Citation for signed Laplacian:**
+> Kunegis J, Lommatzsch A, Bauckhage C. (2009). *The slashdot zoo: Mining a social network with negative edges.* WWW 2009. (Foundational signed graph Laplacian paper)
+>
+> Hou Y. (2005). *Bounds for the least Laplacian eigenvalue of a signed graph.* Acta Mathematica Sinica.

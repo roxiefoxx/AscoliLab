@@ -1,0 +1,419 @@
+CELL 1 [None]
+# Inhibitory Schur modulation: normalized with-self vs no-self
+
+The signed state matrices are normalized independently to spectral radius 0.85. The comparison covers block perturbations, effective excitatory Schur dynamics, population responses, motif stability, and I-I chain selection.
+CELL 2 [None]
+## Notebook role in the analysis sequence
+
+**Role:** Companion to `07_inhibitory_modulation.ipynb`.
+
+**Inputs:**
+- `matrices/mij_matrix.csv`
+- `matrices/mij_netlist.csv`
+
+**Outputs:**
+- `outputs/inhibitory_schur_modulation/self_comparison/`
+
+**What this notebook adds:**
+- Repeats the inhibitory modulation analysis with and without self-connections.
+- Uses matched independent spectral-radius normalization to `0.85`.
+- Tests whether inhibitory stabilization and motif effects persist after removing diagonal entries.
+
+CELL 3 [1]
+from pathlib import Path
+from IPython.display import display
+from inhibitory_schur_modulation_script import (
+    load_mij_data,
+    run_side_by_side_analysis,
+    save_side_by_side_outputs,
+)
+
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+NETLIST_PATH = Path('matrices/mij_netlist.csv')
+OUTPUT_DIR = Path('outputs/inhibitory_schur_modulation/self_comparison')
+CELL 4 [None]
+## Run the matched comparison
+CELL 5 [2]
+data = load_mij_data(MATRIX_PATH, NETLIST_PATH)
+comparison = run_side_by_side_analysis(
+    data,
+    normalization='spectral_radius',
+    target=0.85,
+    alpha=0.85,
+    n_null=50,
+)
+display(comparison['normalization'])
+
+            method  target     scale  spectral_radius  spectral_abscissa  \
+0  spectral_radius    0.85  0.000032             0.85               0.85   
+1  spectral_radius    0.85  0.000057             0.85               0.85   
+
+   dominant_eigenvalue  dominant_real  dominant_imag    variant  
+0           0.85+0.00j           0.85            0.0  with_self  
+1           0.85+0.00j           0.85            0.0    no_self  
+CELL 6 [None]
+## Core inhibitory results
+CELL 7 [3]
+display(comparison['perturbation'])
+display(comparison['schur_summary'])
+display(comparison['response_I'])
+display(comparison['response_E'])
+
+     variant removed_block           block_meaning  dominant_real_before  \
+0  with_self            EE  E source -> E receiver                  0.85   
+1  with_self            II  I source -> I receiver                  0.85   
+2  with_self            EI  E source -> I receiver                  0.85   
+3  with_self            IE  I source -> E receiver                  0.85   
+4    no_self            EE  E source -> E receiver                  0.85   
+5    no_self            II  I source -> I receiver                  0.85   
+6    no_self            EI  E source -> I receiver                  0.85   
+7    no_self            IE  I source -> E receiver                  0.85   
+
+   dominant_real_after  delta_dominant_real  spectral_radius_before  \
+0             0.063181            -0.786819                    0.85   
+1             0.843647            -0.006353                    0.85   
+2             0.885639             0.035639                    0.85   
+3             0.885639             0.035639                    0.85   
+4             0.099408            -0.750592                    0.85   
+5             0.837691            -0.012309                    0.85   
+6             0.995897             0.145897                    0.85   
+7             0.995897             0.145897                    0.85   
+
+   spectral_radius_after  delta_spectral_radius  first_order_delta_real  \
+0               0.311956              -0.538044               -0.918012   
+1               0.843647              -0.006353               -0.005313   
+2               0.885639               0.035639                0.036663   
+3               0.885639               0.035639                0.036663   
+4               0.548848              -0.301152               -1.171211   
+5               0.837691              -0.012309               -0.011155   
+6               0.995897               0.145897                0.166183   
+7               0.995897               0.145897                0.166183   
+
+   first_order_delta_imag  
+0                     0.0  
+1                     0.0  
+2                     0.0  
+3                     0.0  
+4                     0.0  
+5                     0.0  
+6                     0.0  
+7                     0.0  
+
+     variant            component  z_real  z_imag  rho_MII_over_z  \
+0  with_self                 M_EE    0.85     0.0        0.182206   
+1  with_self  inhibitory_feedback    0.85     0.0        0.182206   
+2  with_self              M_eff_E    0.85     0.0        0.182206   
+3    no_self                 M_EE    0.85     0.0        0.136907   
+4    no_self  inhibitory_feedback    0.85     0.0        0.136907   
+5    no_self              M_eff_E    0.85     0.0        0.136907   
+
+   spectral_radius  spectral_abscissa  dominant_eigenvalue  dominant_real  \
+0         0.885639           0.885639   0.885639+0.000000j       0.885639   
+1         0.098842           0.005188   0.005188+0.000000j       0.005188   
+2         0.850000           0.850000   0.850000+0.000000j       0.850000   
+3         0.995897           0.995897   0.995897+0.000000j       0.995897   
+4         0.310554           0.015561   0.015561+0.000000j       0.015561   
+5         0.850000           0.850000   0.850000+0.000000j       0.850000   
+
+   dominant_imag  
+0            0.0  
+1            0.0  
+2            0.0  
+3            0.0  
+4            0.0  
+5            0.0  
+
+      variant                                         cell ei  response  \
+0   with_self                             DG Neurogliaform  i  0.997672   
+1   with_self                               CA3 Trilaminar  i  0.996460   
+2   with_self                                      DG MOPP  i  0.996078   
+3   with_self                            CA3 Spiny Lucidum  i  0.996027   
+4   with_self                 CA1 Neurogliaform Projecting  i  0.990787   
+5   with_self                      CA1 Oriens Bistratified  i  0.985601   
+6   with_self                    CA3 Horizontal Axo Axonic  i  0.983285   
+7   with_self                            CA1 Neurogliaform  i  0.981662   
+8   with_self                                      DG HIPP  i  0.977162   
+9   with_self  MEC LIII Superficial Trilayered Interneuron  i  0.977105   
+10  with_self                                    CA2 SP SR  i  0.970941   
+11  with_self                            CA3 LMR Targeting  i  0.966953   
+12  with_self                                     CA3 O LM  i  0.961633   
+13  with_self                   CA3 Mossy Fiber Associated  i  0.951895   
+14  with_self                                     CA1 O LM  i  0.931647   
+15    no_self                               CA1 Trilaminar  i -5.670263   
+16    no_self          CA1 Perforant Path Associated QuadD  i -4.162366   
+17    no_self                CA1 Perforant Path Associated  i -2.731321   
+18    no_self             CA1 R Receiving Apical Targeting  i -1.748436   
+19    no_self                             DG Neurogliaform  i  0.996207   
+20    no_self                                      DG MOPP  i  0.992735   
+21    no_self                               CA3 Trilaminar  i  0.989330   
+22    no_self                            CA3 Spiny Lucidum  i  0.986612   
+23    no_self                                    CA1 OR LM  i -0.986476   
+24    no_self                 CA1 Neurogliaform Projecting  i  0.984592   
+25    no_self                    CA3 Horizontal Axo Axonic  i  0.954742   
+26    no_self                      CA1 Oriens Bistratified  i  0.945926   
+27    no_self  MEC LIII Superficial Trilayered Interneuron  i  0.933359   
+28    no_self                            CA3 LMR Targeting  i  0.929575   
+29    no_self                            CA1 Neurogliaform  i  0.928550   
+
+    abs_response source_population  
+0       0.997672                 I  
+1       0.996460                 I  
+2       0.996078                 I  
+3       0.996027                 I  
+4       0.990787                 I  
+5       0.985601                 I  
+6       0.983285                 I  
+7       0.981662                 I  
+8       0.977162                 I  
+9       0.977105                 I  
+10      0.970941                 I  
+11      0.966953                 I  
+12      0.961633                 I  
+13      0.951895                 I  
+14      0.931647                 I  
+15      5.670263                 I  
+16      4.162366                 I  
+17      2.731321                 I  
+18      1.748436                 I  
+19      0.996207                 I  
+20      0.992735                 I  
+21      0.989330                 I  
+22      0.986612                 I  
+23      0.986476                 I  
+24      0.984592                 I  
+25      0.954742                 I  
+26      0.945926                 I  
+27      0.933359                 I  
+28      0.929575                 I  
+29      0.928550                 I  
+
+      variant                                         cell ei    response  \
+0   with_self                               CA1 Trilaminar  i   87.799870   
+1   with_self          CA1 Perforant Path Associated QuadD  i   64.396501   
+2   with_self  MEC LIII Superficial Multipolar Interneuron  i   56.583491   
+3   with_self                CA1 Perforant Path Associated  i   48.248028   
+4   with_self             CA1 R Receiving Apical Targeting  i   32.875245   
+5   with_self                                DG Axo Axonic  i   28.109635   
+6   with_self                                    DG AIPRIM  i   23.229893   
+7   with_self                                    CA1 OR LM  i   23.091274   
+8   with_self                                   CA1 Basket  i   19.503319   
+9   with_self                              CA1 Basket CCK+  i   19.361481   
+10  with_self                                      CA1 LMR  i   19.209703   
+11  with_self                            CA1 Oriens Alveus  i   16.194566   
+12  with_self                                    CA1 SO SO  i   13.489919   
+13  with_self                                   CA2 Basket  i   12.833925   
+14  with_self                          CA1 Back Projection  i   11.713338   
+15    no_self                               CA1 Trilaminar  i  253.681595   
+16    no_self          CA1 Perforant Path Associated QuadD  i  183.303596   
+17    no_self                CA1 Perforant Path Associated  i  141.473878   
+18    no_self  MEC LIII Superficial Multipolar Interneuron  i  114.694945   
+19    no_self             CA1 R Receiving Apical Targeting  i   99.297381   
+20    no_self                                DG Axo Axonic  i   86.259187   
+21    no_self                                    DG AIPRIM  i   86.018477   
+22    no_self                                    CA1 OR LM  i   68.030558   
+23    no_self                              CA1 Basket CCK+  i   55.933469   
+24    no_self                                   CA1 Basket  i   54.950933   
+25    no_self                                      CA1 LMR  i   52.582457   
+26    no_self                            CA1 Oriens Alveus  i   46.253242   
+27    no_self                                   CA2 Basket  i   39.492692   
+28    no_self                                    CA1 SO SO  i   39.008970   
+29    no_self                          CA1 Back Projection  i   33.138476   
+
+    abs_response source_population  
+0      87.799870                 E  
+1      64.396501                 E  
+2      56.583491                 E  
+3      48.248028                 E  
+4      32.875245                 E  
+5      28.109635                 E  
+6      23.229893                 E  
+7      23.091274                 E  
+8      19.503319                 E  
+9      19.361481                 E  
+10     19.209703                 E  
+11     16.194566                 E  
+12     13.489919                 E  
+13     12.833925                 E  
+14     11.713338                 E  
+15    253.681595                 E  
+16    183.303596                 E  
+17    141.473878                 E  
+18    114.694945                 E  
+19     99.297381                 E  
+20     86.259187                 E  
+21     86.018477                 E  
+22     68.030558                 E  
+23     55.933469                 E  
+24     54.950933                 E  
+25     52.582457                 E  
+26     46.253242                 E  
+27     39.492692                 E  
+28     39.008970                 E  
+29     33.138476                 E  
+CELL 8 [None]
+## Motifs and disinhibitory chains
+CELL 9 [4]
+display(comparison['motif_stability'])
+display(comparison['neumann']['selected_orders'])
+display(comparison['disinhibitors'].groupby('variant').head(10))
+
+      variant                           motif  \
+0   with_self     all_excitatory_edges_E_to_E   
+1   with_self     all_excitatory_E_E_E_chains   
+2   with_self     all_inhibitory_edges_I_to_I   
+3   with_self     all_inhibitory_I_I_I_chains   
+4   with_self       E_I_E_inhibitory_feedback   
+5   with_self  E_I_I_E_disinhibitory_feedback   
+6     no_self     all_excitatory_edges_E_to_E   
+7     no_self     all_excitatory_E_E_E_chains   
+8     no_self     all_inhibitory_edges_I_to_I   
+9     no_self     all_inhibitory_I_I_I_chains   
+10    no_self       E_I_E_inhibitory_feedback   
+11    no_self  E_I_I_E_disinhibitory_feedback   
+
+                                          description  motif_count  \
+0   All edges with excitatory source and excitator...          355   
+1   Two-step chains containing only excitatory nodes.         4472   
+2   All edges with inhibitory source and inhibitor...          692   
+3   Two-step chains containing only inhibitory nodes.         9553   
+4    Expected-sign E->I->E inhibitory feedback paths.         1341   
+5   Expected-sign E->I->I->E disinhibitory feedbac...        12468   
+6   All edges with excitatory source and excitator...          355   
+7   Two-step chains containing only excitatory nodes.         4472   
+8   All edges with inhibitory source and inhibitor...          692   
+9   Two-step chains containing only inhibitory nodes.         9553   
+10   Expected-sign E->I->E inhibitory feedback paths.         1341   
+11  Expected-sign E->I->I->E disinhibitory feedbac...        11255   
+
+    edges_removed  dominant_eigenvalue_before  dominant_real_before  \
+0             355                  0.85+0.00j                  0.85   
+1             355                  0.85+0.00j                  0.85   
+2             692                  0.85+0.00j                  0.85   
+3             692                  0.85+0.00j                  0.85   
+4             515                  0.85+0.00j                  0.85   
+5            1202                  0.85+0.00j                  0.85   
+6             355                  0.85+0.00j                  0.85   
+7             355                  0.85+0.00j                  0.85   
+8             692                  0.85+0.00j                  0.85   
+9             692                  0.85+0.00j                  0.85   
+10            515                  0.85+0.00j                  0.85   
+11           1159                  0.85+0.00j                  0.85   
+
+    dominant_imag_before  spectral_radius_before  dominant_eigenvalue_after  \
+0                    0.0                    0.85         0.563488+0.000000j   
+1                    0.0                    0.85         0.563488+0.000000j   
+2                    0.0                    0.85         0.849308+0.000000j   
+3                    0.0                    0.85         0.849308+0.000000j   
+4                    0.0                    0.85         0.885639+0.000000j   
+5                    0.0                    0.85         0.885639+0.000000j   
+6                    0.0                    0.85         0.099408+0.021791j   
+7                    0.0                    0.85         0.099408+0.021791j   
+8                    0.0                    0.85         0.837691+0.000000j   
+9                    0.0                    0.85         0.837691+0.000000j   
+10                   0.0                    0.85         0.995897+0.000000j   
+11                   0.0                    0.85         0.995897+0.000000j   
+
+    dominant_real_after  dominant_imag_after  spectral_radius_after  \
+0              0.563488             0.000000               0.563488   
+1              0.563488             0.000000               0.563488   
+2              0.849308             0.000000               0.849308   
+3              0.849308             0.000000               0.849308   
+4              0.885639             0.000000               0.885639   
+5              0.885639             0.000000               0.885639   
+6              0.099408             0.021791               0.548848   
+7              0.099408             0.021791               0.548848   
+8              0.837691             0.000000               0.837691   
+9              0.837691             0.000000               0.837691   
+10             0.995897             0.000000               0.995897   
+11             0.995897             0.000000               0.995897   
+
+    delta_dominant_real  delta_spectral_radius  
+0             -0.286512              -0.286512  
+1             -0.286512              -0.286512  
+2             -0.000692              -0.000692  
+3             -0.000692              -0.000692  
+4              0.035639               0.035639  
+5              0.035639               0.035639  
+6             -0.750592              -0.301152  
+7             -0.750592              -0.301152  
+8             -0.012309              -0.012309  
+9             -0.012309              -0.012309  
+10             0.145897               0.145897  
+11             0.145897               0.145897  
+
+     variant  selected_order  alpha_rho_MII
+0  with_self               1       0.131644
+1    no_self               1       0.098915
+
+      variant                              inhibitory_cell  ii_chain_order  \
+0   with_self                CA1 Perforant Path Associated               1   
+1   with_self  MEC LIII Superficial Multipolar Interneuron               1   
+2   with_self                                    DG AIPRIM               1   
+3   with_self                              CA1 Basket CCK+               1   
+4   with_self                          CA1 Back Projection               1   
+5   with_self                                   CA1 Basket               1   
+6   with_self                               CA1 Trilaminar               1   
+7   with_self  MEC LIII Superficial Trilayered Interneuron               1   
+8   with_self                        CA2 Wide Arbor Basket               1   
+9   with_self                     DG Total Molecular Layer               1   
+20    no_self                CA1 Perforant Path Associated               1   
+21    no_self  MEC LIII Superficial Multipolar Interneuron               1   
+22    no_self                                    DG AIPRIM               1   
+23    no_self                              CA1 Basket CCK+               1   
+24    no_self                          CA1 Back Projection               1   
+25    no_self                                   CA1 Basket               1   
+26    no_self                               CA1 Trilaminar               1   
+27    no_self                        CA2 Wide Arbor Basket               1   
+28    no_self  MEC LIII Superficial Trilayered Interneuron               1   
+29    no_self                     DG Total Molecular Layer               1   
+
+       score  I_to_E_abs  E_to_I_abs  II_chain_participation  \
+0   2.224097    0.063035   30.550134                0.118338   
+1   1.411123    0.053689   18.713061                0.333284   
+2   0.482647    0.026131   11.929235                0.428541   
+3   0.209533    0.010882   13.295802                0.346866   
+4   0.170329    0.016287    6.860132                0.330537   
+5   0.119355    0.006460   13.817849                0.246921   
+6   0.116679    0.001916   50.768493                0.176483   
+7   0.089794    0.037049    1.244570                0.079785   
+8   0.084016    0.018270    2.485210                0.319414   
+9   0.069014    0.018164    2.218017                0.180714   
+20  7.239108    0.111359   53.971011                0.182563   
+21  3.656470    0.094850   33.059195                0.131858   
+22  1.518698    0.046165   21.074634                0.490276   
+23  0.708310    0.019225   23.488863                0.504484   
+24  0.590686    0.028773   12.119367                0.564818   
+25  0.397968    0.011412   24.411130                0.372337   
+26  0.394422    0.003384   89.689523                0.285033   
+27  0.266803    0.032277    4.390466                0.533441   
+28  0.236968    0.065452    2.198704                0.131858   
+29  0.202604    0.032089    3.918431                0.283728   
+
+    positive_disinhibitory_drive_to_E  
+0                            0.000568  
+1                            0.007101  
+2                            0.002776  
+3                            0.000770  
+4                            0.002150  
+5                            0.000362  
+6                            0.000407  
+7                            0.003874  
+8                            0.001606  
+9                            0.001259  
+20                           0.000299  
+21                           0.000492  
+22                           0.002507  
+23                           0.001363  
+24                           0.006434  
+25                           0.000764  
+26                           0.001226  
+27                           0.004514  
+28                           0.011794  
+29                           0.003360  
+CELL 10 [None]
+## Save comparison tables
+CELL 11 [5]
+save_side_by_side_outputs(OUTPUT_DIR, comparison)
+print(f'Saved comparison tables to {OUTPUT_DIR.resolve()}')
+Saved comparison tables to C:\Users\ranic\Documents\GitHub\schur_decomp\outputs\inhibitory_schur_modulation\self_comparison
+

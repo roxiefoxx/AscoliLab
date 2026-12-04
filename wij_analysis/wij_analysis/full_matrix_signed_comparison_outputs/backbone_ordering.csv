@@ -1,0 +1,86 @@
+position,node,node_index
+0,EC LI II Pyramidal Fan,64
+1,EC LI II Multipolar Pyramidal,83
+2,EC LII III Pyramidal Tripolar,80
+3,MEC LII Stellate,63
+4,CA3 Pyramidal,14
+5,CA3c Pyramidal,16
+6,MEC LII III Pyramidal Multiform,67
+7,MEC LV Pyramidal,62
+8,DG Semilunar Granule,1
+9,DG Granule,0
+10,CA2 Pyramidal,28
+11,DG Mossy,2
+12,MEC LII Oblique Pyramidal,70
+13,EC LIII Pyramidal Stellate,82
+14,EC LIII Pyramidal,68
+15,CA1 Pyramidal,33
+16,EC LIV VI Deep Multipolar Principal,81
+17,LEC LIII Complex Pyramidal,66
+18,EC LIII V Bipolar Pyramidal,84
+19,MEC LIII Bipolar Complex Pyramidal,73
+20,MEC LIII Complex Pyramidal,65
+21,EC LV Deep Pyramidal,71
+22,LEC LVI Multipolar Pyramidal,79
+23,DG Hilar Ectopic Granule,13
+24,DG Axo Axonic,8
+25,CA3 Horizontal Axo Axonic,27
+26,CA3 Granule,15
+27,CA3 Axo Axonic,22
+28,CA3 Lucidum ORAX,19
+29,DG HIPROM,10
+30,DG HICAP,7
+31,SUB CA1 Projecting Pyramidal,61
+32,CA1 Radiatum Giant,48
+33,CA1 Axo Axonic,45
+34,CA1 Horizontal Axo Axonic,46
+35,CA1 Quadrilaminar,34
+36,CA1 Neurogliaform Projecting,37
+37,DG Neurogliaform,5
+38,DG MOPP,6
+39,LEC LIII Multipolar Principal,74
+40,CA1 Perforant Path Associated QuadD,53
+41,MEC LV Superficial Pyramidal,72
+42,MEC LV Multipolar Pyramidal,75
+43,EC LIII Stellate,69
+44,MEC LV VI Pyramidal Polymorphic,78
+45,DG MOLAX,4
+46,DG Total Molecular Layer,3
+47,DG HIPP,9
+48,DG Basket,12
+49,DG AIPRIM,11
+50,MEC LIII Superficial Multipolar Interneuron,77
+51,MEC LIII Superficial Trilayered Interneuron,76
+52,CA3 Mossy Fiber Associated ORDEN,23
+53,CA3 Basket,25
+54,CA1 Radial Trilaminar,39
+55,CA1 Oriens Alveus,49
+56,CA1 LMR,35
+57,CA1 Neurogliaform,38
+58,CA1 Perforant Path Associated,36
+59,CA1 O LM,52
+60,CA1 OR LM,51
+61,CA1 Radiatum,42
+62,CA1 R Receiving Apical Targeting,50
+63,CA1 O LMR,59
+64,CA1 Recurrent O LM,60
+65,CA1 Oriens Bistratified,58
+66,CA1 Ivy,57
+67,CA1 Bistratified,56
+68,CA1 Horizontal Basket,47
+69,CA1 Basket,54
+70,CA1 Basket CCK+,55
+71,CA2 Bistratified,29
+72,CA2 SP SR,32
+73,CA2 Basket,30
+74,CA3 Basket CCK+,26
+75,CA2 Wide Arbor Basket,31
+76,CA1 Trilaminar,44
+77,CA1 SO SO,43
+78,CA1 Schaffer Collateral Associated,40
+79,CA3 Spiny Lucidum,20
+80,CA3 Mossy Fiber Associated,24
+81,CA3 LMR Targeting,17
+82,CA3 Trilaminar,21
+83,CA3 O LM,18
+84,CA1 Back Projection,41

@@ -1,0 +1,563 @@
+{
+  "version": 1,
+  "artifact": {
+    "identity": "102426_Ascoli_RVA.pptx extracted snapshot",
+    "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+    "view": "46 slides"
+  },
+  "categories": [
+    {
+      "id": "usefulness",
+      "label": "Presentation usefulness and completeness",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Placeholders and heading/body mismatches remain."
+    },
+    {
+      "id": "clarity",
+      "label": "Analytical clarity",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Normalization and modal interpretation require corrections."
+    },
+    {
+      "id": "visual",
+      "label": "Visual and interaction consistency",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Embedded figures inspected; full slide rendering not performed."
+    },
+    {
+      "id": "source",
+      "label": "Source authority and confidence",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Four exact image matches; some historical provenance unresolved."
+    },
+    {
+      "id": "values",
+      "label": "SQL/value accuracy",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Path-weight and effective-operator discrepancies reproduced independently."
+    },
+    {
+      "id": "within",
+      "label": "Within-chart agreement",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Two reviewed modal slides have conflicting labels/interpretations."
+    },
+    {
+      "id": "details",
+      "label": "Complete source details",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Footer recommendations supplied; historical sources marked uncertain."
+    },
+    {
+      "id": "cross",
+      "label": "Cross-artifact consistency",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Main result vs contrast and scaling settings differ across artifacts."
+    },
+    {
+      "id": "quality",
+      "label": "Data-quality controls",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Base matrix alignment, duplicates and finiteness checked; downstream coverage partial."
+    },
+    {
+      "id": "conclusion",
+      "label": "Conclusion support",
+      "applicable": true,
+      "inventoryComplete": false,
+      "reason": "Bounded numerical/provenance review; full component audit not performed.",
+      "assessment": "Growth, phase, calibration and model-ranking claims require narrower wording."
+    }
+  ],
+  "units": [
+    {
+      "id": "slide11",
+      "label": "slide11",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "values": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide11-values",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        },
+        "cross": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide11-cross",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide17",
+      "label": "slide17",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "values": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide17-values",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        },
+        "clarity": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide17-clarity",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide35",
+      "label": "slide35",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "within": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide35-within",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        },
+        "clarity": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide35-clarity",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        },
+        "conclusion": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide35-conclusion",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide37",
+      "label": "slide37",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "within": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide37-within",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        },
+        "conclusion": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide37-conclusion",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide8",
+      "label": "slide8",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "cross": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide8-cross",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        },
+        "clarity": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide8-clarity",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "scaling",
+      "label": "scaling",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "cross": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "scaling-cross",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        },
+        "clarity": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "scaling-clarity",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide12",
+      "label": "slide12",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "usefulness": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide12-usefulness",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide27",
+      "label": "slide27",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "usefulness": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide27-usefulness",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide26",
+      "label": "slide26",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "usefulness": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide26-usefulness",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "slide45",
+      "label": "slide45",
+      "kind": "component",
+      "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf",
+      "categories": {
+        "usefulness": {
+          "checks": [
+            {
+              "id": "review",
+              "state": "failed",
+              "evidence": [
+                "validation_notes.md",
+                "independent_checks.json",
+                "slides.json"
+              ],
+              "revision": "ab8682f5d9243a434ea6250d38d2af40cf741cffce29ac7a7186304ff2837fdf"
+            }
+          ],
+          "findings": [
+            {
+              "id": "slide45-usefulness",
+              "status": "open",
+              "checkIds": [
+                "review"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,645 @@
+CELL 1
+import numpy as np
+import pandas as pd
+CELL 2
+def safe_row_normalize(W, eps=1e-12):
+    W = np.array(W, dtype=float)
+    row_sums = W.sum(axis=1, keepdims=True)
+    return np.divide(W, row_sums + eps, where=(row_sums > 0))
+
+def safe_col_normalize(W, eps=1e-12):
+    W = np.array(W, dtype=float)
+    col_sums = W.sum(axis=0, keepdims=True)
+    return np.divide(W, col_sums + eps, where=(col_sums > 0))
+
+def shannon_entropy(probs, axis=1, eps=1e-12):
+    P = np.array(probs, dtype=float)
+    P_safe = np.where(P > 0, P, eps)
+    H = -np.sum(np.where(P > 0, P * np.log2(P_safe), 0.0), axis=axis)
+    return H
+
+def normalized_entropy_rows(P, eps=1e-12):
+    H = shannon_entropy(P, axis=1, eps=eps)
+    k = np.sum(P > 0, axis=1)
+    Hmax = np.where(k > 1, np.log2(k), 1.0)
+    Hn = np.where(k > 1, H / Hmax, 0.0)
+    return H, Hn
+
+def stationary_distribution(P, max_iter=10000, tol=1e-12):
+    n = P.shape[0]
+    pi = np.ones(n) / n
+    for _ in range(max_iter):
+        new_pi = pi @ P
+        if np.linalg.norm(new_pi - pi, ord=1) < tol:
+            return new_pi / new_pi.sum()
+        pi = new_pi
+    return pi / pi.sum()
+
+def minmax_scale(x, eps=1e-12):
+    x = np.array(x, dtype=float)
+    xmin, xmax = np.min(x), np.max(x)
+    if xmax - xmin < eps:
+        return np.zeros_like(x)
+    return (x - xmin) / (xmax - xmin)
+
+def max_scale(x, eps=1e-12):
+    x = np.array(x, dtype=float)
+    xmax = np.max(x)
+    if xmax < eps:
+        return np.zeros_like(x)
+    return x / xmax
+CELL 3
+def compute_information_flow_metrics(W, node_names=None, alpha=0.6, eps=1e-12):
+    """
+    W: weighted adjacency matrix (can contain signed values)
+    node_names: optional list of names
+    alpha: weight for IFI in combined score
+    """
+    W = np.array(W, dtype=float)
+    n = W.shape[0]
+
+    if node_names is None:
+        node_names = [f"Node_{i}" for i in range(n)]
+
+    # Positive-routing matrix for propagation
+    Wp = np.maximum(W, 0.0)
+
+    # Local probabilities
+    P_out = safe_row_normalize(Wp, eps=eps)   # outgoing routing probabilities
+    P_in  = safe_col_normalize(Wp, eps=eps).T # incoming source probabilities per node
+
+    # Entropies
+    H_out, Hn_out = normalized_entropy_rows(P_out, eps=eps)
+    H_in,  Hn_in  = normalized_entropy_rows(P_in, eps=eps)
+
+    concentration = 1.0 - Hn_out
+    delta_H = Hn_in - Hn_out
+
+    # Strengths
+    T_out = Wp.sum(axis=1)
+    T_in  = Wp.sum(axis=0)
+
+    T_out_scaled = max_scale(T_out, eps=eps)
+
+    # Source-sink bias
+    bias = (T_out - T_in) / (T_out + T_in + eps)
+    bias_term = (1.0 + bias) / 2.0  # maps [-1,1] to [0,1]
+
+    # Stationary distribution
+    row_sums = P_out.sum(axis=1)
+    dead_ends = np.where(row_sums < eps)[0]
+    if len(dead_ends) > 0:
+        P_out = P_out.copy()
+        P_out[dead_ends, :] = 1.0 / n
+
+    pi = stationary_distribution(P_out)
+    pi_scaled = max_scale(pi, eps=eps)
+
+    # Indices
+    IFI = T_out_scaled * concentration * pi_scaled * bias_term
+    IBI = np.maximum(delta_H, 0.0) * T_out_scaled * pi_scaled
+    CIFI = alpha * IFI + (1 - alpha) * IBI
+
+    df = pd.DataFrame({
+        "node": node_names,
+        "T_out": T_out,
+        "T_in": T_in,
+        "bias": bias,
+        "pi": pi,
+        "H_out": H_out,
+        "H_out_norm": Hn_out,
+        "concentration": concentration,
+        "H_in": H_in,
+        "H_in_norm": Hn_in,
+        "delta_H": delta_H,
+        "IFI": IFI,
+        "IBI": IBI,
+        "CIFI": CIFI
+    })
+
+    df = df.sort_values("CIFI", ascending=False).reset_index(drop=True)
+    return df, P_out
+CELL 4
+def compute_information_flow_metrics(W, node_names=None, alpha=0.6, eps=1e-12):
+    """
+    W: weighted adjacency matrix (can contain signed values)
+    node_names: optional list of names
+    alpha: weight for IFI in combined score
+    """
+    W = np.array(W, dtype=float)
+    n = W.shape[0]
+
+    if node_names is None:
+        node_names = [f"Node_{i}" for i in range(n)]
+
+    # Positive-routing matrix for propagation
+    Wp = np.maximum(W, 0.0)
+
+    # Local probabilities
+    P_out = safe_row_normalize(Wp, eps=eps)   # outgoing routing probabilities
+    P_in  = safe_col_normalize(Wp, eps=eps).T # incoming source probabilities per node
+
+    # Entropies
+    H_out, Hn_out = normalized_entropy_rows(P_out, eps=eps)
+    H_in,  Hn_in  = normalized_entropy_rows(P_in, eps=eps)
+
+    concentration = 1.0 - Hn_out
+    delta_H = Hn_in - Hn_out
+
+    # Strengths
+    T_out = Wp.sum(axis=1)
+    T_in  = Wp.sum(axis=0)
+
+    T_out_scaled = max_scale(T_out, eps=eps)
+
+    # Source-sink bias
+    bias = (T_out - T_in) / (T_out + T_in + eps)
+    bias_term = (1.0 + bias) / 2.0  # maps [-1,1] to [0,1]
+
+    # Stationary distribution
+    row_sums = P_out.sum(axis=1)
+    dead_ends = np.where(row_sums < eps)[0]
+    if len(dead_ends) > 0:
+        P_out = P_out.copy()
+        P_out[dead_ends, :] = 1.0 / n
+
+    pi = stationary_distribution(P_out)
+    pi_scaled = max_scale(pi, eps=eps)
+
+    # Indices
+    IFI = T_out_scaled * concentration * pi_scaled * bias_term
+    IBI = np.maximum(delta_H, 0.0) * T_out_scaled * pi_scaled
+    CIFI = alpha * IFI + (1 - alpha) * IBI
+
+    df = pd.DataFrame({
+        "node": node_names,
+        "T_out": T_out,
+        "T_in": T_in,
+        "bias": bias,
+        "pi": pi,
+        "H_out": H_out,
+        "H_out_norm": Hn_out,
+        "concentration": concentration,
+        "H_in": H_in,
+        "H_in_norm": Hn_in,
+        "delta_H": delta_H,
+        "IFI": IFI,
+        "IBI": IBI,
+        "CIFI": CIFI
+    })
+
+    df = df.sort_values("CIFI", ascending=False).reset_index(drop=True)
+    return df, P_out
+CELL 5
+# Example:
+df_w = pd.read_csv("matrices/w_ij_gaa.csv", index_col=0)
+W = df_w.values
+node_names = df_w.index.tolist()
+
+# Replace with your actual matrix load
+# W = ...
+# node_names = ...
+
+results_df, P = compute_information_flow_metrics(W, node_names=node_names, alpha=0.6)
+
+results_df.head(20)
+
+                                   node         T_out          T_in      bias  \
+0                        CA3c Pyramidal  3.374507e+07  5.500351e+05  0.967923   
+1                            DG Granule  8.598393e+06  5.612482e+05  0.877452   
+2                         CA3 Pyramidal  1.373812e+07  5.949964e+05  0.916976   
+3                     EC LIII Pyramidal  2.020625e+06  6.146643e+05  0.533513   
+4                      MEC LV Pyramidal  9.331271e+05  4.987976e+05  0.303319   
+5         EC LI II Multipolar Pyramidal  4.608898e+06  6.081029e+05  0.766876   
+6                      MEC LII Stellate  1.766132e+06  3.505698e+05  0.668759   
+7                  DG Semilunar Granule  1.312723e+06  4.101733e+05  0.523856   
+8                EC LI II Pyramidal Fan  1.503065e+06  1.856169e+05  0.780164   
+9                         CA1 Pyramidal  3.120662e+06  3.617056e+06 -0.073674   
+10  EC LIV VI Deep Multipolar Principal  4.860327e+05  4.818008e+05  0.004372   
+11        EC LII III Pyramidal Tripolar  8.608368e+05  6.168531e+05  0.165112   
+12      MEC LII III Pyramidal Multiform  1.651147e+05  5.480995e+05 -0.536984   
+13          EC LIII V Bipolar Pyramidal  2.194736e+05  8.849561e+05 -0.602558   
+14           MEC LIII Complex Pyramidal  1.021835e+05  3.445542e+05 -0.542535   
+15      MEC LV VI Pyramidal Polymorphic  2.804408e+04  4.208891e+05 -0.875063   
+16           LEC LIII Complex Pyramidal  9.121750e+04  5.271057e+05 -0.704952   
+17                             DG Mossy  5.273885e+05  1.820120e+06 -0.550682   
+18                 EC LV Deep Pyramidal  8.975706e+04  6.886646e+05 -0.769387   
+19         MEC LV Superficial Pyramidal  4.248276e+04  3.493911e+05 -0.783181   
+
+          pi     H_out  H_out_norm  concentration      H_in  H_in_norm  \
+0   0.005056  4.400776    0.801328       0.198672  1.181906   0.509019   
+1   0.011773  3.706389    0.857578       0.142422  2.307270   0.821866   
+2   0.006441  4.412739    0.860303       0.139697  1.478062   0.571792   
+3   0.018578  3.845458    0.791575       0.208425  1.237483   0.302751   
+4   0.034468  3.932640    0.801453       0.198547  3.012297   0.771022   
+5   0.020137  3.902828    0.954829       0.045171  1.896662   0.548258   
+6   0.012932  4.194063    0.817670       0.182330  1.528318   0.509439   
+7   0.009387  3.486431    0.820737       0.179263  2.339936   0.833502   
+8   0.006953  4.354195    0.905736       0.094264  1.401646   0.405167   
+9   0.006866  4.278317    0.921285       0.078715  0.951647   0.409852   
+10  0.060650  3.315310    0.958340       0.041660  2.148473   0.525625   
+11  0.018384  4.545390    0.945507       0.054493  1.261742   0.308686   
+12  0.018901  3.441013    0.825198       0.174802  1.646672   0.432498   
+13  0.048858  3.865790    0.945768       0.054232  2.575948   0.596018   
+14  0.036427  3.758052    0.919409       0.080591  3.002365   0.768479   
+15  0.112128  1.096047    0.691529       0.308471  2.278768   0.658712   
+16  0.029006  3.114067    0.900167       0.099833  1.729091   0.520508   
+17  0.008040  3.328846    0.962252       0.037748  0.794937   0.397469   
+18  0.057891  3.002688    0.947243       0.052757  2.519234   0.593050   
+19  0.038707  3.544034    0.849904       0.150096  3.488037   0.853350   
+
+     delta_H       IFI       IBI      CIFI  
+0  -0.292309  0.008814  0.000000  0.005289  
+1  -0.035712  0.003577  0.000000  0.002146  
+2  -0.288511  0.003131  0.000000  0.001879  
+3  -0.488825  0.001586  0.000000  0.000951  
+4  -0.030431  0.001100  0.000000  0.000660  
+5  -0.406571  0.000979  0.000000  0.000587  
+6  -0.308231  0.000918  0.000000  0.000551  
+7   0.012765  0.000445  0.000042  0.000284  
+8  -0.500570  0.000232  0.000000  0.000139  
+9  -0.511434  0.000206  0.000000  0.000124  
+10 -0.432714  0.000163  0.000000  0.000098  
+11 -0.636822  0.000133  0.000000  0.000080  
+12 -0.392700  0.000033  0.000000  0.000020  
+13 -0.349749  0.000031  0.000000  0.000018  
+14 -0.150930  0.000018  0.000000  0.000011  
+15 -0.032817  0.000016  0.000000  0.000010  
+16 -0.379659  0.000010  0.000000  0.000006  
+17 -0.564784  0.000010  0.000000  0.000006  
+18 -0.354192  0.000008  0.000000  0.000005  
+19  0.003447  0.000007  0.000001  0.000005  
+CELL 6
+def classify_node(row):
+    if row["IFI"] > np.quantile(results_df["IFI"], 0.75) and row["IBI"] > np.quantile(results_df["IBI"], 0.75):
+        return "Driver-Filter Hybrid"
+    elif row["IFI"] > np.quantile(results_df["IFI"], 0.75):
+        return "Structured Driver"
+    elif row["IBI"] > np.quantile(results_df["IBI"], 0.75):
+        return "Compression Bottleneck"
+    elif row["bias"] < -0.25:
+        return "Sink/Integrator"
+    elif row["concentration"] < 0.25:
+        return "Broad Broadcaster"
+    else:
+        return "Intermediate/Relay"
+
+results_df["role"] = results_df.apply(classify_node, axis=1)
+results_df.head(30)
+
+                                   node         T_out          T_in      bias  \
+0                        CA3c Pyramidal  3.374507e+07  5.500351e+05  0.967923   
+1                            DG Granule  8.598393e+06  5.612482e+05  0.877452   
+2                         CA3 Pyramidal  1.373812e+07  5.949964e+05  0.916976   
+3                     EC LIII Pyramidal  2.020625e+06  6.146643e+05  0.533513   
+4                      MEC LV Pyramidal  9.331271e+05  4.987976e+05  0.303319   
+5         EC LI II Multipolar Pyramidal  4.608898e+06  6.081029e+05  0.766876   
+6                      MEC LII Stellate  1.766132e+06  3.505698e+05  0.668759   
+7                  DG Semilunar Granule  1.312723e+06  4.101733e+05  0.523856   
+8                EC LI II Pyramidal Fan  1.503065e+06  1.856169e+05  0.780164   
+9                         CA1 Pyramidal  3.120662e+06  3.617056e+06 -0.073674   
+10  EC LIV VI Deep Multipolar Principal  4.860327e+05  4.818008e+05  0.004372   
+11        EC LII III Pyramidal Tripolar  8.608368e+05  6.168531e+05  0.165112   
+12      MEC LII III Pyramidal Multiform  1.651147e+05  5.480995e+05 -0.536984   
+13          EC LIII V Bipolar Pyramidal  2.194736e+05  8.849561e+05 -0.602558   
+14           MEC LIII Complex Pyramidal  1.021835e+05  3.445542e+05 -0.542535   
+15      MEC LV VI Pyramidal Polymorphic  2.804408e+04  4.208891e+05 -0.875063   
+16           LEC LIII Complex Pyramidal  9.121750e+04  5.271057e+05 -0.704952   
+17                             DG Mossy  5.273885e+05  1.820120e+06 -0.550682   
+18                 EC LV Deep Pyramidal  8.975706e+04  6.886646e+05 -0.769387   
+19         MEC LV Superficial Pyramidal  4.248276e+04  3.493911e+05 -0.783181   
+20        LEC LIII Multipolar Principal  7.059986e+04  4.516426e+05 -0.729628   
+21          MEC LV Multipolar Pyramidal  4.021108e+04  4.254942e+05 -0.827311   
+22         LEC LVI Multipolar Pyramidal  3.439741e+04  3.938846e+05 -0.839370   
+23   MEC LIII Bipolar Complex Pyramidal  3.950349e+04  4.113469e+05 -0.824760   
+24            MEC LII Oblique Pyramidal  1.420142e+04  2.376175e+05 -0.887209   
+25                     EC LIII Stellate  1.275867e+04  3.995993e+05 -0.938118   
+26                   CA1 Radiatum Giant  1.784824e+04  2.530582e+06 -0.985993   
+27                          CA3 Granule  7.858360e+02  2.723911e+05 -0.994247   
+28                    CA1 Oriens Alveus  0.000000e+00  2.023723e+06 -1.000000   
+29                         CA1 Radiatum  0.000000e+00  1.440466e+06 -1.000000   
+
+          pi          H_out     H_out_norm  concentration      H_in  \
+0   0.005056   4.400776e+00   8.013280e-01       0.198672  1.181906   
+1   0.011773   3.706389e+00   8.575776e-01       0.142422  2.307270   
+2   0.006441   4.412739e+00   8.603034e-01       0.139697  1.478062   
+3   0.018578   3.845458e+00   7.915754e-01       0.208425  1.237483   
+4   0.034468   3.932640e+00   8.014526e-01       0.198547  3.012297   
+5   0.020137   3.902828e+00   9.548291e-01       0.045171  1.896662   
+6   0.012932   4.194063e+00   8.176704e-01       0.182330  1.528318   
+7   0.009387   3.486431e+00   8.207369e-01       0.179263  2.339936   
+8   0.006953   4.354195e+00   9.057362e-01       0.094264  1.401646   
+9   0.006866   4.278317e+00   9.212854e-01       0.078715  0.951647   
+10  0.060650   3.315310e+00   9.583396e-01       0.041660  2.148473   
+11  0.018384   4.545390e+00   9.455074e-01       0.054493  1.261742   
+12  0.018901   3.441013e+00   8.251978e-01       0.174802  1.646672   
+13  0.048858   3.865790e+00   9.457676e-01       0.054232  2.575948   
+14  0.036427   3.758052e+00   9.194094e-01       0.080591  3.002365   
+15  0.112128   1.096047e+00   6.915290e-01       0.308471  2.278768   
+16  0.029006   3.114067e+00   9.001672e-01       0.099833  1.729091   
+17  0.008040   3.328846e+00   9.622522e-01       0.037748  0.794937   
+18  0.057891   3.002688e+00   9.472427e-01       0.052757  2.519234   
+19  0.038707   3.544034e+00   8.499035e-01       0.150096  3.488037   
+20  0.039158   3.198475e+00   9.245666e-01       0.075433  2.618798   
+21  0.051324   3.268578e+00   8.584906e-01       0.141509  2.753301   
+22  0.030914   2.843299e+00   8.969610e-01       0.103039  1.439795   
+23  0.015714   3.528400e+00   8.632249e-01       0.136775  1.420069   
+24  0.008624   2.611106e+00   7.547789e-01       0.245221  1.660946   
+25  0.013774   3.338392e+00   9.650117e-01       0.034988  1.401629   
+26  0.005454   3.781530e+00   9.453826e-01       0.054617  0.657849   
+27  0.005396   2.792083e+00   9.306943e-01       0.069306  0.746407   
+28  0.005290  6.130124e-306  9.935492e-307       1.000000  0.788105   
+29  0.003964  1.665814e-307  2.699893e-308       1.000000  0.302915   
+
+    H_in_norm   delta_H           IFI       IBI          CIFI  \
+0    0.509019 -0.292309  8.814204e-03  0.000000  5.288523e-03   
+1    0.821866 -0.035712  3.576977e-03  0.000000  2.146186e-03   
+2    0.571792 -0.288511  3.131252e-03  0.000000  1.878751e-03   
+3    0.302751 -0.488825  1.585507e-03  0.000000  9.513039e-04   
+4    0.771022 -0.030431  1.099809e-03  0.000000  6.598851e-04   
+5    0.548258 -0.406571  9.788105e-04  0.000000  5.872863e-04   
+6    0.509439 -0.308231  9.182997e-04  0.000000  5.509798e-04   
+7    0.833502  0.012765  4.448071e-04  0.000042  2.835126e-04   
+8    0.405167 -0.500570  2.317368e-04  0.000000  1.390421e-04   
+9    0.409852 -0.511434  2.064463e-04  0.000000  1.238678e-04   
+10   0.525625 -0.432714  1.629892e-04  0.000000  9.779352e-05   
+11   0.308686 -0.636822  1.327766e-04  0.000000  7.966598e-05   
+12   0.432498 -0.392700  3.337762e-05  0.000000  2.002657e-05   
+13   0.596018 -0.349749  3.054185e-05  0.000000  1.832511e-05   
+14   0.768479 -0.150930  1.813403e-05  0.000000  1.088042e-05   
+15   0.658712 -0.032817  1.601417e-05  0.000000  9.608504e-06   
+16   0.520508 -0.379659  1.029865e-05  0.000000  6.179188e-06   
+17   0.397469 -0.564784  9.503691e-06  0.000000  5.702215e-06   
+18   0.593050 -0.354192  8.353963e-06  0.000000  5.012378e-06   
+19   0.853350  0.003447  7.071509e-06  0.000001  4.842025e-06   
+20   0.730495 -0.194071  7.450726e-06  0.000000  4.470436e-06   
+21   0.744047 -0.114444  6.664371e-06  0.000000  3.998622e-06   
+22   0.479932 -0.417029  2.325727e-06  0.000000  1.395436e-06   
+23   0.372980 -0.490244  1.966129e-06  0.000000  1.179677e-06   
+24   0.523970 -0.230809  4.476192e-07  0.000000  2.685715e-07   
+25   0.342909 -0.622103  5.028117e-08  0.000000  3.016870e-08   
+26   0.415057 -0.530326  9.840936e-09  0.000000  5.904561e-09   
+27   0.470931 -0.459764  2.234231e-10  0.000000  1.340538e-10   
+28   0.339418  0.339418  0.000000e+00  0.000000  0.000000e+00   
+29   0.302915  0.302915  0.000000e+00  0.000000  0.000000e+00   
+
+                      role  
+0        Structured Driver  
+1        Structured Driver  
+2        Structured Driver  
+3        Structured Driver  
+4        Structured Driver  
+5        Structured Driver  
+6        Structured Driver  
+7     Driver-Filter Hybrid  
+8        Structured Driver  
+9        Structured Driver  
+10       Structured Driver  
+11       Structured Driver  
+12       Structured Driver  
+13       Structured Driver  
+14       Structured Driver  
+15       Structured Driver  
+16       Structured Driver  
+17       Structured Driver  
+18         Sink/Integrator  
+19  Compression Bottleneck  
+20         Sink/Integrator  
+21         Sink/Integrator  
+22         Sink/Integrator  
+23         Sink/Integrator  
+24         Sink/Integrator  
+25         Sink/Integrator  
+26         Sink/Integrator  
+27         Sink/Integrator  
+28         Sink/Integrator  
+29         Sink/Integrator  
+CELL 7
+import matplotlib.pyplot as plt
+
+top_n = 20
+plot_df = results_df.head(top_n).iloc[::-1]
+
+plt.figure(figsize=(10, 8))
+plt.barh(plot_df["node"], plot_df["CIFI"])
+plt.xlabel("Combined Information Flow Index (CIFI)")
+plt.ylabel("Node")
+plt.title("Top Nodes by Combined Information Flow")
+plt.tight_layout()
+plt.show()
+
+<Figure size 1000x800 with 1 Axes>
+CELL 8
+import pandas as pd
+import numpy as np
+
+W = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+
+# Fix known naming discrepancy
+W.index = W.index.str.replace('MEC LV Multipolar Pyramidal', 'MEC LIII Multipolar Principal', regex=False)
+W.columns = W.columns.str.replace('MEC LV Multipolar Pyramidal', 'MEC LIII Multipolar Principal', regex=False)
+
+# Baseline weight: sum of all outgoing edge weights per node (row sums)
+baseline = W.sum(axis=1).rename('baseline_weight')
+print(f"Nodes with nonzero baseline: {(baseline > 0).sum()}")
+print(baseline.sort_values(ascending=False).head(5).to_string())
+Nodes with nonzero baseline: 28
+1151
+CA3c Pyramidal                   3.374507e+07
+CA3 Pyramidal                    1.373812e+07
+DG Granule                       8.598393e+06
+EC LI II Multipolar Pyramidal    4.608898e+06
+CA1 Pyramidal                    3.120662e+06
+
+
+CELL 9
+# --- Load your trimer enumeration file ---
+# Expected columns: node_A, node_B, node_C  (A→B→C path, or as your file names them)
+# Adjust path and column names to match your local file
+TRIMER_FILE = 'outputs/triads/triad_enumeration.csv'
+
+trimers = pd.read_csv(TRIMER_FILE)
+print(trimers.shape)
+print(trimers.columns.tolist())
+trimers.head(3)
+(4403, 23)
+['node1', 'node2', 'node3', 'w_12', 'w_13', 'w_21', 'w_23', 'w_31', 'w_32', 'recip_12', 'recip_13', 'recip_23', 'possible_12', 'possible_13', 'possible_23', 'n_edges', 'is_connected', 'ei_1', 'ei_2', 'ei_3', 'ei_pattern', 'triad_score', 'spatial_flag']
+
+
+
+        node1                 node2          node3  w_12          w_13  \
+0  DG Granule  DG Semilunar Granule       DG Mossy   0.0  1.548576e+06   
+1  DG Granule  DG Semilunar Granule      DG AIPRIM   0.0  8.966392e+05   
+2  DG Granule  DG Semilunar Granule  DG Axo Axonic   0.0  7.085299e+05   
+
+          w_21         w_23          w_31          w_32  recip_12  ...  \
+0  10939.47786  177762.2689  21695.054870  12630.591490     False  ...   
+1  10939.47786  175502.8501  -5198.707572  -4221.690277     False  ...   
+2  10939.47786  128067.6230    -39.867543      0.000000     False  ...   
+
+   possible_13  possible_23  n_edges  is_connected  ei_1  ei_2  ei_3  \
+0         True         True        5          True     E     E     E   
+1         True         True        5          True     E     E     I   
+2         True         True        4          True     E     E     I   
+
+  ei_pattern    triad_score spatial_flag  
+0        EEE  354320.719824          NaN  
+1        EEI  214732.225822          NaN  
+2        EEI  211874.294854          NaN  
+
+[3 rows x 23 columns]
+CELL 10
+def score_trimer(row, baseline, alpha=0.10):
+    """
+    Nodes: node1, node2, node3 (unordered triad — not necessarily a directed path).
+    Edge weights already present in the row as w_12, w_13, w_21, w_23, w_31, w_32.
+    
+    Each node's modified score = baseline - alpha * sum of all incoming edge weights
+    from the other two nodes within this triad.
+    
+    Incoming edges to node1: w_21 (from node2) and w_31 (from node3)
+    Incoming edges to node2: w_12 (from node1) and w_32 (from node3)
+    Incoming edges to node3: w_13 (from node1) and w_23 (from node2)
+    """
+    n1, n2, n3 = row['node1'], row['node2'], row['node3']
+
+    base1 = baseline.get(n1, np.nan)
+    base2 = baseline.get(n2, np.nan)
+    base3 = baseline.get(n3, np.nan)
+
+    score1 = base1 - alpha * (abs(row['w_21']) + abs(row['w_31']))
+    score2 = base2 - alpha * (abs(row['w_12']) + abs(row['w_32']))
+    score3 = base3 - alpha * (abs(row['w_13']) + abs(row['w_23']))
+
+    return {
+        'node1': n1, 'node2': n2, 'node3': n3,
+        'base1': base1, 'base2': base2, 'base3': base3,
+        'score1': score1, 'score2': score2, 'score3': score3,
+        'trimer_score': score1 + score2 + score3,
+    }
+
+scored = pd.DataFrame([score_trimer(row, baseline) for _, row in trimers.iterrows()])
+
+# Sanity check: any NaN baselines = name mismatch
+nan_mask = scored[['base1','base2','base3']].isna().any(axis=1)
+print(f"Rows with unmatched node names: {nan_mask.sum()}")
+if nan_mask.sum() > 0:
+    bad = pd.unique(scored[nan_mask][['node1','node2','node3']].values.ravel())
+    print("Unmatched names:", bad[:10])
+
+scored.sort_values('trimer_score', ascending=False).head(10)
+Rows with unmatched node names: 101
+Unmatched names: ['CA1 Pyramidal' 'EC LIII Pyramidal' 'MEC LV Multipolar Pyramidal'
+ 'EC LIII V Bipolar Pyramidal' 'EC LIV VI Deep Multipolar Principal'
+ 'EC LV Deep Pyramidal' 'MEC LV Pyramidal' 'MEC LV Superficial Pyramidal'
+ 'MEC LV VI Pyramidal Polymorphic' 'MEC LII III Pyramidal Multiform']
+
+
+
+                     node1           node2                             node3  \
+162             DG Granule   CA3 Pyramidal                    CA3c Pyramidal   
+1043         CA3 Pyramidal  CA3c Pyramidal                     CA1 Pyramidal   
+360   DG Semilunar Granule   CA3 Pyramidal                    CA3c Pyramidal   
+1031         CA3 Pyramidal  CA3c Pyramidal                       CA3 Granule   
+1036         CA3 Pyramidal  CA3c Pyramidal                 CA3 Spiny Lucidum   
+1035         CA3 Pyramidal  CA3c Pyramidal                  CA3 Lucidum ORAX   
+873              DG HIPROM   CA3 Pyramidal                    CA3c Pyramidal   
+1032         CA3 Pyramidal  CA3c Pyramidal                    CA3 Axo Axonic   
+1037         CA3 Pyramidal  CA3c Pyramidal  CA3 Mossy Fiber Associated ORDEN   
+1034         CA3 Pyramidal  CA3c Pyramidal                 CA3 LMR Targeting   
+
+             base1         base2         base3        score1        score2  \
+162   8.598393e+06  1.373812e+07  3.374507e+07  8.582351e+06  1.373310e+07   
+1043  1.373812e+07  3.374507e+07  3.120662e+06  1.373501e+07  3.370551e+07   
+360   1.312723e+06  1.373812e+07  3.374507e+07  1.303988e+06  1.373448e+07   
+1031  1.373812e+07  3.374507e+07  7.858360e+02  1.373500e+07  3.370549e+07   
+1036  1.373812e+07  3.374507e+07 -7.623697e+03  1.373496e+07  3.370548e+07   
+1035  1.373812e+07  3.374507e+07 -5.867468e+01  1.373501e+07  3.370550e+07   
+873  -2.061186e+02  1.373812e+07  3.374507e+07 -1.666195e+04  1.373501e+07   
+1032  1.373812e+07  3.374507e+07 -1.594969e+03  1.373497e+07  3.370539e+07   
+1037  1.373812e+07  3.374507e+07 -1.242948e+03  1.373499e+07  3.370549e+07   
+1034  1.373812e+07  3.374507e+07 -2.041903e+04  1.373437e+07  3.370546e+07   
+
+            score3  trimer_score  
+162   3.369498e+07  5.601042e+07  
+1043  2.787882e+06  5.022839e+07  
+360   3.370435e+07  4.874282e+07  
+1031 -3.884302e+03  4.743661e+07  
+1036 -7.623697e+03  4.743281e+07  
+1035 -1.092628e+04  4.742958e+07  
+873   3.370550e+07  4.742385e+07  
+1032 -2.109589e+04  4.741926e+07  
+1037 -2.353932e+04  4.741694e+07  
+1034 -2.382453e+04  4.741601e+07  
+CELL 11
+scored.sort_values('trimer_score', ascending=False).tail(10)
+
+                                    node1                         node2  \
+4383  EC LIV VI Deep Multipolar Principal   MEC LV Multipolar Pyramidal   
+4387                 EC LV Deep Pyramidal   MEC LV Multipolar Pyramidal   
+4388                 EC LV Deep Pyramidal   MEC LV Multipolar Pyramidal   
+4389                 EC LV Deep Pyramidal   MEC LV Multipolar Pyramidal   
+4390                 EC LV Deep Pyramidal   MEC LV Multipolar Pyramidal   
+4396          MEC LV Multipolar Pyramidal              MEC LV Pyramidal   
+4397          MEC LV Multipolar Pyramidal              MEC LV Pyramidal   
+4398          MEC LV Multipolar Pyramidal              MEC LV Pyramidal   
+4399          MEC LV Multipolar Pyramidal  MEC LV Superficial Pyramidal   
+4400          MEC LV Multipolar Pyramidal  MEC LV Superficial Pyramidal   
+
+                                            node3          base1  \
+4383              MEC LV VI Pyramidal Polymorphic  486032.679530   
+4387                             MEC LV Pyramidal   89757.059932   
+4388                 MEC LV Superficial Pyramidal   89757.059932   
+4389              MEC LV VI Pyramidal Polymorphic   89757.059932   
+4390  MEC LIII Superficial Trilayered Interneuron   89757.059932   
+4396                 MEC LV Superficial Pyramidal            NaN   
+4397              MEC LV VI Pyramidal Polymorphic            NaN   
+4398  MEC LIII Superficial Trilayered Interneuron            NaN   
+4399              MEC LV VI Pyramidal Polymorphic            NaN   
+4400  MEC LIII Superficial Trilayered Interneuron            NaN   
+
+              base2          base3         score1         score2  \
+4383            NaN   28044.075162  485492.502560            NaN   
+4387            NaN  933127.134663   89020.558646            NaN   
+4388            NaN   42482.757046   89505.603144            NaN   
+4389            NaN   28044.075162   89275.726402            NaN   
+4390            NaN  -19045.208340   89565.851290            NaN   
+4396  933127.134663   42482.757046            NaN  931979.048223   
+4397  933127.134663   28044.075162            NaN  932604.512480   
+4398  933127.134663  -19045.208340            NaN  932407.006728   
+4399   42482.757046   28044.075162            NaN   41857.429068   
+4400   42482.757046  -19045.208340            NaN   41719.960975   
+
+             score3  trimer_score  
+4383   23575.482966           NaN  
+4387  931825.848983           NaN  
+4388   41534.570532           NaN  
+4389   26586.091189           NaN  
+4390  -19152.355172           NaN  
+4396   39810.093153           NaN  
+4397   25930.510277           NaN  
+4398  -19869.220597           NaN  
+4399   27412.063844           NaN  
+4400  -19307.732641           NaN  
+CELL 12
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+scored['trimer_score'].hist(bins=60, ax=axes[0], color='steelblue', edgecolor='white', log=True)
+axes[0].set_xlabel('Trimer score')
+axes[0].set_ylabel('Count (log)')
+axes[0].set_title('Distribution of trimer scores')
+
+top100 = scored.nlargest(100, 'trimer_score')
+node_counts = pd.concat([top100['node1'], top100['node2'], top100['node3']]).value_counts().head(15)
+node_counts.plot(kind='barh', ax=axes[1], color='coral')
+axes[1].set_xlabel('Appearances in top-100 trimers')
+axes[1].set_title('Most frequent nodes in top-100 trimers')
+axes[1].invert_yaxis()
+
+plt.tight_layout()
+plt.show()
+
+<Figure size 1400x500 with 2 Axes>
+CELL 13

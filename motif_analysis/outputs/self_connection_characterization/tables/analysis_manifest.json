@@ -1,0 +1,23 @@
+{
+  "input_sha256": {
+    "mij_matrix.csv": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+    "mij_netlist.csv": "fdbf6f4293e686758e62847d73485cd2acfb616760b274365bd1a48062433828",
+    "rees_figure7.py": "0852e1ee9742e819fba2d1daef7c34d417d058cd7fb680f076faba9c2a34e490",
+    "self_connection_analysis.py": "c3c67e3c633dcd13b0b08349d035bd0894ca7cad4e8f8a41b25dd76b5cd6e52b"
+  },
+  "normalization_target": 0.95,
+  "operator": "S = scale * transform(M).T; x(t+1) = S x(t)",
+  "lenses": {
+    "raw": "M",
+    "signed_log1p": "sign(M) * log(1 + abs(M))"
+  },
+  "scale": "One scale per intact full graph and lens; held fixed for all removals",
+  "population": "85 regional cell-type nodes; group names after removing only region prefix",
+  "scope": "All distinct-type triples receive LOCAL diagonal-removal comparison; single-node diagonal removals and selected-triple interventions use the FULL graph",
+  "caveats": [
+    "Within-type recurrence does not necessarily mean autapses.",
+    "Rees topology and connectedness ignore self-connections.",
+    "No exhaustive full-network three-node ablation sweep or null significance tests.",
+    "Local block spectra do not establish full-network stability effects."
+  ]
+}

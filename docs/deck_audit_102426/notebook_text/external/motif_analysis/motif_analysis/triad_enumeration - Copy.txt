@@ -1,0 +1,200 @@
+CELL 1
+# Triad Enumeration
+Enumerates all connected triads from the `w_ij_gaa.csv` signed weight matrix.
+
+**Each row** is a unique unordered set of 3 neuron types `{node1, node2, node3}` (anchored on ascending node index to avoid duplicates), with all 6 directed edge weights recorded explicitly.
+
+**Key design choices:**
+- Zero = no edge (excluded from triad score product)
+- Negative weight = inhibitory edge, positive = excitatory (sign preserved from `w_ij_gaa`)
+- `recip_XY = True` when both directions between a pair are non-zero
+- `triad_score` = product of all present edge weights (sign-preserving)
+- Fully disconnected triads (all 6 weights = 0) are excluded
+CELL 2
+import pandas as pd
+import numpy as np
+from itertools import combinations
+from pathlib import Path
+CELL 3
+# ── Paths — adjust if your layout differs ─────────────────────────────────────
+DATA_DIR   = Path('matrices')
+OUTPUT_DIR = Path('outputs/triads')
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CELL 4
+# ── Load weight matrix ─────────────────────────────────────────────────────────
+w_ij = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+
+# Ensure row/column labels are clean strings
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+
+nodes    = list(w_ij.index)
+n_nodes  = len(nodes)
+W        = w_ij.values       # (72 x 72) numpy array
+
+print(f"Loaded weight matrix: {n_nodes} nodes")
+print(f"Non-zero edges:        {(W != 0).sum()}")
+print(f"  Positive (excitatory): {(W > 0).sum()}")
+print(f"  Negative (inhibitory): {(W < 0).sum()}")
+Loaded weight matrix: 72 nodes
+Non-zero edges:        1151
+  Positive (excitatory): 523
+  Negative (inhibitory): 628
+
+
+CELL 5
+# ── Build spatial possibility mask from netlist ────────────────────
+# Presence in wij_netlist = axonal-dendritic overlap exists (Peters' rule)
+# This mirrors Rees et al.'s approach of only considering spatially possible pairs
+# A pair is spatially possible if EITHER directed edge appears in the netlist
+
+netlist = pd.read_csv(DATA_DIR / 'wij_netlist.csv')
+netlist['Presynaptic Neuron Type']  = netlist['Presynaptic Neuron Type'].str.strip()
+netlist['Postsynaptic Neuron Type'] = netlist['Postsynaptic Neuron Type'].str.strip()
+
+possible_pairs = set(
+    zip(netlist['Presynaptic Neuron Type'], netlist['Postsynaptic Neuron Type'])
+)
+
+# Directed spatial mask matrix
+POSSIBLE = np.zeros((n_nodes, n_nodes), dtype=bool)
+for pre, post in possible_pairs:
+    if pre in nodes and post in nodes:
+        POSSIBLE[nodes.index(pre), nodes.index(post)] = True
+
+print(f"Spatially possible directed pairs: {POSSIBLE.sum()}")
+print(f"Spatially impossible pairs (excl. diagonal): "
+      f"{(n_nodes * (n_nodes-1)) - POSSIBLE.sum()}")
+Spatially possible directed pairs: 1111
+Spatially impossible pairs (excl. diagonal): 4001
+
+
+CELL 6
+Excluded trimer combinations with >2 edges (
+CELL 7
+# ── Enumerate triads ───────────────────────────────────────────────────────────
+# Iterate over all unique unordered triplets C(72,3) = 59,640
+# Skip fully disconnected triplets (all 6 edge weights = 0)
+# Record all 6 directed weights + reciprocity flags per pair
+
+records = []
+
+for i, j, k in combinations(range(n_nodes), 3):
+
+    w12 = W[i, j];  w21 = W[j, i]
+    w13 = W[i, k];  w31 = W[k, i]
+    w23 = W[j, k];  w32 = W[k, j]
+
+    edge_weights = [w12, w21, w13, w31, w23, w32]
+
+    # Skip if any node is completely disconnected from the other two
+    node1_connected = (w12 != 0) or (w21 != 0) or (w13 != 0) or (w31 != 0)
+    node2_connected = (w12 != 0) or (w21 != 0) or (w23 != 0) or (w32 != 0)
+    node3_connected = (w13 != 0) or (w31 != 0) or (w23 != 0) or (w32 != 0)
+
+    if not (node1_connected and node2_connected and node3_connected):
+        continue
+
+    # Reciprocity: both directions non-zero for that pair
+    recip_12 = (w12 != 0) and (w21 != 0)
+    recip_13 = (w13 != 0) and (w31 != 0)
+    recip_23 = (w23 != 0) and (w32 != 0)
+
+    n_edges = sum(w != 0 for w in edge_weights)
+
+    # Triad score: product of non-zero edge weights (preserves sign)
+    present     = [w for w in edge_weights if w != 0]
+    triad_score = float(np.prod(present))
+
+    records.append({
+        'node1':       nodes[i],
+        'node2':       nodes[j],
+        'node3':       nodes[k],
+        # All 6 directed edge weights (0 = edge absent)
+        'w_12':        w12,
+        'w_13':        w13,
+        'w_21':        w21,
+        'w_23':        w23,
+        'w_31':        w31,
+        'w_32':        w32,
+        # Reciprocity per node pair
+        'recip_12':    recip_12,
+        'recip_13':    recip_13,
+        'recip_23':    recip_23,
+        # Summary
+        'n_edges':     n_edges,
+        'triad_score': triad_score,
+    })
+
+triads = pd.DataFrame(records)
+
+print(f"Total connected triads: {len(triads):,}")
+print(f"  1-edge:           {(triads['n_edges'] == 1).sum():,}")
+print(f"  2-edge:           {(triads['n_edges'] == 2).sum():,}")
+print(f"  3-edge:           {(triads['n_edges'] == 3).sum():,}")
+print(f"  4-edge:           {(triads['n_edges'] == 4).sum():,}")
+print(f"  5-edge:           {(triads['n_edges'] == 5).sum():,}")
+print(f"  6-edge (full):    {(triads['n_edges'] == 6).sum():,}")
+print(f"\nWith ≥1 reciprocal pair: "
+      f"{(triads[['recip_12','recip_13','recip_23']].any(axis=1)).sum():,}")
+Total connected triads: 9,929
+  1-edge:           0
+  2-edge:           2,811
+  3-edge:           3,634
+  4-edge:           2,031
+  5-edge:           887
+  6-edge (full):    566
+
+With ≥1 reciprocal pair: 5,933
+
+
+CELL 8
+# ── Preview ────────────────────────────────────────────────────────────────────
+print(triads.head(10).to_string())
+        node1                 node2             node3  w_12          w_13         w_21          w_23          w_31          w_32  recip_12  recip_13  recip_23  n_edges   triad_score
+0  DG Granule  DG Semilunar Granule          DG Mossy   0.0  1.548576e+06  10939.47786  177762.26890  21695.054870  12630.591490     False      True      True        5  8.251886e+23
+1  DG Granule  DG Semilunar Granule         DG AIPRIM   0.0  8.966392e+05  10939.47786  175502.85010  -5198.707572  -4221.690277     False      True      True        5  3.778159e+22
+2  DG Granule  DG Semilunar Granule     DG Axo Axonic   0.0  7.085299e+05  10939.47786  128067.62300    -39.867543      0.000000     False      True     False        4 -3.957433e+16
+3  DG Granule  DG Semilunar Granule         DG Basket   0.0  3.813847e+05  10939.47786   90708.45106 -30832.191480      0.000000     False      True     False        4 -1.166842e+19
+4  DG Granule  DG Semilunar Granule          DG HICAP   0.0  4.183161e+05  10939.47786   98020.43648   -125.960144   -103.010062     False      True      True        5  5.820102e+18
+5  DG Granule  DG Semilunar Granule           DG HIPP   0.0  8.265612e+05  10939.47786   92711.44971  -4519.965682  -4421.758813     False      True      True        5  1.675464e+22
+6  DG Granule  DG Semilunar Granule         DG HIPROM   0.0  1.008478e+06  10939.47786  245668.80320     -7.197890     -7.083912     False      True      True        5  1.381948e+17
+7  DG Granule  DG Semilunar Granule          DG MOLAX   0.0  6.271790e+05  10939.47786  118054.76480  -3449.792253  -3165.375504     False      True      True        5  8.844837e+21
+8  DG Granule  DG Semilunar Granule           DG MOPP   0.0  0.000000e+00  10939.47786       0.00000   -141.225297   -130.095027     False     False     False        3  2.009878e+08
+9  DG Granule  DG Semilunar Granule  DG Neurogliaform   0.0  0.000000e+00  10939.47786       0.00000    -48.706768    -52.294380     False     False     False        3  2.786384e+07
+
+
+CELL 9
+# ── Save ───────────────────────────────────────────────────────────────────────
+out_path = OUTPUT_DIR / 'triad_enumeration.csv'
+triads.to_csv(out_path, index=False)
+print(f"Saved → {out_path}  ({triads.shape[0]:,} rows x {triads.shape[1]} cols)")
+Saved → outputs\triads\triad_enumeration.csv  (9,929 rows x 14 cols)
+
+
+CELL 10
+## Quick-reference: working with the output
+
+```python
+# Filter to triads where node1 is a specific neuron
+triads[triads['node1'] == 'CA1 Pyramidal']
+
+# Find all fully reciprocal triads (all 3 pairs reciprocal)
+fully_recip = triads[triads[['recip_12','recip_13','recip_23']].all(axis=1)]
+
+# Find triads containing a specific neuron in any position
+neuron = 'DG Granule'
+mask = (triads['node1'] == neuron) | (triads['node2'] == neuron) | (triads['node3'] == neuron)
+triads[mask]
+
+# Filter to fully connected triads only
+triads[triads['n_edges'] == 6]
+
+# Count reciprocal pairs per triad (0, 1, 2, or 3)
+triads['n_recip_pairs'] = triads[['recip_12','recip_13','recip_23']].sum(axis=1)
+```
+
+## To Do:  
+- histogram of EEI configurations and counts
+- get information on same 72-nodes from original Rees dataset
+CELL 11

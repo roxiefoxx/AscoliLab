@@ -1,0 +1,70 @@
+cell_type,regional_node_count,regions,ei_labels,full_node_names
+AIPRIM,1,DG,I,DG AIPRIM
+Axo Axonic,3,CA1 | CA3 | DG,I,CA1 Axo Axonic | CA3 Axo Axonic | DG Axo Axonic
+Back Projection,1,CA1,I,CA1 Back Projection
+Basket,4,CA1 | CA2 | CA3 | DG,I,CA1 Basket | CA2 Basket | CA3 Basket | DG Basket
+Basket CCK+,2,CA1 | CA3,I,CA1 Basket CCK+ | CA3 Basket CCK+
+Bistratified,2,CA1 | CA2,I,CA1 Bistratified | CA2 Bistratified
+CA1 Projecting Pyramidal,1,SUB,E,SUB CA1 Projecting Pyramidal
+Granule,2,CA3 | DG,E,CA3 Granule | DG Granule
+HICAP,1,DG,I,DG HICAP
+HIPP,1,DG,I,DG HIPP
+HIPROM,1,DG,I,DG HIPROM
+Hilar Ectopic Granule,1,DG,E,DG Hilar Ectopic Granule
+Horizontal Axo Axonic,2,CA1 | CA3,I,CA1 Horizontal Axo Axonic | CA3 Horizontal Axo Axonic
+Horizontal Basket,1,CA1,I,CA1 Horizontal Basket
+Ivy,1,CA1,I,CA1 Ivy
+LI II Multipolar Pyramidal,1,EC,E,EC LI II Multipolar Pyramidal
+LI II Pyramidal Fan,1,EC,E,EC LI II Pyramidal Fan
+LII III Pyramidal Multiform,1,MEC,E,MEC LII III Pyramidal Multiform
+LII III Pyramidal Tripolar,1,EC,E,EC LII III Pyramidal Tripolar
+LII Oblique Pyramidal,1,MEC,E,MEC LII Oblique Pyramidal
+LII Stellate,1,MEC,E,MEC LII Stellate
+LIII Bipolar Complex Pyramidal,1,MEC,E,MEC LIII Bipolar Complex Pyramidal
+LIII Complex Pyramidal,2,LEC | MEC,E,LEC LIII Complex Pyramidal | MEC LIII Complex Pyramidal
+LIII Multipolar Principal,1,LEC,E,LEC LIII Multipolar Principal
+LIII Pyramidal,1,EC,E,EC LIII Pyramidal
+LIII Pyramidal Stellate,1,EC,E,EC LIII Pyramidal Stellate
+LIII Stellate,1,EC,E,EC LIII Stellate
+LIII Superficial Multipolar Interneuron,1,MEC,I,MEC LIII Superficial Multipolar Interneuron
+LIII Superficial Trilayered Interneuron,1,MEC,I,MEC LIII Superficial Trilayered Interneuron
+LIII V Bipolar Pyramidal,1,EC,E,EC LIII V Bipolar Pyramidal
+LIV VI Deep Multipolar Principal,1,EC,E,EC LIV VI Deep Multipolar Principal
+LMR,1,CA1,I,CA1 LMR
+LMR Targeting,1,CA3,I,CA3 LMR Targeting
+LV Deep Pyramidal,1,EC,E,EC LV Deep Pyramidal
+LV Multipolar Pyramidal,1,MEC,E,MEC LV Multipolar Pyramidal
+LV Pyramidal,1,MEC,E,MEC LV Pyramidal
+LV Superficial Pyramidal,1,MEC,E,MEC LV Superficial Pyramidal
+LV VI Pyramidal Polymorphic,1,MEC,E,MEC LV VI Pyramidal Polymorphic
+LVI Multipolar Pyramidal,1,LEC,E,LEC LVI Multipolar Pyramidal
+Lucidum ORAX,1,CA3,I,CA3 Lucidum ORAX
+MOLAX,1,DG,I,DG MOLAX
+MOPP,1,DG,I,DG MOPP
+Mossy,1,DG,E,DG Mossy
+Mossy Fiber Associated,1,CA3,I,CA3 Mossy Fiber Associated
+Mossy Fiber Associated ORDEN,1,CA3,I,CA3 Mossy Fiber Associated ORDEN
+Neurogliaform,2,CA1 | DG,I,CA1 Neurogliaform | DG Neurogliaform
+Neurogliaform Projecting,1,CA1,I,CA1 Neurogliaform Projecting
+O LM,2,CA1 | CA3,I,CA1 O LM | CA3 O LM
+O LMR,1,CA1,I,CA1 O LMR
+OR LM,1,CA1,I,CA1 OR LM
+Oriens Alveus,1,CA1,I,CA1 Oriens Alveus
+Oriens Bistratified,1,CA1,I,CA1 Oriens Bistratified
+Perforant Path Associated,1,CA1,I,CA1 Perforant Path Associated
+Perforant Path Associated QuadD,1,CA1,I,CA1 Perforant Path Associated QuadD
+Pyramidal,4,CA1 | CA2 | CA3 | CA3c,E,CA1 Pyramidal | CA2 Pyramidal | CA3 Pyramidal | CA3c Pyramidal
+Quadrilaminar,1,CA1,I,CA1 Quadrilaminar
+R Receiving Apical Targeting,1,CA1,I,CA1 R Receiving Apical Targeting
+Radial Trilaminar,1,CA1,I,CA1 Radial Trilaminar
+Radiatum,1,CA1,I,CA1 Radiatum
+Radiatum Giant,1,CA1,E,CA1 Radiatum Giant
+Recurrent O LM,1,CA1,I,CA1 Recurrent O LM
+SO SO,1,CA1,I,CA1 SO SO
+SP SR,1,CA2,I,CA2 SP SR
+Schaffer Collateral Associated,1,CA1,I,CA1 Schaffer Collateral Associated
+Semilunar Granule,1,DG,E,DG Semilunar Granule
+Spiny Lucidum,1,CA3,I,CA3 Spiny Lucidum
+Total Molecular Layer,1,DG,I,DG Total Molecular Layer
+Trilaminar,2,CA1 | CA3,I,CA1 Trilaminar | CA3 Trilaminar
+Wide Arbor Basket,1,CA2,I,CA2 Wide Arbor Basket

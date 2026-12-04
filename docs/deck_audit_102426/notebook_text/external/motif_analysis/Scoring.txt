@@ -1,0 +1,131 @@
+CELL 1
+import numpy as np
+import pandas as pd
+import itertools
+
+# 1. SETUP: Replace this with your actual 12x12 matrix
+# For this example, I'll generate a random signed matrix to show the logic
+nodes = [f"Node_{i+1}" for i in range(12)]
+data = np.random.uniform(-100, 100, (12, 12)) 
+adj_matrix = pd.DataFrame(data, index=nodes, columns=nodes)
+
+print("--- 12-Node Connectivity Matrix (First 5 Rows) ---")
+print(adj_matrix.head())
+
+CELL 2
+# ==========================================================
+# 2. NEURON RANKING (IMPORTANCE & ROLE)
+# ==========================================================
+
+# Out-Strength: How much this neuron drives others (Influence)
+out_strength = adj_matrix.sum(axis=1)
+
+# In-Strength: How much others drive this neuron (Reception)
+in_strength = adj_matrix.sum(axis=0)
+
+# Net Impact: Positive = Broadcaster, Negative = Consumer
+net_impact = out_strength - in_strength
+
+# Total Involvement: Absolute magnitude of all activity
+total_involvement = adj_matrix.abs().sum(axis=1) + adj_matrix.abs().sum(axis=0)
+
+rankings = pd.DataFrame({
+    'Out_Strength (Driver)': out_strength,
+    'In_Strength (Sink)': in_strength,
+    'Net_Impact': net_impact,
+    'Total_Involvement': total_involvement
+}).sort_values(by='Out_Strength (Driver)', ascending=False)
+
+print("\n--- Top Neuron Rankings by Driver Strength ---")
+print(rankings.head(10))
+CELL 3
+# ==========================================================
+# 3. TRIMER SCORING (THREE-NEURON MOTIFS)
+# ==========================================================
+
+def score_trimers(matrix):
+    node_names = matrix.index.tolist()
+    trimer_results = []
+    
+    # Iterate through all unique combinations of 3 neurons
+    for combo in itertools.combinations(node_names, 3):
+        A, B, C = combo
+        
+        # Extract the 6 connections in the trimer
+        # Forward: A->B, B->C, C->A | Backward: B->A, C->B, A->C
+        w_ab, w_bc, w_ca = matrix.loc[A,B], matrix.loc[B,C], matrix.loc[C,A]
+        w_ba, w_cb, w_ac = matrix.loc[B,A], matrix.loc[C,B], matrix.loc[A,C]
+        
+        # Method A: Total Magnitude (Dense Connectivity)
+        magnitude = abs(w_ab) + abs(w_bc) + abs(w_ca) + abs(w_ba) + abs(w_cb) + abs(w_ac)
+        
+        # Method B: Loop Score (Oscillatory Potential)
+        # A negative product suggests a balance of E/I that creates cycles
+        loop_cw = w_ab * w_bc * w_ca  # Clockwise loop
+        loop_ccw = w_ba * w_ac * w_cb # Counter-clockwise loop
+        
+        trimer_results.append({
+            'Trimer': f"{A}-{B}-{C}",
+            'Total_Magnitude': magnitude,
+            'CW_Loop_Score': loop_cw,
+            'CCW_Loop_Score': loop_ccw,
+            'Is_Oscillatory': (loop_cw < 0 or loop_ccw < 0)
+        })
+        
+    return pd.DataFrame(trimer_results)
+CELL 4
+trimer_df = score_trimers(adj_matrix)
+
+# Show top trimers by Magnitude
+print("\n--- Top 5 Trimers by Total Connection Strength ---")
+print(trimer_df.sort_values(by='Total_Magnitude', ascending=False).head(5))
+
+# Show top "Oscillatory" Trimers (Strongest negative loops)
+print("\n--- Top 5 Potential Oscillatory Trimers (Negative Loop Score) ---")
+print(trimer_df[trimer_df['Is_Oscillatory']].sort_values(by='CW_Loop_Score').head(5))
+CELL 5
+# ==========================================================
+# 4. NODE-LEVEL PRODUCT SCORE (INTERNAL CHARACTER)
+# ==========================================================
+
+def calculate_node_product_scores(matrix):
+    node_scores = []
+    
+    for node in matrix.index:
+        # Get all non-zero out-going weights for this neuron type
+        out_weights = matrix.loc[node, :]
+        active_weights = out_weights[out_weights != 0].values
+        
+        if len(active_weights) > 0:
+            # 1. Determine the Net Sign (Negative if odd number of inhibitory connections)
+            net_sign = np.sign(np.prod(np.sign(active_weights)))
+            
+            # 2. Use Log-Sum to handle vast magnitudes without overflow
+            # This is mathematically equivalent to log(product of magnitudes)
+            log_magnitude_sum = np.sum(np.log10(np.abs(active_weights)))
+            
+            # 3. Geometric Mean (Average Magnitude per connection)
+            # This brings the score back to a readable scale (like your original weights)
+            geom_mean_mag = 10**(log_magnitude_sum / len(active_weights))
+            
+            node_scores.append({
+                'Neuron_Type': node,
+                'Net_Sign': "+" if net_sign > 0 else "-",
+                'Log_Product_Magnitude': log_magnitude_sum,
+                'Geometric_Mean_Weight': net_sign * geom_mean_mag,
+                'Num_Connections': len(active_weights)
+            })
+        else:
+            node_scores.append({
+                'Neuron_Type': node, 'Net_Sign': "0", 
+                'Log_Product_Magnitude': 0, 'Geometric_Mean_Weight': 0, 
+                'Num_Connections': 0
+            })
+
+    return pd.DataFrame(node_scores).sort_values(by='Log_Product_Magnitude', ascending=False)
+
+node_product_df = calculate_node_product_scores(adj_matrix)
+
+print("\n--- Neuron Type Product Scores (Character & Influence) ---")
+print("Geometric_Mean_Weight represents the 'average' power and sign of the neuron's influence.")
+print(node_product_df)

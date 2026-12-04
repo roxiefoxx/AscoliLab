@@ -1,0 +1,86 @@
+position,node,node_index
+0,EC LI II Pyramidal Fan,62
+1,EC LI II Multipolar Pyramidal,61
+2,EC LII III Pyramidal Tripolar,63
+3,MEC LII Stellate,75
+4,CA3 Pyramidal,43
+5,EC LIII Pyramidal Stellate,65
+6,CA3c Pyramidal,46
+7,CA2 Pyramidal,30
+8,CA3 Trilaminar,45
+9,CA1 Radiatum Giant,23
+10,CA1 Pyramidal,18
+11,EC LIV VI Deep Multipolar Principal,68
+12,EC LIII V Bipolar Pyramidal,67
+13,MEC LII III Pyramidal Multiform,73
+14,MEC LV Pyramidal,81
+15,DG Semilunar Granule,59
+16,CA1 Oriens Bistratified,15
+17,DG Granule,50
+18,LEC LIII Complex Pyramidal,70
+19,EC LV Deep Pyramidal,69
+20,MEC LV Superficial Pyramidal,82
+21,MEC LV Multipolar Pyramidal,80
+22,LEC LVI Multipolar Pyramidal,72
+23,LEC LIII Multipolar Principal,71
+24,MEC LIII Bipolar Complex Pyramidal,76
+25,MEC LIII Complex Pyramidal,77
+26,MEC LIII Superficial Trilayered Interneuron,79
+27,MEC LII Oblique Pyramidal,74
+28,EC LIII Stellate,66
+29,EC LIII Pyramidal,64
+30,SUB CA1 Projecting Pyramidal,84
+31,CA1 Schaffer Collateral Associated,26
+32,CA1 Back Projection,1
+33,MEC LV VI Pyramidal Polymorphic,83
+34,CA3 Spiny Lucidum,44
+35,CA3 O LM,42
+36,CA3 LMR Targeting,38
+37,CA3 Granule,36
+38,CA3 Mossy Fiber Associated,40
+39,CA2 Wide Arbor Basket,32
+40,DG Mossy,57
+41,DG HIPP,52
+42,MEC LIII Superficial Multipolar Interneuron,78
+43,CA2 Basket,28
+44,CA2 SP SR,31
+45,CA2 Bistratified,29
+46,CA1 Basket CCK+,3
+47,CA1 Ivy,7
+48,CA1 Bistratified,4
+49,CA1 SO SO,25
+50,CA1 Recurrent O LM,24
+51,CA1 Trilaminar,27
+52,CA1 O LMR,12
+53,CA1 O LM,11
+54,CA1 Radiatum,22
+55,CA1 R Receiving Apical Targeting,20
+56,CA1 Neurogliaform,9
+57,CA1 Perforant Path Associated,16
+58,CA1 Oriens Alveus,14
+59,CA1 Basket,2
+60,CA1 Horizontal Basket,6
+61,CA1 OR LM,13
+62,DG Total Molecular Layer,60
+63,DG MOPP,56
+64,DG AIPRIM,47
+65,DG Basket,49
+66,DG MOLAX,55
+67,DG Neurogliaform,58
+68,CA1 Neurogliaform Projecting,10
+69,CA1 LMR,8
+70,CA1 Radial Trilaminar,21
+71,CA1 Quadrilaminar,19
+72,CA1 Horizontal Axo Axonic,5
+73,CA1 Perforant Path Associated QuadD,17
+74,CA1 Axo Axonic,0
+75,DG HICAP,51
+76,DG Hilar Ectopic Granule,54
+77,DG HIPROM,53
+78,CA3 Basket CCK+,35
+79,CA3 Basket,34
+80,CA3 Mossy Fiber Associated ORDEN,41
+81,CA3 Lucidum ORAX,39
+82,DG Axo Axonic,48
+83,CA3 Horizontal Axo Axonic,37
+84,CA3 Axo Axonic,33

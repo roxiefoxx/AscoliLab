@@ -1,0 +1,1768 @@
+CELL 1 [None]
+# E→E backbone comparison with and without self-connections
+
+This notebook loads `mij_matrix.csv`, classifies excitatory senders from the sign of outgoing weights, then compares:
+
+1. greedy strongest outgoing simple path,
+2. maximum spanning tree backbone,
+3. bounded branch-and-bound path search,
+4. beam dynamic-programming path search.
+
+Each method is run under both `no_self` and `with_self`. The notebook writes comparison tables, stepwise greedy path printouts, and network plots for visual inspection.
+
+CELL 2 [1]
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import networkx as nx
+
+INPUT_CSV = "mij_matrix.csv"
+OUTDIR = Path("ee_backbone_compare_self_modes")
+PLOTDIR = OUTDIR / "plots"
+OUTDIR.mkdir(exist_ok=True)
+PLOTDIR.mkdir(exist_ok=True)
+
+# Practical controls
+BB_MAX_EXPANSIONS = 300        # bounded branch-and-bound; raise for deeper search
+BB_TOP_K_PER_NODE = 4          # branching factor cap
+DP_BEAM_WIDTH = 75             # beam-limited dynamic programming states per depth
+
+# Plot controls
+VISUALIZE_ALL_SEEDS = False
+VISUALIZE_SEEDS = None         # None means first 3 excitatory seeds
+MAX_INLINE_FIGURES = 6
+
+CELL 3 [2]
+W = pd.read_csv(INPUT_CSV, index_col=0).apply(pd.to_numeric, errors="coerce").fillna(0.0)
+assert W.shape[0] == W.shape[1]
+assert list(W.index) == list(W.columns)
+
+# Excitatory senders: in this matrix, positive outgoing weights encode excitatory signal.
+E_nodes = list(W.index[(W > 0).any(axis=1)])
+W_EE_raw = W.loc[E_nodes, E_nodes].clip(lower=0.0)
+
+print(f"Loaded {W.shape[0]}x{W.shape[1]} matrix.")
+print(f"Identified {len(E_nodes)} excitatory nodes.")
+display(pd.DataFrame({"excitatory_node": E_nodes}).head(40))
+
+node_sign_summary = pd.DataFrame({
+    "node": W.index,
+    "n_positive_out": (W > 0).sum(axis=1).values,
+    "n_negative_out": (W < 0).sum(axis=1).values,
+    "positive_out_sum": W.clip(lower=0).sum(axis=1).values,
+    "negative_out_sum": W.clip(upper=0).sum(axis=1).values,
+    "is_excitatory": [n in E_nodes for n in W.index],
+})
+node_sign_summary.to_csv(OUTDIR / "node_sign_summary.csv", index=False)
+
+Loaded 85x85 matrix.
+Identified 32 excitatory nodes.
+
+
+
+                        excitatory_node
+0                         CA1 Pyramidal
+1                    CA1 Radiatum Giant
+2                         CA2 Pyramidal
+3                           CA3 Granule
+4                         CA3 Pyramidal
+5                        CA3c Pyramidal
+6                            DG Granule
+7              DG Hilar Ectopic Granule
+8                              DG Mossy
+9                  DG Semilunar Granule
+10        EC LI II Multipolar Pyramidal
+11               EC LI II Pyramidal Fan
+12        EC LII III Pyramidal Tripolar
+13                    EC LIII Pyramidal
+14           EC LIII Pyramidal Stellate
+15                     EC LIII Stellate
+16          EC LIII V Bipolar Pyramidal
+17  EC LIV VI Deep Multipolar Principal
+18                 EC LV Deep Pyramidal
+19           LEC LIII Complex Pyramidal
+20        LEC LIII Multipolar Principal
+21         LEC LVI Multipolar Pyramidal
+22      MEC LII III Pyramidal Multiform
+23            MEC LII Oblique Pyramidal
+24                     MEC LII Stellate
+25   MEC LIII Bipolar Complex Pyramidal
+26           MEC LIII Complex Pyramidal
+27          MEC LV Multipolar Pyramidal
+28                     MEC LV Pyramidal
+29         MEC LV Superficial Pyramidal
+30      MEC LV VI Pyramidal Polymorphic
+31         SUB CA1 Projecting Pyramidal
+CELL 4 [3]
+def condition_matrix(condition):
+    M = W_EE_raw.copy().astype(float)
+    diag = pd.Series(np.diag(M.values).copy(), index=M.index).clip(lower=0.0)
+    np.fill_diagonal(M.values, 0.0)  # self-connections are scored as node rewards, not transitions
+    if condition == "no_self":
+        self_w = pd.Series(0.0, index=M.index)
+    elif condition == "with_self":
+        self_w = diag
+    else:
+        raise ValueError(condition)
+    return M, self_w
+
+positive_self = pd.DataFrame({
+    "node": W_EE_raw.index,
+    "positive_self_weight": np.diag(W_EE_raw.values),
+}).query("positive_self_weight > 0")
+positive_self.to_csv(OUTDIR / "positive_self_connections.csv", index=False)
+print(f"Positive E→E self-connections: {len(positive_self)}")
+display(positive_self.head(30))
+
+Positive E→E self-connections: 27
+
+
+
+                                   node  positive_self_weight
+0                         CA1 Pyramidal           2793.755517
+2                         CA2 Pyramidal           2163.138289
+4                         CA3 Pyramidal           3278.450766
+5                        CA3c Pyramidal            639.864070
+7              DG Hilar Ectopic Granule              0.921381
+8                              DG Mossy           1751.260654
+9                  DG Semilunar Granule             40.604694
+10        EC LI II Multipolar Pyramidal          18296.078460
+11               EC LI II Pyramidal Fan            370.754461
+12        EC LII III Pyramidal Tripolar           2277.297842
+13                    EC LIII Pyramidal             17.545063
+14           EC LIII Pyramidal Stellate            360.183063
+15                     EC LIII Stellate             60.684537
+16          EC LIII V Bipolar Pyramidal            471.825194
+17  EC LIV VI Deep Multipolar Principal           1969.344134
+18                 EC LV Deep Pyramidal            398.178202
+19           LEC LIII Complex Pyramidal            744.184544
+20        LEC LIII Multipolar Principal            496.409585
+21         LEC LVI Multipolar Pyramidal            212.667558
+22      MEC LII III Pyramidal Multiform            307.797307
+25   MEC LIII Bipolar Complex Pyramidal            176.615488
+26           MEC LIII Complex Pyramidal           1453.718071
+27          MEC LV Multipolar Pyramidal            201.786981
+28                     MEC LV Pyramidal            565.244728
+29         MEC LV Superficial Pyramidal            104.143488
+30      MEC LV VI Pyramidal Polymorphic           1336.060086
+31         SUB CA1 Projecting Pyramidal            960.242846
+CELL 5 [4]
+def finalize(method, condition, seed, nodes, edges, self_w, status="ok", tree=False):
+    if tree:
+        termini = sorted(set(nodes) - {e["sender"] for e in edges}) if edges else [seed]
+    else:
+        termini = [nodes[-1]] if nodes else [seed]
+    transition_sum = sum(e["transition_weight"] for e in edges)
+    self_sum = float(self_w.loc[list(dict.fromkeys(nodes))].sum()) if nodes else 0.0
+    return {
+        "method": method, "condition": condition, "seed": seed,
+        "nodes": nodes, "edges": edges, "length": len(edges),
+        "transition_weight_sum": transition_sum,
+        "self_weight_sum": self_sum,
+        "summed_weight": transition_sum + self_sum,
+        "termini": termini, "status": status,
+    }
+
+def greedy(seed, condition, M, self_w):
+    nodes=[seed]; visited={seed}; cur=seed; edges=[]; step_rows=[]
+    cum=float(self_w.loc[seed])
+    step_rows.append({"condition":condition,"seed":seed,"step":0,"sender":None,"receiver":seed,
+                      "transition_weight":0.0,"receiver_self_weight":float(self_w.loc[seed]),
+                      "increment_weight":float(self_w.loc[seed]),"cumulative_weight":cum})
+    step=1
+    while True:
+        row=M.loc[cur].copy()
+        row.loc[list(visited)] = 0.0
+        if row.max() <= 0: break
+        nxt=row.idxmax()
+        ew=float(row.loc[nxt]); sw=float(self_w.loc[nxt]); inc=ew+sw; cum+=inc
+        edges.append({"step":step,"sender":cur,"receiver":nxt,"transition_weight":ew,
+                      "receiver_self_weight":sw,"increment_weight":inc})
+        step_rows.append({"condition":condition,"seed":seed,"step":step,"sender":cur,"receiver":nxt,
+                          "transition_weight":ew,"receiver_self_weight":sw,
+                          "increment_weight":inc,"cumulative_weight":cum})
+        nodes.append(nxt); visited.add(nxt); cur=nxt; step+=1
+    out=finalize("greedy",condition,seed,nodes,edges,self_w)
+    out["steps"]=step_rows
+    return out
+
+def max_spanning_tree(seed, condition, M, self_w):
+    # Undirected maximum spanning tree on positive E-E weights; each seed orients the same tree outward.
+    G=nx.Graph()
+    for u in M.index:
+        G.add_node(u)
+    arr=M.values; labels=list(M.index)
+    for i,u in enumerate(labels):
+        for j in range(i+1,len(labels)):
+            v=labels[j]
+            w=max(float(arr[i,j]), float(arr[j,i]))
+            if w>0: G.add_edge(u,v,weight=w)
+    if G.number_of_edges()==0:
+        return finalize("maximum_spanning_tree",condition,seed,[seed],[],self_w,tree=True)
+    component=G.subgraph(nx.node_connected_component(G, seed)).copy()
+    T=nx.maximum_spanning_tree(component, weight="weight")
+    B=nx.bfs_tree(T, seed)
+    edges=[]; nodes=list(B.nodes())
+    for k,(u,v) in enumerate(B.edges(), start=1):
+        # Use directed weight if present, otherwise the reciprocal undirected support.
+        ew=float(M.loc[u,v]) if M.loc[u,v]>0 else float(M.loc[v,u])
+        sw=float(self_w.loc[v])
+        edges.append({"step":k,"sender":u,"receiver":v,"transition_weight":ew,
+                      "receiver_self_weight":sw,"increment_weight":ew+sw})
+    return finalize("maximum_spanning_tree",condition,seed,nodes,edges,self_w,tree=True)
+
+def branch_bound(seed, condition, M, self_w):
+    best_nodes=[seed]; best_edges=[]; best_score=float(self_w.loc[seed])
+    stack=[(seed,[seed],{seed},[],best_score)]
+    expansions=0
+    while stack and expansions < BB_MAX_EXPANSIONS:
+        cur,nodes,visited,edges,score=stack.pop(); expansions += 1
+        if score > best_score:
+            best_score=score; best_nodes=nodes; best_edges=edges
+        candidates=[]
+        row=M.loc[cur]
+        for nxt,ew in row.items():
+            if nxt not in visited and ew>0:
+                candidates.append((float(ew)+float(self_w.loc[nxt]),nxt,float(ew)))
+        candidates=sorted(candidates, reverse=True)[:BB_TOP_K_PER_NODE]
+        # bound is permissive; this remains a bounded B&B search for tractability
+        for inc,nxt,ew in candidates:
+            sw=float(self_w.loc[nxt])
+            new_edges=edges+[{"step":len(edges)+1,"sender":cur,"receiver":nxt,
+                              "transition_weight":ew,"receiver_self_weight":sw,
+                              "increment_weight":ew+sw}]
+            stack.append((nxt,nodes+[nxt],visited|{nxt},new_edges,score+ew+sw))
+    status="ok" if expansions < BB_MAX_EXPANSIONS else f"bounded_at_{BB_MAX_EXPANSIONS}_expansions"
+    return finalize("branch_bound",condition,seed,best_nodes,best_edges,self_w,status=status)
+
+def dynamic_programming(seed, condition, M, self_w):
+    states={(seed,(seed,)):(float(self_w.loc[seed]),[])}
+    best_key=(seed,(seed,)); best_score=float(self_w.loc[seed]); best_edges=[]
+    for depth in range(len(M.index)-1):
+        new={}
+        for (last,visited_tuple),(score,edges) in states.items():
+            visited=set(visited_tuple)
+            row=M.loc[last]
+            for nxt,ew in row.items():
+                if nxt in visited or ew<=0: continue
+                sw=float(self_w.loc[nxt])
+                key=(nxt, visited_tuple+(nxt,))
+                val=(score+float(ew)+sw, edges+[{"step":len(edges)+1,"sender":last,"receiver":nxt,
+                                                "transition_weight":float(ew),
+                                                "receiver_self_weight":sw,
+                                                "increment_weight":float(ew)+sw}])
+                if key not in new or val[0] > new[key][0]:
+                    new[key]=val
+                if val[0] > best_score:
+                    best_score=val[0]; best_key=key; best_edges=val[1]
+        if not new: break
+        items=sorted(new.items(), key=lambda kv:kv[1][0], reverse=True)[:DP_BEAM_WIDTH]
+        states=dict(items)
+    nodes=[seed]+[e["receiver"] for e in best_edges]
+    return finalize("dynamic_programming_beam",condition,seed,nodes,best_edges,self_w,status=f"beam_width_{DP_BEAM_WIDTH}")
+
+CELL 6 [5]
+results=[]; edge_rows=[]; greedy_rows=[]
+for condition in ["no_self","with_self"]:
+    M,self_w=condition_matrix(condition)
+    for seed in E_nodes:
+        for res in [
+            greedy(seed,condition,M,self_w),
+            max_spanning_tree(seed,condition,M,self_w),
+            branch_bound(seed,condition,M,self_w),
+            dynamic_programming(seed,condition,M,self_w),
+        ]:
+            results.append(res)
+            for e in res["edges"]:
+                edge_rows.append({**e, "condition":condition, "method":res["method"],
+                                  "seed":seed, "termini":"; ".join(res["termini"])})
+            if res["method"]=="greedy":
+                greedy_rows.extend(res["steps"])
+
+summary=pd.DataFrame([{
+    "condition":r["condition"], "method":r["method"], "seed":r["seed"],
+    "length":r["length"], "transition_weight_sum":r["transition_weight_sum"],
+    "self_weight_sum":r["self_weight_sum"], "summed_weight":r["summed_weight"],
+    "termini":"; ".join(r["termini"]), "path_or_tree_nodes":" -> ".join(r["nodes"]),
+    "status":r["status"],
+} for r in results])
+edges_df=pd.DataFrame(edge_rows)
+greedy_steps=pd.DataFrame(greedy_rows)
+
+summary.to_csv(OUTDIR/"method_comparison_long.csv", index=False)
+edges_df.to_csv(OUTDIR/"all_methods_edges.csv", index=False)
+greedy_steps.to_csv(OUTDIR/"greedy_stepwise_paths.csv", index=False)
+
+wide=summary.pivot_table(index=["seed","method"], columns="condition",
+                         values=["length","summed_weight","transition_weight_sum","self_weight_sum","termini","status"],
+                         aggfunc="first")
+wide.columns=[f"{a}_{b}" for a,b in wide.columns]
+wide=wide.reset_index()
+if "summed_weight_with_self" in wide and "summed_weight_no_self" in wide:
+    wide["delta_summed_weight_with_minus_no_self"]=wide["summed_weight_with_self"]-wide["summed_weight_no_self"]
+if "length_with_self" in wide and "length_no_self" in wide:
+    wide["delta_length_with_minus_no_self"]=wide["length_with_self"]-wide["length_no_self"]
+wide.to_csv(OUTDIR/"method_comparison_wide.csv", index=False)
+
+method_summary=summary.groupby(["condition","method"]).agg(
+    n_seeds=("seed","nunique"),
+    mean_length=("length","mean"),
+    median_length=("length","median"),
+    mean_summed_weight=("summed_weight","mean"),
+    median_summed_weight=("summed_weight","median"),
+).reset_index()
+method_summary.to_csv(OUTDIR/"method_summary.csv", index=False)
+
+display(method_summary)
+display(wide.head(30))
+
+
+   condition  ... median_summed_weight
+0    no_self  ...         96542.175151
+1    no_self  ...        217310.332490
+2    no_self  ...        121527.333900
+3    no_self  ...        511270.560872
+4  with_self  ...        102381.117570
+5  with_self  ...        250006.866842
+6  with_self  ...        135698.835239
+7  with_self  ...        552719.317879
+
+[8 rows x 7 columns]
+
+                        seed  ... delta_length_with_minus_no_self
+0              CA1 Pyramidal  ...                             -11
+1              CA1 Pyramidal  ...                               0
+2              CA1 Pyramidal  ...                               0
+3              CA1 Pyramidal  ...                               0
+4         CA1 Radiatum Giant  ...                             -15
+5         CA1 Radiatum Giant  ...                               0
+6         CA1 Radiatum Giant  ...                               0
+7         CA1 Radiatum Giant  ...                               0
+8              CA2 Pyramidal  ...                               0
+9              CA2 Pyramidal  ...                               0
+10             CA2 Pyramidal  ...                               0
+11             CA2 Pyramidal  ...                               0
+12               CA3 Granule  ...                               2
+13               CA3 Granule  ...                              -9
+14               CA3 Granule  ...                               0
+15               CA3 Granule  ...                               0
+16             CA3 Pyramidal  ...                               1
+17             CA3 Pyramidal  ...                              -2
+18             CA3 Pyramidal  ...                               0
+19             CA3 Pyramidal  ...                               0
+20            CA3c Pyramidal  ...                               3
+21            CA3c Pyramidal  ...                               0
+22            CA3c Pyramidal  ...                               0
+23            CA3c Pyramidal  ...                               0
+24                DG Granule  ...                               6
+25                DG Granule  ...                               0
+26                DG Granule  ...                               0
+27                DG Granule  ...                               0
+28  DG Hilar Ectopic Granule  ...                              -2
+29  DG Hilar Ectopic Granule  ...                             -10
+
+[30 rows x 16 columns]
+CELL 7 [None]
+## Greedy path printout with weights and cumulative weights
+CELL 8 [6]
+for condition in ["no_self","with_self"]:
+    print("\n" + "="*100)
+    print(f"GREEDY TREE/PATH STEPS — {condition}")
+    print("="*100)
+    for seed in E_nodes:
+        g=greedy_steps[(greedy_steps.condition==condition)&(greedy_steps.seed==seed)]
+        print(f"\nSeed: {seed}")
+        for _,r in g.iterrows():
+            if int(r.step)==0:
+                print(f"  step 0: inject {r.receiver} | self={r.receiver_self_weight:.6g} | cumulative={r.cumulative_weight:.6g}")
+            else:
+                print(f"  step {int(r.step)}: {r.sender} -> {r.receiver} | edge={r.transition_weight:.6g} | receiver_self={r.receiver_self_weight:.6g} | increment={r.increment_weight:.6g} | cumulative={r.cumulative_weight:.6g}")
+
+display(greedy_steps.head(80))
+
+
+====================================================================================================
+GREEDY TREE/PATH STEPS — no_self
+====================================================================================================
+
+Seed: CA1 Pyramidal
+  step 0: inject CA1 Pyramidal | self=0 | cumulative=0
+  step 1: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=13564.6
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=13651.4
+  step 3: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=15897.8
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=16201.8
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=16757.9
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=17296
+  step 7: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=17943.4
+  step 8: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=19136.5
+  step 9: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=38777.2
+  step 10: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=38779.5
+  step 11: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=63204
+  step 12: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=68040.4
+  step 13: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=70160.2
+  step 14: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=70160.2
+  step 15: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=70463.8
+
+Seed: CA1 Radiatum Giant
+  step 0: inject CA1 Radiatum Giant | self=0 | cumulative=0
+  step 1: CA1 Radiatum Giant -> CA1 Pyramidal | edge=52.5261 | receiver_self=0 | increment=52.5261 | cumulative=52.5261
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=13617.2
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=13703.9
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=15950.3
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=16254.3
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=16810.4
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=17348.5
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=17995.9
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=19189
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=38829.7
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=38832
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=63256.5
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=68092.9
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=70212.7
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=70212.7
+
+Seed: CA2 Pyramidal
+  step 0: inject CA2 Pyramidal | self=0 | cumulative=0
+  step 1: CA2 Pyramidal -> CA1 Pyramidal | edge=5532.56 | receiver_self=0 | increment=5532.56 | cumulative=5532.56
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=19097.2
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=19184
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=21430.3
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=21734.4
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=22290.4
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=22828.5
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=23476
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=24669.1
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=44309.7
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=44312
+  step 12: CA3c Pyramidal -> DG Granule | edge=7159.49 | receiver_self=0 | increment=7159.49 | cumulative=51471.5
+  step 13: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=96380.2
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=98500
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=98500
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=98803.6
+
+Seed: CA3 Granule
+  step 0: inject CA3 Granule | self=0 | cumulative=0
+  step 1: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=2.28081
+  step 2: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=85611.9
+  step 3: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=99176.5
+  step 4: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=99263.3
+  step 5: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=101510
+  step 6: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=101814
+  step 7: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=102370
+  step 8: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=102908
+  step 9: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=103555
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=104748
+  step 11: MEC LII Stellate -> CA2 Pyramidal | edge=6045.53 | receiver_self=0 | increment=6045.53 | cumulative=110794
+  step 12: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=115630
+  step 13: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=117750
+  step 14: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=117750
+  step 15: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=118054
+
+Seed: CA3 Pyramidal
+  step 0: inject CA3 Pyramidal | self=0 | cumulative=0
+  step 1: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=12467.3
+  step 2: CA2 Pyramidal -> CA1 Pyramidal | edge=5532.56 | receiver_self=0 | increment=5532.56 | cumulative=17999.9
+  step 3: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=31564.5
+  step 4: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=31651.3
+  step 5: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=33897.6
+  step 6: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=34201.7
+  step 7: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=34757.7
+  step 8: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=35295.8
+  step 9: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=35943.3
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=37136.4
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=56777
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=56779.3
+  step 13: CA3c Pyramidal -> DG Granule | edge=7159.49 | receiver_self=0 | increment=7159.49 | cumulative=63938.8
+  step 14: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=108848
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=110967
+
+Seed: CA3c Pyramidal
+  step 0: inject CA3c Pyramidal | self=0 | cumulative=0
+  step 1: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=85609.6
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=99174.3
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=99261
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=101507
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=101811
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=102367
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=102906
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=103553
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=104746
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=124387
+  step 11: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=0 | increment=0.942019 | cumulative=124388
+  step 12: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=136855
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=141691
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=143811
+
+Seed: DG Granule
+  step 0: inject DG Granule | self=0 | cumulative=0
+  step 1: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=44908.7
+  step 2: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=47028.5
+  step 3: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=0 | increment=0.0550568 | cumulative=47028.5
+  step 4: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=132638
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=146203
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=146290
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=148536
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=148840
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=149396
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=149934
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=150582
+  step 12: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=151775
+  step 13: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=171415
+  step 14: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=0 | increment=0.942019 | cumulative=171416
+  step 15: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=183884
+  step 16: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=184147
+
+Seed: DG Hilar Ectopic Granule
+  step 0: inject DG Hilar Ectopic Granule | self=0 | cumulative=0
+  step 1: DG Hilar Ectopic Granule -> DG Mossy | edge=1.61386 | receiver_self=0 | increment=1.61386 | cumulative=1.61386
+  step 2: DG Mossy -> DG Granule | edge=968.25 | receiver_self=0 | increment=968.25 | cumulative=969.864
+  step 3: DG Granule -> CA2 Pyramidal | edge=3360.73 | receiver_self=0 | increment=3360.73 | cumulative=4330.6
+  step 4: CA2 Pyramidal -> CA1 Pyramidal | edge=5532.56 | receiver_self=0 | increment=5532.56 | cumulative=9863.16
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=23427.8
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=23514.6
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=25760.9
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=26065
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=26621
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=27159.1
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=27806.6
+  step 12: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=28999.7
+  step 13: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=48640.3
+  step 14: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=48642.6
+  step 15: CA3c Pyramidal -> CA1 Radiatum Giant | edge=4064.51 | receiver_self=0 | increment=4064.51 | cumulative=52707.1
+
+Seed: DG Mossy
+  step 0: inject DG Mossy | self=0 | cumulative=0
+  step 1: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=2119.75
+  step 2: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=0 | increment=0.0550568 | cumulative=2119.81
+  step 3: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=87729.4
+  step 4: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=101294
+  step 5: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=101381
+  step 6: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=103627
+  step 7: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=103931
+  step 8: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=104487
+  step 9: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=105025
+  step 10: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=105673
+  step 11: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=106866
+  step 12: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=126507
+  step 13: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=0 | increment=0.942019 | cumulative=126508
+  step 14: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=138975
+  step 15: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=139238
+
+Seed: DG Semilunar Granule
+  step 0: inject DG Semilunar Granule | self=0 | cumulative=0
+  step 1: DG Semilunar Granule -> DG Mossy | edge=5155.11 | receiver_self=0 | increment=5155.11 | cumulative=5155.11
+  step 2: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=7274.86
+  step 3: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=0 | increment=0.0550568 | cumulative=7274.92
+  step 4: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=92884.5
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=106449
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=106536
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=108782
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=109086
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=109642
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=110181
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=110828
+  step 12: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=112021
+  step 13: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=131662
+  step 14: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=0 | increment=0.942019 | cumulative=131663
+  step 15: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=144130
+  step 16: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=144393
+
+Seed: EC LI II Multipolar Pyramidal
+  step 0: inject EC LI II Multipolar Pyramidal | self=0 | cumulative=0
+  step 1: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=0 | increment=30698 | cumulative=30698
+  step 2: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=0 | increment=861.191 | cumulative=31559.2
+  step 3: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=32752.3
+  step 4: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=52393
+  step 5: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=52395.2
+  step 6: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=138005
+  step 7: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=151569
+  step 8: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=151656
+  step 9: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=153903
+  step 10: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=154207
+  step 11: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=154763
+  step 12: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=155301
+  step 13: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=0 | increment=389.795 | cumulative=155691
+  step 14: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=155699
+
+Seed: EC LI II Pyramidal Fan
+  step 0: inject EC LI II Pyramidal Fan | self=0 | cumulative=0
+  step 1: EC LI II Pyramidal Fan -> EC LI II Multipolar Pyramidal | edge=7472.44 | receiver_self=0 | increment=7472.44 | cumulative=7472.44
+  step 2: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=0 | increment=30698 | cumulative=38170.4
+  step 3: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=0 | increment=861.191 | cumulative=39031.6
+  step 4: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=40224.7
+  step 5: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=59865.4
+  step 6: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=59867.7
+  step 7: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=145477
+  step 8: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=159042
+  step 9: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=159129
+  step 10: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=161375
+  step 11: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=161679
+  step 12: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=162235
+  step 13: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=162773
+  step 14: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=0 | increment=389.795 | cumulative=163163
+  step 15: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=163171
+
+Seed: EC LII III Pyramidal Tripolar
+  step 0: inject EC LII III Pyramidal Tripolar | self=0 | cumulative=0
+  step 1: EC LII III Pyramidal Tripolar -> EC LI II Multipolar Pyramidal | edge=4216.4 | receiver_self=0 | increment=4216.4 | cumulative=4216.4
+  step 2: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=0 | increment=30698 | cumulative=34914.4
+  step 3: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=0 | increment=861.191 | cumulative=35775.6
+  step 4: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=36968.7
+  step 5: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=56609.3
+  step 6: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=56611.6
+  step 7: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=142221
+  step 8: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=155786
+  step 9: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=155873
+  step 10: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=158119
+  step 11: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=158423
+  step 12: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=158979
+  step 13: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=159517
+  step 14: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=0 | increment=389.795 | cumulative=159907
+  step 15: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=159915
+
+Seed: EC LIII Pyramidal
+  step 0: inject EC LIII Pyramidal | self=0 | cumulative=0
+  step 1: EC LIII Pyramidal -> CA1 Pyramidal | edge=399.818 | receiver_self=0 | increment=399.818 | cumulative=399.818
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=13964.5
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=14051.2
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=16297.6
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=16601.6
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=17157.7
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=17695.8
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=18343.2
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=19536.3
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=39177
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=39179.3
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=63603.8
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=68440.2
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=70560
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=70560
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=70863.7
+
+Seed: EC LIII Pyramidal Stellate
+  step 0: inject EC LIII Pyramidal Stellate | self=0 | cumulative=0
+  step 1: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=5351.49
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=18916.1
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=19002.9
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=21249.3
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=21553.3
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=22109.4
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Stellate | edge=422.08 | receiver_self=0 | increment=422.08 | cumulative=22531.5
+  step 8: EC LIII Stellate -> MEC LIII Complex Pyramidal | edge=165.812 | receiver_self=0 | increment=165.812 | cumulative=22697.3
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=23890.4
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=43531
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=43533.3
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=67957.8
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=72794.3
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=74914
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=74914
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=75217.7
+
+Seed: EC LIII Stellate
+  step 0: inject EC LIII Stellate | self=0 | cumulative=0
+  step 1: EC LIII Stellate -> MEC LIII Complex Pyramidal | edge=165.812 | receiver_self=0 | increment=165.812 | cumulative=165.812
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=1358.9
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=20999.6
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=21001.9
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=106611
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=120176
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=120263
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=122509
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=122813
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=123369
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=123907
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=0 | increment=418.917 | cumulative=124326
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=0 | increment=156.103 | cumulative=124482
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=0 | increment=750.744 | cumulative=125233
+  step 15: MEC LV Multipolar Pyramidal -> MEC LV Superficial Pyramidal | edge=138.448 | receiver_self=0 | increment=138.448 | cumulative=125372
+  step 16: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=0 | increment=138.478 | cumulative=125510
+  step 17: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=135079
+  step 18: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=179988
+  step 19: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=182107
+  step 20: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=182107
+  step 21: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=194575
+  step 22: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=194838
+
+Seed: EC LIII V Bipolar Pyramidal
+  step 0: inject EC LIII V Bipolar Pyramidal | self=0 | cumulative=0
+  step 1: EC LIII V Bipolar Pyramidal -> LEC LIII Multipolar Principal | edge=1092.64 | receiver_self=0 | increment=1092.64 | cumulative=1092.64
+  step 2: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=1648.7
+  step 3: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=2186.8
+  step 4: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=7538.3
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=21102.9
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=21189.7
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=23436.1
+  step 8: LEC LVI Multipolar Pyramidal -> EC LV Deep Pyramidal | edge=111.365 | receiver_self=0 | increment=111.365 | cumulative=23547.4
+  step 9: EC LV Deep Pyramidal -> MEC LV Pyramidal | edge=172.396 | receiver_self=0 | increment=172.396 | cumulative=23719.8
+  step 10: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=33288.6
+  step 11: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=78197.3
+  step 12: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=80317
+  step 13: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=0 | increment=0.0550568 | cumulative=80317.1
+  step 14: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=104742
+  step 15: CA2 Pyramidal -> CA3 Pyramidal | edge=1188.46 | receiver_self=0 | increment=1188.46 | cumulative=105930
+  step 16: CA3 Pyramidal -> CA3 Granule | edge=3063.7 | receiver_self=0 | increment=3063.7 | cumulative=108994
+
+Seed: EC LIV VI Deep Multipolar Principal
+  step 0: inject EC LIV VI Deep Multipolar Principal | self=0 | cumulative=0
+  step 1: EC LIV VI Deep Multipolar Principal -> MEC LV VI Pyramidal Polymorphic | edge=2582.02 | receiver_self=0 | increment=2582.02 | cumulative=2582.02
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LV Deep Pyramidal | edge=78.2285 | receiver_self=0 | increment=78.2285 | cumulative=2660.25
+  step 3: EC LV Deep Pyramidal -> LEC LVI Multipolar Pyramidal | edge=608.891 | receiver_self=0 | increment=608.891 | cumulative=3269.14
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=3573.17
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=4129.24
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=4667.34
+  step 7: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=10018.8
+  step 8: CA1 Pyramidal -> EC LIII V Bipolar Pyramidal | edge=5659.76 | receiver_self=0 | increment=5659.76 | cumulative=15678.6
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=0 | increment=1055.6 | cumulative=16734.2
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=17927.3
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=37568
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=37570.2
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=61994.8
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=66831.2
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=68950.9
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=68951
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=69254.6
+
+Seed: EC LV Deep Pyramidal
+  step 0: inject EC LV Deep Pyramidal | self=0 | cumulative=0
+  step 1: EC LV Deep Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=633.558 | receiver_self=0 | increment=633.558 | cumulative=633.558
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=720.334
+  step 3: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=2966.7
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=3270.73
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=3826.79
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=4364.89
+  step 7: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=9716.39
+  step 8: CA1 Pyramidal -> EC LIII V Bipolar Pyramidal | edge=5659.76 | receiver_self=0 | increment=5659.76 | cumulative=15376.1
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=0 | increment=1055.6 | cumulative=16431.7
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=17624.8
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=37265.5
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=37267.8
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=61692.3
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=66528.7
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=68648.5
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=68648.5
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=68952.2
+
+Seed: LEC LIII Complex Pyramidal
+  step 0: inject LEC LIII Complex Pyramidal | self=0 | cumulative=0
+  step 1: LEC LIII Complex Pyramidal -> LEC LIII Multipolar Principal | edge=814.919 | receiver_self=0 | increment=814.919 | cumulative=814.919
+  step 2: LEC LIII Multipolar Principal -> EC LI II Multipolar Pyramidal | edge=539.452 | receiver_self=0 | increment=539.452 | cumulative=1354.37
+  step 3: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=0 | increment=30698 | cumulative=32052.4
+  step 4: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=0 | increment=861.191 | cumulative=32913.6
+  step 5: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=34106.6
+  step 6: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=53747.3
+  step 7: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=53749.6
+  step 8: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=139359
+  step 9: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=152924
+  step 10: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=153011
+  step 11: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=155257
+  step 12: LEC LVI Multipolar Pyramidal -> EC LIII Pyramidal Stellate | edge=138.994 | receiver_self=0 | increment=138.994 | cumulative=155396
+  step 13: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=0 | increment=389.795 | cumulative=155786
+  step 14: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=155794
+
+Seed: LEC LIII Multipolar Principal
+  step 0: inject LEC LIII Multipolar Principal | self=0 | cumulative=0
+  step 1: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=556.064
+  step 2: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=1094.16
+  step 3: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=6445.66
+  step 4: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=20010.3
+  step 5: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=20097.1
+  step 6: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=22343.4
+  step 7: LEC LVI Multipolar Pyramidal -> EC LV Deep Pyramidal | edge=111.365 | receiver_self=0 | increment=111.365 | cumulative=22454.8
+  step 8: EC LV Deep Pyramidal -> EC LIII V Bipolar Pyramidal | edge=180.401 | receiver_self=0 | increment=180.401 | cumulative=22635.2
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=0 | increment=1055.6 | cumulative=23690.8
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=24883.9
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=44524.6
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=44526.9
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=68951.4
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=73787.8
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=75907.6
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=75907.6
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=76211.2
+
+Seed: LEC LVI Multipolar Pyramidal
+  step 0: inject LEC LVI Multipolar Pyramidal | self=0 | cumulative=0
+  step 1: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=304.032
+  step 2: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=860.095
+  step 3: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=1398.2
+  step 4: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=6749.69
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=20314.3
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=20401.1
+  step 7: EC LIV VI Deep Multipolar Principal -> MEC LIII Complex Pyramidal | edge=1427.52 | receiver_self=0 | increment=1427.52 | cumulative=21828.6
+  step 8: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=23021.7
+  step 9: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=42662.4
+  step 10: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=42664.7
+  step 11: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=67089.2
+  step 12: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=71925.6
+  step 13: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=74045.4
+  step 14: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=74045.4
+  step 15: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=74349
+
+Seed: MEC LII III Pyramidal Multiform
+  step 0: inject MEC LII III Pyramidal Multiform | self=0 | cumulative=0
+  step 1: MEC LII III Pyramidal Multiform -> MEC LV VI Pyramidal Polymorphic | edge=1304.01 | receiver_self=0 | increment=1304.01 | cumulative=1304.01
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=1390.79
+  step 3: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=3637.15
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=3941.18
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=4497.25
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=5035.35
+  step 7: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=10386.8
+  step 8: CA1 Pyramidal -> EC LV Deep Pyramidal | edge=6927.88 | receiver_self=0 | increment=6927.88 | cumulative=17314.7
+  step 9: EC LV Deep Pyramidal -> EC LIII V Bipolar Pyramidal | edge=180.401 | receiver_self=0 | increment=180.401 | cumulative=17495.1
+  step 10: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=0 | increment=1055.6 | cumulative=18550.7
+  step 11: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=19743.8
+  step 12: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=39384.5
+  step 13: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=39386.8
+  step 14: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=63811.3
+  step 15: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=68647.7
+  step 16: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=70767.5
+  step 17: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=70767.5
+  step 18: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=71071.1
+
+Seed: MEC LII Oblique Pyramidal
+  step 0: inject MEC LII Oblique Pyramidal | self=0 | cumulative=0
+  step 1: MEC LII Oblique Pyramidal -> MEC LIII Complex Pyramidal | edge=455.44 | receiver_self=0 | increment=455.44 | cumulative=455.44
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=1648.52
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=21289.2
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=21291.5
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=106901
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=120466
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=120553
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=122799
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=123103
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=123659
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=124197
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=0 | increment=418.917 | cumulative=124616
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=0 | increment=156.103 | cumulative=124772
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=0 | increment=750.744 | cumulative=125523
+  step 15: MEC LV Multipolar Pyramidal -> MEC LV Superficial Pyramidal | edge=138.448 | receiver_self=0 | increment=138.448 | cumulative=125661
+  step 16: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=0 | increment=138.478 | cumulative=125800
+  step 17: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=135368
+  step 18: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=180277
+  step 19: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=182397
+  step 20: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=182397
+  step 21: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=194864
+  step 22: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=195127
+
+Seed: MEC LII Stellate
+  step 0: inject MEC LII Stellate | self=0 | cumulative=0
+  step 1: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=19640.7
+  step 2: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=19643
+  step 3: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=105253
+  step 4: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=118817
+  step 5: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=118904
+  step 6: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=121150
+  step 7: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=121454
+  step 8: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=122010
+  step 9: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=122549
+  step 10: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=123196
+  step 11: MEC LIII Complex Pyramidal -> MEC LII Oblique Pyramidal | edge=569.215 | receiver_self=0 | increment=569.215 | cumulative=123765
+  step 12: MEC LII Oblique Pyramidal -> MEC LV Superficial Pyramidal | edge=73.6351 | receiver_self=0 | increment=73.6351 | cumulative=123839
+  step 13: MEC LV Superficial Pyramidal -> MEC LV Multipolar Pyramidal | edge=218.511 | receiver_self=0 | increment=218.511 | cumulative=124057
+  step 14: MEC LV Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=149.073 | receiver_self=0 | increment=149.073 | cumulative=124206
+  step 15: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=0 | increment=156.103 | cumulative=124363
+  step 16: MEC LII III Pyramidal Multiform -> MEC LV Pyramidal | edge=548.807 | receiver_self=0 | increment=548.807 | cumulative=124911
+  step 17: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=134480
+  step 18: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=179389
+  step 19: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=181509
+  step 20: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=181509
+  step 21: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=193976
+  step 22: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=194239
+
+Seed: MEC LIII Bipolar Complex Pyramidal
+  step 0: inject MEC LIII Bipolar Complex Pyramidal | self=0 | cumulative=0
+  step 1: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=0 | increment=861.191 | cumulative=861.191
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=2054.28
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=21695
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=21697.2
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=107307
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=120871
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=120958
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=123205
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=123509
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=124065
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=124603
+  step 12: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=0 | increment=389.795 | cumulative=124993
+  step 13: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=125001
+
+Seed: MEC LIII Complex Pyramidal
+  step 0: inject MEC LIII Complex Pyramidal | self=0 | cumulative=0
+  step 1: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=1193.08
+  step 2: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=20833.8
+  step 3: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=20836
+  step 4: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=106446
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=120010
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=120097
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=122343
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=122647
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=123204
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=123742
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=0 | increment=418.917 | cumulative=124161
+  step 12: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=0 | increment=156.103 | cumulative=124317
+  step 13: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=0 | increment=750.744 | cumulative=125067
+  step 14: MEC LV Multipolar Pyramidal -> MEC LV Superficial Pyramidal | edge=138.448 | receiver_self=0 | increment=138.448 | cumulative=125206
+  step 15: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=0 | increment=138.478 | cumulative=125344
+  step 16: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=134913
+  step 17: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=179822
+  step 18: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=181942
+  step 19: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=181942
+  step 20: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=194409
+  step 21: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=194672
+
+Seed: MEC LV Multipolar Pyramidal
+  step 0: inject MEC LV Multipolar Pyramidal | self=0 | cumulative=0
+  step 1: MEC LV Multipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=457.24 | receiver_self=0 | increment=457.24 | cumulative=457.24
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=1650.33
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=21291
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=21293.3
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=106903
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=120468
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=120554
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=122801
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=123105
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=123661
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=124199
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=0 | increment=418.917 | cumulative=124618
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=0 | increment=156.103 | cumulative=124774
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Superficial Pyramidal | edge=589.787 | receiver_self=0 | increment=589.787 | cumulative=125364
+  step 15: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=0 | increment=138.478 | cumulative=125502
+  step 16: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=135071
+  step 17: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=179980
+  step 18: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=182099
+  step 19: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=182099
+  step 20: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=194567
+  step 21: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=194830
+
+Seed: MEC LV Pyramidal
+  step 0: inject MEC LV Pyramidal | self=0 | cumulative=0
+  step 1: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=9568.74
+  step 2: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=54477.4
+  step 3: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=56597.2
+  step 4: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=0 | increment=0.0550568 | cumulative=56597.3
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=142207
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=155772
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=155858
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=158105
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=158409
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=158965
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=159503
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=160150
+  step 13: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=161343
+  step 14: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=180984
+  step 15: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=0 | increment=0.942019 | cumulative=180985
+  step 16: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=193452
+  step 17: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=193715
+
+Seed: MEC LV Superficial Pyramidal
+  step 0: inject MEC LV Superficial Pyramidal | self=0 | cumulative=0
+  step 1: MEC LV Superficial Pyramidal -> MEC LIII Complex Pyramidal | edge=495.962 | receiver_self=0 | increment=495.962 | cumulative=495.962
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=1689.05
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=21329.7
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=21332
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=0 | increment=85609.6 | cumulative=106942
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=120506
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=120593
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=122839
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=123143
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=123699
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=124238
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=0 | increment=418.917 | cumulative=124657
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=0 | increment=156.103 | cumulative=124813
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=0 | increment=750.744 | cumulative=125563
+  step 15: MEC LV Multipolar Pyramidal -> MEC LV Pyramidal | edge=115.709 | receiver_self=0 | increment=115.709 | cumulative=125679
+  step 16: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=135248
+  step 17: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=0 | increment=44908.7 | cumulative=180157
+  step 18: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=182276
+  step 19: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=182276
+  step 20: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=0 | increment=12467.3 | cumulative=194744
+  step 21: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=195007
+
+Seed: MEC LV VI Pyramidal Polymorphic
+  step 0: inject MEC LV VI Pyramidal Polymorphic | self=0 | cumulative=0
+  step 1: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=86.776
+  step 2: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=2333.14
+  step 3: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=2637.17
+  step 4: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=3193.23
+  step 5: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=3731.34
+  step 6: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=0 | increment=5351.49 | cumulative=9082.83
+  step 7: CA1 Pyramidal -> EC LV Deep Pyramidal | edge=6927.88 | receiver_self=0 | increment=6927.88 | cumulative=16010.7
+  step 8: EC LV Deep Pyramidal -> EC LIII V Bipolar Pyramidal | edge=180.401 | receiver_self=0 | increment=180.401 | cumulative=16191.1
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=0 | increment=1055.6 | cumulative=17246.7
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=18439.8
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=38080.5
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=38082.8
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=62507.3
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=67343.7
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=69463.5
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=69463.5
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=69767.1
+
+Seed: SUB CA1 Projecting Pyramidal
+  step 0: inject SUB CA1 Projecting Pyramidal | self=0 | cumulative=0
+  step 1: SUB CA1 Projecting Pyramidal -> CA1 Pyramidal | edge=106.209 | receiver_self=0 | increment=106.209 | cumulative=106.209
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=0 | increment=13564.6 | cumulative=13670.9
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=0 | increment=86.776 | cumulative=13757.6
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=0 | increment=2246.36 | cumulative=16004
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=0 | increment=304.032 | cumulative=16308
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=0 | increment=556.064 | cumulative=16864.1
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=0 | increment=538.1 | cumulative=17402.2
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=0 | increment=647.432 | cumulative=18049.6
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=19242.7
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=38883.4
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=0 | increment=2.28081 | cumulative=38885.7
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=0 | increment=24424.5 | cumulative=63310.2
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=0 | increment=4836.41 | cumulative=68146.6
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0 | increment=2119.75 | cumulative=70266.4
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=0 | increment=0.0133035 | cumulative=70266.4
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=70570
+
+====================================================================================================
+GREEDY TREE/PATH STEPS — with_self
+====================================================================================================
+
+Seed: CA1 Pyramidal
+  step 0: inject CA1 Pyramidal | self=2793.76 | cumulative=2793.76
+  step 1: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=17694.5
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=19750.6
+  step 3: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=22209.6
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=23010.1
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=24310.3
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=25208.6
+  step 7: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=27309.7
+  step 8: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=28502.8
+  step 9: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=48143.5
+  step 10: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=48785.6
+  step 11: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=75373.3
+  step 12: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=81961
+  step 13: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=84081.7
+  step 14: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=87360.1
+  step 15: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=87663.8
+
+Seed: CA1 Radiatum Giant
+  step 0: inject CA1 Radiatum Giant | self=0 | cumulative=0
+  step 1: CA1 Radiatum Giant -> CA1 Pyramidal | edge=52.5261 | receiver_self=2793.76 | increment=2846.28 | cumulative=2846.28
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=17747
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=19803.1
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=22262.1
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=23062.6
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=24362.8
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=25261.1
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=27362.3
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=28555.3
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=48196
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=48838.2
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=75425.8
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=82013.5
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=84134.2
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=87412.7
+
+Seed: CA2 Pyramidal
+  step 0: inject CA2 Pyramidal | self=2163.14 | cumulative=2163.14
+  step 1: CA2 Pyramidal -> CA1 Pyramidal | edge=5532.56 | receiver_self=2793.76 | increment=8326.32 | cumulative=10489.5
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=25390.2
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=27446.3
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=29905.3
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=30705.8
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=32006
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=32904.3
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=35005.4
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=36198.5
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=55839.2
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=56481.3
+  step 12: CA3c Pyramidal -> DG Granule | edge=7159.49 | receiver_self=0 | increment=7159.49 | cumulative=63640.8
+  step 13: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=110301
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=112421
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=115700
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=116004
+
+Seed: CA3 Granule
+  step 0: inject CA3 Granule | self=0 | cumulative=0
+  step 1: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=642.145
+  step 2: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=89045.5
+  step 3: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=103946
+  step 4: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=106002
+  step 5: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=108461
+  step 6: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=109262
+  step 7: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=110562
+  step 8: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=111460
+  step 9: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=113561
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=114755
+  step 11: MEC LII Stellate -> CA2 Pyramidal | edge=6045.53 | receiver_self=2163.14 | increment=8208.67 | cumulative=122963
+  step 12: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=129551
+  step 13: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=131672
+  step 14: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=134950
+  step 15: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=135254
+
+Seed: CA3 Pyramidal
+  step 0: inject CA3 Pyramidal | self=3278.45 | cumulative=3278.45
+  step 1: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=17908.9
+  step 2: CA2 Pyramidal -> CA1 Pyramidal | edge=5532.56 | receiver_self=2793.76 | increment=8326.32 | cumulative=26235.2
+  step 3: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=41135.9
+  step 4: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=43192
+  step 5: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=45651.1
+  step 6: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=46451.5
+  step 7: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=47751.8
+  step 8: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=48650
+  step 9: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=50751.2
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=51944.3
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=71585
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=72227.1
+  step 13: CA3c Pyramidal -> DG Granule | edge=7159.49 | receiver_self=0 | increment=7159.49 | cumulative=79386.6
+  step 14: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=126047
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=128167
+
+Seed: CA3c Pyramidal
+  step 0: inject CA3c Pyramidal | self=639.864 | cumulative=639.864
+  step 1: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=89043.2
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=103944
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=106000
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=108459
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=109260
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=110560
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=111458
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=113559
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=114752
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=134393
+  step 11: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=3278.45 | increment=3279.39 | cumulative=137672
+  step 12: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=152303
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=158890
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=161011
+
+Seed: DG Granule
+  step 0: inject DG Granule | self=0 | cumulative=0
+  step 1: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=46660
+  step 2: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=48780.6
+  step 3: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=639.864 | increment=639.919 | cumulative=49420.6
+  step 4: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=137824
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=152725
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=154781
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=157240
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=158040
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=159340
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=160239
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=162340
+  step 12: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=163533
+  step 13: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=183174
+  step 14: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=3278.45 | increment=3279.39 | cumulative=186453
+  step 15: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=201084
+  step 16: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=201347
+
+Seed: DG Hilar Ectopic Granule
+  step 0: inject DG Hilar Ectopic Granule | self=0.921381 | cumulative=0.921381
+  step 1: DG Hilar Ectopic Granule -> DG Mossy | edge=1.61386 | receiver_self=1751.26 | increment=1752.87 | cumulative=1753.8
+  step 2: DG Mossy -> DG Granule | edge=968.25 | receiver_self=0 | increment=968.25 | cumulative=2722.05
+  step 3: DG Granule -> CA2 Pyramidal | edge=3360.73 | receiver_self=2163.14 | increment=5523.87 | cumulative=8245.92
+  step 4: CA2 Pyramidal -> CA1 Pyramidal | edge=5532.56 | receiver_self=2793.76 | increment=8326.32 | cumulative=16572.2
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=31472.9
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=33529.1
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=35988.1
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=36788.5
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=38088.8
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=38987.1
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=41088.2
+  step 12: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=42281.3
+  step 13: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=61922
+  step 14: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=62564.1
+  step 15: CA3c Pyramidal -> CA1 Radiatum Giant | edge=4064.51 | receiver_self=0 | increment=4064.51 | cumulative=66628.6
+
+Seed: DG Mossy
+  step 0: inject DG Mossy | self=1751.26 | cumulative=1751.26
+  step 1: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=3871.94
+  step 2: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=639.864 | increment=639.919 | cumulative=4511.86
+  step 3: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=92915.2
+  step 4: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=107816
+  step 5: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=109872
+  step 6: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=112331
+  step 7: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=113132
+  step 8: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=114432
+  step 9: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=115330
+  step 10: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=117431
+  step 11: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=118624
+  step 12: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=138265
+  step 13: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=3278.45 | increment=3279.39 | cumulative=141544
+  step 14: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=156175
+  step 15: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=156438
+
+Seed: DG Semilunar Granule
+  step 0: inject DG Semilunar Granule | self=40.6047 | cumulative=40.6047
+  step 1: DG Semilunar Granule -> DG Mossy | edge=5155.11 | receiver_self=1751.26 | increment=6906.37 | cumulative=6946.97
+  step 2: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=9067.65
+  step 3: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=639.864 | increment=639.919 | cumulative=9707.57
+  step 4: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=98110.9
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=113012
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=115068
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=117527
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=118327
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=119627
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=120526
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=122627
+  step 12: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=123820
+  step 13: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=143461
+  step 14: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=3278.45 | increment=3279.39 | cumulative=146740
+  step 15: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=161371
+  step 16: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=161634
+
+Seed: EC LI II Multipolar Pyramidal
+  step 0: inject EC LI II Multipolar Pyramidal | self=18296.1 | cumulative=18296.1
+  step 1: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=176.615 | increment=30874.6 | cumulative=49170.7
+  step 2: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=1453.72 | increment=2314.91 | cumulative=51485.6
+  step 3: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=52678.7
+  step 4: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=72319.4
+  step 5: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=72961.5
+  step 6: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=161365
+  step 7: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=176266
+  step 8: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=178322
+  step 9: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=180781
+  step 10: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=181581
+  step 11: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=182881
+  step 12: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=183780
+  step 13: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=960.243 | increment=1350.04 | cumulative=185130
+  step 14: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=185138
+
+Seed: EC LI II Pyramidal Fan
+  step 0: inject EC LI II Pyramidal Fan | self=370.754 | cumulative=370.754
+  step 1: EC LI II Pyramidal Fan -> EC LI II Multipolar Pyramidal | edge=7472.44 | receiver_self=18296.1 | increment=25768.5 | cumulative=26139.3
+  step 2: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=176.615 | increment=30874.6 | cumulative=57013.9
+  step 3: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=1453.72 | increment=2314.91 | cumulative=59328.8
+  step 4: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=60521.9
+  step 5: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=80162.6
+  step 6: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=80804.7
+  step 7: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=169208
+  step 8: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=184109
+  step 9: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=186165
+  step 10: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=188624
+  step 11: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=189424
+  step 12: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=190725
+  step 13: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=191623
+  step 14: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=960.243 | increment=1350.04 | cumulative=192973
+  step 15: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=192981
+
+Seed: EC LII III Pyramidal Tripolar
+  step 0: inject EC LII III Pyramidal Tripolar | self=2277.3 | cumulative=2277.3
+  step 1: EC LII III Pyramidal Tripolar -> EC LI II Multipolar Pyramidal | edge=4216.4 | receiver_self=18296.1 | increment=22512.5 | cumulative=24789.8
+  step 2: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=176.615 | increment=30874.6 | cumulative=55664.4
+  step 3: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=1453.72 | increment=2314.91 | cumulative=57979.3
+  step 4: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=59172.4
+  step 5: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=78813.1
+  step 6: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=79455.2
+  step 7: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=167859
+  step 8: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=182759
+  step 9: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=184815
+  step 10: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=187274
+  step 11: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=188075
+  step 12: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=189375
+  step 13: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=190273
+  step 14: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=960.243 | increment=1350.04 | cumulative=191623
+  step 15: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=191632
+
+Seed: EC LIII Pyramidal
+  step 0: inject EC LIII Pyramidal | self=17.5451 | cumulative=17.5451
+  step 1: EC LIII Pyramidal -> CA1 Pyramidal | edge=399.818 | receiver_self=2793.76 | increment=3193.57 | cumulative=3211.12
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=18111.8
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=20167.9
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=22627
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=23427.4
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=24727.7
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=25625.9
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=27727.1
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=28920.2
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=48560.9
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=49203
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=75790.7
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=82378.4
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=84499
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=87777.5
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=88081.2
+
+Seed: EC LIII Pyramidal Stellate
+  step 0: inject EC LIII Pyramidal Stellate | self=360.183 | cumulative=360.183
+  step 1: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=8505.43
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=23406.1
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=25462.3
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=27921.3
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=28721.7
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=30022
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Stellate | edge=422.08 | receiver_self=60.6845 | increment=482.764 | cumulative=30504.7
+  step 8: EC LIII Stellate -> MEC LIII Complex Pyramidal | edge=165.812 | receiver_self=1453.72 | increment=1619.53 | cumulative=32124.3
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=33317.4
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=52958
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=53600.2
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=80187.9
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=86775.5
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=88896.2
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=92174.7
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=92478.3
+
+Seed: EC LIII Stellate
+  step 0: inject EC LIII Stellate | self=60.6845 | cumulative=60.6845
+  step 1: EC LIII Stellate -> MEC LIII Complex Pyramidal | edge=165.812 | receiver_self=1453.72 | increment=1619.53 | cumulative=1680.21
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=2873.3
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=22514
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=23156.1
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=111559
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=126460
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=128516
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=130975
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=131776
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=133076
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=133974
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=176.615 | increment=595.532 | cumulative=134570
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=307.797 | increment=463.901 | cumulative=135034
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=201.787 | increment=952.531 | cumulative=135986
+  step 15: MEC LV Multipolar Pyramidal -> MEC LV Superficial Pyramidal | edge=138.448 | receiver_self=104.143 | increment=242.591 | cumulative=136229
+  step 16: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=565.245 | increment=703.723 | cumulative=136933
+  step 17: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=146501
+  step 18: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=193161
+  step 19: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=195282
+  step 20: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=198560
+  step 21: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=213191
+  step 22: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=213454
+
+Seed: EC LIII V Bipolar Pyramidal
+  step 0: inject EC LIII V Bipolar Pyramidal | self=471.825 | cumulative=471.825
+  step 1: EC LIII V Bipolar Pyramidal -> LEC LIII Multipolar Principal | edge=1092.64 | receiver_self=496.41 | increment=1589.05 | cumulative=2060.87
+  step 2: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=3361.12
+  step 3: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=4259.4
+  step 4: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=12404.7
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=27305.4
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=29361.5
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=31820.5
+  step 8: LEC LVI Multipolar Pyramidal -> EC LV Deep Pyramidal | edge=111.365 | receiver_self=398.178 | increment=509.543 | cumulative=32330.1
+  step 9: EC LV Deep Pyramidal -> MEC LV Pyramidal | edge=172.396 | receiver_self=565.245 | increment=737.641 | cumulative=33067.7
+  step 10: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=42636.4
+  step 11: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=89296.4
+  step 12: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=91417.1
+  step 13: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=639.864 | increment=639.919 | cumulative=92057
+  step 14: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=118645
+  step 15: CA2 Pyramidal -> CA3 Pyramidal | edge=1188.46 | receiver_self=3278.45 | increment=4466.91 | cumulative=123112
+  step 16: CA3 Pyramidal -> CA3 Granule | edge=3063.7 | receiver_self=0 | increment=3063.7 | cumulative=126175
+
+Seed: EC LIV VI Deep Multipolar Principal
+  step 0: inject EC LIV VI Deep Multipolar Principal | self=1969.34 | cumulative=1969.34
+  step 1: EC LIV VI Deep Multipolar Principal -> MEC LV VI Pyramidal Polymorphic | edge=2582.02 | receiver_self=1336.06 | increment=3918.08 | cumulative=5887.43
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LV Deep Pyramidal | edge=78.2285 | receiver_self=398.178 | increment=476.407 | cumulative=6363.83
+  step 3: EC LV Deep Pyramidal -> LEC LVI Multipolar Pyramidal | edge=608.891 | receiver_self=212.668 | increment=821.558 | cumulative=7185.39
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=7985.83
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=9286.08
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=10184.4
+  step 7: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=18329.6
+  step 8: CA1 Pyramidal -> EC LIII V Bipolar Pyramidal | edge=5659.76 | receiver_self=471.825 | increment=6131.58 | cumulative=24461.2
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=1453.72 | increment=2509.32 | cumulative=26970.5
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=28163.6
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=47804.3
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=48446.4
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=75034.1
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=81621.8
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=83742.5
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=87020.9
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=87324.6
+
+Seed: EC LV Deep Pyramidal
+  step 0: inject EC LV Deep Pyramidal | self=398.178 | cumulative=398.178
+  step 1: EC LV Deep Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=633.558 | receiver_self=1336.06 | increment=1969.62 | cumulative=2367.8
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=4423.92
+  step 3: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=6882.95
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=7683.39
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=8983.64
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=9881.92
+  step 7: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=18027.2
+  step 8: CA1 Pyramidal -> EC LIII V Bipolar Pyramidal | edge=5659.76 | receiver_self=471.825 | increment=6131.58 | cumulative=24158.8
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=1453.72 | increment=2509.32 | cumulative=26668.1
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=27861.2
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=47501.8
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=48144
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=74731.7
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=81319.3
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=83440
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=86718.5
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=87022.1
+
+Seed: LEC LIII Complex Pyramidal
+  step 0: inject LEC LIII Complex Pyramidal | self=744.185 | cumulative=744.185
+  step 1: LEC LIII Complex Pyramidal -> LEC LIII Multipolar Principal | edge=814.919 | receiver_self=496.41 | increment=1311.33 | cumulative=2055.51
+  step 2: LEC LIII Multipolar Principal -> EC LI II Multipolar Pyramidal | edge=539.452 | receiver_self=18296.1 | increment=18835.5 | cumulative=20891
+  step 3: EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=30698 | receiver_self=176.615 | increment=30874.6 | cumulative=51765.7
+  step 4: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=1453.72 | increment=2314.91 | cumulative=54080.6
+  step 5: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=55273.7
+  step 6: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=74914.3
+  step 7: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=75556.5
+  step 8: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=163960
+  step 9: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=178861
+  step 10: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=180917
+  step 11: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=183376
+  step 12: LEC LVI Multipolar Pyramidal -> EC LIII Pyramidal Stellate | edge=138.994 | receiver_self=360.183 | increment=499.177 | cumulative=183875
+  step 13: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=960.243 | increment=1350.04 | cumulative=185225
+  step 14: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=185233
+
+Seed: LEC LIII Multipolar Principal
+  step 0: inject LEC LIII Multipolar Principal | self=496.41 | cumulative=496.41
+  step 1: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=1796.66
+  step 2: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=2694.94
+  step 3: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=10840.2
+  step 4: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=25740.9
+  step 5: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=27797
+  step 6: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=30256
+  step 7: LEC LVI Multipolar Pyramidal -> EC LV Deep Pyramidal | edge=111.365 | receiver_self=398.178 | increment=509.543 | cumulative=30765.6
+  step 8: EC LV Deep Pyramidal -> EC LIII V Bipolar Pyramidal | edge=180.401 | receiver_self=471.825 | increment=652.226 | cumulative=31417.8
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=1453.72 | increment=2509.32 | cumulative=33927.1
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=35120.2
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=54760.9
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=55403
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=81990.7
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=88578.4
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=90699.1
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=93977.5
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=94281.2
+
+Seed: LEC LVI Multipolar Pyramidal
+  step 0: inject LEC LVI Multipolar Pyramidal | self=212.668 | cumulative=212.668
+  step 1: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=1013.11
+  step 2: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=2313.36
+  step 3: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=3211.64
+  step 4: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=11356.9
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=26257.6
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=28313.7
+  step 7: EC LIV VI Deep Multipolar Principal -> MEC LIII Complex Pyramidal | edge=1427.52 | receiver_self=1453.72 | increment=2881.23 | cumulative=31194.9
+  step 8: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=32388
+  step 9: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=52028.7
+  step 10: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=52670.9
+  step 11: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=79258.5
+  step 12: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=85846.2
+  step 13: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=87966.9
+  step 14: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=91245.3
+  step 15: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=91549
+
+Seed: MEC LII III Pyramidal Multiform
+  step 0: inject MEC LII III Pyramidal Multiform | self=307.797 | cumulative=307.797
+  step 1: MEC LII III Pyramidal Multiform -> MEC LV VI Pyramidal Polymorphic | edge=1304.01 | receiver_self=1336.06 | increment=2640.07 | cumulative=2947.87
+  step 2: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=5003.99
+  step 3: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=7463.02
+  step 4: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=8263.46
+  step 5: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=9563.71
+  step 6: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=10462
+  step 7: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=18607.2
+  step 8: CA1 Pyramidal -> EC LV Deep Pyramidal | edge=6927.88 | receiver_self=398.178 | increment=7326.05 | cumulative=25933.3
+  step 9: EC LV Deep Pyramidal -> EC LIII V Bipolar Pyramidal | edge=180.401 | receiver_self=471.825 | increment=652.226 | cumulative=26585.5
+  step 10: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=1453.72 | increment=2509.32 | cumulative=29094.8
+  step 11: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=30287.9
+  step 12: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=49928.6
+  step 13: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=50570.8
+  step 14: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=77158.4
+  step 15: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=83746.1
+  step 16: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=85866.8
+  step 17: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=89145.2
+  step 18: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=89448.9
+
+Seed: MEC LII Oblique Pyramidal
+  step 0: inject MEC LII Oblique Pyramidal | self=0 | cumulative=0
+  step 1: MEC LII Oblique Pyramidal -> MEC LIII Complex Pyramidal | edge=455.44 | receiver_self=1453.72 | increment=1909.16 | cumulative=1909.16
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=3102.24
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=22742.9
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=23385.1
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=111788
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=126689
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=128745
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=131204
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=132005
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=133305
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=134203
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=176.615 | increment=595.532 | cumulative=134799
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=307.797 | increment=463.901 | cumulative=135263
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=201.787 | increment=952.531 | cumulative=136215
+  step 15: MEC LV Multipolar Pyramidal -> MEC LV Superficial Pyramidal | edge=138.448 | receiver_self=104.143 | increment=242.591 | cumulative=136458
+  step 16: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=565.245 | increment=703.723 | cumulative=137162
+  step 17: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=146730
+  step 18: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=193390
+  step 19: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=195511
+  step 20: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=198789
+  step 21: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=213420
+  step 22: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=213683
+
+Seed: MEC LII Stellate
+  step 0: inject MEC LII Stellate | self=0 | cumulative=0
+  step 1: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=19640.7
+  step 2: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=20282.8
+  step 3: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=108686
+  step 4: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=123587
+  step 5: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=125643
+  step 6: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=128102
+  step 7: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=128902
+  step 8: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=130203
+  step 9: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=131101
+  step 10: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=133202
+  step 11: MEC LIII Complex Pyramidal -> MEC LII Oblique Pyramidal | edge=569.215 | receiver_self=0 | increment=569.215 | cumulative=133771
+  step 12: MEC LII Oblique Pyramidal -> MEC LV Superficial Pyramidal | edge=73.6351 | receiver_self=104.143 | increment=177.779 | cumulative=133949
+  step 13: MEC LV Superficial Pyramidal -> MEC LV Multipolar Pyramidal | edge=218.511 | receiver_self=201.787 | increment=420.298 | cumulative=134369
+  step 14: MEC LV Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal | edge=149.073 | receiver_self=176.615 | increment=325.688 | cumulative=134695
+  step 15: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=307.797 | increment=463.901 | cumulative=135159
+  step 16: MEC LII III Pyramidal Multiform -> MEC LV Pyramidal | edge=548.807 | receiver_self=565.245 | increment=1114.05 | cumulative=136273
+  step 17: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=145842
+  step 18: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=192502
+  step 19: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=194622
+  step 20: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=197901
+  step 21: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=212531
+  step 22: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=212794
+
+Seed: MEC LIII Bipolar Complex Pyramidal
+  step 0: inject MEC LIII Bipolar Complex Pyramidal | self=176.615 | cumulative=176.615
+  step 1: MEC LIII Bipolar Complex Pyramidal -> MEC LIII Complex Pyramidal | edge=861.191 | receiver_self=1453.72 | increment=2314.91 | cumulative=2491.52
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=3684.61
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=23325.3
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=23967.4
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=112371
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=127272
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=129328
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=131787
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=132587
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=133887
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=134786
+  step 12: EC LIII Pyramidal Stellate -> SUB CA1 Projecting Pyramidal | edge=389.795 | receiver_self=960.243 | increment=1350.04 | cumulative=136136
+  step 13: SUB CA1 Projecting Pyramidal -> CA1 Radiatum Giant | edge=8.28773 | receiver_self=0 | increment=8.28773 | cumulative=136144
+
+Seed: MEC LIII Complex Pyramidal
+  step 0: inject MEC LIII Complex Pyramidal | self=1453.72 | cumulative=1453.72
+  step 1: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=2646.8
+  step 2: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=22287.5
+  step 3: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=22929.6
+  step 4: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=111333
+  step 5: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=126234
+  step 6: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=128290
+  step 7: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=130749
+  step 8: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=131549
+  step 9: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=132850
+  step 10: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=133748
+  step 11: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=176.615 | increment=595.532 | cumulative=134343
+  step 12: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=307.797 | increment=463.901 | cumulative=134807
+  step 13: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=201.787 | increment=952.531 | cumulative=135760
+  step 14: MEC LV Multipolar Pyramidal -> MEC LV Superficial Pyramidal | edge=138.448 | receiver_self=104.143 | increment=242.591 | cumulative=136002
+  step 15: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=565.245 | increment=703.723 | cumulative=136706
+  step 16: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=146275
+  step 17: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=192935
+  step 18: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=195055
+  step 19: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=198334
+  step 20: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=212964
+  step 21: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=213227
+
+Seed: MEC LV Multipolar Pyramidal
+  step 0: inject MEC LV Multipolar Pyramidal | self=201.787 | cumulative=201.787
+  step 1: MEC LV Multipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=457.24 | receiver_self=1453.72 | increment=1910.96 | cumulative=2112.75
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=3305.83
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=22946.5
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=23588.7
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=111992
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=126893
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=128949
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=131408
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=132208
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=133509
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=134407
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=176.615 | increment=595.532 | cumulative=135002
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=307.797 | increment=463.901 | cumulative=135466
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Superficial Pyramidal | edge=589.787 | receiver_self=104.143 | increment=693.931 | cumulative=136160
+  step 15: MEC LV Superficial Pyramidal -> MEC LV Pyramidal | edge=138.478 | receiver_self=565.245 | increment=703.723 | cumulative=136864
+  step 16: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=146433
+  step 17: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=193093
+  step 18: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=195213
+  step 19: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=198492
+  step 20: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=213122
+  step 21: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=213385
+
+Seed: MEC LV Pyramidal
+  step 0: inject MEC LV Pyramidal | self=565.245 | cumulative=565.245
+  step 1: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=10134
+  step 2: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=56794
+  step 3: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=58914.6
+  step 4: DG Hilar Ectopic Granule -> CA3c Pyramidal | edge=0.0550568 | receiver_self=639.864 | increment=639.919 | cumulative=59554.5
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=147958
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=162859
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=164915
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=167374
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=168174
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=169474
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=170373
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=172474
+  step 13: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=173667
+  step 14: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=193308
+  step 15: CA3 Granule -> CA3 Pyramidal | edge=0.942019 | receiver_self=3278.45 | increment=3279.39 | cumulative=196587
+  step 16: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=211217
+  step 17: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=211481
+
+Seed: MEC LV Superficial Pyramidal
+  step 0: inject MEC LV Superficial Pyramidal | self=104.143 | cumulative=104.143
+  step 1: MEC LV Superficial Pyramidal -> MEC LIII Complex Pyramidal | edge=495.962 | receiver_self=1453.72 | increment=1949.68 | cumulative=2053.82
+  step 2: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=3246.91
+  step 3: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=22887.6
+  step 4: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=23529.7
+  step 5: CA3c Pyramidal -> CA1 Pyramidal | edge=85609.6 | receiver_self=2793.76 | increment=88403.4 | cumulative=111933
+  step 6: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=126834
+  step 7: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=128890
+  step 8: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=131349
+  step 9: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=132149
+  step 10: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=133450
+  step 11: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=134348
+  step 12: EC LIII Pyramidal Stellate -> MEC LIII Bipolar Complex Pyramidal | edge=418.917 | receiver_self=176.615 | increment=595.532 | cumulative=134943
+  step 13: MEC LIII Bipolar Complex Pyramidal -> MEC LII III Pyramidal Multiform | edge=156.103 | receiver_self=307.797 | increment=463.901 | cumulative=135407
+  step 14: MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal | edge=750.744 | receiver_self=201.787 | increment=952.531 | cumulative=136360
+  step 15: MEC LV Multipolar Pyramidal -> MEC LV Pyramidal | edge=115.709 | receiver_self=565.245 | increment=680.953 | cumulative=137041
+  step 16: MEC LV Pyramidal -> DG Granule | edge=9568.74 | receiver_self=0 | increment=9568.74 | cumulative=146610
+  step 17: DG Granule -> DG Mossy | edge=44908.7 | receiver_self=1751.26 | increment=46660 | cumulative=193270
+  step 18: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=195390
+  step 19: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=198669
+  step 20: CA3 Pyramidal -> CA2 Pyramidal | edge=12467.3 | receiver_self=2163.14 | increment=14630.4 | cumulative=213299
+  step 21: CA2 Pyramidal -> CA1 Radiatum Giant | edge=263.065 | receiver_self=0 | increment=263.065 | cumulative=213562
+
+Seed: MEC LV VI Pyramidal Polymorphic
+  step 0: inject MEC LV VI Pyramidal Polymorphic | self=1336.06 | cumulative=1336.06
+  step 1: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=3392.18
+  step 2: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=5851.21
+  step 3: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=6651.65
+  step 4: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=7951.9
+  step 5: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=8850.18
+  step 6: EC LIII Pyramidal Stellate -> CA1 Pyramidal | edge=5351.49 | receiver_self=2793.76 | increment=8145.25 | cumulative=16995.4
+  step 7: CA1 Pyramidal -> EC LV Deep Pyramidal | edge=6927.88 | receiver_self=398.178 | increment=7326.05 | cumulative=24321.5
+  step 8: EC LV Deep Pyramidal -> EC LIII V Bipolar Pyramidal | edge=180.401 | receiver_self=471.825 | increment=652.226 | cumulative=24973.7
+  step 9: EC LIII V Bipolar Pyramidal -> MEC LIII Complex Pyramidal | edge=1055.6 | receiver_self=1453.72 | increment=2509.32 | cumulative=27483
+  step 10: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=28676.1
+  step 11: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=48316.8
+  step 12: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=48958.9
+  step 13: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=75546.6
+  step 14: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=82134.3
+  step 15: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=84255
+  step 16: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=87533.4
+  step 17: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=87837.1
+
+Seed: SUB CA1 Projecting Pyramidal
+  step 0: inject SUB CA1 Projecting Pyramidal | self=960.243 | cumulative=960.243
+  step 1: SUB CA1 Projecting Pyramidal -> CA1 Pyramidal | edge=106.209 | receiver_self=2793.76 | increment=2899.96 | cumulative=3860.21
+  step 2: CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic | edge=13564.6 | receiver_self=1336.06 | increment=14900.7 | cumulative=18760.9
+  step 3: MEC LV VI Pyramidal Polymorphic -> EC LIV VI Deep Multipolar Principal | edge=86.776 | receiver_self=1969.34 | increment=2056.12 | cumulative=20817
+  step 4: EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal | edge=2246.36 | receiver_self=212.668 | increment=2459.03 | cumulative=23276.1
+  step 5: LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal | edge=304.032 | receiver_self=496.41 | increment=800.441 | cumulative=24076.5
+  step 6: LEC LIII Multipolar Principal -> LEC LIII Complex Pyramidal | edge=556.064 | receiver_self=744.185 | increment=1300.25 | cumulative=25376.8
+  step 7: LEC LIII Complex Pyramidal -> EC LIII Pyramidal Stellate | edge=538.1 | receiver_self=360.183 | increment=898.283 | cumulative=26275
+  step 8: EC LIII Pyramidal Stellate -> MEC LIII Complex Pyramidal | edge=647.432 | receiver_self=1453.72 | increment=2101.15 | cumulative=28376.2
+  step 9: MEC LIII Complex Pyramidal -> MEC LII Stellate | edge=1193.08 | receiver_self=0 | increment=1193.08 | cumulative=29569.3
+  step 10: MEC LII Stellate -> CA3 Granule | edge=19640.7 | receiver_self=0 | increment=19640.7 | cumulative=49209.9
+  step 11: CA3 Granule -> CA3c Pyramidal | edge=2.28081 | receiver_self=639.864 | increment=642.145 | cumulative=49852.1
+  step 12: CA3c Pyramidal -> CA2 Pyramidal | edge=24424.5 | receiver_self=2163.14 | increment=26587.7 | cumulative=76439.8
+  step 13: CA2 Pyramidal -> DG Mossy | edge=4836.41 | receiver_self=1751.26 | increment=6587.67 | cumulative=83027.4
+  step 14: DG Mossy -> DG Hilar Ectopic Granule | edge=2119.75 | receiver_self=0.921381 | increment=2120.68 | cumulative=85148.1
+  step 15: DG Hilar Ectopic Granule -> CA3 Pyramidal | edge=0.0133035 | receiver_self=3278.45 | increment=3278.46 | cumulative=88426.6
+  step 16: CA3 Pyramidal -> CA1 Radiatum Giant | edge=303.663 | receiver_self=0 | increment=303.663 | cumulative=88730.2
+
+
+
+   condition           seed  ...  increment_weight cumulative_weight
+0    no_self  CA1 Pyramidal  ...          0.000000          0.000000
+1    no_self  CA1 Pyramidal  ...      13564.644802      13564.644802
+2    no_self  CA1 Pyramidal  ...         86.775966      13651.420768
+3    no_self  CA1 Pyramidal  ...       2246.363614      15897.784383
+4    no_self  CA1 Pyramidal  ...        304.031754      16201.816136
+..       ...            ...  ...               ...               ...
+75   no_self  CA3 Pyramidal  ...       1193.084720      37136.362197
+76   no_self  CA3 Pyramidal  ...      19640.676565      56777.038762
+77   no_self  CA3 Pyramidal  ...          2.280811      56779.319574
+78   no_self  CA3 Pyramidal  ...       7159.489110      63938.808684
+79   no_self  CA3 Pyramidal  ...      44908.709979     108847.518662
+
+[80 rows x 9 columns]
+CELL 9 [None]
+## Visual inspection plots
+
+The plots show connected nodes for each method/condition/seed. By default the notebook plots the first few seeds inline and saves the corresponding PNG files; set `VISUALIZE_ALL_SEEDS = True` above to save all seed/method/condition plots.
+CELL 10 [7]
+def plot_backbone(res, outpath, show=False):
+    G=nx.DiGraph()
+    for n in res["nodes"]: G.add_node(n)
+    for e in res["edges"]: G.add_edge(e["sender"], e["receiver"], weight=e["transition_weight"])
+    plt.figure(figsize=(max(8, min(16, 0.55*max(1,len(G.nodes)))), 6))
+    pos=nx.spring_layout(G, seed=5, weight="weight") if len(G)>1 else {res["seed"]:(0,0)}
+    sizes=[900 if n==res["seed"] else 750 if n in res["termini"] else 500 for n in G.nodes]
+    nx.draw_networkx_nodes(G,pos,node_size=sizes)
+    nx.draw_networkx_labels(G,pos,font_size=7)
+    nx.draw_networkx_edges(G,pos,arrows=True,arrowstyle="-|>",arrowsize=14,width=1.3)
+    nx.draw_networkx_edge_labels(G,pos,{(u,v):f"{d['weight']:.2g}" for u,v,d in G.edges(data=True)},font_size=7)
+    plt.title(f"{res['method']} | {res['condition']} | seed={res['seed']}\nlength={res['length']}, summed={res['summed_weight']:.4g}, termini={'; '.join(res['termini'])}", fontsize=10)
+    plt.axis("off"); plt.tight_layout()
+    plt.savefig(outpath,dpi=170,bbox_inches="tight")
+    if show: plt.show()
+    else: plt.close()
+
+if VISUALIZE_ALL_SEEDS:
+    seeds_for_plots=E_nodes
+elif VISUALIZE_SEEDS is None:
+    seeds_for_plots=E_nodes[:3]
+else:
+    seeds_for_plots=[s for s in VISUALIZE_SEEDS if s in E_nodes]
+
+plot_rows=[]; shown=0
+for res in results:
+    if res["seed"] not in seeds_for_plots: continue
+    safe="".join(c if c.isalnum() or c in "-_" else "_" for c in res["seed"])[:80]
+    p=PLOTDIR/f"{res['condition']}__{res['method']}__{safe}.png"
+    plot_backbone(res,p,show=shown<MAX_INLINE_FIGURES)
+    shown+=1
+    plot_rows.append({"condition":res["condition"],"method":res["method"],"seed":res["seed"],"plot_file":str(p)})
+plot_index=pd.DataFrame(plot_rows)
+plot_index.to_csv(OUTDIR/"plot_index.csv", index=False)
+print(f"Saved {len(plot_index)} plots to {PLOTDIR}")
+display(plot_index)
+
+
+<Figure size 880x600 with 1 Axes>
+
+<Figure size 1600x600 with 1 Axes>
+
+<Figure size 1265x600 with 1 Axes>
+
+<Figure size 800x600 with 1 Axes>
+
+<Figure size 880x600 with 1 Axes>
+
+<Figure size 1600x600 with 1 Axes>
+Saved 24 plots to ee_backbone_compare_self_modes/plots
+
+
+
+    condition  ...                                          plot_file
+0     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+1     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+2     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+3     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+4     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+5     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+6     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+7     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+8     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+9     no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+10    no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+11    no_self  ...  ee_backbone_compare_self_modes/plots/no_self__...
+12  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+13  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+14  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+15  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+16  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+17  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+18  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+19  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+20  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+21  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+22  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+23  with_self  ...  ee_backbone_compare_self_modes/plots/with_self...
+
+[24 rows x 4 columns]
+CELL 11 [8]
+print("Outputs written to:", OUTDIR.resolve())
+for f in sorted(OUTDIR.glob("*.csv")):
+    print(" -", f.name)
+
+Outputs written to: /mnt/data/ee_backbone_compare_self_modes
+ - all_methods_edges.csv
+ - greedy_stepwise_paths.csv
+ - method_comparison_long.csv
+ - method_comparison_wide.csv
+ - method_summary.csv
+ - node_sign_summary.csv
+ - plot_index.csv
+ - positive_self_connections.csv
+

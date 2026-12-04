@@ -1,0 +1,25 @@
+weight,objective,method,n_nodes_visited,missing_edge_steps,completion_reason,search_stop_reason
+w_ij,max,nearest_neighbor_plus_local,85,13,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,max,greedy_tree_preorder,85,30,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,max,greedy_tree_plus_local,85,29,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,max,beam_path_search,85,19,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,max,beam_path_plus_local,85,21,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,max,source_sink_balance_plus_local,85,51,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,min,nearest_neighbor_plus_local,85,84,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,min,greedy_tree_preorder,85,33,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,min,greedy_tree_plus_local,85,34,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,min,beam_path_search,85,84,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,min,beam_path_plus_local,85,84,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+w_ij,min,source_sink_balance_plus_local,85,53,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,max,nearest_neighbor_plus_local,85,13,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,max,greedy_tree_preorder,85,41,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,max,greedy_tree_plus_local,85,38,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,max,beam_path_search,85,21,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,max,beam_path_plus_local,85,23,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,max,source_sink_balance_plus_local,85,58,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,min,nearest_neighbor_plus_local,85,84,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,min,greedy_tree_preorder,85,33,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,min,greedy_tree_plus_local,85,37,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,min,beam_path_search,85,84,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,min,beam_path_plus_local,85,84,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.
+m_ij,min,source_sink_balance_plus_local,85,60,All 85 nodes assigned; no unassigned nodes remain.,Historical refinement/solver stopping log not saved; completion alone does not certify optimality.

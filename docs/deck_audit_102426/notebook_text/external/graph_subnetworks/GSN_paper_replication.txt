@@ -1,0 +1,658 @@
+CELL 1
+# Reproducing *Improving GNN Expressivity via Subgraph Isomorphism Counting*
+
+Bouritsas, Frasca, Zafeiriou & Bronstein, IEEE TPAMI 2022.
+
+This notebook mirrors the paper's own experimental workflow on the paper's own data.
+Nothing here uses an outside dataset: every graph is either **generated** from a
+mathematical construction, or **obtained** from the source the authors' repository
+(`github.com/gbouritsas/GSN`) names for it.
+
+### Data provenance
+
+| Paper | Data | Status here |
+|---|---|---|
+| §5.1 isomorphism test | SR(25,12,5,6), 15 graphs | **obtained** — the authors' own `sr251256.g6` |
+| §5.1, other SR families | SR(16,6,2,2), SR(28,12,6,4), SR(9/10/13,·) | **generated** — Rook's, Shrikhande, T(8)+Chang, Paley, Petersen |
+| Fig. 2 (left) | Decalin, Bicyclopentyl | **generated** — constructed by hand |
+| §5.2 graph classification | MUTAG, PTC, PROTEINS, NCI1, IMDB-B/M, COLLAB | **obtained** — `weihua916/powerful-gnns`, the source the authors point to |
+| §5.3 ZINC | molecular regression | **unavailable** — Dropbox host refused by the network policy |
+| §5.4 ogbg-molhiv | molecular property prediction | **unavailable** — `snap.stanford.edu` refused |
+
+The two unavailable ones are attempted for real in Section 8 and report what happened,
+rather than being silently replaced with a stand-in.
+
+The remaining SR families the paper used (26, 29, 35, 36 vertices) live on Brendan
+McKay's catalogue, which is also refused here. They are generated instead where a
+construction exists, which is why Section 5 covers 16, 25 and 28 vertices rather than
+"all SR graphs up to 35".
+
+### Sections
+
+1. Data acquisition
+2. Structural features and their validation
+3. Fig. 2 (left) — Decalin vs Bicyclopentyl
+4. Strongly regular families, 1-WL and 2-FWL
+5. §5.1 — the isomorphism test
+6. Fig. 3 — failure percentage vs substructure size
+7. §5.2 — TUD graph classification
+8. §5.3 / §5.4 — ZINC and ogbg-molhiv
+9. Where this departs from the paper
+
+Everything computational lives in `gsn_paper.py`.
+CELL 2
+import time, itertools, warnings
+import numpy as np
+import pandas as pd
+import networkx as nx
+import matplotlib.pyplot as plt
+
+import gsn_paper as gp
+
+warnings.filterwarnings("ignore")
+plt.rcParams.update({"figure.dpi": 110, "font.size": 9, "axes.spines.top": False,
+                     "axes.spines.right": False, "figure.facecolor": "white"})
+
+EPS    = 1e-4     # isomorphism threshold: representations closer than this, relative to
+                  # their mean norm, are treated as identical (the paper's epsilon)
+SEEDS  = [0, 1, 2, 3, 4]
+TUD_EPOCHS = 40   # the paper uses 300; see Section 9
+print("torch:", gp._HAS_TORCH, "| networkx:", nx.__version__)
+torch: True | networkx: 3.6.1
+
+
+CELL 3
+## 1. Data acquisition
+
+Both fetches go to the exact URLs the authors' README specifies. They are cached in
+`data/`, so re-running is free.
+CELL 4
+t = time.time()
+sr25 = gp.load_sr_graphs()
+print(f"SR(25,12,5,6): {len(sr25)} graphs from {gp.SR_G6_URL.rsplit('/', 1)[-1]}  [{time.time()-t:.1f}s]")
+print("  parameters check:", {gp.sr_parameters(g) for g in sr25})
+
+t = time.time()
+avail = {}
+for name in ["MUTAG", "PTC", "PROTEINS", "NCI1", "IMDBBINARY", "IMDBMULTI", "COLLAB"]:
+    gs, y, tags = gp.load_tud(name)
+    ns = [g.number_of_nodes() for g in gs]
+    avail[name] = dict(graphs=len(gs), classes=len(set(y.tolist())),
+                       med_nodes=int(np.median(ns)), max_nodes=max(ns),
+                       tag_dim=tags[0].shape[1])
+print(f"TUD datasets from {gp.TUD_ZIP_URL.rsplit('/', 2)[-2]}  [{time.time()-t:.1f}s]")
+display(pd.DataFrame(avail).T)
+SR(25,12,5,6): 15 graphs from sr251256.g6  [0.0s]
+  parameters check: {(25, 12, 5, 6)}
+
+
+TUD datasets from master  [46.6s]
+
+
+
+            graphs  classes  med_nodes  max_nodes  tag_dim
+MUTAG          188        2         17         28        7
+PTC            344        2         22        109       19
+PROTEINS      1113        2         26        620        3
+NCI1          4110        2         27        111       37
+IMDBBINARY    1000        2         17        136        1
+IMDBMULTI     1500        3         10         89        1
+COLLAB        5000        3         52        492        1
+CELL 5
+## 2. Structural features and their validation
+
+Eq. (2) counts, for each vertex $v$ and each orbit $i$ of each $H \in \mathcal{H}$, the
+induced subgraphs isomorphic to $H$ in which $v$ occupies that orbit:
+
+$$x^V_{H,i}(v) = \bigl|\{\,G_S \simeq H \;:\; v \in \mathcal{V}_{G_S},\; f(v) \in O^V_{H,i}\,\}\bigr|$$
+
+Eq. (3) is the same for ordered pairs and edge automorphism orbits.
+
+`gsn_paper` implements this with a lookup table over all $2^{\binom{k}{2}}$ adjacency
+patterns on $k$ labelled vertices. Each pattern's isomorphism class is its minimum code
+over the $k!$ relabellings; a vertex's orbit is the minimum code over relabellings that
+send it to position 0. That is a complete invariant of (class, orbit), so counting is a
+gather over $k$-subsets with no automorphism correction. Worth stating explicitly, since
+the obvious alternative silently over-counts: VF2 emits one mapping per element of
+$\mathrm{Aut}(H)$, inflating orbit occupancies by $|\mathrm{Aut}(H)|$.
+
+Three checks, all of which must pass before anything downstream is trustworthy.
+CELL 6
+# (a) the tables reproduce the known counts of connected graphs and graphlet orbits
+rows = []
+for k in (3, 4, 5, 6):
+    tab = gp.graphlet_table(k)
+    rows.append({"k": k,
+                 "connected classes": len(set(tab["cls"][tab["connected"]].tolist())),
+                 "vertex orbits": len(set(tab["vorb"][tab["connected"]].ravel().tolist())),
+                 "edge orbits": len(set(x for x in tab["eorb"][tab["connected"]].ravel().tolist() if x >= 0))})
+chk = pd.DataFrame(rows)
+display(chk)
+assert chk["connected classes"].tolist() == [2, 6, 21, 112], "connected-graph counts wrong"
+assert chk.loc[chk.k <= 5, "vertex orbits"].sum() + 1 == 73, "should be Przulj's 73 orbits up to size 5"
+print("connected graphs on 3,4,5,6 nodes = 2, 6, 21, 112  (OEIS A001349)")
+print("vertex orbits up to size 5 = 73, counting the single edge orbit of K2  (graphlet degree vector)")
+
+   k  connected classes  vertex orbits  edge orbits
+0  3                  2              3            2
+1  4                  6             11           10
+2  5                 21             58           56
+3  6                112            407          477
+connected graphs on 3,4,5,6 nodes = 2, 6, 21, 112  (OEIS A001349)
+vertex orbits up to size 5 = 73, counting the single edge orbit of K2  (graphlet degree vector)
+
+
+CELL 7
+# (b) the size-3 cycle orbit is the triangle count
+G = sr25[0]
+c3, cols3 = gp.all_orbit_counts(G, 3)
+tri_table = c3[:, gp.family_column_mask(cols3, "cycle_graph", 3)][:, 0]
+tri_nx = np.array([nx.triangles(G)[v] for v in sorted(G.nodes())])
+assert np.array_equal(tri_table, tri_nx)
+print("triangle counts agree with networkx")
+
+# (c) the table counter and the sparse fallback enumerator agree exactly
+mol = gp.load_tud("MUTAG")[0][0]
+a_v = gp.structural_features(mol, "cycle_graph", 6)[0]
+a_e = gp.structural_features(mol, "cycle_graph", 6, scope="edge")[0]
+gp.SUBSET_BUDGET = 0                      # force the enumerator path
+b_v = gp.structural_features(mol, "cycle_graph", 6)[0]
+b_e = gp.structural_features(mol, "cycle_graph", 6, scope="edge")[0]
+gp.SUBSET_BUDGET = 3_000_000
+assert np.array_equal(a_v, b_v) and np.array_equal(a_e, b_e)
+print("k-subset table and cycle enumerator agree on vertex and edge scope")
+triangle counts agree with networkx
+
+
+k-subset table and cycle enumerator agree on vertex and edge scope
+
+
+CELL 8
+## 3. Fig. 2 (left) — Decalin and Bicyclopentyl
+
+Two non-isomorphic molecular graphs with the same number of atoms, the same number of
+bonds and the same degree sequence. 1-WL gives them identical colour histograms, so no
+message-passing network can separate them. A cycle count separates them immediately:
+decalin is two fused six-rings, bicyclopentyl is two five-rings joined by a bond.
+CELL 9
+dec, bic = gp.decalin_bicyclopentyl()
+print("isomorphic:", nx.is_isomorphic(dec, bic))
+print("same degree sequence:", sorted(d for _, d in dec.degree()) == sorted(d for _, d in bic.degree()))
+print("same 1-WL certificate:", gp.wl_1(dec, 4) == gp.wl_1(bic, 4))
+
+names = ["C3", "C4", "C5", "C6"]
+cd = gp.structural_features(dec, "cycle_graph", 6)[0].sum(0) // np.array([3, 4, 5, 6])
+cb = gp.structural_features(bic, "cycle_graph", 6)[0].sum(0) // np.array([3, 4, 5, 6])
+display(pd.DataFrame({"Decalin": cd, "Bicyclopentyl": cb}, index=names).T)
+
+fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
+for ax, G, ttl in zip(axes, (dec, bic), ("Decalin", "Bicyclopentyl")):
+    nx.draw_kamada_kawai(G, ax=ax, node_size=140, node_color="#2471a3",
+                         edge_color="#7f8c8d", with_labels=False)
+    ax.set_title(ttl)
+plt.tight_layout(); plt.show()
+isomorphic: False
+same degree sequence: True
+same 1-WL certificate: True
+
+
+
+               C3  C4  C5  C6
+Decalin         0   0   0   2
+Bicyclopentyl   0   0   2   0
+
+<Figure size 880x352 with 2 Axes>
+CELL 10
+## 4. Strongly regular families, 1-WL and 2-FWL
+
+Strongly regular graphs with equal parameters are the paper's hard case: every vertex
+looks identical to 1-WL from the first iteration, and 2-FWL cannot separate them either.
+The paper's Fig. 3 shows both at 100% failure.
+
+SR(25,12,5,6) is the authors' file. The others are constructed:
+
+- **SR(16,6,2,2)** — Rook's $4\times4$ graph and the Shrikhande graph, the paper's Fig. 2 (right).
+- **SR(28,12,6,4)** — $T(8)$ and the three Chang graphs, obtained by Seidel switching $T(8)$
+  with respect to the vertex sets of $4K_2$, $C_8$ and $C_3 + C_5$.
+- Singletons SR(9,4,1,2), SR(10,3,0,1), SR(13,6,2,3) — Rook's $3\times3$, Petersen, Paley(13).
+  They make no pairs, but they exercise the same code and confirm the generators produce
+  genuine SR graphs.
+
+Every constructed graph has its (n, k, λ, μ) verified rather than assumed.
+CELL 11
+fam = gp.sr_families(seed=0)
+rows = []
+for name, gs in fam.items():
+    params = {gp.sr_parameters(g) for g in gs}
+    assert len(params) == 1 and None not in params, f"{name} is not strongly regular"
+    rows.append({"family": name, "graphs": len(gs), "pairs": len(gs) * (len(gs) - 1) // 2,
+                 "verified (n,k,lam,mu)": str(next(iter(params)))})
+display(pd.DataFrame(rows).set_index("family"))
+
+               graphs  pairs verified (n,k,lam,mu)
+family                                            
+SR(9,4,1,2)         1      0          (9, 4, 1, 2)
+SR(10,3,0,1)        1      0         (10, 3, 0, 1)
+SR(13,6,2,3)        1      0         (13, 6, 2, 3)
+SR(16,6,2,2)        2      1         (16, 6, 2, 2)
+SR(25,12,5,6)      15    105        (25, 12, 5, 6)
+SR(28,12,6,4)       4      6        (28, 12, 6, 4)
+CELL 12
+wl_rows = []
+for name, gs in fam.items():
+    if len(gs) < 2:
+        continue
+    t = time.time()
+    f1 = gp.wl_failure_percentage(gs, gp.wl_1, iters=4)
+    f2 = gp.wl_failure_percentage(gs, gp.wl_2fwl, iters=3)
+    wl_rows.append({"family": name, "1-WL failure %": 100 * f1, "2-FWL failure %": 100 * f2,
+                    "sec": round(time.time() - t, 1)})
+display(pd.DataFrame(wl_rows).set_index("family"))
+print("Both tests fail on every pair, as the paper reports. Any separation below must "
+      "therefore come from the substructure counts, not from message passing.")
+
+               1-WL failure %  2-FWL failure %  sec
+family                                             
+SR(16,6,2,2)            100.0       100.000000  0.0
+SR(25,12,5,6)           100.0       100.000000  0.1
+SR(28,12,6,4)           100.0        33.333333  0.0
+Both tests fail on every pair, as the paper reports. Any separation below must therefore come from the substructure counts, not from message passing.
+
+
+CELL 13
+## 5. §5.1 — the isomorphism test
+
+The paper's protocol, unchanged: a GSN with **random weights** embeds each graph, and two
+graphs are declared isomorphic when the Euclidean distance between their representations
+falls below $\varepsilon$. No training happens, because the object of study is the
+architecture's bias rather than what it can fit. Every pair inside an SR family is
+non-isomorphic, so any pair below $\varepsilon$ is a failure.
+
+Architecture from the authors' isomorphism-test command: 2 layers, $d_{out}=64$,
+`msg_kind=general`, no batch norm, sum readout, jumping-knowledge MLP.
+
+Distances are normalised by the mean representation norm so that $\varepsilon$ does not
+depend on the arbitrary scale of a random network's output.
+CELL 14
+# count every connected graphlet orbit up to size 6 once per graph; cycles, paths and
+# cliques are then column selections on the same counts, so nothing is counted twice
+SIZES = [3, 4, 5, 6]
+cache = {}
+for name, gs in fam.items():
+    if len(gs) < 2:
+        continue
+    t = time.time()
+    cache[name] = {s: {"v": [gp.all_orbit_counts(g, s, "vertex") for g in gs],
+                       "e": [gp.all_orbit_counts(g, s, "edge") for g in gs]}
+                   for s in SIZES}
+    print(f"{name}: graphlet orbits up to size 6 for {len(gs)} graphs  [{time.time()-t:.0f}s]")
+SR(16,6,2,2): graphlet orbits up to size 6 for 2 graphs  [1s]
+
+
+SR(25,12,5,6): graphlet orbits up to size 6 for 15 graphs  [13s]
+
+
+SR(28,12,6,4): graphlet orbits up to size 6 for 4 graphs  [5s]
+
+
+CELL 15
+def family_features(fam_name, sub_family, k, scope):
+    # cumulative structural features for every member of `sub_family` of size <= k
+    per_graph = None
+    for s in SIZES:
+        if s > k or (sub_family == "cycle_graph" and s < 3):
+            continue
+        blocks = []
+        for cnt, cols in cache[fam_name][s][scope]:
+            m = gp.family_column_mask(cols, sub_family, s)
+            blocks.append(cnt[:, m])
+        per_graph = blocks if per_graph is None else [np.hstack([a, b]) for a, b in zip(per_graph, blocks)]
+    return per_graph
+
+
+def iso_distances(fam_name, sub_family, k, variant, seeds=SEEDS):
+    # pairwise normalised representation distances, pooled over random seeds
+    gs = fam[fam_name]
+    if variant == "none":
+        feats = [(np.zeros((g.number_of_nodes(), 0)), np.zeros((g.number_of_edges(), 0))) for g in gs]
+    elif variant == "v":
+        xv = family_features(fam_name, sub_family, k, "v")
+        feats = [(a, np.zeros((g.number_of_edges(), 0))) for a, g in zip(xv, gs)]
+    else:
+        xe = family_features(fam_name, sub_family, k, "e")
+        feats = [(np.zeros((g.number_of_nodes(), 0)), a) for a, g in zip(xe, gs)]
+    out = []
+    for sd in seeds:
+        emb = gp.graph_embeddings(gs, feats, variant=variant, seed=sd,
+                                  num_layers=2, d_out=64, msg_kind="general",
+                                  bn=False, readout="sum", jk_mlp=True)
+        out.append(gp.failure_percentage(emb, eps=1.0)[1])
+    return np.stack(out)          # (seeds, pairs)
+
+
+def run_iso_test(fam_name, sub_family, k, variant, seeds=SEEDS, eps=EPS):
+    d = iso_distances(fam_name, sub_family, k, variant, seeds)
+    return 100 * float((d < eps).mean()), float(d.min())
+
+
+rows = []
+for fam_name in cache:
+    rows.append({"family": fam_name, "substructures": "none (MPNN)", "k": "-",
+                 "GSN-v %": run_iso_test(fam_name, "cycle_graph", 6, "none")[0],
+                 "GSN-e %": np.nan})
+    for sub, k in [("cycle_graph", 6), ("path_graph", 6), ("complete_graph", 5)]:
+        fv, dv = run_iso_test(fam_name, sub, k, "v")
+        fe, de = run_iso_test(fam_name, sub, k, "e")
+        rows.append({"family": fam_name, "substructures": sub, "k": k,
+                     "GSN-v %": fv, "GSN-e %": fe,
+                     "min rel. dist (v)": dv, "min rel. dist (e)": de})
+iso = pd.DataFrame(rows)
+display(iso.set_index(["family", "substructures"]).round(4))
+print(f"Failure percentage at epsilon = {EPS:g}, averaged over {len(SEEDS)} random initialisations.")
+print("Authors' README reports 0% on SR(25,12,5,6).")
+
+                              k  GSN-v %  GSN-e %  min rel. dist (v)  \
+family        substructures                                            
+SR(16,6,2,2)  none (MPNN)     -  100.000      NaN                NaN   
+              cycle_graph     6    0.000      0.0             0.6088   
+              path_graph      6    0.000      0.0             0.0908   
+              complete_graph  5    0.000      0.0             0.1518   
+SR(25,12,5,6) none (MPNN)     -  100.000      NaN                NaN   
+              cycle_graph     6    0.000      0.0             0.0034   
+              path_graph      6    0.000      0.0             0.0018   
+              complete_graph  5    0.381      0.0             0.0001   
+SR(28,12,6,4) none (MPNN)     -  100.000      NaN                NaN   
+              cycle_graph     6    0.000      0.0             0.0061   
+              path_graph      6    0.000      0.0             0.0015   
+              complete_graph  5    0.000      0.0             0.0010   
+
+                              min rel. dist (e)  
+family        substructures                      
+SR(16,6,2,2)  none (MPNN)                   NaN  
+              cycle_graph                0.3814  
+              path_graph                 0.1114  
+              complete_graph             0.0811  
+SR(25,12,5,6) none (MPNN)                   NaN  
+              cycle_graph                0.0028  
+              path_graph                 0.0022  
+              complete_graph             0.0003  
+SR(28,12,6,4) none (MPNN)                   NaN  
+              cycle_graph                0.0081  
+              path_graph                 0.0018  
+              complete_graph             0.0049  
+Failure percentage at epsilon = 0.0001, averaged over 5 random initialisations.
+Authors' README reports 0% on SR(25,12,5,6).
+
+
+CELL 16
+$\varepsilon$ is the one free knob in this protocol, so it is worth seeing the whole
+curve rather than a single number. The gap between where the MPNN's distances sit and
+where GSN's sit is the actual result; the threshold just reads it off.
+CELL 17
+fig, axes = plt.subplots(1, len(cache), figsize=(4.2 * len(cache), 3.4), squeeze=False)
+grid = np.logspace(-8, 0, 40)
+for ax, fam_name in zip(axes[0], cache):
+    gs = fam[fam_name]
+    for tag, sub, k, var, col in [("MPNN", "cycle_graph", 6, "none", "#95a5a6"),
+                                  ("GSN-v cycles k=6", "cycle_graph", 6, "v", "#c0392b"),
+                                  ("GSN-e cycles k=6", "cycle_graph", 6, "e", "#e67e22"),
+                                  ("GSN-v cliques k=5", "complete_graph", 5, "v", "#2471a3")]:
+        d = iso_distances(fam_name, sub, k, var)          # computed once, then thresholded
+        curve = [100 * float((d < e).mean()) for e in grid]
+        ax.plot(grid, curve, label=tag, color=col, lw=1.6)
+    ax.set_xscale("log"); ax.set_xlabel(r"$\varepsilon$"); ax.set_ylabel("failure %")
+    ax.axvline(EPS, color="k", ls=":", lw=.8)
+    ax.set_title(fam_name)
+    ax.legend(frameon=False, fontsize=7)
+plt.tight_layout(); plt.show()
+
+<Figure size 1386x374 with 3 Axes>
+CELL 18
+## 6. Fig. 3 — failure percentage vs substructure size
+
+The paper's Fig. 3 sweeps the substructure family (cycles, paths, cliques) and the
+maximum size $k \in \{3,4,5,6\}$, for GSN-v and GSN-e, with 1-WL and 2-FWL pinned at
+100%. Its observations: failures fall rapidly with $k$; cycles and paths up to $k=6$
+suffice; cliques saturate around $k=5$ because the largest clique in the data is small.
+CELL 19
+fam_name = "SR(25,12,5,6)"
+records = []
+for sub in ["cycle_graph", "path_graph", "complete_graph"]:
+    lo = 3 if sub != "path_graph" else 2
+    for k in [x for x in SIZES if x >= lo]:
+        for var in ["v", "e"]:
+            f, _ = run_iso_test(fam_name, sub, k, var)
+            records.append({"substructure": sub.replace("_graph", ""), "k": k,
+                            "variant": f"GSN-{var}", "failure %": f})
+fig3 = pd.DataFrame(records)
+display(fig3.pivot_table(index=["substructure", "variant"], columns="k", values="failure %").round(3))
+
+fig, ax = plt.subplots(figsize=(7.5, 3.6))
+w, x0 = 0.13, 0
+ticks, labels = [], []
+for sub in ["cycle", "path", "complete"]:
+    for var in ["GSN-e", "GSN-v"]:
+        d = fig3[(fig3.substructure == sub) & (fig3.variant == var)].sort_values("k")
+        for i, (_, r) in enumerate(d.iterrows()):
+            ax.bar(x0 + i * w, max(r["failure %"], 1e-3), width=w * 0.9,
+                   color=plt.cm.viridis(i / 3), label=f"k={int(r.k)}" if x0 == 0 and var == "GSN-e" else None)
+        ticks.append(x0 + w * 1.5); labels.append(f"{sub}\n{var}")
+        x0 += w * 4 + 0.12
+for tag, val, c in [("1-WL", 100, "#7f8c8d"), ("2-FWL", 100, "#34495e")]:
+    ax.bar(x0 + 0.1, val, width=w * 1.6, color=c, label=tag)
+    ticks.append(x0 + 0.1); labels.append(tag); x0 += 0.35
+ax.set_yscale("log"); ax.set_ylim(1e-3, 200)
+ax.set_xticks(ticks); ax.set_xticklabels(labels, fontsize=7)
+ax.set_ylabel("failure percentage (log)")
+ax.set_title(f"{fam_name}: isomorphism-test failures, {len(SEEDS)} seeds, eps={EPS:g}")
+ax.legend(frameon=False, fontsize=7, ncol=6)
+plt.tight_layout(); plt.show()
+print("Bars at the 1e-3 floor are exact zeros, drawn at the floor so they remain visible "
+      "on a log axis.")
+
+k                         3      4      5      6
+substructure variant                            
+complete     GSN-e    100.0  4.190  0.000  0.000
+             GSN-v    100.0  2.857  0.381  1.714
+cycle        GSN-e    100.0  7.238  0.190  0.000
+             GSN-v    100.0  5.143  0.000  0.000
+path         GSN-e    100.0  8.381  0.000  0.000
+             GSN-v    100.0  4.571  0.190  0.000
+
+<Figure size 825x396 with 1 Axes>
+Bars at the 1e-3 floor are exact zeros, drawn at the floor so they remain visible on a log axis.
+
+
+CELL 20
+## 7. §5.2 — TUD graph classification
+
+The paper takes a GIN base architecture, turns it into a GSN by concatenating the
+structural identifiers into the message function, and evaluates with the Xu et al.
+10-fold cross-validation protocol. Substructure choice follows the domain: **cycles** for
+molecules, **cliques** for social networks with community structure.
+
+The comparison that matters is GSN-v and GSN-e against the identical network with the
+structural identifiers removed — the paper's own ablation, which is exactly GIN.
+
+Configurations follow the authors' commands: 4 layers, $d_{out}=64$, `msg_kind=gin`, mean
+readout, Adam at $10^{-3}$ with step decay, batch size 32.
+CELL 21
+TUD_CONFIGS = [
+    ("MUTAG",      "cycle_graph",    6),   # molecules -> cycles
+    ("PTC",        "cycle_graph",    6),
+    ("IMDBBINARY", "complete_graph", 5),   # social -> cliques
+]
+
+feat_cache = {}
+for name, sub, k in TUD_CONFIGS:
+    t = time.time()
+    gs, y, tags = gp.load_tud(name)
+    xv = [gp.structural_features(g, sub, k)[0] for g in gs]
+    xe = [gp.structural_features(g, sub, k, scope="edge")[0] for g in gs]
+    feat_cache[name] = (gs, y, tags, xv, xe, sub, k)
+    print(f"{name:12s} {sub} k={k}: x^V dim {xv[0].shape[1]}, x^E dim {xe[0].shape[1]}  "
+          f"[{time.time()-t:.0f}s]")
+MUTAG        cycle_graph k=6: x^V dim 4, x^E dim 4  [18s]
+
+
+PTC          cycle_graph k=6: x^V dim 4, x^E dim 4  [224s]
+
+
+IMDBBINARY   complete_graph k=5: x^V dim 3, x^E dim 3  [111s]
+
+
+CELL 22
+results = []
+for name, sub, k in TUD_CONFIGS:
+    gs, y, tags, xv, xe, _, _ = feat_cache[name]
+    zv = [np.zeros((g.number_of_nodes(), 0)) for g in gs]
+    ze = [np.zeros((g.number_of_edges(), 0)) for g in gs]
+    for tag, var, a, b in [("GIN (no identifiers)", "none", zv, ze),
+                           ("GSN-v", "v", xv, ze),
+                           ("GSN-e", "e", zv, xe)]:
+        t = time.time()
+        m, s = gp.cross_validate(gs, y, tags, a, b, variant=var, folds=10,
+                                 epochs=TUD_EPOCHS, num_layers=4, hidden=64,
+                                 msg_kind="gin", readout="mean", seed=0)
+        results.append({"dataset": name, "model": tag, "accuracy": m, "std": s,
+                        "sec": round(time.time() - t)})
+        print(f"  {name:12s} {tag:22s} {m:5.1f} +- {s:4.1f}   [{time.time()-t:.0f}s]")
+tud = pd.DataFrame(results)
+display(tud.pivot_table(index="dataset", columns="model", values="accuracy").round(1))
+  MUTAG        GIN (no identifiers)    86.8 +-  7.5   [31s]
+
+
+  MUTAG        GSN-v                   91.4 +-  4.4   [30s]
+
+
+  MUTAG        GSN-e                   91.5 +-  5.5   [28s]
+
+
+  PTC          GIN (no identifiers)    61.4 +-  6.2   [58s]
+
+
+  PTC          GSN-v                   64.2 +-  5.7   [65s]
+
+
+  PTC          GSN-e                   62.8 +-  3.9   [65s]
+
+
+  IMDBBINARY   GIN (no identifiers)    72.7 +-  5.7   [219s]
+
+
+  IMDBBINARY   GSN-v                   73.1 +-  6.5   [237s]
+
+
+  IMDBBINARY   GSN-e                   72.1 +-  4.9   [240s]
+
+
+
+model       GIN (no identifiers)  GSN-e  GSN-v
+dataset                                       
+IMDBBINARY                  72.7   72.1   73.1
+MUTAG                       86.8   91.5   91.4
+PTC                         61.4   62.8   64.2
+CELL 23
+fig, ax = plt.subplots(figsize=(7, 3.4))
+order = [c[0] for c in TUD_CONFIGS]
+models = ["GIN (no identifiers)", "GSN-v", "GSN-e"]
+w = 0.26
+for i, mdl in enumerate(models):
+    d = tud[tud.model == mdl].set_index("dataset").reindex(order)
+    ax.bar(np.arange(len(order)) + i * w, d.accuracy, yerr=d["std"], width=w,
+           capsize=3, label=mdl, color=["#95a5a6", "#c0392b", "#e67e22"][i], alpha=.9)
+ax.axhline(77.8, color="#2471a3", ls="--", lw=1)
+ax.text(len(order) - 0.6, 78.3, "authors' IMDB-B: 77.8%", fontsize=7, color="#2471a3")
+ax.set_xticks(np.arange(len(order)) + w); ax.set_xticklabels(order)
+ax.set_ylabel("10-fold CV accuracy (%)"); ax.set_ylim(50, 100)
+ax.legend(frameon=False, fontsize=8)
+ax.set_title(f"TUD classification, {TUD_EPOCHS} epochs per fold")
+plt.tight_layout(); plt.show()
+
+<Figure size 770x374 with 1 Axes>
+CELL 24
+## 8. §5.3 / §5.4 — ZINC and ogbg-molhiv
+
+Both loaders below attempt the real download from the host the paper uses. Neither
+substitutes anything if the fetch fails; the cell reports the failure and the notebook
+carries on with a gap where those results would go.
+
+Reference values from the authors' README, for whenever the data is reachable:
+ZINC 0.108 MAE, MOL-HIV 77.99% ROC-AUC.
+CELL 25
+for label, fn, url in [("ZINC", gp.load_zinc, gp.ZINC_URL),
+                       ("ogbg-molhiv", gp.load_ogbg_molhiv, gp.OGB_HIV_URL)]:
+    ok, msg = fn()
+    print(f"{label:12s} {'OK ' if ok else 'BLOCKED'}  {url}")
+    print(f"{'':12s} {msg}\n")
+ZINC         BLOCKED  https://www.dropbox.com/s/feo9qle74kg48gy/molecules.zip?dl=1
+             URLError: <urlopen error Tunnel connection failed: 403 Forbidden>
+
+ogbg-molhiv  BLOCKED  http://snap.stanford.edu/ogb/data/graphproppred/csv_mol_download/hiv.zip
+             HTTPError: HTTP Error 403: Forbidden
+
+
+
+CELL 26
+## 9. Where this departs from the paper
+
+Stated plainly, because a reproduction is only useful if its gaps are visible.
+
+**Data**
+
+- Of the SR families, only SR(25,12,5,6) is the authors' file. SR(16,6,2,2) and
+  SR(28,12,6,4) are constructed here and verified strongly regular, but the paper's sweep
+  over "SR graphs up to 35 vertices" also included families (26, 29, 35 vertices) whose
+  catalogues are on a host this environment cannot reach.
+- ZINC and ogbg-molhiv are unavailable, so §5.3 and §5.4 are absent rather than
+  approximated.
+- The TUD data is the same archive the authors point to, so the graphs and labels match;
+  the fold assignment is drawn here rather than taken from their split files, so
+  individual accuracies will not match to the decimal.
+
+**Method**
+
+- Only **induced** counting is implemented, which is `--induced True` in the authors'
+  code and the second bullet of Theorem 3.1. Non-induced (motif) counting is not. For
+  cliques the two coincide, so the IMDB configuration is unaffected; for cycles and paths
+  they differ, and the ZINC configuration would have needed the non-induced variant.
+- The isomorphism threshold is relative to the mean representation norm, which the paper
+  does not specify. Section 5 shows the full $\varepsilon$ sweep so the choice is visible.
+- 2-FWL is run to a fixed iteration count rather than to stabilisation. On SR graphs it
+  stabilises immediately, so this makes no difference here.
+
+**Budget**
+
+- TUD training uses fewer epochs than the paper's 300, one cross-validation repeat, and
+  no hyperparameter search — the paper searches over hidden size, layers and dropout per
+  dataset. Absolute accuracies are therefore below the published ones; the ablation
+  (identifiers vs no identifiers, on an otherwise identical network) is the part that is
+  meaningful at this budget.
+- PROTEINS, NCI1, IMDB-MULTI and COLLAB are loaded and available in `feat_cache`'s
+  pattern but not run. COLLAB in particular needs clique counting on near-complete
+  ego-networks, which is combinatorially large.
+CELL 27
+summary = {
+    "SR families tested": len([k for k, v in fam.items() if len(v) > 1]),
+    "SR pairs tested": int(sum(len(v) * (len(v) - 1) // 2 for v in fam.values() if len(v) > 1)),
+    "TUD datasets trained": len(TUD_CONFIGS),
+    "epsilon": EPS,
+    "seeds": len(SEEDS),
+    "TUD epochs": TUD_EPOCHS,
+}
+for k, v in summary.items():
+    print(f"{k:24s} {v}")
+
+iso.to_csv("paper_iso_test.csv", index=False)
+fig3.to_csv("paper_fig3.csv", index=False)
+tud.to_csv("paper_tud.csv", index=False)
+print("\nwrote paper_iso_test.csv, paper_fig3.csv, paper_tud.csv")
+SR families tested       3
+SR pairs tested          112
+TUD datasets trained     3
+epsilon                  0.0001
+seeds                    5
+TUD epochs               40
+
+wrote paper_iso_test.csv, paper_fig3.csv, paper_tud.csv
+

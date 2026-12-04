@@ -1,0 +1,439 @@
+CELL 1
+# Superpattern Counts per Neuron Combination
+
+Classifies all spatially possible trimers and reports counts by superpattern and neuron combination.
+
+### Classifier notes
+Uses directed graph isomorphism (canonical form under node relabeling). 15 classes total:
+
+| Label | Description | Edges | Note |
+|-------|-------------|-------|------|
+| A | Simple regulation | 1 | |
+| B | Three-node chain | 2 | |
+| B* | Convergence (fan-in) | 2 | New — reverse of C |
+| C | Single input module (fan-out) | 2 | |
+| D | Single downlink to mutual dyad | 3 | |
+| E | Feedforward loop | 3 | |
+| F | Single uplinked mutual dyad | 3 | |
+| G | Feedback loop | 3 | |
+| H | Double downlink to mutual dyad | 4 | |
+| I/J | Two mutual dyads at hub node | 4 | I and J are isomorphic |
+| J* | Asymmetric mutual dyad + two edges | 4 | New |
+| K | Double uplinked mutual dyad | 4 | |
+| L | Feedback with two mutual dyads | 5 | |
+| M | Fully connected triad | 6 | |
+CELL 2
+import pandas as pd
+import numpy as np
+from itertools import combinations, permutations
+from pathlib import Path
+
+DATA_DIR   = Path('matrices')
+OUTPUT_DIR = Path('outputs/triads')
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CELL 3
+# ── Load data ──────────────────────────────────────────────────────
+w_ij = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+nodes = list(w_ij.index)
+n     = len(nodes)
+W     = w_ij.values
+
+netlist = pd.read_csv(DATA_DIR / 'netlist_72_v7.csv')
+netlist['Presynaptic Neuron Type']  = netlist['Presynaptic Neuron Type'].str.strip()
+netlist['Postsynaptic Neuron Type'] = netlist['Postsynaptic Neuron Type'].str.strip()
+possible_pairs = set(zip(netlist['Presynaptic Neuron Type'],
+                         netlist['Postsynaptic Neuron Type']))
+POSSIBLE = np.zeros((n, n), dtype=bool)
+for pre, post in possible_pairs:
+    if pre in nodes and post in nodes:
+        POSSIBLE[nodes.index(pre), nodes.index(post)] = True
+
+izh = pd.read_csv(DATA_DIR / 'izhikevich_72_v3.csv')
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+izh['E/I']         = izh['E/I'].str.upper().str.strip()
+ei_map  = izh.set_index('Neuron Type')['E/I'].to_dict()
+pop_map = izh.set_index('Neuron Type')['Population Size'].to_dict()
+ei_map['MEC LV Multipolar Pyramidal']  = 'E'
+pop_map['MEC LV Multipolar Pyramidal'] = 1000
+
+print(f'Nodes: {n}  |  Spatial pairs in netlist: {len(possible_pairs)}')
+Nodes: 72  |  Spatial pairs in netlist: 1128
+
+
+CELL 4
+# ── Classifier ────────────────────────────────────────────────────
+
+def directed_canonical(edge_set):
+    """Canonical form of a directed graph under node relabeling."""
+    min_form = None
+    for perm in permutations([0, 1, 2]):
+        rotated = tuple(sorted((perm[a], perm[b]) for a, b in edge_set))
+        if min_form is None or rotated < min_form:
+            min_form = rotated
+    return min_form
+
+# Complete canonical form -> superpattern label mapping
+# Note: Rees I and J are isomorphic under node relabeling -> labelled 'I/J'
+# B* and J* are present in this dataset but not labelled by Rees
+SUPERPATTERN_MAP = {
+    ():                                                   '-C',
+    ((0,1),):                                             'A',
+    ((0,1),(0,2)):                                        'C',
+    ((0,1),(1,2)):                                        'B',
+    ((0,1),(2,1)):                                        'B*',
+    ((0,1),(0,2),(1,0)):                                  'F',
+    ((0,1),(0,2),(1,2)):                                  'E',
+    ((0,1),(1,0),(2,0)):                                  'D',
+    ((0,1),(1,2),(2,0)):                                  'G',
+    ((0,1),(0,2),(1,0),(1,2)):                            'K',
+    ((0,1),(0,2),(1,0),(2,0)):                            'I/J',
+    ((0,1),(0,2),(1,0),(2,1)):                            'J*',
+    ((0,1),(0,2),(1,2),(2,1)):                            'H',
+    ((0,1),(0,2),(1,0),(1,2),(2,0)):                      'L',
+    ((0,1),(0,2),(1,0),(1,2),(2,0),(2,1)):                'M',
+}
+
+def classify_triad(w12, w21, w13, w31, w23, w32):
+    edges = frozenset(
+        (a, b) for a, b, w in
+        [(0,1,w12),(1,0,w21),(0,2,w13),(2,0,w31),(1,2,w23),(2,1,w32)]
+        if w != 0
+    )
+    n0 = any(e[0]==0 or e[1]==0 for e in edges)
+    n1 = any(e[0]==1 or e[1]==1 for e in edges)
+    n2 = any(e[0]==2 or e[1]==2 for e in edges)
+    if not (n0 and n1 and n2):
+        if len(edges) == 0: return '-C'
+        recip = any((a,b) in edges and (b,a) in edges for a,b in edges)
+        if len(edges) == 2 and recip: return '-A'
+        return '-B'
+    cf = directed_canonical(edges)
+    return SUPERPATTERN_MAP.get(cf, '?')
+
+print('Classifier ready.')
+Classifier ready.
+
+
+CELL 5
+# ── Enumerate and classify all spatially possible trimers ──────────
+records = []
+
+for i, j, k in combinations(range(n), 3):
+    if not (POSSIBLE[i,j] or POSSIBLE[j,i]): continue
+    if not (POSSIBLE[i,k] or POSSIBLE[k,i]): continue
+    if not (POSSIBLE[j,k] or POSSIBLE[k,j]): continue
+
+    w12=W[i,j]; w21=W[j,i]
+    w13=W[i,k]; w31=W[k,i]
+    w23=W[j,k]; w32=W[k,j]
+
+    sp = classify_triad(w12, w21, w13, w31, w23, w32)
+
+    records.append({
+        'node1': nodes[i], 'node2': nodes[j], 'node3': nodes[k],
+        'superpattern': sp,
+        'ei_1':  ei_map.get(nodes[i], '?'),
+        'ei_2':  ei_map.get(nodes[j], '?'),
+        'ei_3':  ei_map.get(nodes[k], '?'),
+        'ei_pattern': (ei_map.get(nodes[i],'?') +
+                       ei_map.get(nodes[j],'?') +
+                       ei_map.get(nodes[k],'?')),
+        'w_12': w12, 'w_21': w21,
+        'w_13': w13, 'w_31': w31,
+        'w_23': w23, 'w_32': w32,
+        'pop_1': pop_map.get(nodes[i], np.nan),
+        'pop_2': pop_map.get(nodes[j], np.nan),
+        'pop_3': pop_map.get(nodes[k], np.nan),
+    })
+
+triads = pd.DataFrame(records)
+print(f'Total trimers enumerated : {len(triads):,}')
+print(f'Unclassified (?)         : {(triads["superpattern"]=="?").sum()}')
+Total trimers enumerated : 4,048
+Unclassified (?)         : 0
+
+
+CELL 6
+# ── Table 1: Overall superpattern counts ──────────────────────────
+ORDER = ['-C','-B','-A','A','B','B*','C','D','E','F','G','H','I/J','J*','K','L','M']
+
+sp_counts = (triads['superpattern']
+             .value_counts()
+             .reindex(ORDER, fill_value=0)
+             .reset_index())
+sp_counts.columns = ['superpattern', 'count']
+sp_counts['pct_of_total'] = (sp_counts['count'] / len(triads) * 100).round(2)
+
+print('=== Overall superpattern counts ===')
+print(sp_counts.to_string(index=False))
+
+sp_counts.to_csv(OUTPUT_DIR / 'superpattern_counts_overall.csv', index=False)
+print(f'\nSaved -> outputs/triads/superpattern_counts_overall.csv')
+=== Overall superpattern counts ===
+superpattern  count  pct_of_total
+          -C      0          0.00
+          -B      1          0.02
+          -A      0          0.00
+           A      0          0.00
+           B      3          0.07
+          B*     21          0.52
+           C      1          0.02
+           D     33          0.82
+           E    992         24.51
+           F      3          0.07
+           G      5          0.12
+           H    882         21.79
+         I/J      0          0.00
+          J*    188          4.64
+           K    558         13.78
+           L    824         20.36
+           M    537         13.27
+
+Saved -> outputs/triads/superpattern_counts_overall.csv
+
+
+CELL 7
+# ── Table 2: Counts per superpattern x E/I pattern ────────────────
+ei_counts = (triads
+             .groupby(['superpattern', 'ei_pattern'])
+             .size()
+             .reset_index(name='count')
+             .sort_values(['superpattern', 'count'], ascending=[True, False]))
+
+print('=== Superpattern x E/I pattern counts ===')
+print(ei_counts.to_string(index=False))
+
+ei_counts.to_csv(OUTPUT_DIR / 'superpattern_counts_by_ei.csv', index=False)
+print(f'\nSaved -> outputs/triads/superpattern_counts_by_ei.csv')
+=== Superpattern x E/I pattern counts ===
+superpattern ei_pattern  count
+          -B        EII      1
+           B        IIE      2
+           B        EEI      1
+          B*        EII      6
+          B*        III      6
+          B*        IIE      3
+          B*        EEI      2
+          B*        EIE      2
+          B*        IEI      2
+           C        EII      1
+           D        EII     16
+           D        III     13
+           D        IIE      4
+           E        III    444
+           E        EII    259
+           E        IIE    111
+           E        EIE     60
+           E        EEI     40
+           E        IEI     39
+           E        EEE     34
+           E        IEE      5
+           F        EEI      2
+           F        EII      1
+           G        EEI      2
+           G        EIE      1
+           G        EII      1
+           G        IEI      1
+           H        III    298
+           H        EII    233
+           H        IIE    107
+           H        EEI     68
+           H        IEI     68
+           H        EIE     59
+           H        EEE     48
+           H        IEE      1
+          J*        EII     96
+          J*        III     75
+          J*        EEE      9
+          J*        EEI      4
+          J*        IEI      4
+           K        III    248
+           K        EII    113
+           K        EEE     81
+           K        IEE     56
+           K        EEI     35
+           K        EIE     12
+           K        IEI      8
+           K        IIE      5
+           L        III    309
+           L        EII    237
+           L        EEE    176
+           L        EEI     70
+           L        EIE     13
+           L        IEI     13
+           L        IIE      4
+           L        IEE      2
+           M        EEE    206
+           M        III    138
+           M        EII    111
+           M        EEI     79
+           M        EIE      2
+           M        IEI      1
+
+Saved -> outputs/triads/superpattern_counts_by_ei.csv
+
+
+CELL 8
+# ── Weight score and full per-combination table ────────────────────
+# Continuous weight score: sign(product) * mean(exp(log10(1 + |w|))) across present edges
+
+def weight_score(row):
+    ws = [row[f'w_{p}'] for p in ['12','21','13','31','23','32']]
+    present = [w for w in ws if w != 0]
+    if not present: return 0.0
+    sign = np.sign(np.prod(present))
+    mag  = np.mean([np.exp(np.log10(1 + abs(w))) for w in present])
+    return float(sign * mag)
+
+triads['weight_score'] = triads.apply(weight_score, axis=1)
+triads['n_edges'] = triads[['w_12','w_21','w_13','w_31','w_23','w_32']].apply(
+    lambda r: (r != 0).sum(), axis=1)
+
+sp_order_map = {sp: i for i, sp in enumerate(ORDER)}
+triads['_sp_order'] = triads['superpattern'].map(sp_order_map)
+triads_sorted = (triads
+                 .sort_values(['_sp_order', 'weight_score'], ascending=[True, False])
+                 .drop(columns='_sp_order')
+                 .reset_index(drop=True))
+
+out_cols = ['superpattern','node1','node2','node3','ei_pattern',
+            'n_edges','weight_score',
+            'w_12','w_21','w_13','w_31','w_23','w_32',
+            'pop_1','pop_2','pop_3']
+triads_sorted[out_cols].to_csv(
+    OUTPUT_DIR / 'superpattern_counts_per_combination.csv', index=False)
+
+print(f'Full per-combination table: {len(triads_sorted):,} rows')
+print(f'Saved -> outputs/triads/superpattern_counts_per_combination.csv')
+print()
+print('=== Top 3 by weight_score per superpattern ===')
+for sp in ORDER:
+    sub = triads_sorted[triads_sorted['superpattern']==sp].head(3)
+    if len(sub) == 0: continue
+    total = (triads_sorted['superpattern']==sp).sum()
+    print(f'\n  {sp} (n={total})')
+    for _, row in sub.iterrows():
+        print(f'    [{row["ei_pattern"]}] {row["node1"]} / {row["node2"]} / {row["node3"]}'
+              f'  score={row["weight_score"]:+.3f}')
+Full per-combination table: 4,048 rows
+Saved -> outputs/triads/superpattern_counts_per_combination.csv
+
+=== Top 3 by weight_score per superpattern ===
+
+  -B (n=1)
+    [EII] CA3c Pyramidal / CA2 Bistratified / CA1 Schaffer Collateral Associated  score=+404.380
+
+  B (n=3)
+    [EEI] DG Granule / CA3 Pyramidal / CA2 SP SR  score=+151.870
+    [IIE] CA1 Neurogliaform Projecting / CA1 Schaffer Collateral Associated / EC LIII Pyramidal  score=-86.867
+    [IIE] CA1 Neurogliaform / CA1 Schaffer Collateral Associated / EC LIII Pyramidal  score=-150.464
+
+  B* (n=21)
+    [III] CA2 Bistratified / CA1 Basket / CA1 Schaffer Collateral Associated  score=+19.835
+    [III] CA2 Bistratified / CA1 Basket CCK+ / CA1 Schaffer Collateral Associated  score=+19.705
+    [IEI] CA2 Bistratified / CA1 Pyramidal / CA1 Schaffer Collateral Associated  score=+19.620
+
+  C (n=1)
+    [EII] CA3 Pyramidal / CA2 Bistratified / CA1 Schaffer Collateral Associated  score=+281.494
+
+  D (n=33)
+    [EII] CA3c Pyramidal / CA1 OR LM / CA1 Schaffer Collateral Associated  score=+229.339
+    [EII] CA3c Pyramidal / CA1 Perforant Path Associated QuadD / CA1 Schaffer Collateral Associated  score=+226.748
+    [EII] CA3c Pyramidal / CA1 R Receiving Apical Targeting / CA1 Schaffer Collateral Associated  score=+199.043
+
+  E (n=992)
+    [EEE] CA3c Pyramidal / CA1 Pyramidal / CA1 Radiatum Giant  score=+413.863
+    [EEI] CA3c Pyramidal / CA1 Radiatum Giant / CA1 Oriens Alveus  score=+366.554
+    [EEI] CA3c Pyramidal / CA1 Radiatum Giant / CA1 SO SO  score=+257.795
+
+  F (n=3)
+    [EEI] DG Granule / CA3c Pyramidal / CA2 SP SR  score=+221.848
+    [EEI] CA3 Pyramidal / CA3c Pyramidal / CA1 Schaffer Collateral Associated  score=+210.565
+    [EII] CA3c Pyramidal / CA3 Trilaminar / CA1 Schaffer Collateral Associated  score=+47.519
+
+  G (n=5)
+    [EII] DG Granule / CA2 Bistratified / CA1 Perforant Path Associated  score=+76.777
+    [IEI] CA2 Wide Arbor Basket / CA1 Radiatum Giant / CA1 Oriens Alveus  score=+21.273
+    [EEI] DG Semilunar Granule / CA3 Pyramidal / CA1 Perforant Path Associated  score=-62.966
+
+  H (n=882)
+    [EII] CA3c Pyramidal / CA1 Basket CCK+ / CA1 OR LM  score=+328.976
+    [EII] CA3c Pyramidal / CA1 Basket / CA1 Basket CCK+  score=+319.904
+    [EII] CA3c Pyramidal / CA1 Basket / CA1 OR LM  score=+311.614
+
+  J* (n=188)
+    [EII] CA3c Pyramidal / CA2 Wide Arbor Basket / CA1 Oriens Alveus  score=+222.061
+    [EII] CA3 Pyramidal / CA2 Wide Arbor Basket / CA1 Trilaminar  score=+206.259
+    [EII] CA3c Pyramidal / CA2 Wide Arbor Basket / CA1 Trilaminar  score=+152.550
+
+  K (n=558)
+    [EEI] CA3 Pyramidal / CA3c Pyramidal / CA1 OR LM  score=+328.468
+    [EEI] CA3 Pyramidal / CA3c Pyramidal / CA1 Perforant Path Associated QuadD  score=+327.258
+    [EEE] CA3 Pyramidal / CA3c Pyramidal / CA1 Pyramidal  score=+317.354
+
+  L (n=824)
+    [EEE] DG Granule / DG Mossy / CA3c Pyramidal  score=+198.083
+    [EEE] DG Granule / DG Semilunar Granule / DG Mossy  score=+174.396
+    [EEE] EC LI II Multipolar Pyramidal / EC LII III Pyramidal Tripolar / EC LIII Pyramidal  score=+171.850
+
+  M (n=537)
+    [EEI] DG Granule / DG Mossy / DG AIPRIM  score=+193.691
+    [EEI] DG Granule / DG Mossy / DG HIPROM  score=+185.193
+    [EEI] DG Granule / DG Mossy / DG Total Molecular Layer  score=+178.965
+
+
+CELL 9
+# ── Table 4: Node participation counts ────────────────────────────
+# How many times does each neuron type appear in each superpattern?
+
+all_node_cols = pd.concat([
+    triads[['node1','superpattern']].rename(columns={'node1':'neuron'}),
+    triads[['node2','superpattern']].rename(columns={'node2':'neuron'}),
+    triads[['node3','superpattern']].rename(columns={'node3':'neuron'}),
+])
+
+participation = (all_node_cols
+                 .groupby(['neuron','superpattern'])
+                 .size()
+                 .unstack(fill_value=0)
+                 .reindex(columns=[c for c in ORDER
+                                   if c in all_node_cols['superpattern'].unique()],
+                          fill_value=0))
+participation['total'] = participation.sum(axis=1)
+participation = participation.sort_values('total', ascending=False)
+
+print('=== Neuron participation counts per superpattern (top 20) ===')
+print(participation.head(20).to_string())
+
+participation.to_csv(OUTPUT_DIR / 'neuron_participation_counts.csv')
+print(f'\nSaved -> outputs/triads/neuron_participation_counts.csv')
+=== Neuron participation counts per superpattern (top 20) ===
+superpattern                         -B  B  B*  C   D    E  F  G    H  J*   K    L   M  total
+neuron                                                                                       
+CA3c Pyramidal                        1  0   8  0  13  134  3  0  101   5  64   70  19    418
+CA3 Pyramidal                         0  1   0  1   0  123  1  2  121   4  55   30  16    354
+CA1 Pyramidal                         0  0   3  0   0   51  0  1  116  29  19   78  39    336
+CA1 Perforant Path Associated         0  0   0  0   3  124  0  3   69  24  41   36  11    311
+CA1 Schaffer Collateral Associated    1  2  21  1  30   44  2  0   40  14  41   81  28    305
+CA1 Radiatum Giant                    0  0   3  0   0   62  0  1   81  34  19   80  25    305
+CA1 Radial Trilaminar                 0  0   0  0   3    8  0  0   95   8  11  109  71    305
+CA1 Oriens Alveus                     0  0   3  0   0   81  0  1   62  32  39   59  28    305
+CA3 Trilaminar                        0  0   0  0   0  123  1  0  101   4  44   17   3    293
+CA1 Basket                            0  0   3  0   0  101  0  0   80   8  40   42  18    292
+CA1 Basket CCK+                       0  0   3  0   0  101  0  0   80   8  40   42  18    292
+CA1 OR LM                             0  0   0  0   2   84  0  0   64  27  22   68  14    281
+CA1 Trilaminar                        0  0   0  0   2   78  0  0   46  17  45   50  29    267
+CA1 Ivy                               0  0   0  0   2   20  0  0   64   7  32   86  56    267
+CA1 Perforant Path Associated QuadD   0  0   0  0   3   80  0  0   61   6  29   68  15    262
+CA2 Bistratified                      1  0   8  1  14  130  0  1   85   2   8    4   3    257
+CA1 Neurogliaform Projecting          0  1   0  0   0   72  0  1   63  29  48   28  12    254
+CA1 Oriens Bistratified               0  0   0  0   2   73  0  0   46  12  43   48  29    253
+CA1 O LMR                             0  0   0  0   2  104  0  0   39  24  16   56  10    251
+CA1 LMR                               0  0   0  0   3   58  0  0   63  12  38   49  22    245
+
+Saved -> outputs/triads/neuron_participation_counts.csv
+
+
+CELL 10

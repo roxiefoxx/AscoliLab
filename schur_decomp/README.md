@@ -8,6 +8,8 @@ The project is organized around a single matrix convention:
 - Analyses convert this to a state-update matrix `M[receiver, source]`, so that `x[t + 1] = M @ x[t]`.
 - This orientation matters because reversing source and receiver roles changes the biological interpretation of modes, paths, transfer channels, and perturbations.
 
+The [notebook orientation audit](docs/orientation_audit.md) covers all 27 notebooks and records the direction checks and historical corrections. In `z_next = T @ z`, columns send and rows receive: `T[i, j]` means **j → i**. Standard upper-triangular couplings run from higher to lower Schur indices, upward on the usual heatmap. The colors show modal amplitude coupling, not energy transfer or synaptic E/I identity.
+
 Canonical inputs:
 
 - `matrices/mij_matrix.csv`

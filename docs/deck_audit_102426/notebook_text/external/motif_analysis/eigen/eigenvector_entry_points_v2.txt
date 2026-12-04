@@ -1,0 +1,567 @@
+CELL 1
+# Neuron-Type Eigenvector Profiles: Entry Points vs. Convergence Points
+
+**Objective:** Compute the dominant left and right eigenvectors of the full 72×72 signed weight matrix to identify which neuron types function as **entry points** (high left eigenvector — efficient at driving network dynamics) versus **convergence points** (high right eigenvector — where activity accumulates).
+
+### Interpretation Key
+- **Right eigenvector (v):** Steady-state activity distribution. $W \mathbf{v} = \lambda \mathbf{v}$. High component → activity *accumulates* at this node.
+- **Left eigenvector (u):** Input sensitivity. $\mathbf{u}^T W = \lambda \mathbf{u}^T$. High component → stimulating this node maximally *drives* the dominant mode.
+- **Hub asymmetry:** $\log_2(|u_i| / |v_i|)$. Positive → driver/entry point. Negative → receiver/convergence point.
+- **Dominant Eigenvalue:** a **positive** real eigenvalue indicates an "amplifying" mode where activity is strongly driven through the circuit rather than being immediately dampened. **Negative** values indicate receivers where activity accumulates as a convergence zone.
+CELL 2
+import numpy as np
+import pandas as pd
+from scipy import linalg
+import plotly.graph_objects as go
+import plotly.express as px
+from plotly.subplots import make_subplots
+import warnings
+warnings.filterwarnings('ignore')
+CELL 3
+## 1. Load Data
+CELL 4
+# ── Load weight matrix and neuron metadata ────────────────────────
+w_ij = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+izh  = pd.read_csv('matrices/izhikevich_72_v3.csv')
+
+nodes = list(w_ij.index)
+n     = len(nodes)
+W     = w_ij.values.astype(float)
+
+# ── E/I labels ────────────────────────────────────────────────────
+izh['E/I'] = izh['E/I'].str.upper().str.strip()
+izh_indexed = izh.set_index('Neuron Type')
+
+ei_map = {}
+for node in nodes:
+    if node in izh_indexed.index:
+        ei_map[node] = izh_indexed.loc[node, 'E/I']
+    else:
+        # Infer from row sum sign (positive → E)
+        ei_map[node] = 'E' if W[nodes.index(node), :].sum() > 0 else 'I'
+
+ei_labels = pd.Series(ei_map).reindex(nodes)
+
+# ── Population sizes ──────────────────────────────────────────────
+pop_map = {}
+for node in nodes:
+    if node in izh_indexed.index:
+        pop_map[node] = izh_indexed.loc[node, 'Population Size']
+    else:
+        pop_map[node] = np.nan
+
+pop_sizes = pd.Series(pop_map).reindex(nodes)
+
+# ── Subregion extraction ──────────────────────────────────────────
+def get_subregion(name):
+    for prefix in ['DG', 'CA3c', 'CA3', 'CA2', 'CA1', 
+                   'MEC', 'LEC', 'EC']:
+        if name.startswith(prefix):
+            return prefix
+    return 'Other'
+
+subregions = pd.Series([get_subregion(n) for n in nodes], index=nodes)
+
+print(f"Loaded {n} neuron types")
+print(f"E/I breakdown: {ei_labels.value_counts().to_dict()}")
+print(f"Subregions: {subregions.value_counts().to_dict()}")
+print(f"Non-zero edges: {np.count_nonzero(W)} / {n*n}")
+Loaded 72 neuron types
+E/I breakdown: {'I': 44, 'E': 28}
+Subregions: {'CA1': 24, 'DG': 13, 'MEC': 10, 'CA3': 9, 'EC': 8, 'CA2': 4, 'LEC': 3, 'CA3c': 1}
+Non-zero edges: 1151 / 5184
+
+
+CELL 5
+## 2. Full Eigendecomposition of the Weight Matrix
+
+We compute the full eigenspectrum and extract both left and right eigenvectors corresponding to the dominant eigenvalue (largest by absolute value).
+CELL 6
+# ── Full eigendecomposition ───────────────────────────────────────
+# scipy.linalg.eig returns (eigenvalues, right_eigenvectors)
+# For left eigenvectors: eig(W.T) or use left=True
+
+eigenvalues, right_vecs = linalg.eig(W)
+_, left_vecs = linalg.eig(W.T)  # left eigenvectors of W = right eigenvectors of W^T
+
+# Sort by absolute value (descending)
+sort_idx = np.argsort(-np.abs(eigenvalues))
+eigenvalues = eigenvalues[sort_idx]
+right_vecs  = right_vecs[:, sort_idx]
+left_vecs   = left_vecs[:, sort_idx]
+
+print("=== Top 10 Eigenvalues (by |λ|) ===")
+print(f"{'Rank':<6} {'λ (real)':<18} {'λ (imag)':<18} {'|λ|':<18} {'Complex?'}")
+print("-" * 72)
+for i in range(10):
+    lam = eigenvalues[i]
+    print(f"{i+1:<6} {lam.real:<18.4f} {lam.imag:<18.4f} {abs(lam):<18.4f} {bool(abs(lam.imag) > 1e-10)}")
+=== Top 10 Eigenvalues (by |λ|) ===
+Rank   λ (real)           λ (imag)           |λ|                Complex?
+------------------------------------------------------------------------
+1      539802.8984        0.0000             539802.8984        False
+2      289900.4703        66391.7768         297405.7005        True
+3      289900.4703        -66391.7768        297405.7005        True
+4      72944.5173         262049.4327        272012.5140        True
+5      72944.5173         -262049.4327       272012.5140        True
+6      -271561.1584       0.0000             271561.1584        False
+7      -68217.3132        19074.9412         70833.9975         True
+8      -68217.3132        -19074.9412        70833.9975         True
+9      68977.7146         -13412.3173        70269.5907         True
+10     68977.7146         13412.3173         70269.5907         True
+
+
+CELL 7
+### Observations
+
+These results are a mathematical "fingerprint" of a network that is highly organized, energetically powerful, and dominated by asymmetry and rotation.
+1. The "Dominant Leader" (High Spectral Gap)Your first eigenvalue ($\lambda_1$) is purely real and massive ($539,802$).
+- Characterization: This indicates a "Global Drive" or a primary excitatory pathway that outweighs everything else in the network.
+- Spectral Gap: The ratio between Rank 1 and Rank 2 is approximately 1.81 ($539,802 / 297,405$). This is a healthy gap for a numerical model; it means the network has a very clear "preferred state" or dominant pattern of activity that it will settle into quickly.
+- Biological Meaning: This could represent the main excitatory "highway" of the circuit, such as a strong feed-forward projection that defines the overall activity level.
+
+2. Heavy Complex Dominance (The "Oscillatory Heart")Ranks 2 through 5 are all Complex Conjugate Pairs (the same real number with a positive and negative imaginary part).
+- Characterization: The vast majority of your top-tier dynamics are rotational. Since the imaginary parts ($66,391$ and $262,049$) are significant, your network is not just "stretching"—it is vibrating and sequencing.
+- Speed of Clock: Rank 4 and 5 have an imaginary component ($262,049$) that is much larger than their real component ($72,944$). This characterizes a sub-circuit that is highly oscillatory, likely representing a fast-acting feedback loop between excitatory and inhibitory neurons.
+
+3. Presence of Strong Negative Real ValuesRank 6 is a purely negative real number ($-271,561$).Characterization: This represents a powerful "damping" or "extinction" mode.Biological Meaning: While positive real values represent growth/excitation, this large negative value represents a massive inhibitory brake in the system. This node or pattern is working to rapidly shut down activity to prevent the network from "blowing up".
+CELL 8
+# ── Extract dominant mode ─────────────────────────────────────────
+lam_dom = eigenvalues[0]
+v_right = right_vecs[:, 0]  # dominant right eigenvector
+v_left  = left_vecs[:, 0]   # dominant left eigenvector
+
+print(f"Dominant eigenvalue: λ₁ = {lam_dom.real:.4f} + {lam_dom.imag:.4f}i")
+print(f"  |λ₁| = {abs(lam_dom):.4f}")
+print(f"  Complex? {abs(lam_dom.imag) > 1e-10}")
+print(f"  Sign (real part): {'positive → amplifying' if lam_dom.real > 0 else 'negative → oscillatory'}")
+print(f"\nSpectral radius (ρ): {np.max(np.abs(eigenvalues)):.4f}")
+print(f"Spectral gap (|λ₁| - |λ₂|): {np.abs(eigenvalues[0]) - np.abs(eigenvalues[1]):.4f}")
+Dominant eigenvalue: λ₁ = 539802.8984 + 0.0000i
+  |λ₁| = 539802.8984
+  Complex? False
+  Sign (real part): positive → amplifying
+
+Spectral radius (ρ): 539802.8984
+Spectral gap (|λ₁| - |λ₂|): 242397.1979
+
+
+CELL 9
+# ── Normalize eigenvectors ────────────────────────────────────────
+# Use absolute values of components (magnitude of participation)
+# Normalize to sum to 1 for interpretability as "share of activity"
+
+v_r_abs = np.abs(v_right)
+v_l_abs = np.abs(v_left)
+
+# L1-normalize so components sum to 1 (activity share interpretation)
+v_r_norm = v_r_abs / v_r_abs.sum()
+v_l_norm = v_l_abs / v_l_abs.sum()
+
+print("Sanity check:")
+print(f"  Right eigenvector components sum: {v_r_norm.sum():.6f}")
+print(f"  Left eigenvector components sum:  {v_l_norm.sum():.6f}")
+print(f"  Uniform share per node: {1/n:.4f}")
+Sanity check:
+  Right eigenvector components sum: 1.000000
+  Left eigenvector components sum:  1.000000
+  Uniform share per node: 0.0139
+
+
+CELL 10
+## 3. Build Per-Neuron-Type Profile Table
+CELL 11
+# ── Assemble results ──────────────────────────────────────────────
+profiles = pd.DataFrame({
+    'neuron_type': nodes,
+    'subregion': subregions.values,
+    'ei': ei_labels.values,
+    'population': pop_sizes.values,
+    'right_ev_raw': v_r_abs,
+    'left_ev_raw': v_l_abs,
+    'right_ev': v_r_norm,        # share of steady-state activity
+    'left_ev': v_l_norm,         # share of input sensitivity
+    'right_ev_complex_re': v_right.real,
+    'right_ev_complex_im': v_right.imag,
+    'left_ev_complex_re': v_left.real,
+    'left_ev_complex_im': v_left.imag,
+}).set_index('neuron_type')
+
+# ── Hub asymmetry: log2(left/right) ──────────────────────────────
+# Positive → driver (entry point), Negative → receiver (convergence)
+# Add small epsilon to avoid log(0)
+eps = 1e-12
+profiles['hub_asymmetry'] = np.log2((v_l_norm + eps) / (v_r_norm + eps))
+
+# ── Classify functional role ──────────────────────────────────────
+def classify_role(row):
+    if row['hub_asymmetry'] > 0.5:
+        return 'Driver (Entry Point)'
+    elif row['hub_asymmetry'] < -0.5:
+        return 'Receiver (Convergence)'
+    else:
+        return 'Balanced (Relay)'
+
+profiles['functional_role'] = profiles.apply(classify_role, axis=1)
+
+# ── In-degree / Out-degree from weight matrix for context ────────
+profiles['in_strength']  = np.abs(W).sum(axis=0)   # column sums
+profiles['out_strength'] = np.abs(W).sum(axis=1)   # row sums
+profiles['in_degree']    = (W != 0).sum(axis=0)
+profiles['out_degree']   = (W != 0).sum(axis=1)
+
+# ── Net excitatory drive received ─────────────────────────────────
+profiles['net_input'] = W.sum(axis=0)  # signed column sums
+
+print(f"\n=== Functional Role Distribution ===")
+print(profiles['functional_role'].value_counts())
+print(f"\n=== Hub Asymmetry Stats ===")
+print(profiles['hub_asymmetry'].describe())
+
+=== Functional Role Distribution ===
+functional_role
+Driver (Entry Point)      60
+Receiver (Convergence)     8
+Balanced (Relay)           4
+Name: count, dtype: int64
+
+=== Hub Asymmetry Stats ===
+count    72.000000
+mean      5.950380
+std       5.334349
+min      -6.004369
+25%       1.347251
+50%       6.511795
+75%      10.295453
+max      15.458429
+Name: hub_asymmetry, dtype: float64
+
+
+CELL 12
+## 4. Top Entry Points and Convergence Points
+CELL 13
+# ── Top 15 ENTRY POINTS (highest left eigenvector) ────────────────
+cols_display = ['subregion', 'ei', 'population', 
+                'left_ev', 'right_ev', 'hub_asymmetry', 
+                'functional_role', 'in_degree', 'out_degree']
+
+print("=" * 90)
+print("TOP 15 ENTRY POINTS (highest left eigenvector component)")
+print("These neurons most effectively DRIVE the network's dominant mode when stimulated.")
+print("=" * 90)
+display(profiles.nlargest(15, 'left_ev')[cols_display]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}', 
+                       'hub_asymmetry': '{:+.2f}'}))
+==========================================================================================
+TOP 15 ENTRY POINTS (highest left eigenvector component)
+These neurons most effectively DRIVE the network's dominant mode when stimulated.
+==========================================================================================
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc876427d0>
+CELL 14
+# ── Top 15 CONVERGENCE POINTS (highest right eigenvector) ─────────
+print("=" * 90)
+print("TOP 15 CONVERGENCE POINTS (highest right eigenvector component)")
+print("Activity accumulates at these neurons in the network's dominant mode.")
+print("=" * 90)
+display(profiles.nlargest(15, 'right_ev')[cols_display]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}', 
+                       'hub_asymmetry': '{:+.2f}'}))
+==========================================================================================
+TOP 15 CONVERGENCE POINTS (highest right eigenvector component)
+Activity accumulates at these neurons in the network's dominant mode.
+==========================================================================================
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc84c66210>
+CELL 15
+# ── Most asymmetric: strongest drivers and strongest receivers ────
+print("=" * 90)
+print("STRONGEST DRIVERS (most positive hub asymmetry)")
+print("=" * 90)
+display(profiles.nlargest(10, 'hub_asymmetry')[cols_display]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}',
+                       'hub_asymmetry': '{:+.2f}'}))
+
+print("\n" + "=" * 90)
+print("STRONGEST RECEIVERS (most negative hub asymmetry)")
+print("=" * 90)
+display(profiles.nsmallest(10, 'hub_asymmetry')[cols_display]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}',
+                       'hub_asymmetry': '{:+.2f}'}))
+==========================================================================================
+STRONGEST DRIVERS (most positive hub asymmetry)
+==========================================================================================
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc8781f250>
+
+==========================================================================================
+STRONGEST RECEIVERS (most negative hub asymmetry)
+==========================================================================================
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc84965250>
+CELL 16
+## 5. Excitatory-Only Subnetwork Analysis
+
+Since the Layer 0 scaffold focuses on excitatory neurons, repeat the analysis on the excitatory-only submatrix to see if the entry-point structure changes.
+CELL 17
+# ── Extract excitatory subnetwork ─────────────────────────────────
+e_mask = (ei_labels == 'E').values
+e_nodes = [n for n, m in zip(nodes, e_mask) if m]
+W_exc = W[np.ix_(e_mask, e_mask)]
+n_exc = len(e_nodes)
+
+print(f"Excitatory subnetwork: {n_exc} nodes, {np.count_nonzero(W_exc)} non-zero edges")
+
+# ── Eigendecomposition of excitatory subnetwork ────────────────────
+evals_exc, rvecs_exc = linalg.eig(W_exc)
+_, lvecs_exc = linalg.eig(W_exc.T)
+
+sort_exc = np.argsort(-np.abs(evals_exc))
+evals_exc = evals_exc[sort_exc]
+rvecs_exc = rvecs_exc[:, sort_exc]
+lvecs_exc = lvecs_exc[:, sort_exc]
+
+v_r_exc = np.abs(rvecs_exc[:, 0])
+v_l_exc = np.abs(lvecs_exc[:, 0])
+v_r_exc_norm = v_r_exc / v_r_exc.sum()
+v_l_exc_norm = v_l_exc / v_l_exc.sum()
+
+print(f"Dominant eigenvalue (E-only): {evals_exc[0].real:.4f} + {evals_exc[0].imag:.4f}i")
+print(f"Spectral gap: {np.abs(evals_exc[0]) - np.abs(evals_exc[1]):.4f}")
+
+# ── Build excitatory profiles ─────────────────────────────────────
+exc_profiles = pd.DataFrame({
+    'neuron_type': e_nodes,
+    'subregion': [get_subregion(n) for n in e_nodes],
+    'right_ev': v_r_exc_norm,
+    'left_ev': v_l_exc_norm,
+    'hub_asymmetry': np.log2((v_l_exc_norm + eps) / (v_r_exc_norm + eps))
+}).set_index('neuron_type')
+
+exc_profiles['functional_role'] = exc_profiles.apply(classify_role, axis=1)
+
+print(f"\n=== Excitatory Subnetwork: Functional Roles ===")
+print(exc_profiles['functional_role'].value_counts())
+
+print(f"\n=== Top 10 Excitatory Entry Points ===")
+display(exc_profiles.nlargest(10, 'left_ev')[['subregion', 'left_ev', 'right_ev', 
+                                               'hub_asymmetry', 'functional_role']]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}', 
+                       'hub_asymmetry': '{:+.2f}'}))
+
+print(f"\n=== Top 10 Excitatory Convergence Points ===")
+display(exc_profiles.nlargest(10, 'right_ev')[['subregion', 'left_ev', 'right_ev',
+                                                'hub_asymmetry', 'functional_role']]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}', 
+                       'hub_asymmetry': '{:+.2f}'}))
+Excitatory subnetwork: 28 nodes, 315 non-zero edges
+Dominant eigenvalue (E-only): 551544.0721 + 0.0000i
+Spectral gap: 178181.0510
+
+=== Excitatory Subnetwork: Functional Roles ===
+functional_role
+Driver (Entry Point)      20
+Receiver (Convergence)     6
+Balanced (Relay)           2
+Name: count, dtype: int64
+
+=== Top 10 Excitatory Entry Points ===
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc8784c550>
+
+=== Top 10 Excitatory Convergence Points ===
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc8764c390>
+CELL 18
+# ── Compare full-network vs excitatory-only roles ─────────────────
+comparison = profiles.loc[e_nodes, ['left_ev', 'right_ev', 'hub_asymmetry']].copy()
+comparison.columns = ['left_ev_full', 'right_ev_full', 'hub_asym_full']
+comparison['left_ev_exc'] = exc_profiles['left_ev']
+comparison['right_ev_exc'] = exc_profiles['right_ev']
+comparison['hub_asym_exc'] = exc_profiles['hub_asymmetry']
+comparison['role_shift'] = comparison['hub_asym_exc'] - comparison['hub_asym_full']
+
+fig = go.Figure()
+
+fig.add_trace(go.Scatter(
+    x=comparison['hub_asym_full'],
+    y=comparison['hub_asym_exc'],
+    mode='markers+text',
+    marker=dict(size=9, color='#2196F3', line=dict(width=1, color='white')),
+    text=[n if abs(comparison.loc[n, 'role_shift']) > 1.0 else '' 
+          for n in comparison.index],
+    textposition='top center',
+    textfont=dict(size=8),
+    hovertemplate=(
+        '<b>%{customdata[0]}</b><br>'
+        'Full network: %{x:+.2f}<br>'
+        'E-only: %{y:+.2f}<br>'
+        'Shift: %{customdata[1]:+.2f}'
+        '<extra></extra>'
+    ),
+    customdata=np.column_stack([comparison.index, comparison['role_shift']])
+))
+
+lim = max(abs(comparison[['hub_asym_full', 'hub_asym_exc']].values.ravel().max()),
+          abs(comparison[['hub_asym_full', 'hub_asym_exc']].values.ravel().min())) * 1.1
+fig.add_trace(go.Scatter(
+    x=[-lim, lim], y=[-lim, lim],
+    mode='lines', line=dict(color='gray', dash='dash'),
+    showlegend=False, hoverinfo='skip'
+))
+
+fig.update_layout(
+    title='Excitatory Neurons: Hub Asymmetry in Full Network vs E-Only Subnetwork',
+    xaxis_title='Hub Asymmetry (Full 72-node network)',
+    yaxis_title='Hub Asymmetry (Excitatory-only subnetwork)',
+    width=700, height=650,
+    template='plotly_white'
+)
+
+fig.show()
+
+print("\nNeurons with largest role shift when inhibition is removed:")
+display(comparison.nlargest(5, 'role_shift')[['hub_asym_full', 'hub_asym_exc', 'role_shift']]
+        .style.format('{:+.2f}'))
+print()
+display(comparison.nsmallest(5, 'role_shift')[['hub_asym_full', 'hub_asym_exc', 'role_shift']]
+        .style.format('{:+.2f}'))
+
+
+
+Neurons with largest role shift when inhibition is removed:
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc89c7f990>
+
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc89c7f990>
+CELL 19
+## 11. Summary Statistics & Export
+CELL 20
+# ── Hub asymmetry distribution by subregion ───────────────────────
+subregion_order = ['DG', 'CA3c', 'CA3', 'CA2', 'CA1', 'EC', 'MEC', 'LEC']
+subregion_colors = {
+    'DG': '#4CAF50', 'CA3c': '#8BC34A', 'CA3': '#CDDC39', 
+    'CA2': '#FFC107', 'CA1': '#FF9800', 
+    'EC': '#9C27B0', 'MEC': '#673AB7', 'LEC': '#3F51B5'
+}
+
+# ── Subregion-level summary ───────────────────────────────────────
+sr_summary = profiles.groupby('subregion').agg(
+    n_types=('ei', 'count'),
+    n_excitatory=('ei', lambda x: (x == 'E').sum()),
+    n_inhibitory=('ei', lambda x: (x == 'I').sum()),
+    mean_left_ev=('left_ev', 'mean'),
+    mean_right_ev=('right_ev', 'mean'),
+    mean_hub_asymmetry=('hub_asymmetry', 'mean'),
+    median_hub_asymmetry=('hub_asymmetry', 'median'),
+    net_role=('hub_asymmetry', lambda x: 'Driver' if x.mean() > 0.25 else ('Receiver' if x.mean() < -0.25 else 'Balanced'))
+).reindex([sr for sr in subregion_order if sr in profiles['subregion'].values])
+
+print("=== Subregion Summary ===")
+display(sr_summary.style.format({
+    'mean_left_ev': '{:.4f}', 'mean_right_ev': '{:.4f}',
+    'mean_hub_asymmetry': '{:+.2f}', 'median_hub_asymmetry': '{:+.2f}'
+}))
+=== Subregion Summary ===
+
+
+
+<pandas.io.formats.style.Styler at 0x1bc8b1b3410>
+CELL 21
+# ── Export full profiles ──────────────────────────────────────────
+export_cols = ['subregion', 'ei', 'population',
+               'right_ev', 'left_ev', 'hub_asymmetry', 'functional_role',
+               'in_degree', 'out_degree', 'in_strength', 'out_strength', 'net_input',
+               'right_ev_raw', 'left_ev_raw',
+               'right_ev_complex_re', 'right_ev_complex_im',
+               'left_ev_complex_re', 'left_ev_complex_im']
+
+out_path = 'outputs/eigen/eigenvector_profiles_72.csv'
+import os
+os.makedirs('outputs', exist_ok=True)
+profiles[export_cols].to_csv(out_path)
+print(f"Exported {len(profiles)} neuron-type profiles to {out_path}")
+
+# ── Also export eigenspectrum ─────────────────────────────────────
+eig_df = pd.DataFrame({
+    'rank': range(1, n+1),
+    'eigenvalue_real': eigenvalues.real,
+    'eigenvalue_imag': eigenvalues.imag,
+    'eigenvalue_abs': np.abs(eigenvalues),
+    'is_complex': np.abs(eigenvalues.imag) > 1e-10
+})
+eig_df.to_csv('outputs/eigen/eigenspectrum_72.csv', index=False)
+print(f"Exported eigenspectrum to outputs/eigen/eigenspectrum_72.csv")
+Exported 72 neuron-type profiles to outputs/eigen/eigenvector_profiles_72.csv
+Exported eigenspectrum to outputs/eigen/eigenspectrum_72.csv
+
+
+CELL 22
+---
+
+## Interpretation Notes
+
+### What the eigenvectors tell us at the neuron-type level
+
+**Right eigenvector** of the dominant eigenvalue represents the **steady-state activity distribution** under the linear dynamics $\mathbf{x}(t+1) = W\mathbf{x}(t)$. If the system were allowed to evolve, activity would converge to this pattern (modulated by $\lambda_1^t$). High right-EV component → this neuron type is an **activity attractor**.
+
+**Left eigenvector** represents the **observability** or **input sensitivity** of the dominant mode. If you inject a unit perturbation at node $i$, the amplitude of the dominant mode response is proportional to $u_i$. High left-EV component → this neuron type is an efficient **input port** for exciting the network's primary dynamical mode.
+
+**Hub asymmetry** ($\log_2(u_i/v_i)$) captures the directionality of each node's role:
+- **Positive**: Driver / Entry point — stimulating here efficiently drives the network, but activity doesn't accumulate here
+- **Negative**: Receiver / Convergence point — activity flows toward and accumulates at this node
+- **Near zero**: Balanced relay — roughly symmetric input sensitivity and activity share
+
+### Biological expectations
+- EC Layer II neurons (perforant path origin) should rank as **entry points** if the weight matrix correctly captures the canonical hippocampal input pathway
+- CA3 and CA1 pyramidal neurons may appear as **convergence points** (receiving and integrating) or **relays**
+- Inhibitory interneurons with high left-EV are particularly interesting — they represent efficient **modulatory entry points** whose stimulation strongly affects the dominant mode
+
+### Caveats
+- This is a **linear** analysis; the actual circuit is nonlinear (Izhikevich dynamics). This analysis describes the **potential** of the network rather than exact firing behavior.
+- The dominant eigenvalue's sign and magnitude determine whether the mode is amplifying or decaying
+- If the dominant eigenvalue is complex, the mode is oscillatory and the eigenvectors have complex components — the real/imaginary parts then encode phase relationships
+
+---
+
+## For the non-expert:
+
+### Centrality: "How much do you matter?"
+In this study, **Eigenvector Centrality** measures a neuron’s importance not just by how many connections it has, but by who it is connected to.
+
+- The **"Influencer" Analogy:** Imagine a social media network. You aren't "central" just because you have a lot of followers; you are central if the other important people follow you.
+- High Right-Centrality (The "Meeting Point"): These are nodes where activity "accumulates". Think of them as the viral posts—everyone is talking to them, and all the "buzz" ends up there. In our results, the **EC LI II Multipolar Pyramidal cells are the ultimate "Meeting Points".
+- High Left-Centrality (The "Trendsetter"): these nodes are the most sensitive to new inputs. If you want to start a trend that reaches the whole network, you start here.
+
+### Hub Assymetry: "Are you a speaker or listener?"
+This is the most important "character trait" this analysis assigned to each cell type. It compares how much a cell drives the conversation versus how much it absorbs it.
+
+#### Positive Asymmetry: The "Drivers" (Entry Points)
+- The Analogy: These are the Microphones. They are great at sending out signals and "driving" the network's behavior, but information doesn't typically get stuck or "stored" there.
+- The Brain Data: Your top driver is the CA1 Perforant Path Associated QuadD. Even though it’s an inhibitory cell, its "Driver" score is off the charts, meaning it is a master at steering the network's rhythm.
+
+#### Negative Asymmetry: The "Receivers" (Convergence Points)
+- The Analogy: These are the Sponges. Information flows toward them from all over the city, and it stays there to be processed.
+- The Brain Data: Your strongest receivers are the EC (Entorhinal Cortex) Fan and Multipolar cells. They are the "ultimate listeners," gathering all the processed data from the hippocampus to turn it into a memory.
+
+### Picking Sides:
+
+The **Right Eigenvector** represents the "Steady State".
+CELL 23

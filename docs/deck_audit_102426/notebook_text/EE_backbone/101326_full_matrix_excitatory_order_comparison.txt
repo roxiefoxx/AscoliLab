@@ -1,0 +1,4639 @@
+CELL 1 [None]
+# Full-Matrix Excitatory Order vs E-E Backbones
+
+This notebook regenerates rank comparisons from the dated full-order exports and current E-E ordering files every time it runs. The m_ij minimum-weight path analysis now retains the high-forward ordering; its rank reference is no longer the reversed maximum order. Check the dynamically computed tables below for current results.
+CELL 2 [None]
+## Context & Methods
+
+The full-matrix runs were generated with `run_full_matrix_pathfinding.py` using the `101326_` prefix over `matrices/mij_netlist.csv`. Four full-order sources are included: `w_ij` max, `w_ij` min, `m_ij` max, and `m_ij` min. E-E references are the existing max/min `w_ij` GAA backbone outputs and max/min `m_ij` backbone outputs.
+
+Ranks are compared only on shared excitatory nodes. Full-order global positions are preserved in the detailed rank table, but rank correlations use the relative excitatory order after inhibitory nodes have been removed.
+
+
+Current m_ij minimum-path results retain the forward ordering. Historical w_ij minimum references and dated full-matrix minimum permutations keep their original objectives. Rank comparisons are descriptive and do not measure minimum-path weight or isolate signed inhibition.
+CELL 3 [None]
+## Data
+
+**What the next code cell does:** Locate the dated full-order exports and current E-E references. Validate paths, merge ranks by neuron name, recompute all 16 pairwise comparisons, and export refreshed tables. Spearman compares relative ranks; Kendall compares pairwise precedence; rank deltas retain original positions.
+
+**Which orderings are being compared?**
+
+| Reference | Generation method |
+|---|---|
+| full_wij_max; full_mij_max | Best saved full-node result: beam path search plus local refinement, maximizing adjacent absolute weights. |
+| full_wij_min; full_mij_min | Best saved full-node result: nearest-neighbor plus local refinement, minimizing adjacent absolute weights; absent transitions have zero cost. |
+| wij_EE_max | Historical 28-node E-E feedback-arc ordering, maximizing weight across all forward edges. |
+| wij_EE_min | Reverse of the historical wij_EE_max order. |
+| mij_EE_max | High-forward-weight feedback-arc ordering of the 32 E types. |
+| mij_EE_min | The same retained forward order as mij_EE_max; minimum-weight path selection is separate. |
+
+Full-matrix adjacent-sequence objectives score only consecutive pairs in a permutation. Feedback-arc objectives score every edge against the order. The main figures therefore compare different objectives, not a controlled same-algorithm test of inhibition. Full 85-node orders are filtered to their excitatory subsequence only for these rank comparisons; the new full signed method-comparison notebook is a separate analysis and does not apply that restriction.
+
+CELL 4 [1]
+from pathlib import Path
+import html
+import numpy as np
+import pandas as pd
+
+# Dated source exports are in the standalone repository. Change DATA_ROOT for a new dataset.
+DATA_ROOT = Path('C:\\Users\\ranic\\Documents\\GitHub\\EE_backbone')
+EE_ROOT = Path('C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\EE_backbone')
+OUTDIR = EE_ROOT / "101326_excitatory_order_comparison_outputs"
+OUTDIR.mkdir(exist_ok=True)
+FULL_ORDER_SOURCES = {
+    f"full_{short}_{objective}": DATA_ROOT / f"101326_full_matrix_{weight}_{objective}_path_outputs/full_matrix_excitatory_order.csv"
+    for short, weight in [("wij", "w_ij"), ("mij", "m_ij")] for objective in ("max", "min")
+}
+EE_ORDER_SOURCES = {
+    "wij_EE_max": DATA_ROOT / "w_ij_gaa_max_path_outputs/backbone_ordering.csv",
+    "wij_EE_min": DATA_ROOT / "w_ij_gaa_min_path_outputs/backbone_ordering.csv",
+    "mij_EE_max": EE_ROOT / "ee_backbone_comparison_outputs/backbone_ordering.csv",
+    "mij_EE_min": EE_ROOT / "ee_backbone_min_weight_comparison_outputs/backbone_ordering.csv",
+}
+missing = [str(path) for path in [*FULL_ORDER_SOURCES.values(), *EE_ORDER_SOURCES.values()] if not path.is_file()]
+if missing:
+    raise FileNotFoundError("Missing source orderings. Run the corresponding source notebook or set DATA_ROOT/EE_ROOT correctly:\n" + "\n".join(missing))
+print("Dated full-order sources:", DATA_ROOT)
+print("Current E-E order sources:", EE_ROOT)
+def load_full_order(name: str, path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path)
+    rank_col = "excitatory_position" if "excitatory_position" in df.columns else "position"
+    out = df[["node", "position", rank_col]].copy()
+    out = out.rename(
+        columns={
+            "position": f"{name}_global_position",
+            rank_col: f"{name}_rank",
+        }
+    )
+    out[f"{name}_rank"] = np.arange(1, len(out) + 1)
+    return out
+
+def load_ee_order(name: str, path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path)
+    out = df[["node", "position"]].copy()
+    out[f"{name}_rank"] = np.arange(1, len(out) + 1)
+    return out[["node", f"{name}_rank"]]
+
+def spearman_from_ranks(a: pd.Series, b: pd.Series) -> float:
+    return float(a.rank().corr(b.rank(), method="pearson"))
+
+def kendall_tau_a(a: pd.Series, b: pd.Series) -> float:
+    left = a.to_numpy()
+    right = b.to_numpy()
+    concordant = 0
+    discordant = 0
+    for i in range(len(left)):
+        for j in range(i + 1, len(left)):
+            sign = np.sign((left[i] - left[j]) * (right[i] - right[j]))
+            if sign > 0:
+                concordant += 1
+            elif sign < 0:
+                discordant += 1
+    denom = concordant + discordant
+    return float((concordant - discordant) / denom) if denom else np.nan
+
+def build_comparison() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    full_orders = {name: load_full_order(name, path) for name, path in FULL_ORDER_SOURCES.items()}
+    ee_orders = {name: load_ee_order(name, path) for name, path in EE_ORDER_SOURCES.items()}
+
+    rank_table = None
+    for frame in list(full_orders.values()) + list(ee_orders.values()):
+        rank_table = frame if rank_table is None else rank_table.merge(frame, on="node", how="outer")
+    assert rank_table is not None
+
+    summary_rows = []
+    disagreement_rows = []
+    for full_name in full_orders:
+        full_rank = f"{full_name}_rank"
+        for ee_name in ee_orders:
+            ee_rank = f"{ee_name}_rank"
+            pair = rank_table[["node", full_rank, ee_rank]].dropna().copy()
+            pair["rank_delta"] = pair[full_rank] - pair[ee_rank]
+            pair["abs_rank_delta"] = pair["rank_delta"].abs()
+            n_common = len(pair)
+            summary_rows.append(
+                {
+                    "full_order": full_name,
+                    "ee_backbone": ee_name,
+                    "n_common_nodes": n_common,
+                    "spearman_rank_correlation": spearman_from_ranks(pair[full_rank], pair[ee_rank]),
+                    "kendall_tau_a": kendall_tau_a(pair[full_rank], pair[ee_rank]),
+                    "mean_abs_rank_delta": float(pair["abs_rank_delta"].mean()),
+                    "median_abs_rank_delta": float(pair["abs_rank_delta"].median()),
+                    "max_abs_rank_delta": float(pair["abs_rank_delta"].max()),
+                }
+            )
+            top = pair.sort_values(["abs_rank_delta", "node"], ascending=[False, True]).head(12)
+            top.insert(0, "ee_backbone", ee_name)
+            top.insert(0, "full_order", full_name)
+            disagreement_rows.append(top)
+
+    summary = pd.DataFrame(summary_rows).sort_values(
+        ["full_order", "ee_backbone"]
+    ).reset_index(drop=True)
+    disagreements = pd.concat(disagreement_rows, ignore_index=True)
+    return rank_table.sort_values("node").reset_index(drop=True), summary, disagreements
+
+rank_table, summary, top_disagreements = build_comparison()
+rank_table.to_csv(OUTDIR / "order_rank_comparison.csv", index=False)
+summary.to_csv(OUTDIR / "summary.csv", index=False)
+top_disagreements.to_csv(OUTDIR / "top_rank_disagreements.csv", index=False)
+try:
+    from IPython.display import HTML, SVG, display
+except Exception:
+    HTML = SVG = None
+
+    def display(obj):
+        print(obj)
+
+ORDER_LABELS = {
+    "full_wij_max": "full w_ij max",
+    "full_wij_min": "full w_ij min",
+    "full_mij_max": "full m_ij max",
+    "full_mij_min": "full m_ij min",
+    "wij_EE_max": "w_ij E-E max",
+    "wij_EE_min": "w_ij E-E min",
+    "mij_EE_max": "m_ij E-E max",
+    "mij_EE_min": "m_ij E-E min-path forward order",
+}
+FULL_ORDERS = ["full_wij_max", "full_wij_min", "full_mij_max", "full_mij_min"]
+EE_ORDERS = ["wij_EE_max", "wij_EE_min", "mij_EE_max", "mij_EE_min"]
+
+def show_svg(markup):
+    if SVG is not None:
+        display(SVG(markup))
+    else:
+        print(markup[:1000])
+
+def _esc(value):
+    return html.escape(str(value))
+
+def _label(name, max_chars=24):
+    text = ORDER_LABELS.get(name, name)
+    return text if len(text) <= max_chars else text[: max_chars - 1] + "..."
+
+def _format(value, digits=2):
+    if pd.isna(value):
+        return ""
+    return f"{float(value):.{digits}f}"
+
+display(summary.sort_values("spearman_rank_correlation", ascending=False))
+
+Dated full-order sources: C:\Users\ranic\Documents\GitHub\EE_backbone
+Current E-E order sources: C:\Users\ranic\Documents\GitHub\AscoliLab\EE_backbone
+
+
+
+      full_order ee_backbone  ...  median_abs_rank_delta  max_abs_rank_delta
+7   full_mij_min  wij_EE_min  ...                    4.0                19.0
+15  full_wij_min  wij_EE_min  ...                    4.0                18.0
+2   full_mij_max  wij_EE_max  ...                    6.0                19.0
+0   full_mij_max  mij_EE_max  ...                    6.0                23.0
+1   full_mij_max  mij_EE_min  ...                    6.0                23.0
+8   full_wij_max  mij_EE_max  ...                    6.5                24.0
+9   full_wij_max  mij_EE_min  ...                    6.5                24.0
+10  full_wij_max  wij_EE_max  ...                    7.5                22.0
+11  full_wij_max  wij_EE_min  ...                   13.5                30.0
+3   full_mij_max  wij_EE_min  ...                   14.0                25.0
+4   full_mij_min  mij_EE_max  ...                   13.5                30.0
+5   full_mij_min  mij_EE_min  ...                   13.5                30.0
+12  full_wij_min  mij_EE_max  ...                   13.5                30.0
+13  full_wij_min  mij_EE_min  ...                   13.5                30.0
+14  full_wij_min  wij_EE_max  ...                   15.0                28.0
+6   full_mij_min  wij_EE_max  ...                   14.5                29.0
+
+[16 rows x 8 columns]
+CELL 5 [None]
+### Source Coverage And Order Strips
+
+**What the next code cell does:** Count available excitatory types in each source and draw rank strips. Each rectangle represents one neuron type; its hover label gives the name and rank. Full-derived strips preserve relative order after inhibitory types are removed.
+CELL 6 [2]
+source_rows = []
+for col in [f"{name}_rank" for name in FULL_ORDERS + EE_ORDERS]:
+    source_rows.append(
+        {
+            "order": ORDER_LABELS[col[:-5]],
+            "rank_column": col,
+            "available_nodes": int(rank_table[col].notna().sum()),
+        }
+    )
+source_coverage = pd.DataFrame(source_rows)
+display(source_coverage)
+
+def order_strips_svg(table, order_names, title):
+    cell_w = 16
+    row_h = 52
+    left = 150
+    top = 38
+    max_nodes = max(int(table[f"{name}_rank"].notna().sum()) for name in order_names)
+    width = left + max_nodes * cell_w + 35
+    height = top + len(order_names) * row_h + 30
+    parts = [
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:11px;fill:#1f2937}.title{font-size:15px;font-weight:700}.axis{fill:#6b7280}.rank{font-size:9px;fill:#6b7280}</style>",
+        f"<text class='title' x='0' y='20'>{_esc(title)}</text>",
+    ]
+    for row_idx, name in enumerate(order_names):
+        rank_col = f"{name}_rank"
+        y = top + row_idx * row_h
+        order_df = table[["node", rank_col]].dropna().sort_values(rank_col)
+        parts.append(f"<text x='0' y='{y + 17}'>{_esc(_label(name, 28))}</text>")
+        for _, row in order_df.iterrows():
+            rank = int(row[rank_col])
+            x = left + (rank - 1) * cell_w
+            color = "#315c9a" if "max" in name else "#b8791f"
+            parts.append(
+                f"<rect x='{x}' y='{y}' width='{cell_w - 2}' height='20' fill='{color}' opacity='0.88'>"
+                f"<title>{_esc(row.node)} | {_esc(_label(name))} rank {rank}</title></rect>"
+            )
+        parts.append(f"<text class='rank' x='{left}' y='{y + 35}'>1</text>")
+        parts.append(f"<text class='rank' x='{left + (len(order_df) - 1) * cell_w - 4}' y='{y + 35}'>{len(order_df)}</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+show_svg(order_strips_svg(rank_table, FULL_ORDERS, "Excitatory ranks extracted from full 85-node runs"))
+show_svg(order_strips_svg(rank_table, EE_ORDERS, "Reference E-E backbone ranks"))
+
+
+                             order        rank_column  available_nodes
+0                    full w_ij max  full_wij_max_rank               32
+1                    full w_ij min  full_wij_min_rank               32
+2                    full m_ij max  full_mij_max_rank               32
+3                    full m_ij min  full_mij_min_rank               32
+4                     w_ij E-E max    wij_EE_max_rank               28
+5                     w_ij E-E min    wij_EE_min_rank               28
+6                     m_ij E-E max    mij_EE_max_rank               32
+7  m_ij E-E min-path forward order    mij_EE_min_rank               32
+
+<IPython.core.display.SVG object>
+
+<IPython.core.display.SVG object>
+CELL 7 [None]
+### Code description
+
+Subtract excitatory rank from full-network position to count inhibitory nodes preceding each excitatory node. Summarize and plot those counts. These are counts of positions, not measurements of inhibitory strength.
+CELL 8 [3]
+def inhibitory_gap_svg(table, full_orders):
+    rows = []
+    for name in full_orders:
+        global_col = f"{name}_global_position"
+        rank_col = f"{name}_rank"
+        temp = table[["node", global_col, rank_col]].dropna().copy()
+        temp["inhibitory_slots_before_node"] = temp[global_col] - temp[rank_col]
+        temp["order"] = name
+        rows.append(temp)
+    gaps = pd.concat(rows, ignore_index=True)
+    display(
+        gaps.groupby("order")
+        .agg(
+            max_inhibitory_slots_before_node=("inhibitory_slots_before_node", "max"),
+            median_inhibitory_slots_before_node=("inhibitory_slots_before_node", "median"),
+        )
+        .rename(index=ORDER_LABELS)
+    )
+
+    cell_w = 20
+    row_h = 55
+    left = 160
+    top = 42
+    max_x = int(gaps["inhibitory_slots_before_node"].max())
+    width = left + (max_x + 3) * cell_w + 40
+    height = top + len(full_orders) * row_h + 38
+    parts = [
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:11px;fill:#1f2937}.title{font-size:15px;font-weight:700}.axis{fill:#6b7280}</style>",
+        "<text class='title' x='0' y='20'>How many inhibitory nodes precede each excitatory node in the full order</text>",
+    ]
+    for idx, name in enumerate(full_orders):
+        y = top + idx * row_h
+        temp = gaps[gaps["order"].eq(name)].sort_values(f"{name}_rank")
+        parts.append(f"<text x='0' y='{y + 18}'>{_esc(_label(name, 28))}</text>")
+        parts.append(f"<line x1='{left}' y1='{y + 20}' x2='{left + max_x * cell_w}' y2='{y + 20}' stroke='#d1d5db'/>")
+        for _, row in temp.iterrows():
+            x = left + int(row["inhibitory_slots_before_node"]) * cell_w
+            color = "#315c9a" if "max" in name else "#b8791f"
+            parts.append(
+                f"<circle cx='{x}' cy='{y + 20}' r='4' fill='{color}' opacity='0.72'>"
+                f"<title>{_esc(row.node)} | {int(row['inhibitory_slots_before_node'])} inhibitory nodes before it | global position {int(row[f'{name}_global_position'])}</title></circle>"
+            )
+    parts.append(f"<text class='axis' x='{left}' y='{height - 10}'>0</text>")
+    parts.append(f"<text class='axis' x='{left + max_x * cell_w - 16}' y='{height - 10}'>{max_x} inhibitory slots before node</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+show_svg(inhibitory_gap_svg(rank_table, FULL_ORDERS))
+
+
+               max_inhibitory_slots_before_node  median_inhibitory_slots_before_node
+order                                                                               
+full m_ij max                                51                                 26.0
+full m_ij min                                53                                 52.0
+full w_ij max                                51                                 14.0
+full w_ij min                                53                                 52.0
+
+<IPython.core.display.SVG object>
+CELL 9 [None]
+## Results
+
+**What the next code cell does:** Display the largest and smallest Spearman correlations among the full-order/E-E-reference comparisons. This ranks agreement, not biological validity or path quality.
+CELL 10 [4]
+# Broadest agreements and disagreements by rank correlation.
+display(summary.sort_values("spearman_rank_correlation", ascending=False).head(8))
+display(summary.sort_values("spearman_rank_correlation").head(8))
+
+
+      full_order ee_backbone  ...  median_abs_rank_delta  max_abs_rank_delta
+7   full_mij_min  wij_EE_min  ...                    4.0                19.0
+15  full_wij_min  wij_EE_min  ...                    4.0                18.0
+2   full_mij_max  wij_EE_max  ...                    6.0                19.0
+0   full_mij_max  mij_EE_max  ...                    6.0                23.0
+1   full_mij_max  mij_EE_min  ...                    6.0                23.0
+8   full_wij_max  mij_EE_max  ...                    6.5                24.0
+9   full_wij_max  mij_EE_min  ...                    6.5                24.0
+10  full_wij_max  wij_EE_max  ...                    7.5                22.0
+
+[8 rows x 8 columns]
+
+      full_order ee_backbone  ...  median_abs_rank_delta  max_abs_rank_delta
+6   full_mij_min  wij_EE_max  ...                   14.5                29.0
+14  full_wij_min  wij_EE_max  ...                   15.0                28.0
+12  full_wij_min  mij_EE_max  ...                   13.5                30.0
+13  full_wij_min  mij_EE_min  ...                   13.5                30.0
+4   full_mij_min  mij_EE_max  ...                   13.5                30.0
+5   full_mij_min  mij_EE_min  ...                   13.5                30.0
+3   full_mij_max  wij_EE_min  ...                   14.0                25.0
+11  full_wij_max  wij_EE_min  ...                   13.5                30.0
+
+[8 rows x 8 columns]
+CELL 11 [None]
+### Code description
+
+Draw three heatmaps of the same 16 comparisons: Spearman correlation, Kendall tau-a, and mean absolute rank displacement. No new ordering is optimized here.
+CELL 12 [5]
+def heatmap_svg(data, value_col, title, digits=2, diverging=False, reverse=False):
+    rows = list(data["full_order"].drop_duplicates())
+    cols = list(data["ee_backbone"].drop_duplicates())
+    row_h = 48
+    col_w = 112
+    left = 128
+    top = 58
+    width = left + len(cols) * col_w + 20
+    height = top + len(rows) * row_h + 40
+    values = data[value_col].to_numpy(dtype=float)
+    limit = max(abs(values.min()), abs(values.max())) if diverging else values.max()
+    if limit == 0:
+        limit = 1.0
+
+    def color(value):
+        if diverging:
+            t = max(-1, min(1, value / limit))
+            if t >= 0:
+                r, g, b = 45, 92, 154
+                alpha = 0.18 + 0.72 * t
+            else:
+                r, g, b = 184, 121, 31
+                alpha = 0.18 + 0.72 * abs(t)
+            return f"rgba({r},{g},{b},{alpha:.3f})"
+        t = max(0, min(1, value / limit))
+        if reverse:
+            t = 1 - t
+        r = int(244 - 185 * t)
+        g = int(247 - 103 * t)
+        b = int(251 - 58 * t)
+        return f"rgb({r},{g},{b})"
+
+    parts = [
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:11px;fill:#1f2937}.title{font-size:15px;font-weight:700}.small{font-size:10px;fill:#6b7280}.value{font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:middle}</style>",
+        f"<text class='title' x='0' y='22'>{_esc(title)}</text>",
+    ]
+    for c, col in enumerate(cols):
+        x = left + c * col_w + col_w / 2
+        parts.append(f"<text class='small' transform='translate({x - 10} {top - 8}) rotate(-35)'>{_esc(_label(col, 20))}</text>")
+    for r, row in enumerate(rows):
+        y = top + r * row_h
+        parts.append(f"<text x='0' y='{y + 29}'>{_esc(_label(row, 28))}</text>")
+        for c, col in enumerate(cols):
+            match = data[(data["full_order"].eq(row)) & (data["ee_backbone"].eq(col))]
+            if match.empty:
+                continue
+            value = float(match.iloc[0][value_col])
+            x = left + c * col_w
+            parts.append(f"<rect x='{x}' y='{y}' width='{col_w - 4}' height='{row_h - 4}' rx='3' fill='{color(value)}' stroke='#ffffff'/>")
+            parts.append(f"<text class='value' x='{x + col_w / 2 - 2}' y='{y + row_h / 2 - 2}'>{value:.{digits}f}</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+show_svg(heatmap_svg(summary, "spearman_rank_correlation", "Spearman rank correlation", digits=2, diverging=True))
+show_svg(heatmap_svg(summary, "kendall_tau_a", "Kendall tau-a", digits=2, diverging=True))
+show_svg(heatmap_svg(summary, "mean_abs_rank_delta", "Mean absolute rank delta", digits=1, diverging=False, reverse=True))
+
+
+<IPython.core.display.SVG object>
+
+<IPython.core.display.SVG object>
+
+<IPython.core.display.SVG object>
+CELL 13 [None]
+### Code description
+
+Sort all pairwise Spearman correlations and plot signed horizontal bars, making similarly and oppositely ordered references easy to compare.
+CELL 14 [6]
+def correlation_bars_svg(data):
+    chart = data.sort_values("spearman_rank_correlation")
+    row_h = 24
+    left = 225
+    top = 34
+    plot_w = 430
+    width = left + plot_w + 95
+    height = top + len(chart) * row_h + 36
+    zero = left + plot_w / 2
+    parts = [
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:10px;fill:#1f2937}.title{font-size:15px;font-weight:700}.axis{fill:#6b7280}.value{font-weight:700}</style>",
+        "<text class='title' x='0' y='20'>All pairwise Spearman correlations</text>",
+        f"<line x1='{zero}' y1='{top - 8}' x2='{zero}' y2='{height - 28}' stroke='#111827' stroke-width='1'/>",
+        f"<text class='axis' x='{left}' y='{height - 10}'>-1</text><text class='axis' x='{zero - 4}' y='{height - 10}'>0</text><text class='axis' x='{left + plot_w - 10}' y='{height - 10}'>+1</text>",
+    ]
+    for i, row in enumerate(chart.itertuples(index=False)):
+        y = top + i * row_h
+        label = f"{_label(row.full_order, 17)} vs {_label(row.ee_backbone, 17)}"
+        value = float(row.spearman_rank_correlation)
+        bar_x = zero if value >= 0 else zero + value * (plot_w / 2)
+        bar_w = abs(value) * (plot_w / 2)
+        color = "#315c9a" if value >= 0 else "#b8791f"
+        parts.append(f"<text x='0' y='{y + 14}'>{_esc(label)}</text>")
+        parts.append(f"<rect x='{bar_x}' y='{y + 4}' width='{bar_w}' height='14' fill='{color}' opacity='0.85'/>")
+        text_x = bar_x + bar_w + 5 if value >= 0 else bar_x - 36
+        parts.append(f"<text class='value' x='{text_x}' y='{y + 15}'>{value:.2f}</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+show_svg(correlation_bars_svg(summary))
+
+
+<IPython.core.display.SVG object>
+CELL 15 [None]
+### Code description
+
+For every comparison, plot each shared neuron's full-derived excitatory rank against its E-E rank. Aligned ranks lie near the diagonal; departures identify individual shifts.
+CELL 16 [7]
+def rank_scatter_grid_svg(table, data):
+    pairs = data.sort_values("spearman_rank_correlation", ascending=False)
+    cell = 170
+    margin_l = 54
+    margin_t = 48
+    cols = 4
+    rows = int(np.ceil(len(pairs) / cols))
+    width = cols * cell + 28
+    height = rows * cell + 28
+    parts = [
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:9px;fill:#1f2937}.title{font-size:10px;font-weight:700}.axis{fill:#6b7280}</style>",
+    ]
+    for idx, row in enumerate(pairs.itertuples(index=False)):
+        grid_x = (idx % cols) * cell
+        grid_y = (idx // cols) * cell
+        x0 = grid_x + margin_l
+        y0 = grid_y + margin_t
+        plot = 92
+        full_col = f"{row.full_order}_rank"
+        ee_col = f"{row.ee_backbone}_rank"
+        pair = table[["node", full_col, ee_col]].dropna()
+        max_rank = int(max(pair[full_col].max(), pair[ee_col].max()))
+        parts.append(f"<text class='title' x='{grid_x + 4}' y='{grid_y + 15}'>{_esc(_label(row.full_order, 16))}</text>")
+        parts.append(f"<text class='title' x='{grid_x + 4}' y='{grid_y + 28}'>vs {_esc(_label(row.ee_backbone, 16))}</text>")
+        parts.append(f"<text class='axis' x='{grid_x + 4}' y='{grid_y + 42}'>rho {row.spearman_rank_correlation:.2f}</text>")
+        parts.append(f"<rect x='{x0}' y='{y0}' width='{plot}' height='{plot}' fill='#f8fafc' stroke='#cbd5e1'/>")
+        parts.append(f"<line x1='{x0}' y1='{y0 + plot}' x2='{x0 + plot}' y2='{y0}' stroke='#94a3b8' stroke-dasharray='3 3'/>")
+        for _, point in pair.iterrows():
+            x = x0 + (float(point[full_col]) - 1) / max(1, max_rank - 1) * plot
+            y = y0 + plot - (float(point[ee_col]) - 1) / max(1, max_rank - 1) * plot
+            parts.append(
+                f"<circle cx='{x}' cy='{y}' r='2.8' fill='#315c9a' opacity='0.72'>"
+                f"<title>{_esc(point.node)} | full rank {int(point[full_col])} | E-E rank {int(point[ee_col])}</title></circle>"
+            )
+        parts.append(f"<text class='axis' x='{x0}' y='{y0 + plot + 14}'>full rank</text>")
+        parts.append(f"<text class='axis' transform='translate({x0 - 10} {y0 + plot}) rotate(-90)'>E-E rank</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+show_svg(rank_scatter_grid_svg(rank_table, summary))
+
+
+<IPython.core.display.SVG object>
+CELL 17 [None]
+### Largest Node-Level Shifts
+
+**What the next code cell does:** Select the largest neuron-level rank changes and draw displacement bars for selected comparison pairs. Delta equals full-derived excitatory rank minus E-E rank; positive means later in the full-derived sequence.
+CELL 18 [8]
+# Largest node-level shifts for the m_ij full-matrix order, where inhibitory modulation is included.
+focus = top_disagreements[top_disagreements["full_order"].str.startswith("full_mij")]
+display(focus.sort_values(["full_order", "ee_backbone", "abs_rank_delta"], ascending=[True, True, False]).head(32))
+
+def disagreement_bars_svg(disagreements, full_order, ee_backbone, n=12):
+    full_col = f"{full_order}_rank"
+    ee_col = f"{ee_backbone}_rank"
+    subset = (
+        disagreements[
+            disagreements["full_order"].eq(full_order)
+            & disagreements["ee_backbone"].eq(ee_backbone)
+        ]
+        .sort_values("abs_rank_delta", ascending=True)
+        .tail(n)
+    )
+    row_h = 25
+    left = 175
+    top = 38
+    plot_w = 360
+    max_abs = float(subset["abs_rank_delta"].max()) or 1
+    zero = left + plot_w / 2
+    width = left + plot_w + 80
+    height = top + len(subset) * row_h + 35
+    parts = [
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:10px;fill:#1f2937}.title{font-size:15px;font-weight:700}.axis{fill:#6b7280}.value{font-weight:700}</style>",
+        f"<text class='title' x='0' y='20'>Largest shifts: {_esc(_label(full_order))} vs {_esc(_label(ee_backbone))}</text>",
+        f"<line x1='{zero}' y1='{top - 8}' x2='{zero}' y2='{height - 25}' stroke='#111827'/>",
+    ]
+    for i, row in enumerate(subset.itertuples(index=False)):
+        y = top + i * row_h
+        delta = float(row.rank_delta)
+        bar_w = abs(delta) / max_abs * (plot_w / 2)
+        bar_x = zero if delta >= 0 else zero - bar_w
+        color = "#315c9a" if delta >= 0 else "#b8791f"
+        node_label = row.node if len(row.node) <= 24 else row.node[:23] + "..."
+        parts.append(f"<text x='0' y='{y + 15}'>{_esc(node_label)}</text>")
+        parts.append(f"<rect x='{bar_x}' y='{y + 5}' width='{bar_w}' height='14' fill='{color}' opacity='0.85'><title>{_esc(row.node)} | full rank {int(getattr(row, full_col))} | E-E rank {int(getattr(row, ee_col))}</title></rect>")
+        text_x = bar_x + bar_w + 5 if delta >= 0 else bar_x - 32
+        parts.append(f"<text class='value' x='{text_x}' y='{y + 16}'>{delta:+.0f}</text>")
+    parts.append(f"<text class='axis' x='{left}' y='{height - 8}'>earlier in full</text>")
+    parts.append(f"<text class='axis' x='{zero + 70}' y='{height - 8}'>later in full</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+best_pairs = summary.sort_values("spearman_rank_correlation", ascending=False).head(4)
+for row in best_pairs.itertuples(index=False):
+    show_svg(disagreement_bars_svg(top_disagreements, row.full_order, row.ee_backbone, n=10))
+
+
+       full_order ee_backbone  ... full_mij_max_rank  full_mij_min_rank
+120  full_mij_max  mij_EE_max  ...               6.0                NaN
+121  full_mij_max  mij_EE_max  ...               4.0                NaN
+122  full_mij_max  mij_EE_max  ...              27.0                NaN
+123  full_mij_max  mij_EE_max  ...              13.0                NaN
+124  full_mij_max  mij_EE_max  ...              11.0                NaN
+125  full_mij_max  mij_EE_max  ...              31.0                NaN
+126  full_mij_max  mij_EE_max  ...              14.0                NaN
+127  full_mij_max  mij_EE_max  ...              17.0                NaN
+128  full_mij_max  mij_EE_max  ...               9.0                NaN
+129  full_mij_max  mij_EE_max  ...              20.0                NaN
+130  full_mij_max  mij_EE_max  ...              22.0                NaN
+131  full_mij_max  mij_EE_max  ...              29.0                NaN
+132  full_mij_max  mij_EE_min  ...               6.0                NaN
+133  full_mij_max  mij_EE_min  ...               4.0                NaN
+134  full_mij_max  mij_EE_min  ...              27.0                NaN
+135  full_mij_max  mij_EE_min  ...              13.0                NaN
+136  full_mij_max  mij_EE_min  ...              11.0                NaN
+137  full_mij_max  mij_EE_min  ...              31.0                NaN
+138  full_mij_max  mij_EE_min  ...              14.0                NaN
+139  full_mij_max  mij_EE_min  ...              17.0                NaN
+140  full_mij_max  mij_EE_min  ...               9.0                NaN
+141  full_mij_max  mij_EE_min  ...              20.0                NaN
+142  full_mij_max  mij_EE_min  ...              22.0                NaN
+143  full_mij_max  mij_EE_min  ...              29.0                NaN
+96   full_mij_max  wij_EE_max  ...              27.0                NaN
+97   full_mij_max  wij_EE_max  ...              23.0                NaN
+98   full_mij_max  wij_EE_max  ...              32.0                NaN
+99   full_mij_max  wij_EE_max  ...              13.0                NaN
+100  full_mij_max  wij_EE_max  ...              14.0                NaN
+101  full_mij_max  wij_EE_max  ...               6.0                NaN
+102  full_mij_max  wij_EE_max  ...              31.0                NaN
+103  full_mij_max  wij_EE_max  ...              22.0                NaN
+
+[32 rows x 13 columns]
+
+<IPython.core.display.SVG object>
+
+<IPython.core.display.SVG object>
+
+<IPython.core.display.SVG object>
+
+<IPython.core.display.SVG object>
+CELL 19 [None]
+### Code description
+
+Connect selected neuron ranks between two orders with slope lines. The selected neurons have the largest positional differences; this visualizes movement without generating a new ordering.
+CELL 20 [9]
+def slope_svg(table, full_order, ee_backbone, nodes=None):
+    full_col = f"{full_order}_rank"
+    ee_col = f"{ee_backbone}_rank"
+    pair = table[["node", full_col, ee_col]].dropna().copy()
+    pair["delta"] = pair[full_col] - pair[ee_col]
+    if nodes is None:
+        nodes = pair.reindex(pair["delta"].abs().sort_values(ascending=False).index).head(14)["node"].tolist()
+    pair = pair[pair["node"].isin(nodes)].copy()
+    pair = pair.sort_values(ee_col)
+    max_rank = int(max(pair[full_col].max(), pair[ee_col].max()))
+    row_h = 21
+    left_x = 180
+    right_x = 470
+    top = 52
+    height = top + max_rank * row_h + 28
+    width = 650
+    parts = [
+        f"<svg xmlns='http://www.w3.org/2000/svg' width='{width}' height='{height}' viewBox='0 0 {width} {height}'>",
+        "<style>text{font-family:Segoe UI,Arial,sans-serif;font-size:10px;fill:#1f2937}.title{font-size:15px;font-weight:700}.axis{font-size:11px;font-weight:700}</style>",
+        f"<text class='title' x='0' y='20'>Selected rank movements: {_esc(_label(full_order))} vs {_esc(_label(ee_backbone))}</text>",
+        f"<text class='axis' x='{left_x - 45}' y='42'>{_esc(_label(full_order))}</text>",
+        f"<text class='axis' x='{right_x - 40}' y='42'>{_esc(_label(ee_backbone))}</text>",
+    ]
+    for _, row in pair.iterrows():
+        y_full = top + (int(row[full_col]) - 1) * row_h
+        y_ee = top + (int(row[ee_col]) - 1) * row_h
+        color = "#315c9a" if row["delta"] >= 0 else "#b8791f"
+        node_label = row.node if len(row.node) <= 30 else row.node[:29] + "..."
+        parts.append(f"<line x1='{left_x}' y1='{y_full}' x2='{right_x}' y2='{y_ee}' stroke='{color}' stroke-width='1.7' opacity='0.75'/>")
+        parts.append(f"<circle cx='{left_x}' cy='{y_full}' r='3' fill='{color}'/>")
+        parts.append(f"<circle cx='{right_x}' cy='{y_ee}' r='3' fill='{color}'/>")
+        parts.append(f"<text x='0' y='{y_full + 3}'>{_esc(node_label)}</text>")
+        parts.append(f"<text x='{right_x + 12}' y='{y_ee + 3}'>{_esc(node_label)}</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+for row in summary.sort_values("spearman_rank_correlation", ascending=False).head(2).itertuples(index=False):
+    show_svg(slope_svg(rank_table, row.full_order, row.ee_backbone))
+
+
+<IPython.core.display.SVG object>
+
+<IPython.core.display.SVG object>
+CELL 21 [None]
+## Takeaways
+
+Read the regenerated summary rather than old hard-coded correlations. The current m_ij E-E minimum-path and maximum-path analyses can share the same global order while selecting different paths. Historical full-matrix minimum orders permit absent edges at zero cost; completing such a permutation does not establish a connected biological pathway. Search stopping logs were not saved with those historical exports, so the printouts distinguish verified order completion from unknown search termination.
+CELL 22 [None]
+## Complete Ordered Lists by Method
+
+All six methods for both weights and objectives. Each block lists the full order, its excitatory subsequence, and the E-only control. These are heuristic orders over absolute edge weights.
+
+**What the next code cell does:** Read all six historical methods for both weight matrices and max/min objectives. Print the full 85-node permutation, its excitatory subsequence, and its separately optimized E-only control. Recompute adjacent-weight sums, assert agreement with saved scores, count missing-edge steps, and distinguish completed permutations from unavailable historical search-stop logs.
+
+**How the six saved methods generated their sequences:**
+
+| Method | Operation |
+|---|---|
+| nearest_neighbor_plus_local | Greedily choose the preferred next node from several starts, refine each sequence, and keep the best adjacent-weight score. |
+| greedy_tree_preorder | Attach unvisited nodes to the visited set by preferred edges, then traverse the resulting tree in preorder. |
+| greedy_tree_plus_local | Refine the tree-derived sequence. |
+| beam_path_search | Expand multiple candidate sequences, retaining a bounded beam and limited successors per state. |
+| beam_path_plus_local | Refine the selected beam sequence. |
+| source_sink_balance_plus_local | Sort initially by outgoing-minus-incoming absolute weight, then refine. |
+
+Local refinement uses bounded node-relocation and segment-reversal passes. These are heuristic permutations, not certified optimal connected paths. The printout checks each saved adjacent score against the source netlist and reports missing-edge steps.
+
+CELL 23 [10]
+full_completion_rows = []
+source_netlist = pd.read_csv(DATA_ROOT / "matrices/mij_netlist.csv")
+from pathlib import Path
+import pandas as pd
+
+for weight in ("w_ij", "m_ij"):
+    for objective in ("max", "min"):
+        folder = DATA_ROOT / Path(f"101326_full_matrix_{weight}_{objective}_path_outputs")
+        orders = pd.read_csv(folder / "all_method_orderings.csv")
+        scores = pd.read_csv(folder / "backbone_pathfinding_method_comparison.csv")
+        print(f"\n{'=' * 80}\n{weight} | {objective.upper()}\n{'=' * 80}")
+        for method, full in orders[orders.graph.eq("full")].groupby("method", sort=False):
+            full = full.sort_values("position")
+            score = scores[(scores.method.eq(method)) & scores.graph.eq("full 85-node matrix")].iloc[0].adjacent_path_score
+            print(f"\nMETHOD: {method} | adjacent-path score: {score:,.6f}")
+            names = full["node"].tolist()
+            edge_weights = dict(zip(zip(source_netlist.pre_neuron, source_netlist.post_neuron), source_netlist[weight]))
+            step_weights = [abs(float(edge_weights.get((a,b), 0.0))) for a,b in zip(names, names[1:])]
+            missing_steps = sum(value == 0 for value in step_weights)
+            assert np.isclose(sum(step_weights), score), "Saved ordering score disagrees with the source netlist"
+            completion_reason = f"All {len(names)} nodes assigned; no unassigned nodes remain."
+            full_completion_rows.append({"weight": weight, "objective": objective, "method": method,
+                "n_nodes_visited": len(names), "missing_edge_steps": missing_steps,
+                "completion_reason": completion_reason,
+                "search_stop_reason": "Historical refinement/solver stopping log not saved; completion alone does not certify optimality."})
+            print("Completion reason:", completion_reason)
+            print(f"Absent-edge transitions: {missing_steps}; full permutations may cross missing edges at zero cost.")
+            print("Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.")
+            print("FULL ORDER (E = excitatory, I = inhibitory)")
+            for row in full.itertuples(index=False):
+                print(f"{row.position:2d}. [{row.ei.upper()}] {row.node}")
+            print("\nEXCITATORY ORDER EXTRACTED FROM FULL ORDER")
+            for rank, row in enumerate(full[full.ei.eq("e")].itertuples(index=False), 1):
+                print(f"{rank:2d}. {row.node} (full position {row.position})")
+            print("\nE-ONLY OPTIMIZATION ORDER")
+            control = orders[orders.graph.eq("e_only") & orders.method.eq(method)].sort_values("position")
+            for row in control.itertuples(index=False):
+                print(f"{row.position:2d}. {row.node}")
+
+full_completion_reasons = pd.DataFrame(full_completion_rows)
+full_completion_reasons.to_csv(OUTDIR / "full_order_completion_reasons.csv", index=False)
+display(full_completion_reasons)
+
+
+================================================================================
+w_ij | MAX
+================================================================================
+
+METHOD: nearest_neighbor_plus_local | adjacent-path score: 9,296,588.536331
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 13; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA1 Neurogliaform Projecting
+ 2. [I] CA1 Perforant Path Associated QuadD
+ 3. [E] CA1 Radiatum Giant
+ 4. [I] CA1 Recurrent O LM
+ 5. [E] CA1 Pyramidal
+ 6. [E] EC LV Deep Pyramidal
+ 7. [E] LEC LVI Multipolar Pyramidal
+ 8. [E] LEC LIII Multipolar Principal
+ 9. [E] LEC LIII Complex Pyramidal
+10. [E] EC LIII V Bipolar Pyramidal
+11. [E] EC LIV VI Deep Multipolar Principal
+12. [E] MEC LV Multipolar Pyramidal
+13. [E] MEC LV Superficial Pyramidal
+14. [E] MEC LV Pyramidal
+15. [E] DG Granule
+16. [E] DG Mossy
+17. [E] DG Hilar Ectopic Granule
+18. [I] DG HIPROM
+19. [I] DG MOLAX
+20. [E] DG Semilunar Granule
+21. [I] DG AIPRIM
+22. [I] DG Basket
+23. [I] DG Total Molecular Layer
+24. [I] DG HICAP
+25. [I] DG HIPP
+26. [I] DG MOPP
+27. [I] DG Neurogliaform
+28. [I] DG Axo Axonic
+29. [E] CA3c Pyramidal
+30. [I] CA1 OR LM
+31. [I] CA1 LMR
+32. [I] CA1 Quadrilaminar
+33. [I] CA1 Radial Trilaminar
+34. [I] CA1 Ivy
+35. [I] CA1 Horizontal Basket
+36. [I] CA1 Bistratified
+37. [I] CA1 Basket CCK+
+38. [I] CA1 Basket
+39. [I] CA1 Axo Axonic
+40. [E] CA3 Pyramidal
+41. [I] CA1 Trilaminar
+42. [I] CA1 Oriens Alveus
+43. [I] CA1 SO SO
+44. [I] CA1 O LMR
+45. [I] CA1 Schaffer Collateral Associated
+46. [I] CA1 R Receiving Apical Targeting
+47. [I] CA1 Radiatum
+48. [E] EC LI II Multipolar Pyramidal
+49. [E] EC LII III Pyramidal Tripolar
+50. [I] MEC LIII Superficial Multipolar Interneuron
+51. [E] MEC LIII Bipolar Complex Pyramidal
+52. [E] MEC LIII Complex Pyramidal
+53. [E] MEC LII Stellate
+54. [E] CA2 Pyramidal
+55. [I] CA2 Basket
+56. [I] CA2 Bistratified
+57. [I] CA2 Wide Arbor Basket
+58. [I] CA3 Mossy Fiber Associated ORDEN
+59. [I] CA3 Basket
+60. [I] CA3 Basket CCK+
+61. [I] CA3 Axo Axonic
+62. [E] EC LIII Pyramidal Stellate
+63. [I] CA1 Neurogliaform
+64. [I] CA1 Perforant Path Associated
+65. [E] SUB CA1 Projecting Pyramidal
+66. [E] EC LIII Pyramidal
+67. [E] MEC LV VI Pyramidal Polymorphic
+68. [E] EC LI II Pyramidal Fan
+69. [I] MEC LIII Superficial Trilayered Interneuron
+70. [E] MEC LII III Pyramidal Multiform
+71. [E] MEC LII Oblique Pyramidal
+72. [E] EC LIII Stellate
+73. [I] CA1 Back Projection
+74. [I] CA3 LMR Targeting
+75. [E] CA3 Granule
+76. [I] CA3 Lucidum ORAX
+77. [I] CA3 Mossy Fiber Associated
+78. [I] CA3 Spiny Lucidum
+79. [I] CA3 Trilaminar
+80. [I] CA3 O LM
+81. [I] CA3 Horizontal Axo Axonic
+82. [I] CA1 O LM
+83. [I] CA1 Oriens Bistratified
+84. [I] CA1 Horizontal Axo Axonic
+85. [I] CA2 SP SR
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA1 Radiatum Giant (full position 3)
+ 2. CA1 Pyramidal (full position 5)
+ 3. EC LV Deep Pyramidal (full position 6)
+ 4. LEC LVI Multipolar Pyramidal (full position 7)
+ 5. LEC LIII Multipolar Principal (full position 8)
+ 6. LEC LIII Complex Pyramidal (full position 9)
+ 7. EC LIII V Bipolar Pyramidal (full position 10)
+ 8. EC LIV VI Deep Multipolar Principal (full position 11)
+ 9. MEC LV Multipolar Pyramidal (full position 12)
+10. MEC LV Superficial Pyramidal (full position 13)
+11. MEC LV Pyramidal (full position 14)
+12. DG Granule (full position 15)
+13. DG Mossy (full position 16)
+14. DG Hilar Ectopic Granule (full position 17)
+15. DG Semilunar Granule (full position 20)
+16. CA3c Pyramidal (full position 29)
+17. CA3 Pyramidal (full position 40)
+18. EC LI II Multipolar Pyramidal (full position 48)
+19. EC LII III Pyramidal Tripolar (full position 49)
+20. MEC LIII Bipolar Complex Pyramidal (full position 51)
+21. MEC LIII Complex Pyramidal (full position 52)
+22. MEC LII Stellate (full position 53)
+23. CA2 Pyramidal (full position 54)
+24. EC LIII Pyramidal Stellate (full position 62)
+25. SUB CA1 Projecting Pyramidal (full position 65)
+26. EC LIII Pyramidal (full position 66)
+27. MEC LV VI Pyramidal Polymorphic (full position 67)
+28. EC LI II Pyramidal Fan (full position 68)
+29. MEC LII III Pyramidal Multiform (full position 70)
+30. MEC LII Oblique Pyramidal (full position 71)
+31. EC LIII Stellate (full position 72)
+32. CA3 Granule (full position 75)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. EC LI II Pyramidal Fan
+ 2. DG Granule
+ 3. DG Mossy
+ 4. CA3c Pyramidal
+ 5. CA1 Pyramidal
+ 6. EC LV Deep Pyramidal
+ 7. LEC LVI Multipolar Pyramidal
+ 8. LEC LIII Multipolar Principal
+ 9. LEC LIII Complex Pyramidal
+10. EC LIII V Bipolar Pyramidal
+11. EC LIV VI Deep Multipolar Principal
+12. MEC LV Multipolar Pyramidal
+13. MEC LV Pyramidal
+14. DG Semilunar Granule
+15. DG Hilar Ectopic Granule
+16. MEC LII Stellate
+17. CA3 Pyramidal
+18. CA2 Pyramidal
+19. CA1 Radiatum Giant
+20. EC LI II Multipolar Pyramidal
+21. EC LII III Pyramidal Tripolar
+22. MEC LII III Pyramidal Multiform
+23. MEC LV Superficial Pyramidal
+24. MEC LV VI Pyramidal Polymorphic
+25. CA3 Granule
+26. EC LIII Pyramidal Stellate
+27. SUB CA1 Projecting Pyramidal
+28. EC LIII Stellate
+29. EC LIII Pyramidal
+30. MEC LIII Complex Pyramidal
+31. MEC LII Oblique Pyramidal
+32. MEC LIII Bipolar Complex Pyramidal
+
+METHOD: greedy_tree_preorder | adjacent-path score: 8,154,769.637691
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 30; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] MEC LII Stellate
+ 2. [E] CA2 Pyramidal
+ 3. [E] DG Mossy
+ 4. [E] CA3 Pyramidal
+ 5. [I] CA1 Recurrent O LM
+ 6. [I] CA1 Trilaminar
+ 7. [I] CA1 SO SO
+ 8. [I] CA1 O LM
+ 9. [I] CA1 Back Projection
+10. [I] CA1 Horizontal Basket
+11. [I] CA1 O LMR
+12. [I] CA1 Perforant Path Associated QuadD
+13. [I] CA1 OR LM
+14. [I] CA2 Basket
+15. [I] CA1 Oriens Bistratified
+16. [I] CA2 Bistratified
+17. [E] CA3c Pyramidal
+18. [E] CA1 Pyramidal
+19. [E] EC LV Deep Pyramidal
+20. [E] EC LIII V Bipolar Pyramidal
+21. [E] LEC LVI Multipolar Pyramidal
+22. [E] EC LIV VI Deep Multipolar Principal
+23. [E] LEC LIII Complex Pyramidal
+24. [E] EC LIII Pyramidal Stellate
+25. [I] CA1 Neurogliaform
+26. [I] CA1 Neurogliaform Projecting
+27. [E] MEC LV VI Pyramidal Polymorphic
+28. [E] SUB CA1 Projecting Pyramidal
+29. [E] MEC LV Multipolar Pyramidal
+30. [E] MEC LV Pyramidal
+31. [E] DG Semilunar Granule
+32. [E] LEC LIII Multipolar Principal
+33. [E] MEC LV Superficial Pyramidal
+34. [I] CA1 Basket CCK+
+35. [E] CA1 Radiatum Giant
+36. [I] CA1 Bistratified
+37. [I] CA1 Basket
+38. [I] CA1 Schaffer Collateral Associated
+39. [I] CA1 R Receiving Apical Targeting
+40. [I] CA1 Axo Axonic
+41. [I] CA1 Quadrilaminar
+42. [I] CA1 Ivy
+43. [I] CA1 Oriens Alveus
+44. [I] CA1 Radiatum
+45. [I] CA1 Perforant Path Associated
+46. [I] CA1 Radial Trilaminar
+47. [I] CA1 LMR
+48. [I] CA2 SP SR
+49. [I] CA2 Wide Arbor Basket
+50. [E] DG Hilar Ectopic Granule
+51. [I] DG HIPROM
+52. [E] DG Granule
+53. [I] DG AIPRIM
+54. [I] DG HIPP
+55. [I] DG Axo Axonic
+56. [I] DG MOLAX
+57. [I] DG Total Molecular Layer
+58. [I] DG HICAP
+59. [I] DG Basket
+60. [I] CA3 Mossy Fiber Associated
+61. [I] CA3 Spiny Lucidum
+62. [I] CA1 Horizontal Axo Axonic
+63. [I] CA3 Mossy Fiber Associated ORDEN
+64. [I] CA3 Trilaminar
+65. [I] CA3 Basket
+66. [I] CA3 Axo Axonic
+67. [I] CA3 Basket CCK+
+68. [I] CA3 Horizontal Axo Axonic
+69. [I] CA3 Lucidum ORAX
+70. [I] CA3 O LM
+71. [E] CA3 Granule
+72. [I] CA3 LMR Targeting
+73. [I] MEC LIII Superficial Multipolar Interneuron
+74. [I] MEC LIII Superficial Trilayered Interneuron
+75. [E] MEC LII III Pyramidal Multiform
+76. [E] MEC LIII Complex Pyramidal
+77. [E] MEC LIII Bipolar Complex Pyramidal
+78. [E] EC LI II Multipolar Pyramidal
+79. [E] EC LII III Pyramidal Tripolar
+80. [E] EC LIII Pyramidal
+81. [E] EC LIII Stellate
+82. [E] MEC LII Oblique Pyramidal
+83. [E] EC LI II Pyramidal Fan
+84. [I] DG MOPP
+85. [I] DG Neurogliaform
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. MEC LII Stellate (full position 1)
+ 2. CA2 Pyramidal (full position 2)
+ 3. DG Mossy (full position 3)
+ 4. CA3 Pyramidal (full position 4)
+ 5. CA3c Pyramidal (full position 17)
+ 6. CA1 Pyramidal (full position 18)
+ 7. EC LV Deep Pyramidal (full position 19)
+ 8. EC LIII V Bipolar Pyramidal (full position 20)
+ 9. LEC LVI Multipolar Pyramidal (full position 21)
+10. EC LIV VI Deep Multipolar Principal (full position 22)
+11. LEC LIII Complex Pyramidal (full position 23)
+12. EC LIII Pyramidal Stellate (full position 24)
+13. MEC LV VI Pyramidal Polymorphic (full position 27)
+14. SUB CA1 Projecting Pyramidal (full position 28)
+15. MEC LV Multipolar Pyramidal (full position 29)
+16. MEC LV Pyramidal (full position 30)
+17. DG Semilunar Granule (full position 31)
+18. LEC LIII Multipolar Principal (full position 32)
+19. MEC LV Superficial Pyramidal (full position 33)
+20. CA1 Radiatum Giant (full position 35)
+21. DG Hilar Ectopic Granule (full position 50)
+22. DG Granule (full position 52)
+23. CA3 Granule (full position 71)
+24. MEC LII III Pyramidal Multiform (full position 75)
+25. MEC LIII Complex Pyramidal (full position 76)
+26. MEC LIII Bipolar Complex Pyramidal (full position 77)
+27. EC LI II Multipolar Pyramidal (full position 78)
+28. EC LII III Pyramidal Tripolar (full position 79)
+29. EC LIII Pyramidal (full position 80)
+30. EC LIII Stellate (full position 81)
+31. MEC LII Oblique Pyramidal (full position 82)
+32. EC LI II Pyramidal Fan (full position 83)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. CA3 Pyramidal
+ 2. CA2 Pyramidal
+ 3. DG Mossy
+ 4. CA3c Pyramidal
+ 5. CA1 Pyramidal
+ 6. EC LV Deep Pyramidal
+ 7. EC LIII V Bipolar Pyramidal
+ 8. LEC LVI Multipolar Pyramidal
+ 9. EC LIV VI Deep Multipolar Principal
+10. LEC LIII Complex Pyramidal
+11. EC LIII Pyramidal Stellate
+12. MEC LV VI Pyramidal Polymorphic
+13. SUB CA1 Projecting Pyramidal
+14. MEC LV Multipolar Pyramidal
+15. MEC LV Pyramidal
+16. DG Semilunar Granule
+17. MEC LIII Complex Pyramidal
+18. MEC LII Stellate
+19. MEC LII III Pyramidal Multiform
+20. MEC LIII Bipolar Complex Pyramidal
+21. EC LI II Multipolar Pyramidal
+22. EC LII III Pyramidal Tripolar
+23. EC LIII Pyramidal
+24. EC LIII Stellate
+25. MEC LII Oblique Pyramidal
+26. EC LI II Pyramidal Fan
+27. LEC LIII Multipolar Principal
+28. MEC LV Superficial Pyramidal
+29. CA1 Radiatum Giant
+30. DG Hilar Ectopic Granule
+31. DG Granule
+32. CA3 Granule
+
+METHOD: greedy_tree_plus_local | adjacent-path score: 8,382,546.627512
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 29; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] CA3 Pyramidal
+ 2. [I] CA1 Recurrent O LM
+ 3. [I] CA1 O LM
+ 4. [I] CA1 SO SO
+ 5. [I] CA1 Trilaminar
+ 6. [I] CA1 Back Projection
+ 7. [I] CA1 Horizontal Basket
+ 8. [I] CA1 O LMR
+ 9. [E] MEC LII Stellate
+10. [E] CA2 Pyramidal
+11. [I] CA1 Perforant Path Associated QuadD
+12. [I] CA2 Bistratified
+13. [I] CA1 Oriens Bistratified
+14. [I] CA2 Basket
+15. [I] CA1 OR LM
+16. [E] CA3c Pyramidal
+17. [E] CA1 Pyramidal
+18. [E] EC LV Deep Pyramidal
+19. [E] EC LIII V Bipolar Pyramidal
+20. [E] LEC LVI Multipolar Pyramidal
+21. [E] EC LIV VI Deep Multipolar Principal
+22. [E] LEC LIII Complex Pyramidal
+23. [E] EC LIII Pyramidal Stellate
+24. [I] CA1 Neurogliaform
+25. [I] CA1 Neurogliaform Projecting
+26. [E] MEC LV VI Pyramidal Polymorphic
+27. [E] SUB CA1 Projecting Pyramidal
+28. [E] MEC LV Multipolar Pyramidal
+29. [E] MEC LV Pyramidal
+30. [E] DG Semilunar Granule
+31. [E] DG Mossy
+32. [E] LEC LIII Multipolar Principal
+33. [E] MEC LV Superficial Pyramidal
+34. [I] CA1 Basket CCK+
+35. [E] CA1 Radiatum Giant
+36. [I] CA1 Bistratified
+37. [I] CA1 Basket
+38. [I] CA1 Schaffer Collateral Associated
+39. [I] CA1 R Receiving Apical Targeting
+40. [I] CA1 Axo Axonic
+41. [I] CA1 Quadrilaminar
+42. [I] CA1 Ivy
+43. [I] CA1 Oriens Alveus
+44. [I] CA1 Radiatum
+45. [I] CA1 Perforant Path Associated
+46. [I] CA1 Radial Trilaminar
+47. [I] CA1 LMR
+48. [I] CA2 SP SR
+49. [I] CA2 Wide Arbor Basket
+50. [E] DG Hilar Ectopic Granule
+51. [I] DG HIPROM
+52. [E] DG Granule
+53. [I] DG AIPRIM
+54. [I] DG HIPP
+55. [I] DG Axo Axonic
+56. [I] DG MOLAX
+57. [I] DG Total Molecular Layer
+58. [I] DG HICAP
+59. [I] DG Basket
+60. [I] CA3 Mossy Fiber Associated
+61. [I] CA3 Spiny Lucidum
+62. [I] CA1 Horizontal Axo Axonic
+63. [I] CA3 Mossy Fiber Associated ORDEN
+64. [I] CA3 Trilaminar
+65. [I] CA3 Basket
+66. [I] CA3 Axo Axonic
+67. [I] CA3 Basket CCK+
+68. [I] CA3 Horizontal Axo Axonic
+69. [I] CA3 Lucidum ORAX
+70. [I] CA3 O LM
+71. [E] CA3 Granule
+72. [I] CA3 LMR Targeting
+73. [I] MEC LIII Superficial Multipolar Interneuron
+74. [I] MEC LIII Superficial Trilayered Interneuron
+75. [E] MEC LII III Pyramidal Multiform
+76. [E] MEC LIII Complex Pyramidal
+77. [E] MEC LIII Bipolar Complex Pyramidal
+78. [E] EC LI II Multipolar Pyramidal
+79. [E] EC LII III Pyramidal Tripolar
+80. [E] EC LIII Pyramidal
+81. [E] EC LIII Stellate
+82. [E] MEC LII Oblique Pyramidal
+83. [E] EC LI II Pyramidal Fan
+84. [I] DG MOPP
+85. [I] DG Neurogliaform
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA3 Pyramidal (full position 1)
+ 2. MEC LII Stellate (full position 9)
+ 3. CA2 Pyramidal (full position 10)
+ 4. CA3c Pyramidal (full position 16)
+ 5. CA1 Pyramidal (full position 17)
+ 6. EC LV Deep Pyramidal (full position 18)
+ 7. EC LIII V Bipolar Pyramidal (full position 19)
+ 8. LEC LVI Multipolar Pyramidal (full position 20)
+ 9. EC LIV VI Deep Multipolar Principal (full position 21)
+10. LEC LIII Complex Pyramidal (full position 22)
+11. EC LIII Pyramidal Stellate (full position 23)
+12. MEC LV VI Pyramidal Polymorphic (full position 26)
+13. SUB CA1 Projecting Pyramidal (full position 27)
+14. MEC LV Multipolar Pyramidal (full position 28)
+15. MEC LV Pyramidal (full position 29)
+16. DG Semilunar Granule (full position 30)
+17. DG Mossy (full position 31)
+18. LEC LIII Multipolar Principal (full position 32)
+19. MEC LV Superficial Pyramidal (full position 33)
+20. CA1 Radiatum Giant (full position 35)
+21. DG Hilar Ectopic Granule (full position 50)
+22. DG Granule (full position 52)
+23. CA3 Granule (full position 71)
+24. MEC LII III Pyramidal Multiform (full position 75)
+25. MEC LIII Complex Pyramidal (full position 76)
+26. MEC LIII Bipolar Complex Pyramidal (full position 77)
+27. EC LI II Multipolar Pyramidal (full position 78)
+28. EC LII III Pyramidal Tripolar (full position 79)
+29. EC LIII Pyramidal (full position 80)
+30. EC LIII Stellate (full position 81)
+31. MEC LII Oblique Pyramidal (full position 82)
+32. EC LI II Pyramidal Fan (full position 83)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. CA3 Pyramidal
+ 2. CA2 Pyramidal
+ 3. CA3c Pyramidal
+ 4. CA1 Pyramidal
+ 5. MEC LII Stellate
+ 6. MEC LII III Pyramidal Multiform
+ 7. MEC LIII Complex Pyramidal
+ 8. MEC LIII Bipolar Complex Pyramidal
+ 9. EC LI II Multipolar Pyramidal
+10. EC LII III Pyramidal Tripolar
+11. EC LIII Pyramidal
+12. EC LIII Stellate
+13. MEC LII Oblique Pyramidal
+14. EC LI II Pyramidal Fan
+15. LEC LIII Multipolar Principal
+16. MEC LV Superficial Pyramidal
+17. CA1 Radiatum Giant
+18. DG Hilar Ectopic Granule
+19. DG Granule
+20. DG Mossy
+21. DG Semilunar Granule
+22. MEC LV Pyramidal
+23. MEC LV Multipolar Pyramidal
+24. SUB CA1 Projecting Pyramidal
+25. MEC LV VI Pyramidal Polymorphic
+26. EC LIII Pyramidal Stellate
+27. LEC LIII Complex Pyramidal
+28. EC LIV VI Deep Multipolar Principal
+29. EC LIII V Bipolar Pyramidal
+30. LEC LVI Multipolar Pyramidal
+31. EC LV Deep Pyramidal
+32. CA3 Granule
+
+METHOD: beam_path_search | adjacent-path score: 9,542,063.301477
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 19; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] EC LIII Pyramidal Stellate
+ 2. [I] CA1 Neurogliaform
+ 3. [E] CA1 Pyramidal
+ 4. [E] EC LV Deep Pyramidal
+ 5. [E] MEC LV Pyramidal
+ 6. [E] DG Granule
+ 7. [E] DG Mossy
+ 8. [I] DG HIPROM
+ 9. [E] CA3 Pyramidal
+10. [I] CA1 Recurrent O LM
+11. [I] CA1 Basket CCK+
+12. [E] CA1 Radiatum Giant
+13. [I] CA1 Back Projection
+14. [E] CA3c Pyramidal
+15. [I] CA1 OR LM
+16. [I] CA1 Perforant Path Associated
+17. [E] SUB CA1 Projecting Pyramidal
+18. [I] CA2 Wide Arbor Basket
+19. [I] CA3 Basket CCK+
+20. [I] CA3 Basket
+21. [E] EC LI II Pyramidal Fan
+22. [E] EC LI II Multipolar Pyramidal
+23. [E] EC LII III Pyramidal Tripolar
+24. [E] DG Semilunar Granule
+25. [I] DG Axo Axonic
+26. [E] MEC LII Stellate
+27. [E] CA2 Pyramidal
+28. [I] CA1 R Receiving Apical Targeting
+29. [I] CA1 Basket
+30. [I] CA1 Horizontal Basket
+31. [I] CA1 Ivy
+32. [I] CA1 Bistratified
+33. [I] CA1 Perforant Path Associated QuadD
+34. [E] EC LIV VI Deep Multipolar Principal
+35. [E] LEC LVI Multipolar Pyramidal
+36. [E] MEC LII III Pyramidal Multiform
+37. [E] MEC LV Multipolar Pyramidal
+38. [E] EC LIII V Bipolar Pyramidal
+39. [E] LEC LIII Multipolar Principal
+40. [E] LEC LIII Complex Pyramidal
+41. [E] EC LIII Pyramidal
+42. [I] CA1 Axo Axonic
+43. [E] MEC LIII Bipolar Complex Pyramidal
+44. [E] MEC LIII Complex Pyramidal
+45. [I] MEC LIII Superficial Multipolar Interneuron
+46. [I] DG AIPRIM
+47. [I] DG MOLAX
+48. [I] DG Basket
+49. [I] DG Total Molecular Layer
+50. [E] DG Hilar Ectopic Granule
+51. [I] DG HIPP
+52. [I] DG MOPP
+53. [I] CA3 O LM
+54. [I] CA3 LMR Targeting
+55. [I] CA3 Axo Axonic
+56. [E] MEC LII Oblique Pyramidal
+57. [E] MEC LV Superficial Pyramidal
+58. [I] CA2 Basket
+59. [I] CA2 Bistratified
+60. [I] CA2 SP SR
+61. [I] CA3 Trilaminar
+62. [I] CA3 Mossy Fiber Associated ORDEN
+63. [I] CA1 Schaffer Collateral Associated
+64. [I] CA1 Quadrilaminar
+65. [I] CA1 Trilaminar
+66. [I] CA1 Radial Trilaminar
+67. [I] CA1 Oriens Alveus
+68. [I] CA1 SO SO
+69. [I] CA1 O LMR
+70. [I] CA1 LMR
+71. [I] MEC LIII Superficial Trilayered Interneuron
+72. [E] EC LIII Stellate
+73. [I] CA1 O LM
+74. [I] CA1 Neurogliaform Projecting
+75. [I] CA3 Spiny Lucidum
+76. [I] CA3 Mossy Fiber Associated
+77. [I] DG HICAP
+78. [I] CA1 Oriens Bistratified
+79. [I] CA1 Radiatum
+80. [E] CA3 Granule
+81. [I] CA3 Lucidum ORAX
+82. [I] CA3 Horizontal Axo Axonic
+83. [E] MEC LV VI Pyramidal Polymorphic
+84. [I] DG Neurogliaform
+85. [I] CA1 Horizontal Axo Axonic
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. EC LIII Pyramidal Stellate (full position 1)
+ 2. CA1 Pyramidal (full position 3)
+ 3. EC LV Deep Pyramidal (full position 4)
+ 4. MEC LV Pyramidal (full position 5)
+ 5. DG Granule (full position 6)
+ 6. DG Mossy (full position 7)
+ 7. CA3 Pyramidal (full position 9)
+ 8. CA1 Radiatum Giant (full position 12)
+ 9. CA3c Pyramidal (full position 14)
+10. SUB CA1 Projecting Pyramidal (full position 17)
+11. EC LI II Pyramidal Fan (full position 21)
+12. EC LI II Multipolar Pyramidal (full position 22)
+13. EC LII III Pyramidal Tripolar (full position 23)
+14. DG Semilunar Granule (full position 24)
+15. MEC LII Stellate (full position 26)
+16. CA2 Pyramidal (full position 27)
+17. EC LIV VI Deep Multipolar Principal (full position 34)
+18. LEC LVI Multipolar Pyramidal (full position 35)
+19. MEC LII III Pyramidal Multiform (full position 36)
+20. MEC LV Multipolar Pyramidal (full position 37)
+21. EC LIII V Bipolar Pyramidal (full position 38)
+22. LEC LIII Multipolar Principal (full position 39)
+23. LEC LIII Complex Pyramidal (full position 40)
+24. EC LIII Pyramidal (full position 41)
+25. MEC LIII Bipolar Complex Pyramidal (full position 43)
+26. MEC LIII Complex Pyramidal (full position 44)
+27. DG Hilar Ectopic Granule (full position 50)
+28. MEC LII Oblique Pyramidal (full position 56)
+29. MEC LV Superficial Pyramidal (full position 57)
+30. EC LIII Stellate (full position 72)
+31. CA3 Granule (full position 80)
+32. MEC LV VI Pyramidal Polymorphic (full position 83)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. MEC LII Stellate
+ 2. CA3 Pyramidal
+ 3. CA2 Pyramidal
+ 4. CA3c Pyramidal
+ 5. CA1 Pyramidal
+ 6. EC LV Deep Pyramidal
+ 7. MEC LV Pyramidal
+ 8. DG Granule
+ 9. DG Mossy
+10. EC LI II Multipolar Pyramidal
+11. EC LII III Pyramidal Tripolar
+12. EC LIII Pyramidal Stellate
+13. CA1 Radiatum Giant
+14. EC LI II Pyramidal Fan
+15. DG Semilunar Granule
+16. DG Hilar Ectopic Granule
+17. EC LIII V Bipolar Pyramidal
+18. EC LIV VI Deep Multipolar Principal
+19. LEC LVI Multipolar Pyramidal
+20. MEC LII III Pyramidal Multiform
+21. MEC LV Multipolar Pyramidal
+22. LEC LIII Complex Pyramidal
+23. LEC LIII Multipolar Principal
+24. EC LIII Stellate
+25. MEC LIII Bipolar Complex Pyramidal
+26. MEC LIII Complex Pyramidal
+27. MEC LII Oblique Pyramidal
+28. MEC LV Superficial Pyramidal
+29. MEC LV VI Pyramidal Polymorphic
+30. EC LIII Pyramidal
+31. SUB CA1 Projecting Pyramidal
+32. CA3 Granule
+
+METHOD: beam_path_plus_local | adjacent-path score: 9,585,213.764808
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 21; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] EC LIII Pyramidal Stellate
+ 2. [I] CA1 Neurogliaform
+ 3. [E] CA1 Pyramidal
+ 4. [E] EC LV Deep Pyramidal
+ 5. [E] MEC LV Pyramidal
+ 6. [E] DG Granule
+ 7. [E] DG Mossy
+ 8. [I] CA1 Back Projection
+ 9. [I] CA3 Basket CCK+
+10. [E] CA3 Pyramidal
+11. [I] CA1 Recurrent O LM
+12. [I] CA1 Basket CCK+
+13. [E] CA1 Radiatum Giant
+14. [E] CA3c Pyramidal
+15. [I] CA1 OR LM
+16. [I] CA1 Perforant Path Associated
+17. [E] SUB CA1 Projecting Pyramidal
+18. [I] CA2 Wide Arbor Basket
+19. [I] CA3 Basket
+20. [E] EC LI II Pyramidal Fan
+21. [E] EC LI II Multipolar Pyramidal
+22. [E] EC LII III Pyramidal Tripolar
+23. [E] DG Semilunar Granule
+24. [I] DG HIPROM
+25. [I] DG Axo Axonic
+26. [E] MEC LII Stellate
+27. [E] CA2 Pyramidal
+28. [I] CA1 R Receiving Apical Targeting
+29. [I] CA1 Basket
+30. [I] CA1 Horizontal Basket
+31. [I] CA1 Ivy
+32. [I] CA1 Bistratified
+33. [I] CA1 Perforant Path Associated QuadD
+34. [E] EC LIV VI Deep Multipolar Principal
+35. [E] LEC LVI Multipolar Pyramidal
+36. [E] MEC LII III Pyramidal Multiform
+37. [E] MEC LV Multipolar Pyramidal
+38. [E] EC LIII V Bipolar Pyramidal
+39. [E] LEC LIII Multipolar Principal
+40. [E] LEC LIII Complex Pyramidal
+41. [E] EC LIII Pyramidal
+42. [I] CA1 Axo Axonic
+43. [E] MEC LIII Bipolar Complex Pyramidal
+44. [E] MEC LIII Complex Pyramidal
+45. [I] MEC LIII Superficial Multipolar Interneuron
+46. [I] DG AIPRIM
+47. [I] DG MOLAX
+48. [I] DG Basket
+49. [I] DG Total Molecular Layer
+50. [E] DG Hilar Ectopic Granule
+51. [I] DG HIPP
+52. [I] DG MOPP
+53. [I] CA3 O LM
+54. [I] CA3 LMR Targeting
+55. [I] CA3 Axo Axonic
+56. [E] MEC LII Oblique Pyramidal
+57. [E] MEC LV Superficial Pyramidal
+58. [I] CA2 Basket
+59. [I] CA2 Bistratified
+60. [I] CA2 SP SR
+61. [I] CA3 Trilaminar
+62. [I] CA3 Mossy Fiber Associated ORDEN
+63. [I] CA1 Schaffer Collateral Associated
+64. [I] CA1 Quadrilaminar
+65. [I] CA1 Trilaminar
+66. [I] CA1 Radial Trilaminar
+67. [I] CA1 Oriens Alveus
+68. [I] CA1 SO SO
+69. [I] CA1 O LMR
+70. [I] CA1 LMR
+71. [I] MEC LIII Superficial Trilayered Interneuron
+72. [E] EC LIII Stellate
+73. [I] CA1 O LM
+74. [I] CA1 Neurogliaform Projecting
+75. [I] CA3 Spiny Lucidum
+76. [I] CA3 Mossy Fiber Associated
+77. [I] DG HICAP
+78. [I] CA1 Oriens Bistratified
+79. [I] CA1 Radiatum
+80. [E] CA3 Granule
+81. [I] CA3 Lucidum ORAX
+82. [I] CA3 Horizontal Axo Axonic
+83. [E] MEC LV VI Pyramidal Polymorphic
+84. [I] DG Neurogliaform
+85. [I] CA1 Horizontal Axo Axonic
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. EC LIII Pyramidal Stellate (full position 1)
+ 2. CA1 Pyramidal (full position 3)
+ 3. EC LV Deep Pyramidal (full position 4)
+ 4. MEC LV Pyramidal (full position 5)
+ 5. DG Granule (full position 6)
+ 6. DG Mossy (full position 7)
+ 7. CA3 Pyramidal (full position 10)
+ 8. CA1 Radiatum Giant (full position 13)
+ 9. CA3c Pyramidal (full position 14)
+10. SUB CA1 Projecting Pyramidal (full position 17)
+11. EC LI II Pyramidal Fan (full position 20)
+12. EC LI II Multipolar Pyramidal (full position 21)
+13. EC LII III Pyramidal Tripolar (full position 22)
+14. DG Semilunar Granule (full position 23)
+15. MEC LII Stellate (full position 26)
+16. CA2 Pyramidal (full position 27)
+17. EC LIV VI Deep Multipolar Principal (full position 34)
+18. LEC LVI Multipolar Pyramidal (full position 35)
+19. MEC LII III Pyramidal Multiform (full position 36)
+20. MEC LV Multipolar Pyramidal (full position 37)
+21. EC LIII V Bipolar Pyramidal (full position 38)
+22. LEC LIII Multipolar Principal (full position 39)
+23. LEC LIII Complex Pyramidal (full position 40)
+24. EC LIII Pyramidal (full position 41)
+25. MEC LIII Bipolar Complex Pyramidal (full position 43)
+26. MEC LIII Complex Pyramidal (full position 44)
+27. DG Hilar Ectopic Granule (full position 50)
+28. MEC LII Oblique Pyramidal (full position 56)
+29. MEC LV Superficial Pyramidal (full position 57)
+30. EC LIII Stellate (full position 72)
+31. CA3 Granule (full position 80)
+32. MEC LV VI Pyramidal Polymorphic (full position 83)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. MEC LII Stellate
+ 2. CA3 Pyramidal
+ 3. CA2 Pyramidal
+ 4. CA3c Pyramidal
+ 5. CA1 Pyramidal
+ 6. EC LV Deep Pyramidal
+ 7. MEC LV VI Pyramidal Polymorphic
+ 8. MEC LV Pyramidal
+ 9. DG Granule
+10. DG Mossy
+11. EC LI II Multipolar Pyramidal
+12. EC LII III Pyramidal Tripolar
+13. EC LIII Pyramidal Stellate
+14. CA1 Radiatum Giant
+15. EC LI II Pyramidal Fan
+16. DG Semilunar Granule
+17. DG Hilar Ectopic Granule
+18. EC LIII V Bipolar Pyramidal
+19. EC LIV VI Deep Multipolar Principal
+20. LEC LVI Multipolar Pyramidal
+21. MEC LII III Pyramidal Multiform
+22. MEC LV Multipolar Pyramidal
+23. MEC LV Superficial Pyramidal
+24. LEC LIII Complex Pyramidal
+25. LEC LIII Multipolar Principal
+26. EC LIII Stellate
+27. MEC LIII Bipolar Complex Pyramidal
+28. MEC LIII Complex Pyramidal
+29. MEC LII Oblique Pyramidal
+30. EC LIII Pyramidal
+31. SUB CA1 Projecting Pyramidal
+32. CA3 Granule
+
+METHOD: source_sink_balance_plus_local | adjacent-path score: 2,233,599.152121
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 51; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] MEC LII Stellate
+ 2. [E] EC LI II Pyramidal Fan
+ 3. [E] CA3 Pyramidal
+ 4. [E] DG Granule
+ 5. [E] CA3c Pyramidal
+ 6. [E] CA2 Pyramidal
+ 7. [E] EC LI II Multipolar Pyramidal
+ 8. [E] EC LIII Pyramidal Stellate
+ 9. [E] DG Semilunar Granule
+10. [E] MEC LV Pyramidal
+11. [E] EC LII III Pyramidal Tripolar
+12. [E] EC LIV VI Deep Multipolar Principal
+13. [I] CA3 Spiny Lucidum
+14. [I] DG Neurogliaform
+15. [I] CA3 O LM
+16. [I] CA3 Horizontal Axo Axonic
+17. [I] CA3 Basket CCK+
+18. [I] CA3 Lucidum ORAX
+19. [I] DG MOPP
+20. [I] CA1 Neurogliaform Projecting
+21. [I] CA3 LMR Targeting
+22. [E] MEC LII Oblique Pyramidal
+23. [E] MEC LIII Complex Pyramidal
+24. [I] CA3 Trilaminar
+25. [E] MEC LV Superficial Pyramidal
+26. [I] CA3 Mossy Fiber Associated
+27. [E] LEC LVI Multipolar Pyramidal
+28. [E] CA3 Granule
+29. [E] LEC LIII Multipolar Principal
+30. [E] MEC LV Multipolar Pyramidal
+31. [E] MEC LV VI Pyramidal Polymorphic
+32. [E] MEC LIII Bipolar Complex Pyramidal
+33. [E] MEC LII III Pyramidal Multiform
+34. [E] EC LIII Stellate
+35. [I] CA3 Mossy Fiber Associated ORDEN
+36. [E] EC LIII Pyramidal
+37. [E] LEC LIII Complex Pyramidal
+38. [E] SUB CA1 Projecting Pyramidal
+39. [I] CA1 Horizontal Axo Axonic
+40. [I] CA1 Neurogliaform
+41. [E] CA1 Pyramidal
+42. [I] CA3 Axo Axonic
+43. [I] MEC LIII Superficial Trilayered Interneuron
+44. [I] CA3 Basket
+45. [E] EC LV Deep Pyramidal
+46. [E] EC LIII V Bipolar Pyramidal
+47. [I] MEC LIII Superficial Multipolar Interneuron
+48. [I] CA1 Oriens Bistratified
+49. [I] DG HICAP
+50. [I] DG Basket
+51. [I] DG Total Molecular Layer
+52. [I] CA1 O LMR
+53. [I] CA1 LMR
+54. [I] CA2 SP SR
+55. [I] CA1 Back Projection
+56. [I] CA1 Horizontal Basket
+57. [I] CA2 Wide Arbor Basket
+58. [I] DG MOLAX
+59. [I] DG HIPP
+60. [I] CA1 O LM
+61. [I] CA1 Radial Trilaminar
+62. [I] DG AIPRIM
+63. [E] DG Mossy
+64. [I] CA1 SO SO
+65. [I] CA1 Perforant Path Associated
+66. [I] CA1 Radiatum
+67. [I] DG Axo Axonic
+68. [I] DG HIPROM
+69. [E] DG Hilar Ectopic Granule
+70. [I] CA2 Bistratified
+71. [I] CA1 Ivy
+72. [I] CA1 Oriens Alveus
+73. [I] CA1 Quadrilaminar
+74. [I] CA1 Schaffer Collateral Associated
+75. [I] CA2 Basket
+76. [I] CA1 Bistratified
+77. [I] CA1 R Receiving Apical Targeting
+78. [I] CA1 Basket
+79. [I] CA1 Axo Axonic
+80. [I] CA1 Trilaminar
+81. [I] CA1 Recurrent O LM
+82. [E] CA1 Radiatum Giant
+83. [I] CA1 Basket CCK+
+84. [I] CA1 Perforant Path Associated QuadD
+85. [I] CA1 OR LM
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. MEC LII Stellate (full position 1)
+ 2. EC LI II Pyramidal Fan (full position 2)
+ 3. CA3 Pyramidal (full position 3)
+ 4. DG Granule (full position 4)
+ 5. CA3c Pyramidal (full position 5)
+ 6. CA2 Pyramidal (full position 6)
+ 7. EC LI II Multipolar Pyramidal (full position 7)
+ 8. EC LIII Pyramidal Stellate (full position 8)
+ 9. DG Semilunar Granule (full position 9)
+10. MEC LV Pyramidal (full position 10)
+11. EC LII III Pyramidal Tripolar (full position 11)
+12. EC LIV VI Deep Multipolar Principal (full position 12)
+13. MEC LII Oblique Pyramidal (full position 22)
+14. MEC LIII Complex Pyramidal (full position 23)
+15. MEC LV Superficial Pyramidal (full position 25)
+16. LEC LVI Multipolar Pyramidal (full position 27)
+17. CA3 Granule (full position 28)
+18. LEC LIII Multipolar Principal (full position 29)
+19. MEC LV Multipolar Pyramidal (full position 30)
+20. MEC LV VI Pyramidal Polymorphic (full position 31)
+21. MEC LIII Bipolar Complex Pyramidal (full position 32)
+22. MEC LII III Pyramidal Multiform (full position 33)
+23. EC LIII Stellate (full position 34)
+24. EC LIII Pyramidal (full position 36)
+25. LEC LIII Complex Pyramidal (full position 37)
+26. SUB CA1 Projecting Pyramidal (full position 38)
+27. CA1 Pyramidal (full position 41)
+28. EC LV Deep Pyramidal (full position 45)
+29. EC LIII V Bipolar Pyramidal (full position 46)
+30. DG Mossy (full position 63)
+31. DG Hilar Ectopic Granule (full position 69)
+32. CA1 Radiatum Giant (full position 82)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. EC LV Deep Pyramidal
+ 2. EC LIII V Bipolar Pyramidal
+ 3. LEC LIII Complex Pyramidal
+ 4. EC LIII Pyramidal
+ 5. EC LIII Stellate
+ 6. MEC LII III Pyramidal Multiform
+ 7. SUB CA1 Projecting Pyramidal
+ 8. MEC LIII Bipolar Complex Pyramidal
+ 9. MEC LV Multipolar Pyramidal
+10. MEC LV VI Pyramidal Polymorphic
+11. LEC LIII Multipolar Principal
+12. LEC LVI Multipolar Pyramidal
+13. CA3 Granule
+14. MEC LV Superficial Pyramidal
+15. MEC LIII Complex Pyramidal
+16. MEC LII Oblique Pyramidal
+17. EC LIII Pyramidal Stellate
+18. DG Semilunar Granule
+19. EC LII III Pyramidal Tripolar
+20. EC LIV VI Deep Multipolar Principal
+21. MEC LV Pyramidal
+22. EC LI II Pyramidal Fan
+23. MEC LII Stellate
+24. EC LI II Multipolar Pyramidal
+25. CA3 Pyramidal
+26. DG Granule
+27. CA3c Pyramidal
+28. CA1 Pyramidal
+29. DG Hilar Ectopic Granule
+30. DG Mossy
+31. CA2 Pyramidal
+32. CA1 Radiatum Giant
+
+================================================================================
+w_ij | MIN
+================================================================================
+
+METHOD: nearest_neighbor_plus_local | adjacent-path score: 0.000000
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 84; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA3 Axo Axonic
+ 2. [I] CA3 Lucidum ORAX
+ 3. [I] DG HIPROM
+ 4. [I] CA1 Horizontal Axo Axonic
+ 5. [E] DG Hilar Ectopic Granule
+ 6. [I] CA1 Perforant Path Associated QuadD
+ 7. [I] DG Neurogliaform
+ 8. [I] CA1 Axo Axonic
+ 9. [I] CA3 Horizontal Axo Axonic
+10. [E] CA3 Granule
+11. [I] CA2 SP SR
+12. [I] CA1 Neurogliaform Projecting
+13. [I] CA1 Radiatum
+14. [I] DG Axo Axonic
+15. [I] DG HICAP
+16. [I] CA3 Mossy Fiber Associated ORDEN
+17. [I] DG MOPP
+18. [I] CA1 Radial Trilaminar
+19. [I] CA2 Bistratified
+20. [I] CA3 Spiny Lucidum
+21. [I] CA1 LMR
+22. [I] CA1 Recurrent O LM
+23. [I] CA1 R Receiving Apical Targeting
+24. [I] CA1 Oriens Bistratified
+25. [I] CA1 Neurogliaform
+26. [I] CA1 OR LM
+27. [I] CA1 O LM
+28. [I] CA1 SO SO
+29. [E] MEC LV VI Pyramidal Polymorphic
+30. [I] CA1 O LMR
+31. [I] CA3 Mossy Fiber Associated
+32. [I] CA1 Oriens Alveus
+33. [E] EC LIII Stellate
+34. [E] MEC LII Oblique Pyramidal
+35. [I] CA2 Basket
+36. [I] CA1 Trilaminar
+37. [I] MEC LIII Superficial Trilayered Interneuron
+38. [I] CA3 LMR Targeting
+39. [E] CA1 Radiatum Giant
+40. [I] CA1 Schaffer Collateral Associated
+41. [I] DG Basket
+42. [I] CA1 Ivy
+43. [I] DG MOLAX
+44. [I] MEC LIII Superficial Multipolar Interneuron
+45. [I] CA1 Bistratified
+46. [I] CA3 O LM
+47. [E] LEC LVI Multipolar Pyramidal
+48. [I] CA1 Horizontal Basket
+49. [I] CA3 Trilaminar
+50. [E] MEC LV Multipolar Pyramidal
+51. [I] CA1 Basket
+52. [E] MEC LV Superficial Pyramidal
+53. [I] DG HIPP
+54. [E] MEC LIII Bipolar Complex Pyramidal
+55. [I] CA3 Basket
+56. [E] SUB CA1 Projecting Pyramidal
+57. [I] DG Total Molecular Layer
+58. [E] LEC LIII Multipolar Principal
+59. [I] CA1 Basket CCK+
+60. [E] EC LV Deep Pyramidal
+61. [E] LEC LIII Complex Pyramidal
+62. [I] CA1 Back Projection
+63. [E] MEC LIII Complex Pyramidal
+64. [I] CA1 Perforant Path Associated
+65. [I] CA3 Basket CCK+
+66. [I] DG AIPRIM
+67. [I] CA2 Wide Arbor Basket
+68. [E] EC LIII Pyramidal
+69. [E] DG Mossy
+70. [E] MEC LII III Pyramidal Multiform
+71. [E] DG Semilunar Granule
+72. [E] EC LIII V Bipolar Pyramidal
+73. [E] EC LI II Pyramidal Fan
+74. [E] EC LIV VI Deep Multipolar Principal
+75. [E] EC LII III Pyramidal Tripolar
+76. [E] CA1 Pyramidal
+77. [E] EC LIII Pyramidal Stellate
+78. [E] MEC LV Pyramidal
+79. [E] CA2 Pyramidal
+80. [E] MEC LII Stellate
+81. [E] CA3c Pyramidal
+82. [E] EC LI II Multipolar Pyramidal
+83. [E] DG Granule
+84. [I] CA1 Quadrilaminar
+85. [E] CA3 Pyramidal
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 5)
+ 2. CA3 Granule (full position 10)
+ 3. MEC LV VI Pyramidal Polymorphic (full position 29)
+ 4. EC LIII Stellate (full position 33)
+ 5. MEC LII Oblique Pyramidal (full position 34)
+ 6. CA1 Radiatum Giant (full position 39)
+ 7. LEC LVI Multipolar Pyramidal (full position 47)
+ 8. MEC LV Multipolar Pyramidal (full position 50)
+ 9. MEC LV Superficial Pyramidal (full position 52)
+10. MEC LIII Bipolar Complex Pyramidal (full position 54)
+11. SUB CA1 Projecting Pyramidal (full position 56)
+12. LEC LIII Multipolar Principal (full position 58)
+13. EC LV Deep Pyramidal (full position 60)
+14. LEC LIII Complex Pyramidal (full position 61)
+15. MEC LIII Complex Pyramidal (full position 63)
+16. EC LIII Pyramidal (full position 68)
+17. DG Mossy (full position 69)
+18. MEC LII III Pyramidal Multiform (full position 70)
+19. DG Semilunar Granule (full position 71)
+20. EC LIII V Bipolar Pyramidal (full position 72)
+21. EC LI II Pyramidal Fan (full position 73)
+22. EC LIV VI Deep Multipolar Principal (full position 74)
+23. EC LII III Pyramidal Tripolar (full position 75)
+24. CA1 Pyramidal (full position 76)
+25. EC LIII Pyramidal Stellate (full position 77)
+26. MEC LV Pyramidal (full position 78)
+27. CA2 Pyramidal (full position 79)
+28. MEC LII Stellate (full position 80)
+29. CA3c Pyramidal (full position 81)
+30. EC LI II Multipolar Pyramidal (full position 82)
+31. DG Granule (full position 83)
+32. CA3 Pyramidal (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. CA3 Granule
+ 2. MEC LV VI Pyramidal Polymorphic
+ 3. SUB CA1 Projecting Pyramidal
+ 4. EC LIII Stellate
+ 5. MEC LII Oblique Pyramidal
+ 6. LEC LVI Multipolar Pyramidal
+ 7. MEC LV Multipolar Pyramidal
+ 8. LEC LIII Multipolar Principal
+ 9. MEC LIII Bipolar Complex Pyramidal
+10. LEC LIII Complex Pyramidal
+11. MEC LV Superficial Pyramidal
+12. DG Mossy
+13. EC LIII Pyramidal
+14. DG Semilunar Granule
+15. EC LV Deep Pyramidal
+16. MEC LIII Complex Pyramidal
+17. CA2 Pyramidal
+18. MEC LII III Pyramidal Multiform
+19. CA3 Pyramidal
+20. EC LIII V Bipolar Pyramidal
+21. EC LI II Pyramidal Fan
+22. EC LIV VI Deep Multipolar Principal
+23. EC LII III Pyramidal Tripolar
+24. CA1 Pyramidal
+25. EC LIII Pyramidal Stellate
+26. MEC LV Pyramidal
+27. CA3c Pyramidal
+28. MEC LII Stellate
+29. CA1 Radiatum Giant
+30. DG Hilar Ectopic Granule
+31. DG Granule
+32. EC LI II Multipolar Pyramidal
+
+METHOD: greedy_tree_preorder | adjacent-path score: 665,985.374007
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 33; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA1 Perforant Path Associated QuadD
+ 2. [I] CA1 Back Projection
+ 3. [I] CA2 Basket
+ 4. [I] CA2 Bistratified
+ 5. [E] CA2 Pyramidal
+ 6. [I] CA2 SP SR
+ 7. [E] DG Granule
+ 8. [I] DG MOPP
+ 9. [I] DG Neurogliaform
+10. [E] DG Semilunar Granule
+11. [E] EC LI II Multipolar Pyramidal
+12. [E] EC LI II Pyramidal Fan
+13. [E] EC LII III Pyramidal Tripolar
+14. [E] EC LIII Pyramidal
+15. [I] CA1 Ivy
+16. [I] CA1 O LM
+17. [E] EC LIII Pyramidal Stellate
+18. [E] EC LIII Stellate
+19. [E] EC LIII V Bipolar Pyramidal
+20. [E] EC LIV VI Deep Multipolar Principal
+21. [E] EC LV Deep Pyramidal
+22. [E] LEC LIII Complex Pyramidal
+23. [E] LEC LIII Multipolar Principal
+24. [E] LEC LVI Multipolar Pyramidal
+25. [E] MEC LII III Pyramidal Multiform
+26. [E] MEC LII Oblique Pyramidal
+27. [E] MEC LII Stellate
+28. [E] MEC LIII Bipolar Complex Pyramidal
+29. [E] MEC LIII Complex Pyramidal
+30. [I] MEC LIII Superficial Multipolar Interneuron
+31. [I] MEC LIII Superficial Trilayered Interneuron
+32. [E] MEC LV Multipolar Pyramidal
+33. [E] MEC LV Pyramidal
+34. [E] MEC LV Superficial Pyramidal
+35. [E] MEC LV VI Pyramidal Polymorphic
+36. [E] SUB CA1 Projecting Pyramidal
+37. [I] CA1 Bistratified
+38. [I] CA1 Neurogliaform
+39. [I] CA1 Neurogliaform Projecting
+40. [I] CA3 Axo Axonic
+41. [I] CA3 Basket
+42. [I] CA3 Basket CCK+
+43. [E] CA3 Granule
+44. [I] CA3 Horizontal Axo Axonic
+45. [I] CA3 LMR Targeting
+46. [I] CA3 Lucidum ORAX
+47. [I] CA3 Mossy Fiber Associated
+48. [I] CA3 Mossy Fiber Associated ORDEN
+49. [I] CA3 O LM
+50. [E] CA3 Pyramidal
+51. [I] CA3 Spiny Lucidum
+52. [I] CA3 Trilaminar
+53. [E] CA3c Pyramidal
+54. [I] DG AIPRIM
+55. [I] DG Axo Axonic
+56. [I] DG Basket
+57. [I] DG HICAP
+58. [I] DG HIPP
+59. [I] DG HIPROM
+60. [E] DG Hilar Ectopic Granule
+61. [I] DG MOLAX
+62. [E] DG Mossy
+63. [I] DG Total Molecular Layer
+64. [I] CA1 Horizontal Axo Axonic
+65. [I] CA1 Axo Axonic
+66. [I] CA1 Basket
+67. [I] CA1 Basket CCK+
+68. [I] CA1 LMR
+69. [I] CA1 O LMR
+70. [I] CA1 OR LM
+71. [I] CA1 Oriens Alveus
+72. [E] CA1 Radiatum Giant
+73. [I] CA1 Oriens Bistratified
+74. [I] CA1 Perforant Path Associated
+75. [I] CA1 Quadrilaminar
+76. [I] CA1 R Receiving Apical Targeting
+77. [I] CA1 Radial Trilaminar
+78. [I] CA1 Radiatum
+79. [I] CA1 Recurrent O LM
+80. [I] CA1 SO SO
+81. [I] CA1 Schaffer Collateral Associated
+82. [I] CA1 Trilaminar
+83. [I] CA2 Wide Arbor Basket
+84. [I] CA1 Horizontal Basket
+85. [E] CA1 Pyramidal
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA2 Pyramidal (full position 5)
+ 2. DG Granule (full position 7)
+ 3. DG Semilunar Granule (full position 10)
+ 4. EC LI II Multipolar Pyramidal (full position 11)
+ 5. EC LI II Pyramidal Fan (full position 12)
+ 6. EC LII III Pyramidal Tripolar (full position 13)
+ 7. EC LIII Pyramidal (full position 14)
+ 8. EC LIII Pyramidal Stellate (full position 17)
+ 9. EC LIII Stellate (full position 18)
+10. EC LIII V Bipolar Pyramidal (full position 19)
+11. EC LIV VI Deep Multipolar Principal (full position 20)
+12. EC LV Deep Pyramidal (full position 21)
+13. LEC LIII Complex Pyramidal (full position 22)
+14. LEC LIII Multipolar Principal (full position 23)
+15. LEC LVI Multipolar Pyramidal (full position 24)
+16. MEC LII III Pyramidal Multiform (full position 25)
+17. MEC LII Oblique Pyramidal (full position 26)
+18. MEC LII Stellate (full position 27)
+19. MEC LIII Bipolar Complex Pyramidal (full position 28)
+20. MEC LIII Complex Pyramidal (full position 29)
+21. MEC LV Multipolar Pyramidal (full position 32)
+22. MEC LV Pyramidal (full position 33)
+23. MEC LV Superficial Pyramidal (full position 34)
+24. MEC LV VI Pyramidal Polymorphic (full position 35)
+25. SUB CA1 Projecting Pyramidal (full position 36)
+26. CA3 Granule (full position 43)
+27. CA3 Pyramidal (full position 50)
+28. CA3c Pyramidal (full position 53)
+29. DG Hilar Ectopic Granule (full position 60)
+30. DG Mossy (full position 62)
+31. CA1 Radiatum Giant (full position 72)
+32. CA1 Pyramidal (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. EC LIII Pyramidal Stellate
+ 2. CA2 Pyramidal
+ 3. DG Granule
+ 4. DG Semilunar Granule
+ 5. CA1 Pyramidal
+ 6. CA1 Radiatum Giant
+ 7. EC LIII V Bipolar Pyramidal
+ 8. EC LIV VI Deep Multipolar Principal
+ 9. EC LV Deep Pyramidal
+10. LEC LIII Multipolar Principal
+11. LEC LVI Multipolar Pyramidal
+12. MEC LV Multipolar Pyramidal
+13. MEC LV Pyramidal
+14. MEC LV Superficial Pyramidal
+15. MEC LV VI Pyramidal Polymorphic
+16. SUB CA1 Projecting Pyramidal
+17. CA3 Granule
+18. CA3 Pyramidal
+19. CA3c Pyramidal
+20. DG Hilar Ectopic Granule
+21. DG Mossy
+22. EC LI II Multipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LII III Pyramidal Tripolar
+25. EC LIII Pyramidal
+26. EC LIII Stellate
+27. LEC LIII Complex Pyramidal
+28. MEC LII III Pyramidal Multiform
+29. MEC LII Oblique Pyramidal
+30. MEC LII Stellate
+31. MEC LIII Bipolar Complex Pyramidal
+32. MEC LIII Complex Pyramidal
+
+METHOD: greedy_tree_plus_local | adjacent-path score: 592,894.615684
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 34; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA2 Basket
+ 2. [I] CA1 Perforant Path Associated QuadD
+ 3. [I] CA2 Bistratified
+ 4. [I] CA1 Back Projection
+ 5. [I] CA2 SP SR
+ 6. [E] CA2 Pyramidal
+ 7. [E] DG Granule
+ 8. [I] DG MOPP
+ 9. [I] DG Neurogliaform
+10. [E] DG Semilunar Granule
+11. [E] EC LI II Multipolar Pyramidal
+12. [E] EC LI II Pyramidal Fan
+13. [E] EC LII III Pyramidal Tripolar
+14. [E] EC LIII Pyramidal
+15. [I] CA1 Ivy
+16. [I] CA1 O LM
+17. [E] EC LIII Pyramidal Stellate
+18. [E] EC LIII Stellate
+19. [E] EC LIII V Bipolar Pyramidal
+20. [E] EC LIV VI Deep Multipolar Principal
+21. [E] EC LV Deep Pyramidal
+22. [E] LEC LIII Complex Pyramidal
+23. [E] LEC LIII Multipolar Principal
+24. [E] LEC LVI Multipolar Pyramidal
+25. [E] MEC LII III Pyramidal Multiform
+26. [E] MEC LII Oblique Pyramidal
+27. [E] MEC LII Stellate
+28. [E] MEC LIII Bipolar Complex Pyramidal
+29. [E] MEC LIII Complex Pyramidal
+30. [I] MEC LIII Superficial Multipolar Interneuron
+31. [I] MEC LIII Superficial Trilayered Interneuron
+32. [E] MEC LV Multipolar Pyramidal
+33. [E] MEC LV Pyramidal
+34. [E] MEC LV Superficial Pyramidal
+35. [E] MEC LV VI Pyramidal Polymorphic
+36. [E] SUB CA1 Projecting Pyramidal
+37. [I] CA1 Bistratified
+38. [I] CA1 Neurogliaform
+39. [I] CA1 Neurogliaform Projecting
+40. [I] CA3 Axo Axonic
+41. [I] CA3 Basket
+42. [I] CA3 Basket CCK+
+43. [E] CA3 Granule
+44. [I] CA3 Horizontal Axo Axonic
+45. [I] CA3 LMR Targeting
+46. [I] CA3 Lucidum ORAX
+47. [I] CA3 Mossy Fiber Associated
+48. [I] CA3 Mossy Fiber Associated ORDEN
+49. [I] CA3 O LM
+50. [E] CA3 Pyramidal
+51. [I] CA3 Spiny Lucidum
+52. [I] CA3 Trilaminar
+53. [E] CA3c Pyramidal
+54. [I] DG AIPRIM
+55. [I] DG Axo Axonic
+56. [I] DG Basket
+57. [I] DG HICAP
+58. [I] DG HIPP
+59. [I] DG HIPROM
+60. [E] DG Hilar Ectopic Granule
+61. [I] DG MOLAX
+62. [E] DG Mossy
+63. [I] DG Total Molecular Layer
+64. [I] CA1 Horizontal Axo Axonic
+65. [I] CA1 Axo Axonic
+66. [I] CA1 Basket
+67. [I] CA1 Basket CCK+
+68. [I] CA1 LMR
+69. [I] CA1 O LMR
+70. [I] CA1 OR LM
+71. [I] CA1 Oriens Alveus
+72. [E] CA1 Radiatum Giant
+73. [I] CA1 Oriens Bistratified
+74. [I] CA1 Perforant Path Associated
+75. [I] CA1 Quadrilaminar
+76. [I] CA1 R Receiving Apical Targeting
+77. [I] CA1 Radial Trilaminar
+78. [I] CA1 Radiatum
+79. [I] CA1 Recurrent O LM
+80. [I] CA1 SO SO
+81. [I] CA1 Schaffer Collateral Associated
+82. [I] CA1 Trilaminar
+83. [I] CA2 Wide Arbor Basket
+84. [I] CA1 Horizontal Basket
+85. [E] CA1 Pyramidal
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA2 Pyramidal (full position 6)
+ 2. DG Granule (full position 7)
+ 3. DG Semilunar Granule (full position 10)
+ 4. EC LI II Multipolar Pyramidal (full position 11)
+ 5. EC LI II Pyramidal Fan (full position 12)
+ 6. EC LII III Pyramidal Tripolar (full position 13)
+ 7. EC LIII Pyramidal (full position 14)
+ 8. EC LIII Pyramidal Stellate (full position 17)
+ 9. EC LIII Stellate (full position 18)
+10. EC LIII V Bipolar Pyramidal (full position 19)
+11. EC LIV VI Deep Multipolar Principal (full position 20)
+12. EC LV Deep Pyramidal (full position 21)
+13. LEC LIII Complex Pyramidal (full position 22)
+14. LEC LIII Multipolar Principal (full position 23)
+15. LEC LVI Multipolar Pyramidal (full position 24)
+16. MEC LII III Pyramidal Multiform (full position 25)
+17. MEC LII Oblique Pyramidal (full position 26)
+18. MEC LII Stellate (full position 27)
+19. MEC LIII Bipolar Complex Pyramidal (full position 28)
+20. MEC LIII Complex Pyramidal (full position 29)
+21. MEC LV Multipolar Pyramidal (full position 32)
+22. MEC LV Pyramidal (full position 33)
+23. MEC LV Superficial Pyramidal (full position 34)
+24. MEC LV VI Pyramidal Polymorphic (full position 35)
+25. SUB CA1 Projecting Pyramidal (full position 36)
+26. CA3 Granule (full position 43)
+27. CA3 Pyramidal (full position 50)
+28. CA3c Pyramidal (full position 53)
+29. DG Hilar Ectopic Granule (full position 60)
+30. DG Mossy (full position 62)
+31. CA1 Radiatum Giant (full position 72)
+32. CA1 Pyramidal (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. CA2 Pyramidal
+ 2. EC LIII Pyramidal Stellate
+ 3. EC LIV VI Deep Multipolar Principal
+ 4. CA1 Radiatum Giant
+ 5. EC LIII V Bipolar Pyramidal
+ 6. CA1 Pyramidal
+ 7. DG Semilunar Granule
+ 8. DG Granule
+ 9. EC LV Deep Pyramidal
+10. LEC LIII Multipolar Principal
+11. LEC LVI Multipolar Pyramidal
+12. MEC LV Multipolar Pyramidal
+13. MEC LV Pyramidal
+14. MEC LV Superficial Pyramidal
+15. MEC LV VI Pyramidal Polymorphic
+16. SUB CA1 Projecting Pyramidal
+17. CA3 Granule
+18. CA3 Pyramidal
+19. CA3c Pyramidal
+20. DG Hilar Ectopic Granule
+21. DG Mossy
+22. EC LI II Multipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LII III Pyramidal Tripolar
+25. EC LIII Pyramidal
+26. EC LIII Stellate
+27. LEC LIII Complex Pyramidal
+28. MEC LII III Pyramidal Multiform
+29. MEC LII Oblique Pyramidal
+30. MEC LII Stellate
+31. MEC LIII Bipolar Complex Pyramidal
+32. MEC LIII Complex Pyramidal
+
+METHOD: beam_path_search | adjacent-path score: 0.000000
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 84; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA3 Lucidum ORAX
+ 2. [I] CA1 Quadrilaminar
+ 3. [I] CA3 Axo Axonic
+ 4. [I] DG HIPROM
+ 5. [I] CA1 Horizontal Axo Axonic
+ 6. [E] DG Hilar Ectopic Granule
+ 7. [I] CA1 Perforant Path Associated QuadD
+ 8. [I] DG Neurogliaform
+ 9. [I] CA1 Axo Axonic
+10. [I] CA3 Horizontal Axo Axonic
+11. [E] CA3 Granule
+12. [I] CA2 SP SR
+13. [I] CA1 Neurogliaform Projecting
+14. [I] CA1 Radiatum
+15. [I] DG Axo Axonic
+16. [I] DG HICAP
+17. [I] CA3 Mossy Fiber Associated ORDEN
+18. [I] DG MOPP
+19. [I] CA1 Radial Trilaminar
+20. [I] CA2 Bistratified
+21. [I] CA3 Spiny Lucidum
+22. [I] CA1 LMR
+23. [I] CA1 Recurrent O LM
+24. [I] CA1 R Receiving Apical Targeting
+25. [I] CA1 Oriens Bistratified
+26. [I] CA1 Neurogliaform
+27. [I] CA1 OR LM
+28. [I] CA1 O LM
+29. [I] CA1 SO SO
+30. [E] MEC LV VI Pyramidal Polymorphic
+31. [I] CA1 O LMR
+32. [I] CA3 Mossy Fiber Associated
+33. [I] CA1 Oriens Alveus
+34. [E] EC LIII Stellate
+35. [E] MEC LII Oblique Pyramidal
+36. [I] CA2 Basket
+37. [I] CA1 Trilaminar
+38. [I] MEC LIII Superficial Trilayered Interneuron
+39. [I] CA3 LMR Targeting
+40. [E] CA1 Radiatum Giant
+41. [I] CA1 Schaffer Collateral Associated
+42. [I] DG Basket
+43. [I] CA1 Ivy
+44. [I] DG MOLAX
+45. [I] MEC LIII Superficial Multipolar Interneuron
+46. [I] CA1 Bistratified
+47. [I] CA3 O LM
+48. [E] LEC LVI Multipolar Pyramidal
+49. [I] CA1 Horizontal Basket
+50. [I] CA3 Trilaminar
+51. [E] MEC LV Multipolar Pyramidal
+52. [I] CA1 Basket
+53. [E] MEC LV Superficial Pyramidal
+54. [I] DG HIPP
+55. [E] MEC LIII Bipolar Complex Pyramidal
+56. [I] CA3 Basket
+57. [E] SUB CA1 Projecting Pyramidal
+58. [I] DG Total Molecular Layer
+59. [E] LEC LIII Multipolar Principal
+60. [I] CA1 Basket CCK+
+61. [E] EC LV Deep Pyramidal
+62. [E] LEC LIII Complex Pyramidal
+63. [I] CA1 Back Projection
+64. [E] MEC LIII Complex Pyramidal
+65. [I] CA1 Perforant Path Associated
+66. [I] CA3 Basket CCK+
+67. [I] DG AIPRIM
+68. [I] CA2 Wide Arbor Basket
+69. [E] EC LIII Pyramidal
+70. [E] DG Mossy
+71. [E] MEC LII III Pyramidal Multiform
+72. [E] DG Semilunar Granule
+73. [E] EC LIII V Bipolar Pyramidal
+74. [E] EC LI II Pyramidal Fan
+75. [E] EC LIV VI Deep Multipolar Principal
+76. [E] EC LII III Pyramidal Tripolar
+77. [E] CA1 Pyramidal
+78. [E] EC LIII Pyramidal Stellate
+79. [E] MEC LV Pyramidal
+80. [E] CA2 Pyramidal
+81. [E] MEC LII Stellate
+82. [E] CA3c Pyramidal
+83. [E] EC LI II Multipolar Pyramidal
+84. [E] CA3 Pyramidal
+85. [E] DG Granule
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 6)
+ 2. CA3 Granule (full position 11)
+ 3. MEC LV VI Pyramidal Polymorphic (full position 30)
+ 4. EC LIII Stellate (full position 34)
+ 5. MEC LII Oblique Pyramidal (full position 35)
+ 6. CA1 Radiatum Giant (full position 40)
+ 7. LEC LVI Multipolar Pyramidal (full position 48)
+ 8. MEC LV Multipolar Pyramidal (full position 51)
+ 9. MEC LV Superficial Pyramidal (full position 53)
+10. MEC LIII Bipolar Complex Pyramidal (full position 55)
+11. SUB CA1 Projecting Pyramidal (full position 57)
+12. LEC LIII Multipolar Principal (full position 59)
+13. EC LV Deep Pyramidal (full position 61)
+14. LEC LIII Complex Pyramidal (full position 62)
+15. MEC LIII Complex Pyramidal (full position 64)
+16. EC LIII Pyramidal (full position 69)
+17. DG Mossy (full position 70)
+18. MEC LII III Pyramidal Multiform (full position 71)
+19. DG Semilunar Granule (full position 72)
+20. EC LIII V Bipolar Pyramidal (full position 73)
+21. EC LI II Pyramidal Fan (full position 74)
+22. EC LIV VI Deep Multipolar Principal (full position 75)
+23. EC LII III Pyramidal Tripolar (full position 76)
+24. CA1 Pyramidal (full position 77)
+25. EC LIII Pyramidal Stellate (full position 78)
+26. MEC LV Pyramidal (full position 79)
+27. CA2 Pyramidal (full position 80)
+28. MEC LII Stellate (full position 81)
+29. CA3c Pyramidal (full position 82)
+30. EC LI II Multipolar Pyramidal (full position 83)
+31. CA3 Pyramidal (full position 84)
+32. DG Granule (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. DG Hilar Ectopic Granule
+ 2. CA3 Granule
+ 3. CA1 Radiatum Giant
+ 4. MEC LV VI Pyramidal Polymorphic
+ 5. SUB CA1 Projecting Pyramidal
+ 6. EC LIII Stellate
+ 7. MEC LII Oblique Pyramidal
+ 8. LEC LVI Multipolar Pyramidal
+ 9. MEC LV Multipolar Pyramidal
+10. LEC LIII Multipolar Principal
+11. MEC LIII Bipolar Complex Pyramidal
+12. LEC LIII Complex Pyramidal
+13. MEC LV Superficial Pyramidal
+14. DG Mossy
+15. EC LIII Pyramidal
+16. DG Semilunar Granule
+17. EC LV Deep Pyramidal
+18. MEC LIII Complex Pyramidal
+19. CA2 Pyramidal
+20. MEC LII III Pyramidal Multiform
+21. CA3 Pyramidal
+22. EC LIII V Bipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LIV VI Deep Multipolar Principal
+25. EC LII III Pyramidal Tripolar
+26. CA1 Pyramidal
+27. EC LIII Pyramidal Stellate
+28. MEC LV Pyramidal
+29. CA3c Pyramidal
+30. EC LI II Multipolar Pyramidal
+31. DG Granule
+32. MEC LII Stellate
+
+METHOD: beam_path_plus_local | adjacent-path score: 0.000000
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 84; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA3 Lucidum ORAX
+ 2. [I] CA1 Quadrilaminar
+ 3. [I] CA3 Axo Axonic
+ 4. [I] DG HIPROM
+ 5. [I] CA1 Horizontal Axo Axonic
+ 6. [E] DG Hilar Ectopic Granule
+ 7. [I] CA1 Perforant Path Associated QuadD
+ 8. [I] DG Neurogliaform
+ 9. [I] CA1 Axo Axonic
+10. [I] CA3 Horizontal Axo Axonic
+11. [E] CA3 Granule
+12. [I] CA2 SP SR
+13. [I] CA1 Neurogliaform Projecting
+14. [I] CA1 Radiatum
+15. [I] DG Axo Axonic
+16. [I] DG HICAP
+17. [I] CA3 Mossy Fiber Associated ORDEN
+18. [I] DG MOPP
+19. [I] CA1 Radial Trilaminar
+20. [I] CA2 Bistratified
+21. [I] CA3 Spiny Lucidum
+22. [I] CA1 LMR
+23. [I] CA1 Recurrent O LM
+24. [I] CA1 R Receiving Apical Targeting
+25. [I] CA1 Oriens Bistratified
+26. [I] CA1 Neurogliaform
+27. [I] CA1 OR LM
+28. [I] CA1 O LM
+29. [I] CA1 SO SO
+30. [E] MEC LV VI Pyramidal Polymorphic
+31. [I] CA1 O LMR
+32. [I] CA3 Mossy Fiber Associated
+33. [I] CA1 Oriens Alveus
+34. [E] EC LIII Stellate
+35. [E] MEC LII Oblique Pyramidal
+36. [I] CA2 Basket
+37. [I] CA1 Trilaminar
+38. [I] MEC LIII Superficial Trilayered Interneuron
+39. [I] CA3 LMR Targeting
+40. [E] CA1 Radiatum Giant
+41. [I] CA1 Schaffer Collateral Associated
+42. [I] DG Basket
+43. [I] CA1 Ivy
+44. [I] DG MOLAX
+45. [I] MEC LIII Superficial Multipolar Interneuron
+46. [I] CA1 Bistratified
+47. [I] CA3 O LM
+48. [E] LEC LVI Multipolar Pyramidal
+49. [I] CA1 Horizontal Basket
+50. [I] CA3 Trilaminar
+51. [E] MEC LV Multipolar Pyramidal
+52. [I] CA1 Basket
+53. [E] MEC LV Superficial Pyramidal
+54. [I] DG HIPP
+55. [E] MEC LIII Bipolar Complex Pyramidal
+56. [I] CA3 Basket
+57. [E] SUB CA1 Projecting Pyramidal
+58. [I] DG Total Molecular Layer
+59. [E] LEC LIII Multipolar Principal
+60. [I] CA1 Basket CCK+
+61. [E] EC LV Deep Pyramidal
+62. [E] LEC LIII Complex Pyramidal
+63. [I] CA1 Back Projection
+64. [E] MEC LIII Complex Pyramidal
+65. [I] CA1 Perforant Path Associated
+66. [I] CA3 Basket CCK+
+67. [I] DG AIPRIM
+68. [I] CA2 Wide Arbor Basket
+69. [E] EC LIII Pyramidal
+70. [E] DG Mossy
+71. [E] MEC LII III Pyramidal Multiform
+72. [E] DG Semilunar Granule
+73. [E] EC LIII V Bipolar Pyramidal
+74. [E] EC LI II Pyramidal Fan
+75. [E] EC LIV VI Deep Multipolar Principal
+76. [E] EC LII III Pyramidal Tripolar
+77. [E] CA1 Pyramidal
+78. [E] EC LIII Pyramidal Stellate
+79. [E] MEC LV Pyramidal
+80. [E] CA2 Pyramidal
+81. [E] MEC LII Stellate
+82. [E] CA3c Pyramidal
+83. [E] EC LI II Multipolar Pyramidal
+84. [E] CA3 Pyramidal
+85. [E] DG Granule
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 6)
+ 2. CA3 Granule (full position 11)
+ 3. MEC LV VI Pyramidal Polymorphic (full position 30)
+ 4. EC LIII Stellate (full position 34)
+ 5. MEC LII Oblique Pyramidal (full position 35)
+ 6. CA1 Radiatum Giant (full position 40)
+ 7. LEC LVI Multipolar Pyramidal (full position 48)
+ 8. MEC LV Multipolar Pyramidal (full position 51)
+ 9. MEC LV Superficial Pyramidal (full position 53)
+10. MEC LIII Bipolar Complex Pyramidal (full position 55)
+11. SUB CA1 Projecting Pyramidal (full position 57)
+12. LEC LIII Multipolar Principal (full position 59)
+13. EC LV Deep Pyramidal (full position 61)
+14. LEC LIII Complex Pyramidal (full position 62)
+15. MEC LIII Complex Pyramidal (full position 64)
+16. EC LIII Pyramidal (full position 69)
+17. DG Mossy (full position 70)
+18. MEC LII III Pyramidal Multiform (full position 71)
+19. DG Semilunar Granule (full position 72)
+20. EC LIII V Bipolar Pyramidal (full position 73)
+21. EC LI II Pyramidal Fan (full position 74)
+22. EC LIV VI Deep Multipolar Principal (full position 75)
+23. EC LII III Pyramidal Tripolar (full position 76)
+24. CA1 Pyramidal (full position 77)
+25. EC LIII Pyramidal Stellate (full position 78)
+26. MEC LV Pyramidal (full position 79)
+27. CA2 Pyramidal (full position 80)
+28. MEC LII Stellate (full position 81)
+29. CA3c Pyramidal (full position 82)
+30. EC LI II Multipolar Pyramidal (full position 83)
+31. CA3 Pyramidal (full position 84)
+32. DG Granule (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. DG Hilar Ectopic Granule
+ 2. CA3 Granule
+ 3. CA1 Radiatum Giant
+ 4. MEC LV VI Pyramidal Polymorphic
+ 5. SUB CA1 Projecting Pyramidal
+ 6. EC LIII Stellate
+ 7. MEC LII Oblique Pyramidal
+ 8. LEC LVI Multipolar Pyramidal
+ 9. MEC LV Multipolar Pyramidal
+10. LEC LIII Multipolar Principal
+11. MEC LIII Bipolar Complex Pyramidal
+12. LEC LIII Complex Pyramidal
+13. MEC LV Superficial Pyramidal
+14. DG Mossy
+15. EC LIII Pyramidal
+16. DG Semilunar Granule
+17. EC LV Deep Pyramidal
+18. MEC LIII Complex Pyramidal
+19. CA2 Pyramidal
+20. MEC LII III Pyramidal Multiform
+21. CA3 Pyramidal
+22. EC LIII V Bipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LIV VI Deep Multipolar Principal
+25. EC LII III Pyramidal Tripolar
+26. CA1 Pyramidal
+27. EC LIII Pyramidal Stellate
+28. MEC LV Pyramidal
+29. CA3c Pyramidal
+30. EC LI II Multipolar Pyramidal
+31. DG Granule
+32. MEC LII Stellate
+
+METHOD: source_sink_balance_plus_local | adjacent-path score: 706,255.206905
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 53; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA2 Bistratified
+ 2. [E] DG Hilar Ectopic Granule
+ 3. [I] CA1 Ivy
+ 4. [I] DG HIPROM
+ 5. [I] DG Axo Axonic
+ 6. [I] CA1 Radiatum
+ 7. [I] CA1 Perforant Path Associated
+ 8. [I] CA1 SO SO
+ 9. [E] DG Mossy
+10. [I] CA1 Oriens Alveus
+11. [I] CA1 Quadrilaminar
+12. [I] CA1 Schaffer Collateral Associated
+13. [I] CA2 Basket
+14. [I] CA1 Bistratified
+15. [I] CA1 R Receiving Apical Targeting
+16. [I] CA1 Basket
+17. [I] CA1 Axo Axonic
+18. [I] CA1 Trilaminar
+19. [I] CA1 Recurrent O LM
+20. [E] CA1 Radiatum Giant
+21. [I] CA1 Perforant Path Associated QuadD
+22. [I] CA1 Basket CCK+
+23. [I] CA1 OR LM
+24. [I] DG AIPRIM
+25. [I] CA1 Radial Trilaminar
+26. [I] CA1 O LM
+27. [I] DG HIPP
+28. [I] DG MOLAX
+29. [I] CA2 Wide Arbor Basket
+30. [I] CA1 Horizontal Basket
+31. [I] CA1 Back Projection
+32. [I] CA2 SP SR
+33. [I] CA1 LMR
+34. [I] CA1 O LMR
+35. [I] DG Total Molecular Layer
+36. [I] DG Basket
+37. [I] DG HICAP
+38. [I] CA1 Oriens Bistratified
+39. [I] MEC LIII Superficial Multipolar Interneuron
+40. [E] EC LIII V Bipolar Pyramidal
+41. [E] EC LV Deep Pyramidal
+42. [I] CA3 Basket
+43. [I] MEC LIII Superficial Trilayered Interneuron
+44. [I] CA3 Axo Axonic
+45. [E] CA1 Pyramidal
+46. [I] CA1 Neurogliaform
+47. [I] CA1 Horizontal Axo Axonic
+48. [E] SUB CA1 Projecting Pyramidal
+49. [E] LEC LIII Complex Pyramidal
+50. [E] EC LIII Pyramidal
+51. [I] CA3 Mossy Fiber Associated ORDEN
+52. [E] EC LIII Stellate
+53. [E] MEC LII III Pyramidal Multiform
+54. [E] MEC LIII Bipolar Complex Pyramidal
+55. [E] MEC LV VI Pyramidal Polymorphic
+56. [E] MEC LV Multipolar Pyramidal
+57. [E] LEC LIII Multipolar Principal
+58. [E] CA3 Granule
+59. [E] LEC LVI Multipolar Pyramidal
+60. [I] CA3 Mossy Fiber Associated
+61. [E] MEC LV Superficial Pyramidal
+62. [I] CA3 Trilaminar
+63. [E] MEC LIII Complex Pyramidal
+64. [E] MEC LII Oblique Pyramidal
+65. [I] CA3 LMR Targeting
+66. [I] CA1 Neurogliaform Projecting
+67. [I] DG MOPP
+68. [I] CA3 Lucidum ORAX
+69. [I] CA3 Basket CCK+
+70. [I] CA3 Horizontal Axo Axonic
+71. [I] CA3 O LM
+72. [I] DG Neurogliaform
+73. [I] CA3 Spiny Lucidum
+74. [E] EC LIV VI Deep Multipolar Principal
+75. [E] EC LII III Pyramidal Tripolar
+76. [E] MEC LV Pyramidal
+77. [E] DG Semilunar Granule
+78. [E] EC LIII Pyramidal Stellate
+79. [E] CA2 Pyramidal
+80. [E] EC LI II Pyramidal Fan
+81. [E] MEC LII Stellate
+82. [E] EC LI II Multipolar Pyramidal
+83. [E] DG Granule
+84. [E] CA3 Pyramidal
+85. [E] CA3c Pyramidal
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 2)
+ 2. DG Mossy (full position 9)
+ 3. CA1 Radiatum Giant (full position 20)
+ 4. EC LIII V Bipolar Pyramidal (full position 40)
+ 5. EC LV Deep Pyramidal (full position 41)
+ 6. CA1 Pyramidal (full position 45)
+ 7. SUB CA1 Projecting Pyramidal (full position 48)
+ 8. LEC LIII Complex Pyramidal (full position 49)
+ 9. EC LIII Pyramidal (full position 50)
+10. EC LIII Stellate (full position 52)
+11. MEC LII III Pyramidal Multiform (full position 53)
+12. MEC LIII Bipolar Complex Pyramidal (full position 54)
+13. MEC LV VI Pyramidal Polymorphic (full position 55)
+14. MEC LV Multipolar Pyramidal (full position 56)
+15. LEC LIII Multipolar Principal (full position 57)
+16. CA3 Granule (full position 58)
+17. LEC LVI Multipolar Pyramidal (full position 59)
+18. MEC LV Superficial Pyramidal (full position 61)
+19. MEC LIII Complex Pyramidal (full position 63)
+20. MEC LII Oblique Pyramidal (full position 64)
+21. EC LIV VI Deep Multipolar Principal (full position 74)
+22. EC LII III Pyramidal Tripolar (full position 75)
+23. MEC LV Pyramidal (full position 76)
+24. DG Semilunar Granule (full position 77)
+25. EC LIII Pyramidal Stellate (full position 78)
+26. CA2 Pyramidal (full position 79)
+27. EC LI II Pyramidal Fan (full position 80)
+28. MEC LII Stellate (full position 81)
+29. EC LI II Multipolar Pyramidal (full position 82)
+30. DG Granule (full position 83)
+31. CA3 Pyramidal (full position 84)
+32. CA3c Pyramidal (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. DG Hilar Ectopic Granule
+ 2. CA1 Pyramidal
+ 3. DG Mossy
+ 4. CA1 Radiatum Giant
+ 5. CA2 Pyramidal
+ 6. EC LIII V Bipolar Pyramidal
+ 7. EC LV Deep Pyramidal
+ 8. EC LIII Pyramidal
+ 9. LEC LIII Complex Pyramidal
+10. EC LIII Stellate
+11. MEC LII III Pyramidal Multiform
+12. SUB CA1 Projecting Pyramidal
+13. MEC LIII Bipolar Complex Pyramidal
+14. MEC LV Multipolar Pyramidal
+15. MEC LV VI Pyramidal Polymorphic
+16. LEC LIII Multipolar Principal
+17. LEC LVI Multipolar Pyramidal
+18. CA3 Granule
+19. MEC LV Superficial Pyramidal
+20. MEC LIII Complex Pyramidal
+21. MEC LII Oblique Pyramidal
+22. EC LIII Pyramidal Stellate
+23. DG Semilunar Granule
+24. EC LII III Pyramidal Tripolar
+25. EC LIV VI Deep Multipolar Principal
+26. MEC LV Pyramidal
+27. EC LI II Pyramidal Fan
+28. MEC LII Stellate
+29. CA3 Pyramidal
+30. DG Granule
+31. EC LI II Multipolar Pyramidal
+32. CA3c Pyramidal
+
+================================================================================
+m_ij | MAX
+================================================================================
+
+METHOD: nearest_neighbor_plus_local | adjacent-path score: 2,938,089.624378
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 13; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] CA3c Pyramidal
+ 2. [I] CA1 Perforant Path Associated QuadD
+ 3. [I] DG Axo Axonic
+ 4. [E] DG Granule
+ 5. [I] DG AIPRIM
+ 6. [I] DG HICAP
+ 7. [I] CA3 Mossy Fiber Associated
+ 8. [I] CA3 Lucidum ORAX
+ 9. [I] CA3 Mossy Fiber Associated ORDEN
+10. [I] CA3 Basket
+11. [I] CA1 Back Projection
+12. [E] SUB CA1 Projecting Pyramidal
+13. [I] DG MOLAX
+14. [I] DG Basket
+15. [I] DG Total Molecular Layer
+16. [E] DG Hilar Ectopic Granule
+17. [E] DG Mossy
+18. [I] DG HIPROM
+19. [I] CA3 Axo Axonic
+20. [E] CA3 Pyramidal
+21. [I] CA1 Trilaminar
+22. [I] CA1 Radial Trilaminar
+23. [I] CA1 Basket
+24. [I] CA1 Horizontal Basket
+25. [I] CA1 Basket CCK+
+26. [I] CA1 Bistratified
+27. [I] CA1 LMR
+28. [I] CA1 R Receiving Apical Targeting
+29. [I] CA1 Oriens Alveus
+30. [I] CA1 SO SO
+31. [I] CA1 Horizontal Axo Axonic
+32. [E] CA1 Pyramidal
+33. [E] MEC LV VI Pyramidal Polymorphic
+34. [E] EC LIV VI Deep Multipolar Principal
+35. [E] LEC LVI Multipolar Pyramidal
+36. [E] LEC LIII Multipolar Principal
+37. [E] LEC LIII Complex Pyramidal
+38. [E] EC LIII Pyramidal Stellate
+39. [I] CA1 Perforant Path Associated
+40. [I] CA1 Neurogliaform
+41. [I] CA1 Quadrilaminar
+42. [I] CA1 OR LM
+43. [I] CA1 Axo Axonic
+44. [E] CA1 Radiatum Giant
+45. [I] CA1 Recurrent O LM
+46. [I] CA1 Neurogliaform Projecting
+47. [I] CA1 Schaffer Collateral Associated
+48. [I] CA1 Ivy
+49. [I] CA1 O LMR
+50. [I] CA1 Radiatum
+51. [E] EC LI II Multipolar Pyramidal
+52. [I] MEC LIII Superficial Multipolar Interneuron
+53. [E] MEC LIII Bipolar Complex Pyramidal
+54. [E] MEC LIII Complex Pyramidal
+55. [E] MEC LII Stellate
+56. [E] CA3 Granule
+57. [I] CA3 LMR Targeting
+58. [I] CA3 Basket CCK+
+59. [E] CA2 Pyramidal
+60. [I] CA2 Basket
+61. [I] CA2 Bistratified
+62. [I] CA2 Wide Arbor Basket
+63. [I] CA2 SP SR
+64. [E] EC LI II Pyramidal Fan
+65. [E] EC LIII Stellate
+66. [E] EC LII III Pyramidal Tripolar
+67. [I] MEC LIII Superficial Trilayered Interneuron
+68. [E] MEC LII Oblique Pyramidal
+69. [E] MEC LV Superficial Pyramidal
+70. [E] MEC LV Multipolar Pyramidal
+71. [E] MEC LV Pyramidal
+72. [E] DG Semilunar Granule
+73. [I] DG HIPP
+74. [I] DG MOPP
+75. [I] DG Neurogliaform
+76. [E] EC LIII Pyramidal
+77. [E] EC LIII V Bipolar Pyramidal
+78. [E] EC LV Deep Pyramidal
+79. [E] MEC LII III Pyramidal Multiform
+80. [I] CA3 Trilaminar
+81. [I] CA3 O LM
+82. [I] CA3 Horizontal Axo Axonic
+83. [I] CA1 Oriens Bistratified
+84. [I] CA1 O LM
+85. [I] CA3 Spiny Lucidum
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA3c Pyramidal (full position 1)
+ 2. DG Granule (full position 4)
+ 3. SUB CA1 Projecting Pyramidal (full position 12)
+ 4. DG Hilar Ectopic Granule (full position 16)
+ 5. DG Mossy (full position 17)
+ 6. CA3 Pyramidal (full position 20)
+ 7. CA1 Pyramidal (full position 32)
+ 8. MEC LV VI Pyramidal Polymorphic (full position 33)
+ 9. EC LIV VI Deep Multipolar Principal (full position 34)
+10. LEC LVI Multipolar Pyramidal (full position 35)
+11. LEC LIII Multipolar Principal (full position 36)
+12. LEC LIII Complex Pyramidal (full position 37)
+13. EC LIII Pyramidal Stellate (full position 38)
+14. CA1 Radiatum Giant (full position 44)
+15. EC LI II Multipolar Pyramidal (full position 51)
+16. MEC LIII Bipolar Complex Pyramidal (full position 53)
+17. MEC LIII Complex Pyramidal (full position 54)
+18. MEC LII Stellate (full position 55)
+19. CA3 Granule (full position 56)
+20. CA2 Pyramidal (full position 59)
+21. EC LI II Pyramidal Fan (full position 64)
+22. EC LIII Stellate (full position 65)
+23. EC LII III Pyramidal Tripolar (full position 66)
+24. MEC LII Oblique Pyramidal (full position 68)
+25. MEC LV Superficial Pyramidal (full position 69)
+26. MEC LV Multipolar Pyramidal (full position 70)
+27. MEC LV Pyramidal (full position 71)
+28. DG Semilunar Granule (full position 72)
+29. EC LIII Pyramidal (full position 76)
+30. EC LIII V Bipolar Pyramidal (full position 77)
+31. EC LV Deep Pyramidal (full position 78)
+32. MEC LII III Pyramidal Multiform (full position 79)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. MEC LV Pyramidal
+ 2. DG Granule
+ 3. DG Mossy
+ 4. CA3c Pyramidal
+ 5. CA1 Pyramidal
+ 6. MEC LV VI Pyramidal Polymorphic
+ 7. EC LIV VI Deep Multipolar Principal
+ 8. LEC LVI Multipolar Pyramidal
+ 9. EC LIII Pyramidal Stellate
+10. MEC LIII Complex Pyramidal
+11. MEC LII Stellate
+12. CA3 Granule
+13. CA3 Pyramidal
+14. CA2 Pyramidal
+15. CA1 Radiatum Giant
+16. EC LI II Multipolar Pyramidal
+17. MEC LIII Bipolar Complex Pyramidal
+18. MEC LII III Pyramidal Multiform
+19. MEC LV Multipolar Pyramidal
+20. MEC LV Superficial Pyramidal
+21. MEC LII Oblique Pyramidal
+22. EC LIII V Bipolar Pyramidal
+23. LEC LIII Multipolar Principal
+24. LEC LIII Complex Pyramidal
+25. EC LV Deep Pyramidal
+26. EC LI II Pyramidal Fan
+27. EC LIII Stellate
+28. EC LII III Pyramidal Tripolar
+29. EC LIII Pyramidal
+30. SUB CA1 Projecting Pyramidal
+31. DG Semilunar Granule
+32. DG Hilar Ectopic Granule
+
+METHOD: greedy_tree_preorder | adjacent-path score: 1,536,918.623698
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 41; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] CA3 Pyramidal
+ 2. [I] CA1 Trilaminar
+ 3. [I] CA1 Perforant Path Associated QuadD
+ 4. [I] CA1 SO SO
+ 5. [I] CA1 Back Projection
+ 6. [I] CA1 Horizontal Basket
+ 7. [I] CA1 Horizontal Axo Axonic
+ 8. [I] CA1 Recurrent O LM
+ 9. [I] CA1 OR LM
+10. [I] CA1 R Receiving Apical Targeting
+11. [I] CA1 O LM
+12. [I] CA1 Perforant Path Associated
+13. [I] CA1 O LMR
+14. [I] CA2 Bistratified
+15. [I] CA2 Basket
+16. [I] CA1 Basket
+17. [I] CA3 Lucidum ORAX
+18. [I] CA3 Basket
+19. [I] CA3 Mossy Fiber Associated ORDEN
+20. [I] CA3 Axo Axonic
+21. [I] CA1 Basket CCK+
+22. [I] CA1 Oriens Alveus
+23. [I] CA3 O LM
+24. [I] CA1 LMR
+25. [I] CA2 Wide Arbor Basket
+26. [I] CA1 Bistratified
+27. [E] CA2 Pyramidal
+28. [I] DG AIPRIM
+29. [I] DG Axo Axonic
+30. [I] CA1 Radiatum
+31. [I] DG HICAP
+32. [I] CA1 Axo Axonic
+33. [I] CA3 Mossy Fiber Associated
+34. [E] CA1 Pyramidal
+35. [E] MEC LV VI Pyramidal Polymorphic
+36. [E] LEC LVI Multipolar Pyramidal
+37. [E] EC LV Deep Pyramidal
+38. [E] EC LIII V Bipolar Pyramidal
+39. [I] MEC LIII Superficial Multipolar Interneuron
+40. [E] EC LIV VI Deep Multipolar Principal
+41. [E] LEC LIII Complex Pyramidal
+42. [E] SUB CA1 Projecting Pyramidal
+43. [E] MEC LV Multipolar Pyramidal
+44. [E] MEC LV Pyramidal
+45. [E] MEC LIII Complex Pyramidal
+46. [E] MEC LII Stellate
+47. [I] MEC LIII Superficial Trilayered Interneuron
+48. [E] MEC LIII Bipolar Complex Pyramidal
+49. [E] MEC LII III Pyramidal Multiform
+50. [E] MEC LII Oblique Pyramidal
+51. [E] EC LI II Multipolar Pyramidal
+52. [E] EC LIII Stellate
+53. [E] EC LII III Pyramidal Tripolar
+54. [E] EC LIII Pyramidal
+55. [E] EC LIII Pyramidal Stellate
+56. [I] CA1 Neurogliaform
+57. [I] CA1 Neurogliaform Projecting
+58. [E] EC LI II Pyramidal Fan
+59. [I] DG MOPP
+60. [E] DG Semilunar Granule
+61. [I] DG Neurogliaform
+62. [E] LEC LIII Multipolar Principal
+63. [E] MEC LV Superficial Pyramidal
+64. [I] CA1 Quadrilaminar
+65. [I] CA3 Basket CCK+
+66. [I] CA1 Oriens Bistratified
+67. [I] CA3 Horizontal Axo Axonic
+68. [I] CA2 SP SR
+69. [E] CA3c Pyramidal
+70. [I] CA1 Radial Trilaminar
+71. [I] CA1 Schaffer Collateral Associated
+72. [I] CA1 Ivy
+73. [I] DG Basket
+74. [I] DG MOLAX
+75. [E] DG Granule
+76. [E] DG Mossy
+77. [I] DG Total Molecular Layer
+78. [I] DG HIPROM
+79. [E] DG Hilar Ectopic Granule
+80. [I] DG HIPP
+81. [I] CA3 LMR Targeting
+82. [I] CA3 Spiny Lucidum
+83. [E] CA1 Radiatum Giant
+84. [E] CA3 Granule
+85. [I] CA3 Trilaminar
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA3 Pyramidal (full position 1)
+ 2. CA2 Pyramidal (full position 27)
+ 3. CA1 Pyramidal (full position 34)
+ 4. MEC LV VI Pyramidal Polymorphic (full position 35)
+ 5. LEC LVI Multipolar Pyramidal (full position 36)
+ 6. EC LV Deep Pyramidal (full position 37)
+ 7. EC LIII V Bipolar Pyramidal (full position 38)
+ 8. EC LIV VI Deep Multipolar Principal (full position 40)
+ 9. LEC LIII Complex Pyramidal (full position 41)
+10. SUB CA1 Projecting Pyramidal (full position 42)
+11. MEC LV Multipolar Pyramidal (full position 43)
+12. MEC LV Pyramidal (full position 44)
+13. MEC LIII Complex Pyramidal (full position 45)
+14. MEC LII Stellate (full position 46)
+15. MEC LIII Bipolar Complex Pyramidal (full position 48)
+16. MEC LII III Pyramidal Multiform (full position 49)
+17. MEC LII Oblique Pyramidal (full position 50)
+18. EC LI II Multipolar Pyramidal (full position 51)
+19. EC LIII Stellate (full position 52)
+20. EC LII III Pyramidal Tripolar (full position 53)
+21. EC LIII Pyramidal (full position 54)
+22. EC LIII Pyramidal Stellate (full position 55)
+23. EC LI II Pyramidal Fan (full position 58)
+24. DG Semilunar Granule (full position 60)
+25. LEC LIII Multipolar Principal (full position 62)
+26. MEC LV Superficial Pyramidal (full position 63)
+27. CA3c Pyramidal (full position 69)
+28. DG Granule (full position 75)
+29. DG Mossy (full position 76)
+30. DG Hilar Ectopic Granule (full position 79)
+31. CA1 Radiatum Giant (full position 83)
+32. CA3 Granule (full position 84)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. CA3c Pyramidal
+ 2. CA1 Pyramidal
+ 3. MEC LV VI Pyramidal Polymorphic
+ 4. LEC LVI Multipolar Pyramidal
+ 5. EC LV Deep Pyramidal
+ 6. EC LIII V Bipolar Pyramidal
+ 7. EC LIV VI Deep Multipolar Principal
+ 8. LEC LIII Complex Pyramidal
+ 9. SUB CA1 Projecting Pyramidal
+10. MEC LV Multipolar Pyramidal
+11. MEC LV Pyramidal
+12. MEC LIII Complex Pyramidal
+13. MEC LII Stellate
+14. CA3 Granule
+15. CA3 Pyramidal
+16. MEC LIII Bipolar Complex Pyramidal
+17. MEC LII III Pyramidal Multiform
+18. MEC LII Oblique Pyramidal
+19. EC LI II Multipolar Pyramidal
+20. EC LIII Stellate
+21. EC LII III Pyramidal Tripolar
+22. EC LIII Pyramidal
+23. EC LIII Pyramidal Stellate
+24. EC LI II Pyramidal Fan
+25. DG Semilunar Granule
+26. LEC LIII Multipolar Principal
+27. MEC LV Superficial Pyramidal
+28. CA2 Pyramidal
+29. DG Granule
+30. DG Mossy
+31. DG Hilar Ectopic Granule
+32. CA1 Radiatum Giant
+
+METHOD: greedy_tree_plus_local | adjacent-path score: 1,537,704.650104
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 38; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] CA3 Pyramidal
+ 2. [I] CA1 Trilaminar
+ 3. [I] CA1 Basket
+ 4. [I] CA2 Basket
+ 5. [I] CA2 Bistratified
+ 6. [I] CA1 SO SO
+ 7. [I] CA1 O LM
+ 8. [I] CA1 Perforant Path Associated
+ 9. [I] CA1 O LMR
+10. [I] CA1 R Receiving Apical Targeting
+11. [I] CA1 OR LM
+12. [I] CA1 Recurrent O LM
+13. [I] CA1 Horizontal Axo Axonic
+14. [I] CA1 Horizontal Basket
+15. [I] CA1 Perforant Path Associated QuadD
+16. [I] CA1 Back Projection
+17. [I] CA3 Lucidum ORAX
+18. [I] CA3 Basket
+19. [I] CA3 Mossy Fiber Associated ORDEN
+20. [I] CA3 Axo Axonic
+21. [I] CA1 Basket CCK+
+22. [I] CA1 Oriens Alveus
+23. [I] CA3 O LM
+24. [I] CA1 LMR
+25. [I] CA2 Wide Arbor Basket
+26. [I] CA1 Bistratified
+27. [E] CA2 Pyramidal
+28. [I] DG AIPRIM
+29. [I] DG Axo Axonic
+30. [I] CA1 Radiatum
+31. [I] DG HICAP
+32. [I] CA1 Axo Axonic
+33. [I] CA3 Mossy Fiber Associated
+34. [E] CA1 Pyramidal
+35. [E] MEC LV VI Pyramidal Polymorphic
+36. [E] LEC LVI Multipolar Pyramidal
+37. [E] EC LV Deep Pyramidal
+38. [E] EC LIII V Bipolar Pyramidal
+39. [I] MEC LIII Superficial Multipolar Interneuron
+40. [E] EC LIV VI Deep Multipolar Principal
+41. [E] LEC LIII Complex Pyramidal
+42. [E] SUB CA1 Projecting Pyramidal
+43. [E] MEC LV Multipolar Pyramidal
+44. [E] MEC LV Pyramidal
+45. [E] MEC LIII Complex Pyramidal
+46. [E] MEC LII Stellate
+47. [I] MEC LIII Superficial Trilayered Interneuron
+48. [E] MEC LIII Bipolar Complex Pyramidal
+49. [E] MEC LII III Pyramidal Multiform
+50. [E] MEC LII Oblique Pyramidal
+51. [E] EC LI II Multipolar Pyramidal
+52. [E] EC LIII Stellate
+53. [E] EC LII III Pyramidal Tripolar
+54. [E] EC LIII Pyramidal
+55. [E] EC LIII Pyramidal Stellate
+56. [I] CA1 Neurogliaform
+57. [I] CA1 Neurogliaform Projecting
+58. [E] EC LI II Pyramidal Fan
+59. [I] DG MOPP
+60. [E] DG Semilunar Granule
+61. [I] DG Neurogliaform
+62. [E] LEC LIII Multipolar Principal
+63. [E] MEC LV Superficial Pyramidal
+64. [I] CA1 Quadrilaminar
+65. [I] CA3 Basket CCK+
+66. [I] CA1 Oriens Bistratified
+67. [I] CA3 Horizontal Axo Axonic
+68. [I] CA2 SP SR
+69. [E] CA3c Pyramidal
+70. [I] CA1 Radial Trilaminar
+71. [I] CA1 Schaffer Collateral Associated
+72. [I] CA1 Ivy
+73. [I] DG Basket
+74. [I] DG MOLAX
+75. [E] DG Granule
+76. [E] DG Mossy
+77. [I] DG Total Molecular Layer
+78. [I] DG HIPROM
+79. [E] DG Hilar Ectopic Granule
+80. [I] DG HIPP
+81. [I] CA3 LMR Targeting
+82. [I] CA3 Spiny Lucidum
+83. [E] CA1 Radiatum Giant
+84. [E] CA3 Granule
+85. [I] CA3 Trilaminar
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA3 Pyramidal (full position 1)
+ 2. CA2 Pyramidal (full position 27)
+ 3. CA1 Pyramidal (full position 34)
+ 4. MEC LV VI Pyramidal Polymorphic (full position 35)
+ 5. LEC LVI Multipolar Pyramidal (full position 36)
+ 6. EC LV Deep Pyramidal (full position 37)
+ 7. EC LIII V Bipolar Pyramidal (full position 38)
+ 8. EC LIV VI Deep Multipolar Principal (full position 40)
+ 9. LEC LIII Complex Pyramidal (full position 41)
+10. SUB CA1 Projecting Pyramidal (full position 42)
+11. MEC LV Multipolar Pyramidal (full position 43)
+12. MEC LV Pyramidal (full position 44)
+13. MEC LIII Complex Pyramidal (full position 45)
+14. MEC LII Stellate (full position 46)
+15. MEC LIII Bipolar Complex Pyramidal (full position 48)
+16. MEC LII III Pyramidal Multiform (full position 49)
+17. MEC LII Oblique Pyramidal (full position 50)
+18. EC LI II Multipolar Pyramidal (full position 51)
+19. EC LIII Stellate (full position 52)
+20. EC LII III Pyramidal Tripolar (full position 53)
+21. EC LIII Pyramidal (full position 54)
+22. EC LIII Pyramidal Stellate (full position 55)
+23. EC LI II Pyramidal Fan (full position 58)
+24. DG Semilunar Granule (full position 60)
+25. LEC LIII Multipolar Principal (full position 62)
+26. MEC LV Superficial Pyramidal (full position 63)
+27. CA3c Pyramidal (full position 69)
+28. DG Granule (full position 75)
+29. DG Mossy (full position 76)
+30. DG Hilar Ectopic Granule (full position 79)
+31. CA1 Radiatum Giant (full position 83)
+32. CA3 Granule (full position 84)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. CA3c Pyramidal
+ 2. CA1 Pyramidal
+ 3. MEC LV VI Pyramidal Polymorphic
+ 4. EC LV Deep Pyramidal
+ 5. EC LIV VI Deep Multipolar Principal
+ 6. LEC LVI Multipolar Pyramidal
+ 7. EC LIII V Bipolar Pyramidal
+ 8. LEC LIII Complex Pyramidal
+ 9. SUB CA1 Projecting Pyramidal
+10. MEC LV Multipolar Pyramidal
+11. MEC LV Pyramidal
+12. MEC LIII Complex Pyramidal
+13. MEC LII Stellate
+14. CA3 Granule
+15. MEC LII III Pyramidal Multiform
+16. MEC LIII Bipolar Complex Pyramidal
+17. MEC LV Superficial Pyramidal
+18. LEC LIII Multipolar Principal
+19. DG Semilunar Granule
+20. EC LI II Pyramidal Fan
+21. EC LIII Pyramidal Stellate
+22. EC LIII Pyramidal
+23. EC LII III Pyramidal Tripolar
+24. EC LIII Stellate
+25. EC LI II Multipolar Pyramidal
+26. MEC LII Oblique Pyramidal
+27. CA3 Pyramidal
+28. CA2 Pyramidal
+29. DG Granule
+30. DG Mossy
+31. DG Hilar Ectopic Granule
+32. CA1 Radiatum Giant
+
+METHOD: beam_path_search | adjacent-path score: 2,596,023.919846
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 21; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] MEC LII Stellate
+ 2. [I] CA3 Basket
+ 3. [E] CA3 Pyramidal
+ 4. [I] CA1 Trilaminar
+ 5. [I] CA1 Basket CCK+
+ 6. [I] CA1 Horizontal Basket
+ 7. [E] CA1 Pyramidal
+ 8. [I] CA1 Perforant Path Associated QuadD
+ 9. [I] CA1 Perforant Path Associated
+10. [E] SUB CA1 Projecting Pyramidal
+11. [I] CA1 Back Projection
+12. [I] CA3 O LM
+13. [I] CA3 Basket CCK+
+14. [I] CA3 Mossy Fiber Associated ORDEN
+15. [E] CA3c Pyramidal
+16. [I] CA1 R Receiving Apical Targeting
+17. [I] CA1 LMR
+18. [I] CA1 Bistratified
+19. [I] CA1 Basket
+20. [I] CA1 Radial Trilaminar
+21. [I] CA1 Ivy
+22. [I] CA1 Horizontal Axo Axonic
+23. [E] DG Granule
+24. [I] DG AIPRIM
+25. [I] DG HICAP
+26. [E] EC LI II Multipolar Pyramidal
+27. [I] MEC LIII Superficial Multipolar Interneuron
+28. [E] EC LIII Pyramidal Stellate
+29. [I] CA1 Neurogliaform
+30. [E] EC LI II Pyramidal Fan
+31. [I] DG Axo Axonic
+32. [E] CA2 Pyramidal
+33. [I] CA1 OR LM
+34. [E] DG Semilunar Granule
+35. [I] DG MOLAX
+36. [E] MEC LV Pyramidal
+37. [I] DG Basket
+38. [E] DG Mossy
+39. [I] DG Total Molecular Layer
+40. [E] EC LII III Pyramidal Tripolar
+41. [E] MEC LIII Complex Pyramidal
+42. [E] MEC LII III Pyramidal Multiform
+43. [E] MEC LV VI Pyramidal Polymorphic
+44. [E] EC LIV VI Deep Multipolar Principal
+45. [E] LEC LVI Multipolar Pyramidal
+46. [E] EC LIII V Bipolar Pyramidal
+47. [E] LEC LIII Multipolar Principal
+48. [E] LEC LIII Complex Pyramidal
+49. [E] EC LIII Pyramidal
+50. [I] CA1 Oriens Alveus
+51. [I] CA2 Wide Arbor Basket
+52. [I] CA2 Basket
+53. [I] CA2 Bistratified
+54. [I] CA1 O LMR
+55. [I] CA1 Schaffer Collateral Associated
+56. [I] CA1 Quadrilaminar
+57. [E] MEC LIII Bipolar Complex Pyramidal
+58. [E] MEC LV Superficial Pyramidal
+59. [E] MEC LV Multipolar Pyramidal
+60. [I] CA3 Trilaminar
+61. [I] CA3 Lucidum ORAX
+62. [I] CA3 LMR Targeting
+63. [I] CA3 Axo Axonic
+64. [E] CA1 Radiatum Giant
+65. [I] CA1 SO SO
+66. [E] EC LIII Stellate
+67. [I] MEC LIII Superficial Trilayered Interneuron
+68. [E] MEC LII Oblique Pyramidal
+69. [I] DG HIPP
+70. [I] CA1 Neurogliaform Projecting
+71. [I] CA1 Axo Axonic
+72. [I] CA3 Spiny Lucidum
+73. [I] CA3 Mossy Fiber Associated
+74. [I] DG HIPROM
+75. [I] CA3 Horizontal Axo Axonic
+76. [I] CA1 Oriens Bistratified
+77. [I] CA1 Radiatum
+78. [I] DG MOPP
+79. [E] DG Hilar Ectopic Granule
+80. [I] CA1 Recurrent O LM
+81. [I] CA1 O LM
+82. [E] EC LV Deep Pyramidal
+83. [E] CA3 Granule
+84. [I] CA2 SP SR
+85. [I] DG Neurogliaform
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. MEC LII Stellate (full position 1)
+ 2. CA3 Pyramidal (full position 3)
+ 3. CA1 Pyramidal (full position 7)
+ 4. SUB CA1 Projecting Pyramidal (full position 10)
+ 5. CA3c Pyramidal (full position 15)
+ 6. DG Granule (full position 23)
+ 7. EC LI II Multipolar Pyramidal (full position 26)
+ 8. EC LIII Pyramidal Stellate (full position 28)
+ 9. EC LI II Pyramidal Fan (full position 30)
+10. CA2 Pyramidal (full position 32)
+11. DG Semilunar Granule (full position 34)
+12. MEC LV Pyramidal (full position 36)
+13. DG Mossy (full position 38)
+14. EC LII III Pyramidal Tripolar (full position 40)
+15. MEC LIII Complex Pyramidal (full position 41)
+16. MEC LII III Pyramidal Multiform (full position 42)
+17. MEC LV VI Pyramidal Polymorphic (full position 43)
+18. EC LIV VI Deep Multipolar Principal (full position 44)
+19. LEC LVI Multipolar Pyramidal (full position 45)
+20. EC LIII V Bipolar Pyramidal (full position 46)
+21. LEC LIII Multipolar Principal (full position 47)
+22. LEC LIII Complex Pyramidal (full position 48)
+23. EC LIII Pyramidal (full position 49)
+24. MEC LIII Bipolar Complex Pyramidal (full position 57)
+25. MEC LV Superficial Pyramidal (full position 58)
+26. MEC LV Multipolar Pyramidal (full position 59)
+27. CA1 Radiatum Giant (full position 64)
+28. EC LIII Stellate (full position 66)
+29. MEC LII Oblique Pyramidal (full position 68)
+30. DG Hilar Ectopic Granule (full position 79)
+31. EC LV Deep Pyramidal (full position 82)
+32. CA3 Granule (full position 83)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. MEC LV Pyramidal
+ 2. DG Granule
+ 3. DG Mossy
+ 4. CA3c Pyramidal
+ 5. CA1 Pyramidal
+ 6. MEC LV VI Pyramidal Polymorphic
+ 7. EC LI II Pyramidal Fan
+ 8. EC LI II Multipolar Pyramidal
+ 9. EC LII III Pyramidal Tripolar
+10. MEC LII Stellate
+11. CA3 Granule
+12. CA3 Pyramidal
+13. CA2 Pyramidal
+14. DG Semilunar Granule
+15. DG Hilar Ectopic Granule
+16. EC LIV VI Deep Multipolar Principal
+17. LEC LVI Multipolar Pyramidal
+18. EC LIII V Bipolar Pyramidal
+19. LEC LIII Multipolar Principal
+20. LEC LIII Complex Pyramidal
+21. EC LIII Pyramidal Stellate
+22. MEC LIII Bipolar Complex Pyramidal
+23. MEC LIII Complex Pyramidal
+24. MEC LII III Pyramidal Multiform
+25. MEC LV Multipolar Pyramidal
+26. MEC LV Superficial Pyramidal
+27. MEC LII Oblique Pyramidal
+28. EC LIII Stellate
+29. EC LIII Pyramidal
+30. EC LV Deep Pyramidal
+31. SUB CA1 Projecting Pyramidal
+32. CA1 Radiatum Giant
+
+METHOD: beam_path_plus_local | adjacent-path score: 3,016,573.926052
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 23; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] MEC LII Stellate
+ 2. [I] CA3 Basket
+ 3. [E] CA3 Pyramidal
+ 4. [I] CA1 Trilaminar
+ 5. [E] CA1 Pyramidal
+ 6. [I] CA1 Horizontal Basket
+ 7. [I] CA1 Perforant Path Associated
+ 8. [E] SUB CA1 Projecting Pyramidal
+ 9. [I] CA1 Back Projection
+10. [I] CA3 O LM
+11. [I] CA3 Basket CCK+
+12. [I] CA3 Mossy Fiber Associated ORDEN
+13. [E] CA3c Pyramidal
+14. [I] CA1 Perforant Path Associated QuadD
+15. [I] CA1 R Receiving Apical Targeting
+16. [I] CA1 LMR
+17. [I] CA1 Basket CCK+
+18. [I] CA1 Bistratified
+19. [I] CA1 Basket
+20. [I] CA1 Radial Trilaminar
+21. [I] CA1 Ivy
+22. [I] CA1 Horizontal Axo Axonic
+23. [E] DG Granule
+24. [I] DG AIPRIM
+25. [I] DG HICAP
+26. [E] EC LI II Multipolar Pyramidal
+27. [I] MEC LIII Superficial Multipolar Interneuron
+28. [E] EC LIII Pyramidal Stellate
+29. [I] CA1 Neurogliaform
+30. [E] EC LI II Pyramidal Fan
+31. [I] DG Axo Axonic
+32. [E] CA2 Pyramidal
+33. [I] CA1 OR LM
+34. [E] DG Semilunar Granule
+35. [I] DG MOLAX
+36. [E] MEC LV Pyramidal
+37. [I] DG Basket
+38. [E] DG Mossy
+39. [I] DG Total Molecular Layer
+40. [E] EC LII III Pyramidal Tripolar
+41. [E] MEC LIII Complex Pyramidal
+42. [E] MEC LII III Pyramidal Multiform
+43. [E] MEC LV VI Pyramidal Polymorphic
+44. [E] EC LIV VI Deep Multipolar Principal
+45. [E] LEC LVI Multipolar Pyramidal
+46. [E] EC LIII V Bipolar Pyramidal
+47. [E] LEC LIII Multipolar Principal
+48. [E] LEC LIII Complex Pyramidal
+49. [E] EC LIII Pyramidal
+50. [I] CA1 Oriens Alveus
+51. [I] CA2 Wide Arbor Basket
+52. [I] CA2 Basket
+53. [I] CA2 Bistratified
+54. [I] CA1 O LMR
+55. [I] CA1 Schaffer Collateral Associated
+56. [I] CA1 Quadrilaminar
+57. [E] MEC LIII Bipolar Complex Pyramidal
+58. [E] MEC LV Superficial Pyramidal
+59. [E] MEC LV Multipolar Pyramidal
+60. [I] CA3 Trilaminar
+61. [I] CA3 Lucidum ORAX
+62. [I] CA3 LMR Targeting
+63. [I] CA3 Axo Axonic
+64. [E] CA1 Radiatum Giant
+65. [I] CA1 SO SO
+66. [E] EC LIII Stellate
+67. [I] MEC LIII Superficial Trilayered Interneuron
+68. [E] MEC LII Oblique Pyramidal
+69. [I] DG HIPP
+70. [I] CA1 Neurogliaform Projecting
+71. [I] CA1 Axo Axonic
+72. [I] CA3 Spiny Lucidum
+73. [I] CA3 Mossy Fiber Associated
+74. [I] DG HIPROM
+75. [I] CA3 Horizontal Axo Axonic
+76. [I] CA1 Oriens Bistratified
+77. [I] CA1 Radiatum
+78. [I] DG MOPP
+79. [E] DG Hilar Ectopic Granule
+80. [I] CA1 Recurrent O LM
+81. [I] CA1 O LM
+82. [E] EC LV Deep Pyramidal
+83. [E] CA3 Granule
+84. [I] CA2 SP SR
+85. [I] DG Neurogliaform
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. MEC LII Stellate (full position 1)
+ 2. CA3 Pyramidal (full position 3)
+ 3. CA1 Pyramidal (full position 5)
+ 4. SUB CA1 Projecting Pyramidal (full position 8)
+ 5. CA3c Pyramidal (full position 13)
+ 6. DG Granule (full position 23)
+ 7. EC LI II Multipolar Pyramidal (full position 26)
+ 8. EC LIII Pyramidal Stellate (full position 28)
+ 9. EC LI II Pyramidal Fan (full position 30)
+10. CA2 Pyramidal (full position 32)
+11. DG Semilunar Granule (full position 34)
+12. MEC LV Pyramidal (full position 36)
+13. DG Mossy (full position 38)
+14. EC LII III Pyramidal Tripolar (full position 40)
+15. MEC LIII Complex Pyramidal (full position 41)
+16. MEC LII III Pyramidal Multiform (full position 42)
+17. MEC LV VI Pyramidal Polymorphic (full position 43)
+18. EC LIV VI Deep Multipolar Principal (full position 44)
+19. LEC LVI Multipolar Pyramidal (full position 45)
+20. EC LIII V Bipolar Pyramidal (full position 46)
+21. LEC LIII Multipolar Principal (full position 47)
+22. LEC LIII Complex Pyramidal (full position 48)
+23. EC LIII Pyramidal (full position 49)
+24. MEC LIII Bipolar Complex Pyramidal (full position 57)
+25. MEC LV Superficial Pyramidal (full position 58)
+26. MEC LV Multipolar Pyramidal (full position 59)
+27. CA1 Radiatum Giant (full position 64)
+28. EC LIII Stellate (full position 66)
+29. MEC LII Oblique Pyramidal (full position 68)
+30. DG Hilar Ectopic Granule (full position 79)
+31. EC LV Deep Pyramidal (full position 82)
+32. CA3 Granule (full position 83)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. MEC LV Pyramidal
+ 2. DG Granule
+ 3. DG Mossy
+ 4. CA3c Pyramidal
+ 5. CA1 Pyramidal
+ 6. MEC LV VI Pyramidal Polymorphic
+ 7. EC LI II Pyramidal Fan
+ 8. EC LI II Multipolar Pyramidal
+ 9. MEC LIII Bipolar Complex Pyramidal
+10. EC LII III Pyramidal Tripolar
+11. MEC LII Stellate
+12. CA3 Granule
+13. CA3 Pyramidal
+14. CA2 Pyramidal
+15. DG Semilunar Granule
+16. DG Hilar Ectopic Granule
+17. EC LIV VI Deep Multipolar Principal
+18. LEC LVI Multipolar Pyramidal
+19. EC LIII V Bipolar Pyramidal
+20. LEC LIII Multipolar Principal
+21. LEC LIII Complex Pyramidal
+22. EC LIII Pyramidal Stellate
+23. MEC LII III Pyramidal Multiform
+24. MEC LV Multipolar Pyramidal
+25. MEC LV Superficial Pyramidal
+26. MEC LIII Complex Pyramidal
+27. MEC LII Oblique Pyramidal
+28. EC LIII Stellate
+29. EC LIII Pyramidal
+30. EC LV Deep Pyramidal
+31. SUB CA1 Projecting Pyramidal
+32. CA1 Radiatum Giant
+
+METHOD: source_sink_balance_plus_local | adjacent-path score: 35,562.181472
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 58; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] EC LI II Multipolar Pyramidal
+ 2. [E] DG Granule
+ 3. [E] CA3 Pyramidal
+ 4. [E] CA3c Pyramidal
+ 5. [E] CA2 Pyramidal
+ 6. [E] EC LIII Pyramidal Stellate
+ 7. [E] EC LI II Pyramidal Fan
+ 8. [E] CA1 Pyramidal
+ 9. [E] DG Semilunar Granule
+10. [E] MEC LII Stellate
+11. [E] MEC LV Pyramidal
+12. [E] EC LII III Pyramidal Tripolar
+13. [E] EC LIV VI Deep Multipolar Principal
+14. [E] DG Mossy
+15. [I] CA3 Trilaminar
+16. [I] DG Neurogliaform
+17. [E] EC LIII V Bipolar Pyramidal
+18. [E] SUB CA1 Projecting Pyramidal
+19. [E] CA1 Radiatum Giant
+20. [I] CA3 Spiny Lucidum
+21. [I] DG MOPP
+22. [E] MEC LV Superficial Pyramidal
+23. [I] CA1 Neurogliaform Projecting
+24. [E] MEC LV Multipolar Pyramidal
+25. [E] EC LIII Pyramidal
+26. [I] CA3 Horizontal Axo Axonic
+27. [I] CA1 Oriens Bistratified
+28. [E] EC LV Deep Pyramidal
+29. [E] LEC LVI Multipolar Pyramidal
+30. [I] CA3 Basket CCK+
+31. [I] CA3 LMR Targeting
+32. [I] DG HIPP
+33. [E] LEC LIII Multipolar Principal
+34. [E] MEC LIII Complex Pyramidal
+35. [E] MEC LII III Pyramidal Multiform
+36. [E] LEC LIII Complex Pyramidal
+37. [I] CA3 O LM
+38. [E] MEC LII Oblique Pyramidal
+39. [E] MEC LV VI Pyramidal Polymorphic
+40. [E] CA3 Granule
+41. [I] CA2 SP SR
+42. [I] CA1 Neurogliaform
+43. [I] CA3 Mossy Fiber Associated
+44. [E] MEC LIII Bipolar Complex Pyramidal
+45. [I] MEC LIII Superficial Trilayered Interneuron
+46. [E] EC LIII Stellate
+47. [E] DG Hilar Ectopic Granule
+48. [I] CA3 Mossy Fiber Associated ORDEN
+49. [I] CA3 Lucidum ORAX
+50. [I] DG HIPROM
+51. [I] CA1 O LMR
+52. [I] CA3 Axo Axonic
+53. [I] CA1 O LM
+54. [I] DG Total Molecular Layer
+55. [I] CA2 Wide Arbor Basket
+56. [I] DG Basket
+57. [I] DG MOLAX
+58. [I] CA3 Basket
+59. [I] CA1 Recurrent O LM
+60. [I] CA1 Ivy
+61. [I] CA1 Schaffer Collateral Associated
+62. [I] CA1 Horizontal Axo Axonic
+63. [I] CA1 Radial Trilaminar
+64. [I] CA1 Horizontal Basket
+65. [I] CA1 Radiatum
+66. [I] CA1 Quadrilaminar
+67. [I] DG HICAP
+68. [I] CA2 Bistratified
+69. [I] CA1 Axo Axonic
+70. [I] CA1 Back Projection
+71. [I] CA2 Basket
+72. [I] CA1 Bistratified
+73. [I] CA1 SO SO
+74. [I] CA1 Oriens Alveus
+75. [I] DG AIPRIM
+76. [I] CA1 Basket CCK+
+77. [I] CA1 LMR
+78. [I] CA1 Basket
+79. [I] DG Axo Axonic
+80. [I] CA1 OR LM
+81. [I] MEC LIII Superficial Multipolar Interneuron
+82. [I] CA1 R Receiving Apical Targeting
+83. [I] CA1 Perforant Path Associated
+84. [I] CA1 Perforant Path Associated QuadD
+85. [I] CA1 Trilaminar
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. EC LI II Multipolar Pyramidal (full position 1)
+ 2. DG Granule (full position 2)
+ 3. CA3 Pyramidal (full position 3)
+ 4. CA3c Pyramidal (full position 4)
+ 5. CA2 Pyramidal (full position 5)
+ 6. EC LIII Pyramidal Stellate (full position 6)
+ 7. EC LI II Pyramidal Fan (full position 7)
+ 8. CA1 Pyramidal (full position 8)
+ 9. DG Semilunar Granule (full position 9)
+10. MEC LII Stellate (full position 10)
+11. MEC LV Pyramidal (full position 11)
+12. EC LII III Pyramidal Tripolar (full position 12)
+13. EC LIV VI Deep Multipolar Principal (full position 13)
+14. DG Mossy (full position 14)
+15. EC LIII V Bipolar Pyramidal (full position 17)
+16. SUB CA1 Projecting Pyramidal (full position 18)
+17. CA1 Radiatum Giant (full position 19)
+18. MEC LV Superficial Pyramidal (full position 22)
+19. MEC LV Multipolar Pyramidal (full position 24)
+20. EC LIII Pyramidal (full position 25)
+21. EC LV Deep Pyramidal (full position 28)
+22. LEC LVI Multipolar Pyramidal (full position 29)
+23. LEC LIII Multipolar Principal (full position 33)
+24. MEC LIII Complex Pyramidal (full position 34)
+25. MEC LII III Pyramidal Multiform (full position 35)
+26. LEC LIII Complex Pyramidal (full position 36)
+27. MEC LII Oblique Pyramidal (full position 38)
+28. MEC LV VI Pyramidal Polymorphic (full position 39)
+29. CA3 Granule (full position 40)
+30. MEC LIII Bipolar Complex Pyramidal (full position 44)
+31. EC LIII Stellate (full position 46)
+32. DG Hilar Ectopic Granule (full position 47)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. EC LIV VI Deep Multipolar Principal
+ 2. MEC LV Pyramidal
+ 3. MEC LII Stellate
+ 4. CA3 Pyramidal
+ 5. DG Semilunar Granule
+ 6. DG Granule
+ 7. EC LI II Multipolar Pyramidal
+ 8. EC LI II Pyramidal Fan
+ 9. EC LII III Pyramidal Tripolar
+10. CA1 Radiatum Giant
+11. MEC LV Superficial Pyramidal
+12. MEC LV Multipolar Pyramidal
+13. EC LIII V Bipolar Pyramidal
+14. SUB CA1 Projecting Pyramidal
+15. EC LV Deep Pyramidal
+16. LEC LVI Multipolar Pyramidal
+17. LEC LIII Multipolar Principal
+18. EC LIII Pyramidal Stellate
+19. LEC LIII Complex Pyramidal
+20. MEC LII Oblique Pyramidal
+21. MEC LII III Pyramidal Multiform
+22. MEC LV VI Pyramidal Polymorphic
+23. CA3 Granule
+24. MEC LIII Complex Pyramidal
+25. EC LIII Pyramidal
+26. CA3c Pyramidal
+27. CA2 Pyramidal
+28. MEC LIII Bipolar Complex Pyramidal
+29. EC LIII Stellate
+30. DG Hilar Ectopic Granule
+31. CA1 Pyramidal
+32. DG Mossy
+
+================================================================================
+m_ij | MIN
+================================================================================
+
+METHOD: nearest_neighbor_plus_local | adjacent-path score: 0.000000
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 84; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA1 Horizontal Axo Axonic
+ 2. [I] CA3 Lucidum ORAX
+ 3. [I] CA1 Axo Axonic
+ 4. [I] CA3 Horizontal Axo Axonic
+ 5. [I] DG HIPROM
+ 6. [I] CA1 Quadrilaminar
+ 7. [E] DG Hilar Ectopic Granule
+ 8. [I] DG Neurogliaform
+ 9. [I] CA2 SP SR
+10. [I] DG Axo Axonic
+11. [E] CA3 Granule
+12. [I] CA1 Perforant Path Associated QuadD
+13. [I] DG HICAP
+14. [I] DG MOPP
+15. [I] CA3 Mossy Fiber Associated ORDEN
+16. [I] CA1 Neurogliaform Projecting
+17. [I] CA2 Bistratified
+18. [E] MEC LV VI Pyramidal Polymorphic
+19. [I] CA1 Radiatum
+20. [I] CA1 Recurrent O LM
+21. [I] CA3 Spiny Lucidum
+22. [I] CA1 LMR
+23. [I] CA1 O LM
+24. [I] CA1 OR LM
+25. [I] CA1 Oriens Bistratified
+26. [I] CA3 Mossy Fiber Associated
+27. [I] CA1 Radial Trilaminar
+28. [E] LEC LVI Multipolar Pyramidal
+29. [I] CA1 R Receiving Apical Targeting
+30. [I] CA1 SO SO
+31. [I] CA1 Neurogliaform
+32. [I] CA1 O LMR
+33. [I] CA2 Basket
+34. [I] CA1 Oriens Alveus
+35. [E] MEC LII Oblique Pyramidal
+36. [I] CA3 LMR Targeting
+37. [I] MEC LIII Superficial Multipolar Interneuron
+38. [I] DG MOLAX
+39. [E] EC LV Deep Pyramidal
+40. [I] CA3 O LM
+41. [E] EC LIII Stellate
+42. [I] CA1 Horizontal Basket
+43. [I] DG Basket
+44. [I] CA1 Trilaminar
+45. [I] CA3 Basket
+46. [E] LEC LIII Multipolar Principal
+47. [I] CA1 Basket
+48. [I] DG HIPP
+49. [I] CA1 Perforant Path Associated
+50. [E] LEC LIII Complex Pyramidal
+51. [E] CA1 Radiatum Giant
+52. [E] MEC LV Multipolar Pyramidal
+53. [I] CA1 Ivy
+54. [I] MEC LIII Superficial Trilayered Interneuron
+55. [I] CA1 Schaffer Collateral Associated
+56. [I] CA3 Trilaminar
+57. [I] DG Total Molecular Layer
+58. [E] MEC LV Superficial Pyramidal
+59. [I] CA1 Bistratified
+60. [E] MEC LIII Bipolar Complex Pyramidal
+61. [I] CA1 Basket CCK+
+62. [I] DG AIPRIM
+63. [E] SUB CA1 Projecting Pyramidal
+64. [I] CA3 Basket CCK+
+65. [I] CA2 Wide Arbor Basket
+66. [I] CA1 Back Projection
+67. [E] MEC LII III Pyramidal Multiform
+68. [E] DG Mossy
+69. [E] EC LIII V Bipolar Pyramidal
+70. [E] DG Semilunar Granule
+71. [E] MEC LIII Complex Pyramidal
+72. [E] CA1 Pyramidal
+73. [E] EC LIII Pyramidal
+74. [E] MEC LII Stellate
+75. [E] CA3c Pyramidal
+76. [E] EC LIV VI Deep Multipolar Principal
+77. [E] EC LII III Pyramidal Tripolar
+78. [E] CA2 Pyramidal
+79. [E] MEC LV Pyramidal
+80. [E] CA3 Pyramidal
+81. [E] EC LI II Pyramidal Fan
+82. [I] CA3 Axo Axonic
+83. [E] EC LIII Pyramidal Stellate
+84. [E] EC LI II Multipolar Pyramidal
+85. [E] DG Granule
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 7)
+ 2. CA3 Granule (full position 11)
+ 3. MEC LV VI Pyramidal Polymorphic (full position 18)
+ 4. LEC LVI Multipolar Pyramidal (full position 28)
+ 5. MEC LII Oblique Pyramidal (full position 35)
+ 6. EC LV Deep Pyramidal (full position 39)
+ 7. EC LIII Stellate (full position 41)
+ 8. LEC LIII Multipolar Principal (full position 46)
+ 9. LEC LIII Complex Pyramidal (full position 50)
+10. CA1 Radiatum Giant (full position 51)
+11. MEC LV Multipolar Pyramidal (full position 52)
+12. MEC LV Superficial Pyramidal (full position 58)
+13. MEC LIII Bipolar Complex Pyramidal (full position 60)
+14. SUB CA1 Projecting Pyramidal (full position 63)
+15. MEC LII III Pyramidal Multiform (full position 67)
+16. DG Mossy (full position 68)
+17. EC LIII V Bipolar Pyramidal (full position 69)
+18. DG Semilunar Granule (full position 70)
+19. MEC LIII Complex Pyramidal (full position 71)
+20. CA1 Pyramidal (full position 72)
+21. EC LIII Pyramidal (full position 73)
+22. MEC LII Stellate (full position 74)
+23. CA3c Pyramidal (full position 75)
+24. EC LIV VI Deep Multipolar Principal (full position 76)
+25. EC LII III Pyramidal Tripolar (full position 77)
+26. CA2 Pyramidal (full position 78)
+27. MEC LV Pyramidal (full position 79)
+28. CA3 Pyramidal (full position 80)
+29. EC LI II Pyramidal Fan (full position 81)
+30. EC LIII Pyramidal Stellate (full position 83)
+31. EC LI II Multipolar Pyramidal (full position 84)
+32. DG Granule (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. CA3 Granule
+ 2. SUB CA1 Projecting Pyramidal
+ 3. MEC LV VI Pyramidal Polymorphic
+ 4. EC LIII Stellate
+ 5. MEC LII Oblique Pyramidal
+ 6. LEC LVI Multipolar Pyramidal
+ 7. MEC LV Multipolar Pyramidal
+ 8. LEC LIII Multipolar Principal
+ 9. MEC LV Superficial Pyramidal
+10. DG Mossy
+11. EC LIII Pyramidal
+12. DG Semilunar Granule
+13. MEC LIII Bipolar Complex Pyramidal
+14. LEC LIII Complex Pyramidal
+15. MEC LIII Complex Pyramidal
+16. CA2 Pyramidal
+17. EC LV Deep Pyramidal
+18. MEC LII III Pyramidal Multiform
+19. CA3 Pyramidal
+20. EC LIII V Bipolar Pyramidal
+21. EC LI II Pyramidal Fan
+22. EC LIV VI Deep Multipolar Principal
+23. EC LII III Pyramidal Tripolar
+24. CA1 Pyramidal
+25. EC LIII Pyramidal Stellate
+26. MEC LV Pyramidal
+27. CA3c Pyramidal
+28. MEC LII Stellate
+29. CA1 Radiatum Giant
+30. DG Hilar Ectopic Granule
+31. DG Granule
+32. EC LI II Multipolar Pyramidal
+
+METHOD: greedy_tree_preorder | adjacent-path score: 63,817.226597
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 33; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA1 Perforant Path Associated QuadD
+ 2. [I] CA1 Back Projection
+ 3. [I] CA2 Basket
+ 4. [I] CA2 Bistratified
+ 5. [E] CA2 Pyramidal
+ 6. [I] CA2 SP SR
+ 7. [E] DG Granule
+ 8. [I] DG MOPP
+ 9. [I] DG Neurogliaform
+10. [E] DG Semilunar Granule
+11. [E] EC LI II Multipolar Pyramidal
+12. [E] EC LI II Pyramidal Fan
+13. [E] EC LII III Pyramidal Tripolar
+14. [E] EC LIII Pyramidal
+15. [I] CA1 Ivy
+16. [I] CA1 O LM
+17. [E] EC LIII Pyramidal Stellate
+18. [E] EC LIII Stellate
+19. [E] EC LIII V Bipolar Pyramidal
+20. [E] EC LIV VI Deep Multipolar Principal
+21. [E] EC LV Deep Pyramidal
+22. [E] LEC LIII Complex Pyramidal
+23. [E] LEC LIII Multipolar Principal
+24. [E] LEC LVI Multipolar Pyramidal
+25. [E] MEC LII III Pyramidal Multiform
+26. [E] MEC LII Oblique Pyramidal
+27. [E] MEC LII Stellate
+28. [E] MEC LIII Bipolar Complex Pyramidal
+29. [E] MEC LIII Complex Pyramidal
+30. [I] MEC LIII Superficial Multipolar Interneuron
+31. [I] MEC LIII Superficial Trilayered Interneuron
+32. [E] MEC LV Multipolar Pyramidal
+33. [E] MEC LV Pyramidal
+34. [E] MEC LV Superficial Pyramidal
+35. [E] MEC LV VI Pyramidal Polymorphic
+36. [E] SUB CA1 Projecting Pyramidal
+37. [I] CA1 Bistratified
+38. [I] CA1 Neurogliaform
+39. [I] CA1 Neurogliaform Projecting
+40. [I] CA3 Axo Axonic
+41. [I] CA3 Basket
+42. [I] CA3 Basket CCK+
+43. [E] CA3 Granule
+44. [I] CA3 Horizontal Axo Axonic
+45. [I] CA3 LMR Targeting
+46. [I] CA3 Lucidum ORAX
+47. [I] CA3 Mossy Fiber Associated
+48. [I] CA3 Mossy Fiber Associated ORDEN
+49. [I] CA3 O LM
+50. [E] CA3 Pyramidal
+51. [I] CA3 Spiny Lucidum
+52. [I] CA3 Trilaminar
+53. [E] CA3c Pyramidal
+54. [I] DG AIPRIM
+55. [I] DG Axo Axonic
+56. [I] DG Basket
+57. [I] DG HICAP
+58. [I] DG HIPP
+59. [I] DG HIPROM
+60. [E] DG Hilar Ectopic Granule
+61. [I] DG MOLAX
+62. [E] DG Mossy
+63. [I] DG Total Molecular Layer
+64. [I] CA1 Horizontal Axo Axonic
+65. [I] CA1 Axo Axonic
+66. [I] CA1 Basket
+67. [I] CA1 Basket CCK+
+68. [I] CA1 LMR
+69. [I] CA1 O LMR
+70. [I] CA1 OR LM
+71. [I] CA1 Oriens Alveus
+72. [E] CA1 Radiatum Giant
+73. [I] CA1 Oriens Bistratified
+74. [I] CA1 Perforant Path Associated
+75. [I] CA1 Quadrilaminar
+76. [I] CA1 R Receiving Apical Targeting
+77. [I] CA1 Radial Trilaminar
+78. [I] CA1 Radiatum
+79. [I] CA1 Recurrent O LM
+80. [I] CA1 SO SO
+81. [I] CA1 Schaffer Collateral Associated
+82. [I] CA1 Trilaminar
+83. [I] CA2 Wide Arbor Basket
+84. [I] CA1 Horizontal Basket
+85. [E] CA1 Pyramidal
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. CA2 Pyramidal (full position 5)
+ 2. DG Granule (full position 7)
+ 3. DG Semilunar Granule (full position 10)
+ 4. EC LI II Multipolar Pyramidal (full position 11)
+ 5. EC LI II Pyramidal Fan (full position 12)
+ 6. EC LII III Pyramidal Tripolar (full position 13)
+ 7. EC LIII Pyramidal (full position 14)
+ 8. EC LIII Pyramidal Stellate (full position 17)
+ 9. EC LIII Stellate (full position 18)
+10. EC LIII V Bipolar Pyramidal (full position 19)
+11. EC LIV VI Deep Multipolar Principal (full position 20)
+12. EC LV Deep Pyramidal (full position 21)
+13. LEC LIII Complex Pyramidal (full position 22)
+14. LEC LIII Multipolar Principal (full position 23)
+15. LEC LVI Multipolar Pyramidal (full position 24)
+16. MEC LII III Pyramidal Multiform (full position 25)
+17. MEC LII Oblique Pyramidal (full position 26)
+18. MEC LII Stellate (full position 27)
+19. MEC LIII Bipolar Complex Pyramidal (full position 28)
+20. MEC LIII Complex Pyramidal (full position 29)
+21. MEC LV Multipolar Pyramidal (full position 32)
+22. MEC LV Pyramidal (full position 33)
+23. MEC LV Superficial Pyramidal (full position 34)
+24. MEC LV VI Pyramidal Polymorphic (full position 35)
+25. SUB CA1 Projecting Pyramidal (full position 36)
+26. CA3 Granule (full position 43)
+27. CA3 Pyramidal (full position 50)
+28. CA3c Pyramidal (full position 53)
+29. DG Hilar Ectopic Granule (full position 60)
+30. DG Mossy (full position 62)
+31. CA1 Radiatum Giant (full position 72)
+32. CA1 Pyramidal (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. EC LIII Pyramidal Stellate
+ 2. CA2 Pyramidal
+ 3. DG Granule
+ 4. DG Semilunar Granule
+ 5. CA1 Pyramidal
+ 6. CA1 Radiatum Giant
+ 7. EC LIII V Bipolar Pyramidal
+ 8. EC LIV VI Deep Multipolar Principal
+ 9. EC LV Deep Pyramidal
+10. LEC LIII Multipolar Principal
+11. LEC LVI Multipolar Pyramidal
+12. MEC LV Multipolar Pyramidal
+13. MEC LV Pyramidal
+14. MEC LV Superficial Pyramidal
+15. MEC LV VI Pyramidal Polymorphic
+16. SUB CA1 Projecting Pyramidal
+17. CA3 Granule
+18. CA3 Pyramidal
+19. CA3c Pyramidal
+20. DG Hilar Ectopic Granule
+21. DG Mossy
+22. EC LI II Multipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LII III Pyramidal Tripolar
+25. EC LIII Pyramidal
+26. EC LIII Stellate
+27. LEC LIII Complex Pyramidal
+28. MEC LII III Pyramidal Multiform
+29. MEC LII Oblique Pyramidal
+30. MEC LII Stellate
+31. MEC LIII Bipolar Complex Pyramidal
+32. MEC LIII Complex Pyramidal
+
+METHOD: greedy_tree_plus_local | adjacent-path score: 60,237.644813
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 37; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [E] LEC LVI Multipolar Pyramidal
+ 2. [E] MEC LII III Pyramidal Multiform
+ 3. [E] LEC LIII Multipolar Principal
+ 4. [E] MEC LII Oblique Pyramidal
+ 5. [E] MEC LII Stellate
+ 6. [E] MEC LIII Bipolar Complex Pyramidal
+ 7. [E] MEC LIII Complex Pyramidal
+ 8. [E] LEC LIII Complex Pyramidal
+ 9. [E] EC LV Deep Pyramidal
+10. [E] EC LIV VI Deep Multipolar Principal
+11. [E] EC LIII V Bipolar Pyramidal
+12. [E] EC LIII Stellate
+13. [E] EC LIII Pyramidal Stellate
+14. [I] CA1 O LM
+15. [I] CA1 Ivy
+16. [E] EC LIII Pyramidal
+17. [E] EC LII III Pyramidal Tripolar
+18. [E] EC LI II Pyramidal Fan
+19. [E] EC LI II Multipolar Pyramidal
+20. [E] DG Semilunar Granule
+21. [I] DG Neurogliaform
+22. [I] DG MOPP
+23. [E] DG Granule
+24. [I] CA2 SP SR
+25. [E] CA2 Pyramidal
+26. [I] CA1 Back Projection
+27. [I] CA2 Bistratified
+28. [I] CA1 Perforant Path Associated QuadD
+29. [I] CA2 Basket
+30. [I] MEC LIII Superficial Multipolar Interneuron
+31. [I] MEC LIII Superficial Trilayered Interneuron
+32. [E] MEC LV Multipolar Pyramidal
+33. [E] MEC LV Pyramidal
+34. [E] MEC LV Superficial Pyramidal
+35. [E] MEC LV VI Pyramidal Polymorphic
+36. [E] SUB CA1 Projecting Pyramidal
+37. [I] CA1 Bistratified
+38. [I] CA1 Neurogliaform
+39. [I] CA1 Neurogliaform Projecting
+40. [I] CA3 Axo Axonic
+41. [I] CA3 Basket
+42. [I] CA3 Basket CCK+
+43. [E] CA3 Granule
+44. [I] CA3 Horizontal Axo Axonic
+45. [I] CA3 LMR Targeting
+46. [I] CA3 Lucidum ORAX
+47. [I] CA3 Mossy Fiber Associated
+48. [I] CA3 Mossy Fiber Associated ORDEN
+49. [I] CA3 O LM
+50. [E] CA3 Pyramidal
+51. [I] CA3 Spiny Lucidum
+52. [I] CA3 Trilaminar
+53. [E] CA3c Pyramidal
+54. [I] DG AIPRIM
+55. [I] DG Axo Axonic
+56. [I] DG Basket
+57. [I] DG HICAP
+58. [I] DG HIPP
+59. [I] DG HIPROM
+60. [E] DG Hilar Ectopic Granule
+61. [I] DG MOLAX
+62. [E] DG Mossy
+63. [I] DG Total Molecular Layer
+64. [I] CA1 Horizontal Axo Axonic
+65. [I] CA1 Axo Axonic
+66. [I] CA1 Basket
+67. [I] CA1 Basket CCK+
+68. [I] CA1 LMR
+69. [I] CA1 O LMR
+70. [I] CA1 OR LM
+71. [I] CA1 Oriens Alveus
+72. [E] CA1 Radiatum Giant
+73. [I] CA1 Oriens Bistratified
+74. [I] CA1 Perforant Path Associated
+75. [I] CA1 Quadrilaminar
+76. [I] CA1 R Receiving Apical Targeting
+77. [I] CA1 Radial Trilaminar
+78. [I] CA1 Radiatum
+79. [I] CA1 Recurrent O LM
+80. [I] CA1 SO SO
+81. [I] CA1 Schaffer Collateral Associated
+82. [I] CA1 Trilaminar
+83. [I] CA2 Wide Arbor Basket
+84. [I] CA1 Horizontal Basket
+85. [E] CA1 Pyramidal
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. LEC LVI Multipolar Pyramidal (full position 1)
+ 2. MEC LII III Pyramidal Multiform (full position 2)
+ 3. LEC LIII Multipolar Principal (full position 3)
+ 4. MEC LII Oblique Pyramidal (full position 4)
+ 5. MEC LII Stellate (full position 5)
+ 6. MEC LIII Bipolar Complex Pyramidal (full position 6)
+ 7. MEC LIII Complex Pyramidal (full position 7)
+ 8. LEC LIII Complex Pyramidal (full position 8)
+ 9. EC LV Deep Pyramidal (full position 9)
+10. EC LIV VI Deep Multipolar Principal (full position 10)
+11. EC LIII V Bipolar Pyramidal (full position 11)
+12. EC LIII Stellate (full position 12)
+13. EC LIII Pyramidal Stellate (full position 13)
+14. EC LIII Pyramidal (full position 16)
+15. EC LII III Pyramidal Tripolar (full position 17)
+16. EC LI II Pyramidal Fan (full position 18)
+17. EC LI II Multipolar Pyramidal (full position 19)
+18. DG Semilunar Granule (full position 20)
+19. DG Granule (full position 23)
+20. CA2 Pyramidal (full position 25)
+21. MEC LV Multipolar Pyramidal (full position 32)
+22. MEC LV Pyramidal (full position 33)
+23. MEC LV Superficial Pyramidal (full position 34)
+24. MEC LV VI Pyramidal Polymorphic (full position 35)
+25. SUB CA1 Projecting Pyramidal (full position 36)
+26. CA3 Granule (full position 43)
+27. CA3 Pyramidal (full position 50)
+28. CA3c Pyramidal (full position 53)
+29. DG Hilar Ectopic Granule (full position 60)
+30. DG Mossy (full position 62)
+31. CA1 Radiatum Giant (full position 72)
+32. CA1 Pyramidal (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. EC LIII V Bipolar Pyramidal
+ 2. CA2 Pyramidal
+ 3. EC LIV VI Deep Multipolar Principal
+ 4. CA1 Pyramidal
+ 5. DG Semilunar Granule
+ 6. CA1 Radiatum Giant
+ 7. DG Granule
+ 8. EC LIII Pyramidal Stellate
+ 9. EC LV Deep Pyramidal
+10. LEC LIII Multipolar Principal
+11. LEC LVI Multipolar Pyramidal
+12. MEC LV Multipolar Pyramidal
+13. MEC LV Pyramidal
+14. MEC LV Superficial Pyramidal
+15. MEC LV VI Pyramidal Polymorphic
+16. SUB CA1 Projecting Pyramidal
+17. CA3 Granule
+18. CA3 Pyramidal
+19. CA3c Pyramidal
+20. DG Hilar Ectopic Granule
+21. DG Mossy
+22. EC LI II Multipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LII III Pyramidal Tripolar
+25. EC LIII Pyramidal
+26. EC LIII Stellate
+27. LEC LIII Complex Pyramidal
+28. MEC LII III Pyramidal Multiform
+29. MEC LII Oblique Pyramidal
+30. MEC LII Stellate
+31. MEC LIII Bipolar Complex Pyramidal
+32. MEC LIII Complex Pyramidal
+
+METHOD: beam_path_search | adjacent-path score: 0.000000
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 84; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA3 Axo Axonic
+ 2. [I] CA1 Horizontal Axo Axonic
+ 3. [I] CA3 Lucidum ORAX
+ 4. [I] CA1 Axo Axonic
+ 5. [I] CA3 Horizontal Axo Axonic
+ 6. [I] DG HIPROM
+ 7. [I] CA1 Quadrilaminar
+ 8. [E] DG Hilar Ectopic Granule
+ 9. [I] DG Neurogliaform
+10. [I] CA2 SP SR
+11. [I] DG Axo Axonic
+12. [E] CA3 Granule
+13. [I] CA1 Perforant Path Associated QuadD
+14. [I] DG HICAP
+15. [I] DG MOPP
+16. [I] CA3 Mossy Fiber Associated ORDEN
+17. [I] CA1 Neurogliaform Projecting
+18. [I] CA2 Bistratified
+19. [E] MEC LV VI Pyramidal Polymorphic
+20. [I] CA1 Radiatum
+21. [I] CA1 Recurrent O LM
+22. [I] CA3 Spiny Lucidum
+23. [I] CA1 LMR
+24. [I] CA1 O LM
+25. [I] CA1 OR LM
+26. [I] CA1 Oriens Bistratified
+27. [I] CA3 Mossy Fiber Associated
+28. [I] CA1 Radial Trilaminar
+29. [E] LEC LVI Multipolar Pyramidal
+30. [I] CA1 R Receiving Apical Targeting
+31. [I] CA1 SO SO
+32. [I] CA1 Neurogliaform
+33. [I] CA1 O LMR
+34. [I] CA2 Basket
+35. [I] CA1 Oriens Alveus
+36. [E] MEC LII Oblique Pyramidal
+37. [I] CA3 LMR Targeting
+38. [I] MEC LIII Superficial Multipolar Interneuron
+39. [I] DG MOLAX
+40. [E] EC LV Deep Pyramidal
+41. [I] CA3 O LM
+42. [E] EC LIII Stellate
+43. [I] CA1 Horizontal Basket
+44. [I] DG Basket
+45. [I] CA1 Trilaminar
+46. [I] CA3 Basket
+47. [E] LEC LIII Multipolar Principal
+48. [I] CA1 Basket
+49. [I] DG HIPP
+50. [I] CA1 Perforant Path Associated
+51. [E] LEC LIII Complex Pyramidal
+52. [E] CA1 Radiatum Giant
+53. [E] MEC LV Multipolar Pyramidal
+54. [I] CA1 Ivy
+55. [I] MEC LIII Superficial Trilayered Interneuron
+56. [I] CA1 Schaffer Collateral Associated
+57. [I] CA3 Trilaminar
+58. [I] DG Total Molecular Layer
+59. [E] MEC LV Superficial Pyramidal
+60. [I] CA1 Bistratified
+61. [E] MEC LIII Bipolar Complex Pyramidal
+62. [I] CA1 Basket CCK+
+63. [I] DG AIPRIM
+64. [E] SUB CA1 Projecting Pyramidal
+65. [I] CA3 Basket CCK+
+66. [I] CA2 Wide Arbor Basket
+67. [I] CA1 Back Projection
+68. [E] MEC LII III Pyramidal Multiform
+69. [E] DG Mossy
+70. [E] EC LIII V Bipolar Pyramidal
+71. [E] DG Semilunar Granule
+72. [E] MEC LIII Complex Pyramidal
+73. [E] CA1 Pyramidal
+74. [E] EC LIII Pyramidal
+75. [E] MEC LII Stellate
+76. [E] CA3c Pyramidal
+77. [E] EC LIV VI Deep Multipolar Principal
+78. [E] EC LII III Pyramidal Tripolar
+79. [E] CA2 Pyramidal
+80. [E] MEC LV Pyramidal
+81. [E] CA3 Pyramidal
+82. [E] EC LIII Pyramidal Stellate
+83. [E] EC LI II Multipolar Pyramidal
+84. [E] DG Granule
+85. [E] EC LI II Pyramidal Fan
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 8)
+ 2. CA3 Granule (full position 12)
+ 3. MEC LV VI Pyramidal Polymorphic (full position 19)
+ 4. LEC LVI Multipolar Pyramidal (full position 29)
+ 5. MEC LII Oblique Pyramidal (full position 36)
+ 6. EC LV Deep Pyramidal (full position 40)
+ 7. EC LIII Stellate (full position 42)
+ 8. LEC LIII Multipolar Principal (full position 47)
+ 9. LEC LIII Complex Pyramidal (full position 51)
+10. CA1 Radiatum Giant (full position 52)
+11. MEC LV Multipolar Pyramidal (full position 53)
+12. MEC LV Superficial Pyramidal (full position 59)
+13. MEC LIII Bipolar Complex Pyramidal (full position 61)
+14. SUB CA1 Projecting Pyramidal (full position 64)
+15. MEC LII III Pyramidal Multiform (full position 68)
+16. DG Mossy (full position 69)
+17. EC LIII V Bipolar Pyramidal (full position 70)
+18. DG Semilunar Granule (full position 71)
+19. MEC LIII Complex Pyramidal (full position 72)
+20. CA1 Pyramidal (full position 73)
+21. EC LIII Pyramidal (full position 74)
+22. MEC LII Stellate (full position 75)
+23. CA3c Pyramidal (full position 76)
+24. EC LIV VI Deep Multipolar Principal (full position 77)
+25. EC LII III Pyramidal Tripolar (full position 78)
+26. CA2 Pyramidal (full position 79)
+27. MEC LV Pyramidal (full position 80)
+28. CA3 Pyramidal (full position 81)
+29. EC LIII Pyramidal Stellate (full position 82)
+30. EC LI II Multipolar Pyramidal (full position 83)
+31. DG Granule (full position 84)
+32. EC LI II Pyramidal Fan (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. DG Hilar Ectopic Granule
+ 2. CA3 Granule
+ 3. CA1 Radiatum Giant
+ 4. SUB CA1 Projecting Pyramidal
+ 5. MEC LV VI Pyramidal Polymorphic
+ 6. EC LIII Stellate
+ 7. MEC LII Oblique Pyramidal
+ 8. LEC LVI Multipolar Pyramidal
+ 9. MEC LV Multipolar Pyramidal
+10. LEC LIII Multipolar Principal
+11. MEC LV Superficial Pyramidal
+12. DG Mossy
+13. EC LIII Pyramidal
+14. DG Semilunar Granule
+15. MEC LIII Bipolar Complex Pyramidal
+16. LEC LIII Complex Pyramidal
+17. MEC LIII Complex Pyramidal
+18. CA2 Pyramidal
+19. EC LV Deep Pyramidal
+20. MEC LII III Pyramidal Multiform
+21. CA3 Pyramidal
+22. EC LIII V Bipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LIV VI Deep Multipolar Principal
+25. EC LII III Pyramidal Tripolar
+26. CA1 Pyramidal
+27. EC LIII Pyramidal Stellate
+28. MEC LV Pyramidal
+29. CA3c Pyramidal
+30. EC LI II Multipolar Pyramidal
+31. DG Granule
+32. MEC LII Stellate
+
+METHOD: beam_path_plus_local | adjacent-path score: 0.000000
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 84; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] CA3 Axo Axonic
+ 2. [I] CA1 Horizontal Axo Axonic
+ 3. [I] CA3 Lucidum ORAX
+ 4. [I] CA1 Axo Axonic
+ 5. [I] CA3 Horizontal Axo Axonic
+ 6. [I] DG HIPROM
+ 7. [I] CA1 Quadrilaminar
+ 8. [E] DG Hilar Ectopic Granule
+ 9. [I] DG Neurogliaform
+10. [I] CA2 SP SR
+11. [I] DG Axo Axonic
+12. [E] CA3 Granule
+13. [I] CA1 Perforant Path Associated QuadD
+14. [I] DG HICAP
+15. [I] DG MOPP
+16. [I] CA3 Mossy Fiber Associated ORDEN
+17. [I] CA1 Neurogliaform Projecting
+18. [I] CA2 Bistratified
+19. [E] MEC LV VI Pyramidal Polymorphic
+20. [I] CA1 Radiatum
+21. [I] CA1 Recurrent O LM
+22. [I] CA3 Spiny Lucidum
+23. [I] CA1 LMR
+24. [I] CA1 O LM
+25. [I] CA1 OR LM
+26. [I] CA1 Oriens Bistratified
+27. [I] CA3 Mossy Fiber Associated
+28. [I] CA1 Radial Trilaminar
+29. [E] LEC LVI Multipolar Pyramidal
+30. [I] CA1 R Receiving Apical Targeting
+31. [I] CA1 SO SO
+32. [I] CA1 Neurogliaform
+33. [I] CA1 O LMR
+34. [I] CA2 Basket
+35. [I] CA1 Oriens Alveus
+36. [E] MEC LII Oblique Pyramidal
+37. [I] CA3 LMR Targeting
+38. [I] MEC LIII Superficial Multipolar Interneuron
+39. [I] DG MOLAX
+40. [E] EC LV Deep Pyramidal
+41. [I] CA3 O LM
+42. [E] EC LIII Stellate
+43. [I] CA1 Horizontal Basket
+44. [I] DG Basket
+45. [I] CA1 Trilaminar
+46. [I] CA3 Basket
+47. [E] LEC LIII Multipolar Principal
+48. [I] CA1 Basket
+49. [I] DG HIPP
+50. [I] CA1 Perforant Path Associated
+51. [E] LEC LIII Complex Pyramidal
+52. [E] CA1 Radiatum Giant
+53. [E] MEC LV Multipolar Pyramidal
+54. [I] CA1 Ivy
+55. [I] MEC LIII Superficial Trilayered Interneuron
+56. [I] CA1 Schaffer Collateral Associated
+57. [I] CA3 Trilaminar
+58. [I] DG Total Molecular Layer
+59. [E] MEC LV Superficial Pyramidal
+60. [I] CA1 Bistratified
+61. [E] MEC LIII Bipolar Complex Pyramidal
+62. [I] CA1 Basket CCK+
+63. [I] DG AIPRIM
+64. [E] SUB CA1 Projecting Pyramidal
+65. [I] CA3 Basket CCK+
+66. [I] CA2 Wide Arbor Basket
+67. [I] CA1 Back Projection
+68. [E] MEC LII III Pyramidal Multiform
+69. [E] DG Mossy
+70. [E] EC LIII V Bipolar Pyramidal
+71. [E] DG Semilunar Granule
+72. [E] MEC LIII Complex Pyramidal
+73. [E] CA1 Pyramidal
+74. [E] EC LIII Pyramidal
+75. [E] MEC LII Stellate
+76. [E] CA3c Pyramidal
+77. [E] EC LIV VI Deep Multipolar Principal
+78. [E] EC LII III Pyramidal Tripolar
+79. [E] CA2 Pyramidal
+80. [E] MEC LV Pyramidal
+81. [E] CA3 Pyramidal
+82. [E] EC LIII Pyramidal Stellate
+83. [E] EC LI II Multipolar Pyramidal
+84. [E] DG Granule
+85. [E] EC LI II Pyramidal Fan
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 8)
+ 2. CA3 Granule (full position 12)
+ 3. MEC LV VI Pyramidal Polymorphic (full position 19)
+ 4. LEC LVI Multipolar Pyramidal (full position 29)
+ 5. MEC LII Oblique Pyramidal (full position 36)
+ 6. EC LV Deep Pyramidal (full position 40)
+ 7. EC LIII Stellate (full position 42)
+ 8. LEC LIII Multipolar Principal (full position 47)
+ 9. LEC LIII Complex Pyramidal (full position 51)
+10. CA1 Radiatum Giant (full position 52)
+11. MEC LV Multipolar Pyramidal (full position 53)
+12. MEC LV Superficial Pyramidal (full position 59)
+13. MEC LIII Bipolar Complex Pyramidal (full position 61)
+14. SUB CA1 Projecting Pyramidal (full position 64)
+15. MEC LII III Pyramidal Multiform (full position 68)
+16. DG Mossy (full position 69)
+17. EC LIII V Bipolar Pyramidal (full position 70)
+18. DG Semilunar Granule (full position 71)
+19. MEC LIII Complex Pyramidal (full position 72)
+20. CA1 Pyramidal (full position 73)
+21. EC LIII Pyramidal (full position 74)
+22. MEC LII Stellate (full position 75)
+23. CA3c Pyramidal (full position 76)
+24. EC LIV VI Deep Multipolar Principal (full position 77)
+25. EC LII III Pyramidal Tripolar (full position 78)
+26. CA2 Pyramidal (full position 79)
+27. MEC LV Pyramidal (full position 80)
+28. CA3 Pyramidal (full position 81)
+29. EC LIII Pyramidal Stellate (full position 82)
+30. EC LI II Multipolar Pyramidal (full position 83)
+31. DG Granule (full position 84)
+32. EC LI II Pyramidal Fan (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. DG Hilar Ectopic Granule
+ 2. CA3 Granule
+ 3. CA1 Radiatum Giant
+ 4. SUB CA1 Projecting Pyramidal
+ 5. MEC LV VI Pyramidal Polymorphic
+ 6. EC LIII Stellate
+ 7. MEC LII Oblique Pyramidal
+ 8. LEC LVI Multipolar Pyramidal
+ 9. MEC LV Multipolar Pyramidal
+10. LEC LIII Multipolar Principal
+11. MEC LV Superficial Pyramidal
+12. DG Mossy
+13. EC LIII Pyramidal
+14. DG Semilunar Granule
+15. MEC LIII Bipolar Complex Pyramidal
+16. LEC LIII Complex Pyramidal
+17. MEC LIII Complex Pyramidal
+18. CA2 Pyramidal
+19. EC LV Deep Pyramidal
+20. MEC LII III Pyramidal Multiform
+21. CA3 Pyramidal
+22. EC LIII V Bipolar Pyramidal
+23. EC LI II Pyramidal Fan
+24. EC LIV VI Deep Multipolar Principal
+25. EC LII III Pyramidal Tripolar
+26. CA1 Pyramidal
+27. EC LIII Pyramidal Stellate
+28. MEC LV Pyramidal
+29. CA3c Pyramidal
+30. EC LI II Multipolar Pyramidal
+31. DG Granule
+32. MEC LII Stellate
+
+METHOD: source_sink_balance_plus_local | adjacent-path score: 12,691.984469
+Completion reason: All 85 nodes assigned; no unassigned nodes remain.
+Absent-edge transitions: 60; full permutations may cross missing edges at zero cost.
+Search stop reason: not recorded in the historical export; no solver or local-search termination claim is inferred.
+FULL ORDER (E = excitatory, I = inhibitory)
+ 1. [I] MEC LIII Superficial Multipolar Interneuron
+ 2. [I] CA1 OR LM
+ 3. [I] DG Axo Axonic
+ 4. [I] CA1 Basket
+ 5. [I] CA1 LMR
+ 6. [I] CA1 Basket CCK+
+ 7. [I] DG AIPRIM
+ 8. [I] CA1 Oriens Alveus
+ 9. [I] CA1 R Receiving Apical Targeting
+10. [I] CA1 SO SO
+11. [I] CA1 Bistratified
+12. [I] CA2 Basket
+13. [I] CA1 Back Projection
+14. [I] CA1 Axo Axonic
+15. [I] CA1 Perforant Path Associated
+16. [I] CA1 Trilaminar
+17. [I] CA2 Bistratified
+18. [I] DG HICAP
+19. [I] CA1 Quadrilaminar
+20. [I] CA1 Radiatum
+21. [I] CA1 Horizontal Basket
+22. [I] CA1 Perforant Path Associated QuadD
+23. [I] CA1 Radial Trilaminar
+24. [I] CA1 Horizontal Axo Axonic
+25. [I] CA1 Schaffer Collateral Associated
+26. [I] CA1 Ivy
+27. [I] CA1 Recurrent O LM
+28. [I] CA3 Basket
+29. [I] DG MOLAX
+30. [I] DG Basket
+31. [I] CA2 Wide Arbor Basket
+32. [I] DG Total Molecular Layer
+33. [I] CA1 O LM
+34. [I] CA3 Axo Axonic
+35. [I] CA1 O LMR
+36. [I] DG HIPROM
+37. [I] CA3 Lucidum ORAX
+38. [I] CA3 Mossy Fiber Associated ORDEN
+39. [E] DG Hilar Ectopic Granule
+40. [E] EC LIII Stellate
+41. [I] MEC LIII Superficial Trilayered Interneuron
+42. [E] MEC LIII Bipolar Complex Pyramidal
+43. [I] CA3 Mossy Fiber Associated
+44. [I] CA1 Neurogliaform
+45. [I] CA2 SP SR
+46. [E] CA3 Granule
+47. [E] MEC LV VI Pyramidal Polymorphic
+48. [E] MEC LII Oblique Pyramidal
+49. [I] CA3 O LM
+50. [E] LEC LIII Complex Pyramidal
+51. [E] MEC LII III Pyramidal Multiform
+52. [E] MEC LIII Complex Pyramidal
+53. [E] LEC LIII Multipolar Principal
+54. [I] DG HIPP
+55. [I] CA3 LMR Targeting
+56. [I] CA3 Basket CCK+
+57. [E] LEC LVI Multipolar Pyramidal
+58. [E] EC LV Deep Pyramidal
+59. [I] CA1 Oriens Bistratified
+60. [I] CA3 Horizontal Axo Axonic
+61. [E] EC LIII Pyramidal
+62. [E] MEC LV Multipolar Pyramidal
+63. [I] CA1 Neurogliaform Projecting
+64. [E] MEC LV Superficial Pyramidal
+65. [I] DG MOPP
+66. [I] CA3 Spiny Lucidum
+67. [E] CA1 Radiatum Giant
+68. [E] SUB CA1 Projecting Pyramidal
+69. [E] EC LIII V Bipolar Pyramidal
+70. [I] DG Neurogliaform
+71. [I] CA3 Trilaminar
+72. [E] DG Mossy
+73. [E] EC LIV VI Deep Multipolar Principal
+74. [E] EC LII III Pyramidal Tripolar
+75. [E] MEC LV Pyramidal
+76. [E] MEC LII Stellate
+77. [E] DG Semilunar Granule
+78. [E] CA1 Pyramidal
+79. [E] EC LI II Pyramidal Fan
+80. [E] EC LIII Pyramidal Stellate
+81. [E] CA2 Pyramidal
+82. [E] EC LI II Multipolar Pyramidal
+83. [E] DG Granule
+84. [E] CA3 Pyramidal
+85. [E] CA3c Pyramidal
+
+EXCITATORY ORDER EXTRACTED FROM FULL ORDER
+ 1. DG Hilar Ectopic Granule (full position 39)
+ 2. EC LIII Stellate (full position 40)
+ 3. MEC LIII Bipolar Complex Pyramidal (full position 42)
+ 4. CA3 Granule (full position 46)
+ 5. MEC LV VI Pyramidal Polymorphic (full position 47)
+ 6. MEC LII Oblique Pyramidal (full position 48)
+ 7. LEC LIII Complex Pyramidal (full position 50)
+ 8. MEC LII III Pyramidal Multiform (full position 51)
+ 9. MEC LIII Complex Pyramidal (full position 52)
+10. LEC LIII Multipolar Principal (full position 53)
+11. LEC LVI Multipolar Pyramidal (full position 57)
+12. EC LV Deep Pyramidal (full position 58)
+13. EC LIII Pyramidal (full position 61)
+14. MEC LV Multipolar Pyramidal (full position 62)
+15. MEC LV Superficial Pyramidal (full position 64)
+16. CA1 Radiatum Giant (full position 67)
+17. SUB CA1 Projecting Pyramidal (full position 68)
+18. EC LIII V Bipolar Pyramidal (full position 69)
+19. DG Mossy (full position 72)
+20. EC LIV VI Deep Multipolar Principal (full position 73)
+21. EC LII III Pyramidal Tripolar (full position 74)
+22. MEC LV Pyramidal (full position 75)
+23. MEC LII Stellate (full position 76)
+24. DG Semilunar Granule (full position 77)
+25. CA1 Pyramidal (full position 78)
+26. EC LI II Pyramidal Fan (full position 79)
+27. EC LIII Pyramidal Stellate (full position 80)
+28. CA2 Pyramidal (full position 81)
+29. EC LI II Multipolar Pyramidal (full position 82)
+30. DG Granule (full position 83)
+31. CA3 Pyramidal (full position 84)
+32. CA3c Pyramidal (full position 85)
+
+E-ONLY OPTIMIZATION ORDER
+ 1. MEC LV Pyramidal
+ 2. MEC LII Stellate
+ 3. EC LIV VI Deep Multipolar Principal
+ 4. DG Semilunar Granule
+ 5. EC LII III Pyramidal Tripolar
+ 6. CA1 Radiatum Giant
+ 7. MEC LV Superficial Pyramidal
+ 8. MEC LV Multipolar Pyramidal
+ 9. EC LIII V Bipolar Pyramidal
+10. SUB CA1 Projecting Pyramidal
+11. EC LV Deep Pyramidal
+12. LEC LVI Multipolar Pyramidal
+13. LEC LIII Multipolar Principal
+14. EC LIII Pyramidal Stellate
+15. LEC LIII Complex Pyramidal
+16. MEC LII Oblique Pyramidal
+17. CA1 Pyramidal
+18. MEC LII III Pyramidal Multiform
+19. MEC LV VI Pyramidal Polymorphic
+20. CA3 Granule
+21. MEC LIII Complex Pyramidal
+22. DG Hilar Ectopic Granule
+23. EC LIII Stellate
+24. DG Mossy
+25. MEC LIII Bipolar Complex Pyramidal
+26. CA2 Pyramidal
+27. EC LIII Pyramidal
+28. CA3 Pyramidal
+29. EC LI II Pyramidal Fan
+30. DG Granule
+31. CA3c Pyramidal
+32. EC LI II Multipolar Pyramidal
+
+
+
+   weight  ...                                 search_stop_reason
+0    w_ij  ...  Historical refinement/solver stopping log not ...
+1    w_ij  ...  Historical refinement/solver stopping log not ...
+2    w_ij  ...  Historical refinement/solver stopping log not ...
+3    w_ij  ...  Historical refinement/solver stopping log not ...
+4    w_ij  ...  Historical refinement/solver stopping log not ...
+5    w_ij  ...  Historical refinement/solver stopping log not ...
+6    w_ij  ...  Historical refinement/solver stopping log not ...
+7    w_ij  ...  Historical refinement/solver stopping log not ...
+8    w_ij  ...  Historical refinement/solver stopping log not ...
+9    w_ij  ...  Historical refinement/solver stopping log not ...
+10   w_ij  ...  Historical refinement/solver stopping log not ...
+11   w_ij  ...  Historical refinement/solver stopping log not ...
+12   m_ij  ...  Historical refinement/solver stopping log not ...
+13   m_ij  ...  Historical refinement/solver stopping log not ...
+14   m_ij  ...  Historical refinement/solver stopping log not ...
+15   m_ij  ...  Historical refinement/solver stopping log not ...
+16   m_ij  ...  Historical refinement/solver stopping log not ...
+17   m_ij  ...  Historical refinement/solver stopping log not ...
+18   m_ij  ...  Historical refinement/solver stopping log not ...
+19   m_ij  ...  Historical refinement/solver stopping log not ...
+20   m_ij  ...  Historical refinement/solver stopping log not ...
+21   m_ij  ...  Historical refinement/solver stopping log not ...
+22   m_ij  ...  Historical refinement/solver stopping log not ...
+23   m_ij  ...  Historical refinement/solver stopping log not ...
+
+[24 rows x 7 columns]
+CELL 24 [None]
+## Current minimum-path stopping reasons
+
+Search termination and endpoint constraints are different. These diagnostics come from the current minimum-path notebook, not the historical permutation exports.
+
+**What the next code cell does:** Load current minimum-path diagnostics, summarize why each search stopped, and show the EC LI II Pyramidal Fan example. Search termination and inability to extend an endpoint are reported separately, then exported.
+CELL 25 [11]
+pd.set_option("display.max_colwidth", None)
+stop_paths = pd.read_csv(EE_ROOT / "ee_backbone_min_weight_comparison_outputs/path_stop_reasons.csv")
+display(stop_paths.groupby(["method", "search_stop_reason"], dropna=False).size().rename("n_paths").reset_index())
+display(stop_paths.loc[stop_paths.seed.eq("EC LI II Pyramidal Fan")])
+stop_paths.to_csv(OUTDIR / "current_minimum_path_stop_reasons.csv", index=False)
+print("Current rank comparisons and stopping diagnostics refreshed:", OUTDIR)
+
+Current rank comparisons and stopping diagnostics refreshed: 101326_excitatory_order_comparison_outputs
+
+
+
+                  method  ... n_paths
+0   beam_path_plus_local  ...       3
+1   beam_path_plus_local  ...      29
+2       branch_and_bound  ...      32
+3    dynamic_programming  ...       3
+4    dynamic_programming  ...      29
+5  feedback_arc_ordering  ...      32
+6       greedy_tree_path  ...      32
+7  minimum_spanning_tree  ...      32
+
+[8 rows x 3 columns]
+
+                    method  ... eligible_unvisited_target_count
+11        greedy_tree_path  ...                               0
+43   minimum_spanning_tree  ...                               0
+75        branch_and_bound  ...                               0
+107    dynamic_programming  ...                               0
+139   beam_path_plus_local  ...                               0
+171  feedback_arc_ordering  ...                               0
+
+[6 rows x 8 columns]

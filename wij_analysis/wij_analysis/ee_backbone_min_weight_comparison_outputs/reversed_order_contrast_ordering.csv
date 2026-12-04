@@ -1,0 +1,33 @@
+position,node,node_index
+0,DG Hilar Ectopic Granule,3
+1,DG Mossy,2
+2,CA3 Granule,5
+3,CA1 Radiatum Giant,9
+4,SUB CA1 Projecting Pyramidal,10
+5,EC LIII Stellate,18
+6,LEC LIII Multipolar Principal,23
+7,MEC LV VI Pyramidal Polymorphic,25
+8,MEC LV Multipolar Pyramidal,24
+9,MEC LV Superficial Pyramidal,21
+10,LEC LVI Multipolar Pyramidal,26
+11,EC LV Deep Pyramidal,20
+12,MEC LIII Complex Pyramidal,14
+13,MEC LIII Bipolar Complex Pyramidal,22
+14,EC LIII V Bipolar Pyramidal,31
+15,LEC LIII Complex Pyramidal,15
+16,EC LIV VI Deep Multipolar Principal,28
+17,CA1 Pyramidal,8
+18,CA2 Pyramidal,7
+19,DG Granule,0
+20,DG Semilunar Granule,1
+21,CA3c Pyramidal,6
+22,CA3 Pyramidal,4
+23,EC LIII Pyramidal,17
+24,EC LIII Pyramidal Stellate,29
+25,MEC LII Oblique Pyramidal,19
+26,MEC LV Pyramidal,11
+27,MEC LII III Pyramidal Multiform,16
+28,MEC LII Stellate,12
+29,EC LII III Pyramidal Tripolar,27
+30,EC LI II Multipolar Pyramidal,30
+31,EC LI II Pyramidal Fan,13

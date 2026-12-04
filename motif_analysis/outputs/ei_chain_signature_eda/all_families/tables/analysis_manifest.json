@@ -1,0 +1,44 @@
+{
+  "input_sha256": {
+    "mij_matrix.csv": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+    "mij_netlist.csv": "fdbf6f4293e686758e62847d73485cd2acfb616760b274365bd1a48062433828",
+    "rees_figure7.py": "0852e1ee9742e819fba2d1daef7c34d417d058cd7fb680f076faba9c2a34e490",
+    "motif_family_characterization.py": "17212dfd2969b114398f29a4e9b8f5565446ba6db0f0162dc22b509f38082139",
+    "motif_identities.py": "dc7690f46c34d4b0715ee01f46e7e95bd64d68329d191f4d3f5e9a460ef9e1a4"
+  },
+  "grain": "Unique unordered induced triples on the original region-specific graph",
+  "cell_type_grouping": "Remove only the first region token; preserve all subtype qualifiers",
+  "region_grouping": "Original prefixes; CA3c, EC, LEC, MEC remain separate",
+  "rees_to_dhl": {
+    "-C": "003",
+    "-B": "012",
+    "-A": "102",
+    "A": "021U",
+    "B": "021C",
+    "C": "021D",
+    "D": "111D",
+    "E": "030T",
+    "F": "111U",
+    "G": "030C",
+    "H": "120D",
+    "I": "201",
+    "J": "120C",
+    "K": "120U",
+    "L": "210",
+    "M": "300"
+  },
+  "regional_nodes": 85,
+  "unique_region_free_types": 69,
+  "connected_triples": 18572,
+  "denominators": {
+    "mention_pct_within_family": "node mentions / (3 * family triple count)",
+    "family_pct_within_group": "group mentions in family / group mentions across A-M",
+    "occurrence_pct_containing_group": "distinct family triples containing group / family triple count",
+    "weight_pct_within_family": "full motif absolute weight credited per member / (3 * family total weight)"
+  },
+  "caveats": [
+    "Grouping does not merge graph vertices or change the census.",
+    "Generic-type triples are unordered multisets, not new directed topology classes.",
+    "These are descriptive counts and weights, not enrichment or stability tests."
+  ]
+}

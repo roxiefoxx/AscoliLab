@@ -1,0 +1,593 @@
+seed,method,method_summed_weight,milp_summed_weight,weight_gap_to_milp_incumbent,milp_proven_optimal,gap_is_certified,method_length_edges,milp_length_edges,method_terminus,milp_terminus,milp_status
+CA1 Axo Axonic,beam_path_plus_local,2469327.3111670907,3013164.003610663,543836.6924435725,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Axo Axonic,branch_and_bound,1142400.8588030566,3013164.003610663,1870763.1448076065,True,True,42,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Axo Axonic,dynamic_programming,2457774.4402289307,3013164.003610663,555389.5633817324,True,True,22,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Axo Axonic,feedback_arc_ordering,0.0,3013164.003610663,3013164.003610663,True,True,0,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Axo Axonic,greedy_tree_path,368764.3382668355,3013164.003610663,2644399.6653438276,True,True,40,50,CA1 Horizontal Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Axo Axonic,maximum_spanning_tree,0.0,3013164.003610663,3013164.003610663,True,True,0,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,3010849.64870783,3013164.003610663,2314.3549028332345,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Back Projection,beam_path_plus_local,2960694.0955166062,3013158.4209794183,52464.32546281209,False,False,51,50,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Back Projection,branch_and_bound,371107.8773836356,3013158.4209794183,2642050.5435957825,False,False,31,50,CA1 Horizontal Basket,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Back Projection,dynamic_programming,2939343.194504809,3013158.4209794183,73815.22647460923,False,False,23,50,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Back Projection,feedback_arc_ordering,0.0,3013158.4209794183,3013158.4209794183,False,False,0,50,CA1 Back Projection,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Back Projection,greedy_tree_path,370899.15558224265,3013158.4209794183,2642259.2653971757,False,False,32,50,CA1 Axo Axonic,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Back Projection,maximum_spanning_tree,1227285.4126243049,3013158.4209794183,1785873.0083551134,False,False,2,50,CA1 Trilaminar,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Back Projection,maximum_weight_asymmetric_hamiltonian_path,3010868.555420934,3013158.4209794183,2289.8655584841035,False,False,84,50,CA3 Basket CCK+,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,beam_path_plus_local,2469145.3940789383,0.0,-2469145.3940789383,False,False,26,0,CA1 SO SO,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,branch_and_bound,1142846.7412377037,0.0,-1142846.7412377037,False,False,41,0,CA1 Perforant Path Associated,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,dynamic_programming,2457592.523140778,0.0,-2457592.523140778,False,False,22,0,CA1 SO SO,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA1 Basket,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,greedy_tree_path,370891.29904258274,0.0,-370891.29904258274,False,False,32,0,CA1 Axo Axonic,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,maximum_spanning_tree,0.0,0.0,0.0,False,False,0,0,CA1 Basket,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,maximum_weight_asymmetric_hamiltonian_path,3010884.2248723423,0.0,-3010884.2248723423,False,False,84,0,CA3 Basket CCK+,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,beam_path_plus_local,2469021.0966622634,0.0,-2469021.0966622634,False,False,26,0,CA1 SO SO,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,branch_and_bound,1144343.1449113972,0.0,-1144343.1449113972,False,False,40,0,CA1 Perforant Path Associated,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,dynamic_programming,2457468.2257241034,0.0,-2457468.2257241034,False,False,22,0,CA1 SO SO,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA1 Basket CCK+,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,greedy_tree_path,370879.2104360849,0.0,-370879.2104360849,False,False,32,0,CA1 Axo Axonic,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,maximum_spanning_tree,0.0,0.0,0.0,False,False,0,0,CA1 Basket CCK+,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,maximum_weight_asymmetric_hamiltonian_path,3010888.65474725,0.0,-3010888.65474725,False,False,84,0,CA3 Basket CCK+,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,beam_path_plus_local,2469376.8891527355,3013161.6323760906,543784.7432233552,False,False,27,50,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,branch_and_bound,1142318.0661363234,3013161.6323760906,1870843.5662397672,False,False,43,50,CA1 Perforant Path Associated,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,dynamic_programming,2455510.3882912216,3013161.6323760906,557651.244084869,False,False,21,50,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,feedback_arc_ordering,0.0,3013161.6323760906,3013161.6323760906,False,False,0,50,CA1 Bistratified,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,greedy_tree_path,370899.9331163175,3013161.6323760906,2642261.699259773,False,False,32,50,CA1 Axo Axonic,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,maximum_spanning_tree,0.0,3013161.6323760906,3013161.6323760906,False,False,0,50,CA1 Bistratified,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,maximum_weight_asymmetric_hamiltonian_path,3010873.1544123213,3013161.6323760906,2288.4779637693428,False,False,84,50,CA3 Basket CCK+,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Axo Axonic,beam_path_plus_local,2469330.544915352,3013167.237358924,543836.692443572,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Horizontal Axo Axonic,branch_and_bound,1142401.084692333,3013167.237358924,1870766.152666591,True,True,42,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Horizontal Axo Axonic,dynamic_programming,2457777.673977192,3013167.237358924,555389.563381732,True,True,22,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Horizontal Axo Axonic,feedback_arc_ordering,0.0,3013167.237358924,3013167.237358924,True,True,0,50,CA1 Horizontal Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Horizontal Axo Axonic,greedy_tree_path,370901.8458001048,3013167.237358924,2642265.3915588195,True,True,32,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Horizontal Axo Axonic,maximum_spanning_tree,0.0,3013167.237358924,3013167.237358924,True,True,0,50,CA1 Horizontal Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Horizontal Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,3010888.717075856,3013167.237358924,2278.5202830680646,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Horizontal Basket,beam_path_plus_local,2469248.3496651207,3012764.5944837574,543516.2448186367,False,False,26,62,CA1 SO SO,CA1 Oriens Bistratified,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,branch_and_bound,367255.1049583808,3012764.5944837574,2645509.489525377,False,False,31,62,CA1 Back Projection,CA1 Oriens Bistratified,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,dynamic_programming,2457695.4787269607,3012764.5944837574,555069.1157567967,False,False,22,62,CA1 SO SO,CA1 Oriens Bistratified,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,feedback_arc_ordering,0.0,3012764.5944837574,3012764.5944837574,False,False,0,62,CA1 Horizontal Basket,CA1 Oriens Bistratified,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,greedy_tree_path,367097.39259637287,3012764.5944837574,2645667.2018873845,False,False,35,62,CA1 Axo Axonic,CA1 Oriens Bistratified,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,maximum_spanning_tree,0.0,3012764.5944837574,3012764.5944837574,False,False,0,62,CA1 Horizontal Basket,CA1 Oriens Bistratified,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,maximum_weight_asymmetric_hamiltonian_path,3010885.455938857,3012764.5944837574,1879.1385449003428,False,False,84,62,CA3 Basket CCK+,CA1 Oriens Bistratified,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,beam_path_plus_local,2469370.5542211635,3013151.8501593447,543781.2959381812,False,False,27,51,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,branch_and_bound,1142229.423829581,3013151.8501593447,1870922.4263297638,False,False,43,51,CA1 Perforant Path Associated,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,dynamic_programming,2455504.0533596496,3013151.8501593447,557647.7967996951,False,False,21,51,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,feedback_arc_ordering,0.0,3013151.8501593447,3013151.8501593447,False,False,0,51,CA1 Ivy,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,greedy_tree_path,18740.92366668213,3013151.8501593447,2994410.9264926626,False,False,10,51,CA1 Axo Axonic,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,maximum_spanning_tree,0.0,3013151.8501593447,3013151.8501593447,False,False,0,51,CA1 Ivy,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,maximum_weight_asymmetric_hamiltonian_path,3010733.088997695,3013151.8501593447,2418.7611616495997,False,False,84,51,CA3 Basket CCK+,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 LMR,beam_path_plus_local,2469329.1009382484,3013109.094962812,543779.9940245636,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 LMR,branch_and_bound,1142400.9122598737,3013109.094962812,1870708.1827029383,True,True,42,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 LMR,dynamic_programming,2457776.230000088,3013109.094962812,555332.864962724,True,True,22,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 LMR,feedback_arc_ordering,0.0,3013109.094962812,3013109.094962812,True,True,0,50,CA1 LMR,CA1 SO SO,Optimal solution certified
+CA1 LMR,greedy_tree_path,370901.67336764536,3013109.094962812,2642207.4215951664,True,True,32,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 LMR,maximum_spanning_tree,0.0,3013109.094962812,3013109.094962812,True,True,0,50,CA1 LMR,CA1 SO SO,Optimal solution certified
+CA1 LMR,maximum_weight_asymmetric_hamiltonian_path,3010831.6266077347,3013109.094962812,2277.468355077319,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Neurogliaform,beam_path_plus_local,2469319.3268018505,3013149.830514372,543830.5037125214,False,False,26,53,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,branch_and_bound,1142400.0888388404,3013149.830514372,1870749.7416755315,False,False,42,53,CA1 Perforant Path Associated,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,dynamic_programming,2457766.455863691,3013149.830514372,555383.3746506809,False,False,22,53,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,feedback_arc_ordering,0.0,3013149.830514372,3013149.830514372,False,False,0,53,CA1 Neurogliaform,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,greedy_tree_path,370900.84994661214,3013149.830514372,2642248.98056776,False,False,32,53,CA1 Axo Axonic,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,maximum_spanning_tree,0.0,3013149.830514372,3013149.830514372,False,False,0,53,CA1 Neurogliaform,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,maximum_weight_asymmetric_hamiltonian_path,3010876.476278214,3013149.830514372,2273.3542361580767,False,False,84,53,CA3 Basket CCK+,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform Projecting,beam_path_plus_local,2787602.835445319,3013167.6379074347,225564.80246211588,True,True,49,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Neurogliaform Projecting,branch_and_bound,1073991.639516253,3013167.6379074347,1939175.9983911817,True,True,44,49,CA1 Horizontal Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Neurogliaform Projecting,dynamic_programming,2298530.647001985,3013167.6379074347,714636.9909054497,True,True,21,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Neurogliaform Projecting,feedback_arc_ordering,0.0,3013167.6379074347,3013167.6379074347,True,True,0,49,CA1 Neurogliaform Projecting,CA1 SO SO,Optimal solution certified
+CA1 Neurogliaform Projecting,greedy_tree_path,90057.36726075198,3013167.6379074347,2923110.270646683,True,True,22,49,CA1 Horizontal Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Neurogliaform Projecting,maximum_spanning_tree,0.0,3013167.6379074347,3013167.6379074347,True,True,0,49,CA1 Neurogliaform Projecting,CA1 SO SO,Optimal solution certified
+CA1 Neurogliaform Projecting,maximum_weight_asymmetric_hamiltonian_path,3010865.8058207044,3013167.6379074347,2301.8320867302828,True,True,84,49,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 O LM,beam_path_plus_local,2469325.830266513,3013162.522710085,543836.692443572,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 O LM,branch_and_bound,1142409.1084098413,3013162.522710085,1870753.4143002436,True,True,41,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 O LM,dynamic_programming,2457772.9593283525,3013162.522710085,555389.5633817324,True,True,22,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 O LM,feedback_arc_ordering,0.0,3013162.522710085,3013162.522710085,True,True,0,50,CA1 O LM,CA1 SO SO,Optimal solution certified
+CA1 O LM,greedy_tree_path,370909.8695176132,3013162.522710085,2642252.6531924717,True,True,31,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 O LM,maximum_spanning_tree,0.0,3013162.522710085,3013162.522710085,True,True,0,50,CA1 O LM,CA1 SO SO,Optimal solution certified
+CA1 O LM,maximum_weight_asymmetric_hamiltonian_path,3010873.083416473,3013162.522710085,2289.4392936117947,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 O LMR,beam_path_plus_local,2469323.247507196,3013162.258355026,543839.0108478302,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 O LMR,branch_and_bound,1142510.3419809109,3013162.258355026,1870651.9163741153,True,True,42,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 O LMR,dynamic_programming,2457770.376569036,3013162.258355026,555391.8817859902,True,True,22,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 O LMR,feedback_arc_ordering,0.0,3013162.258355026,3013162.258355026,True,True,0,50,CA1 O LMR,CA1 SO SO,Optimal solution certified
+CA1 O LMR,greedy_tree_path,370901.08290787984,3013162.258355026,2642261.1754471464,True,True,32,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 O LMR,maximum_spanning_tree,0.0,3013162.258355026,3013162.258355026,True,True,0,50,CA1 O LMR,CA1 SO SO,Optimal solution certified
+CA1 O LMR,maximum_weight_asymmetric_hamiltonian_path,3010881.477356078,3013162.258355026,2280.78099894803,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 OR LM,beam_path_plus_local,2469327.190760578,3013163.88320415,543836.692443572,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 OR LM,branch_and_bound,1144304.961741102,3013163.88320415,1868858.921463048,True,True,38,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 OR LM,dynamic_programming,2457774.3198224176,3013163.88320415,555389.5633817324,True,True,22,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 OR LM,feedback_arc_ordering,0.0,3013163.88320415,3013163.88320415,True,True,0,50,CA1 OR LM,CA1 SO SO,Optimal solution certified
+CA1 OR LM,greedy_tree_path,370901.4946858343,3013163.88320415,2642262.3885183157,True,True,32,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 OR LM,maximum_spanning_tree,0.0,3013163.88320415,3013163.88320415,True,True,0,50,CA1 OR LM,CA1 SO SO,Optimal solution certified
+CA1 OR LM,maximum_weight_asymmetric_hamiltonian_path,3010880.4340039827,3013163.88320415,2283.4492001673207,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Oriens Alveus,beam_path_plus_local,2469379.1990961907,3013163.942319546,543784.7432233552,True,True,27,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Oriens Alveus,branch_and_bound,1142400.5046492391,3013163.942319546,1870763.4376703068,True,True,42,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Oriens Alveus,dynamic_programming,2455512.698234677,3013163.942319546,557651.244084869,True,True,21,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Oriens Alveus,feedback_arc_ordering,0.0,3013163.942319546,3013163.942319546,True,True,0,50,CA1 Oriens Alveus,CA1 SO SO,Optimal solution certified
+CA1 Oriens Alveus,greedy_tree_path,370901.2657570109,3013163.942319546,2642262.676562535,True,True,32,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Oriens Alveus,maximum_spanning_tree,0.0,3013163.942319546,3013163.942319546,True,True,0,50,CA1 Oriens Alveus,CA1 SO SO,Optimal solution certified
+CA1 Oriens Alveus,maximum_weight_asymmetric_hamiltonian_path,3010888.7217345964,3013163.942319546,2275.2205849494785,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Oriens Bistratified,beam_path_plus_local,2469327.19361745,3013163.886061023,543836.6924435729,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Oriens Bistratified,branch_and_bound,1142404.2171603818,3013163.886061023,1870759.6689006411,True,True,41,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Oriens Bistratified,dynamic_programming,2455491.171990324,3013163.886061023,557672.7140706992,True,True,21,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Oriens Bistratified,feedback_arc_ordering,0.0,3013163.886061023,3013163.886061023,True,True,0,50,CA1 Oriens Bistratified,CA1 SO SO,Optimal solution certified
+CA1 Oriens Bistratified,greedy_tree_path,370904.9782681537,3013163.886061023,2642258.9077928695,True,True,31,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Oriens Bistratified,maximum_spanning_tree,0.0,3013163.886061023,3013163.886061023,True,True,0,50,CA1 Oriens Bistratified,CA1 SO SO,Optimal solution certified
+CA1 Oriens Bistratified,maximum_weight_asymmetric_hamiltonian_path,3010861.0735913566,3013163.886061023,2302.812469666358,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Perforant Path Associated,beam_path_plus_local,2921732.400737136,2995841.73644633,74109.33570919372,True,True,53,50,CA3 Lucidum ORAX,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated,branch_and_bound,893530.235836824,2995841.73644633,2102311.500609506,True,True,42,50,CA1 R Receiving Apical Targeting,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated,dynamic_programming,2445976.4796724566,2995841.73644633,549865.2567738732,True,True,27,50,CA3 Lucidum ORAX,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated,feedback_arc_ordering,0.0,2995841.73644633,2995841.73644633,True,True,0,50,CA1 Perforant Path Associated,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated,greedy_tree_path,370900.5166695626,2995841.73644633,2624941.2197767673,True,True,32,50,CA1 Axo Axonic,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated,maximum_spanning_tree,0.0,2995841.73644633,2995841.73644633,True,True,0,50,CA1 Perforant Path Associated,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated,maximum_weight_asymmetric_hamiltonian_path,2993568.6655648258,2995841.73644633,2273.0708815041,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated QuadD,beam_path_plus_local,2260894.322518335,2823515.644408366,562621.321890031,True,True,25,50,CA1 SO SO,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated QuadD,branch_and_bound,985412.0290920072,2823515.644408366,1838103.6153163589,True,True,44,50,CA1 Perforant Path Associated,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated QuadD,dynamic_programming,2257204.183852658,2823515.644408366,566311.460555708,True,True,19,50,CA1 SO SO,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated QuadD,feedback_arc_ordering,0.0,2823515.644408366,2823515.644408366,True,True,0,50,CA1 Perforant Path Associated QuadD,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated QuadD,greedy_tree_path,18761.21193091064,2823515.644408366,2804754.4324774556,True,True,8,50,CA1 Axo Axonic,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated QuadD,maximum_spanning_tree,0.0,2823515.644408366,2823515.644408366,True,True,0,50,CA1 Perforant Path Associated QuadD,DG Basket,Optimal solution certified
+CA1 Perforant Path Associated QuadD,maximum_weight_asymmetric_hamiltonian_path,2821243.739823959,2823515.644408366,2271.9045844073407,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+CA1 Pyramidal,beam_path_plus_local,2469333.814438736,3013170.506882308,543836.692443572,True,True,25,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Pyramidal,branch_and_bound,416279.3970178984,3013170.506882308,2596891.1098644095,True,True,30,49,CA1 Back Projection,CA1 SO SO,Optimal solution certified
+CA1 Pyramidal,dynamic_programming,2457780.943500576,3013170.506882308,555389.563381732,True,True,21,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Pyramidal,feedback_arc_ordering,241087.01385490497,3013170.506882308,2772083.493027403,True,True,6,49,DG AIPRIM,CA1 SO SO,Optimal solution certified
+CA1 Pyramidal,greedy_tree_path,416121.6846558905,3013170.506882308,2597048.8222264177,True,True,34,49,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Pyramidal,maximum_spanning_tree,13564.64480225756,3013170.506882308,2999605.8620800506,True,True,1,49,MEC LV VI Pyramidal Polymorphic,CA1 SO SO,Optimal solution certified
+CA1 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3009092.801375731,3013170.506882308,4077.7055065771565,True,True,84,49,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Quadrilaminar,beam_path_plus_local,2469383.543562061,3013168.173793516,543784.630231455,True,True,27,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Quadrilaminar,branch_and_bound,1088436.4164339076,3013168.173793516,1924731.7573596085,True,True,37,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Quadrilaminar,dynamic_programming,2455517.042700548,3013168.173793516,557651.1310929679,True,True,21,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Quadrilaminar,feedback_arc_ordering,0.0,3013168.173793516,3013168.173793516,True,True,0,50,CA1 Quadrilaminar,CA1 SO SO,Optimal solution certified
+CA1 Quadrilaminar,greedy_tree_path,18700.97071366712,3013168.173793516,2994467.203079849,True,True,12,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Quadrilaminar,maximum_spanning_tree,0.0,3013168.173793516,3013168.173793516,True,True,0,50,CA1 Quadrilaminar,CA1 SO SO,Optimal solution certified
+CA1 Quadrilaminar,maximum_weight_asymmetric_hamiltonian_path,3010876.269966828,3013168.173793516,2291.9038266879506,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 R Receiving Apical Targeting,beam_path_plus_local,2469322.0620644465,2984376.6955624395,515054.633497993,True,True,26,50,CA1 SO SO,DG Basket,Optimal solution certified
+CA1 R Receiving Apical Targeting,branch_and_bound,1142400.412554917,2984376.6955624395,1841976.2830075226,True,True,42,50,CA1 Perforant Path Associated,DG Basket,Optimal solution certified
+CA1 R Receiving Apical Targeting,dynamic_programming,2457769.191126286,2984376.6955624395,526607.5044361535,True,True,22,50,CA1 SO SO,DG Basket,Optimal solution certified
+CA1 R Receiving Apical Targeting,feedback_arc_ordering,0.0,2984376.6955624395,2984376.6955624395,True,True,0,50,CA1 R Receiving Apical Targeting,DG Basket,Optimal solution certified
+CA1 R Receiving Apical Targeting,greedy_tree_path,370901.1736626887,2984376.6955624395,2613475.521899751,True,True,32,50,CA1 Axo Axonic,DG Basket,Optimal solution certified
+CA1 R Receiving Apical Targeting,maximum_spanning_tree,0.0,2984376.6955624395,2984376.6955624395,True,True,0,50,CA1 R Receiving Apical Targeting,DG Basket,Optimal solution certified
+CA1 R Receiving Apical Targeting,maximum_weight_asymmetric_hamiltonian_path,2982104.6867158185,2984376.6955624395,2272.008846621029,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+CA1 Radial Trilaminar,beam_path_plus_local,2469382.8529240657,3013167.596147421,543784.7432233552,True,True,27,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Radial Trilaminar,branch_and_bound,1144317.42699491,3013167.596147421,1868850.1691525108,True,True,40,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Radial Trilaminar,dynamic_programming,2455511.963644641,3013167.596147421,557655.6325027798,True,True,20,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Radial Trilaminar,feedback_arc_ordering,0.0,3013167.596147421,3013167.596147421,True,True,0,50,CA1 Radial Trilaminar,CA1 SO SO,Optimal solution certified
+CA1 Radial Trilaminar,greedy_tree_path,370901.9664116908,3013167.596147421,2642265.62973573,True,True,32,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Radial Trilaminar,maximum_spanning_tree,0.0,3013167.596147421,3013167.596147421,True,True,0,50,CA1 Radial Trilaminar,CA1 SO SO,Optimal solution certified
+CA1 Radial Trilaminar,maximum_weight_asymmetric_hamiltonian_path,3010886.33385889,3013167.596147421,2281.262288530823,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Radiatum,beam_path_plus_local,2469332.259022055,3013168.951465627,543836.692443572,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Radiatum,branch_and_bound,1144351.208934301,3013168.951465627,1868817.7425313261,True,True,38,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Radiatum,dynamic_programming,2457779.3880838947,3013168.951465627,555389.5633817324,True,True,22,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Radiatum,feedback_arc_ordering,0.0,3013168.951465627,3013168.951465627,True,True,0,50,CA1 Radiatum,CA1 SO SO,Optimal solution certified
+CA1 Radiatum,greedy_tree_path,370901.9223556294,3013168.951465627,2642267.0291099977,True,True,32,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Radiatum,maximum_spanning_tree,0.0,3013168.951465627,3013168.951465627,True,True,0,50,CA1 Radiatum,CA1 SO SO,Optimal solution certified
+CA1 Radiatum,maximum_weight_asymmetric_hamiltonian_path,3010879.8288134453,3013168.951465627,2289.12265218189,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 Radiatum Giant,beam_path_plus_local,2470933.563526653,3013161.356197312,542227.7926706588,True,True,28,49,CA3 Lucidum ORAX,CA1 R Receiving Apical Targeting,Optimal solution certified
+CA1 Radiatum Giant,branch_and_bound,1142401.329692365,3013161.356197312,1870760.026504947,True,True,41,49,CA1 Perforant Path Associated,CA1 R Receiving Apical Targeting,Optimal solution certified
+CA1 Radiatum Giant,dynamic_programming,2455315.071425069,3013161.356197312,557846.2847722429,True,True,22,49,CA3 Lucidum ORAX,CA1 R Receiving Apical Targeting,Optimal solution certified
+CA1 Radiatum Giant,feedback_arc_ordering,241139.53992318167,3013161.356197312,2772021.8162741303,True,True,7,49,DG AIPRIM,CA1 R Receiving Apical Targeting,Optimal solution certified
+CA1 Radiatum Giant,greedy_tree_path,370902.0908001365,3013161.356197312,2642259.2653971757,True,True,31,49,CA1 Axo Axonic,CA1 R Receiving Apical Targeting,Optimal solution certified
+CA1 Radiatum Giant,maximum_spanning_tree,0.0,3013161.356197312,3013161.356197312,True,True,0,49,CA1 Radiatum Giant,CA1 R Receiving Apical Targeting,Optimal solution certified
+CA1 Radiatum Giant,maximum_weight_asymmetric_hamiltonian_path,3009089.1048525022,3013161.356197312,4072.2513448097743,True,True,84,49,CA1 Axo Axonic,CA1 R Receiving Apical Targeting,Optimal solution certified
+CA1 Recurrent O LM,beam_path_plus_local,2469328.6785047306,3013165.3709483026,543836.692443572,True,True,26,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Recurrent O LM,branch_and_bound,1144405.9427825685,3013165.3709483026,1868759.428165734,True,True,38,50,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA1 Recurrent O LM,dynamic_programming,2455492.656877604,3013165.3709483026,557672.7140706987,True,True,21,50,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA1 Recurrent O LM,feedback_arc_ordering,0.0,3013165.3709483026,3013165.3709483026,True,True,0,50,CA1 Recurrent O LM,CA1 SO SO,Optimal solution certified
+CA1 Recurrent O LM,greedy_tree_path,370916.4441693464,3013165.3709483026,2642248.9267789563,True,True,30,50,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA1 Recurrent O LM,maximum_spanning_tree,0.0,3013165.3709483026,3013165.3709483026,True,True,0,50,CA1 Recurrent O LM,CA1 SO SO,Optimal solution certified
+CA1 Recurrent O LM,maximum_weight_asymmetric_hamiltonian_path,3010865.817899423,3013165.3709483026,2299.553048879374,True,True,84,50,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA1 SO SO,beam_path_plus_local,2469262.115500801,3013116.468611713,543854.3531109123,False,False,26,50,CA1 Horizontal Basket,CA1 Back Projection,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 SO SO,branch_and_bound,354332.7993469823,3013116.468611713,2658783.6692647305,False,False,32,50,CA1 Horizontal Basket,CA1 Back Projection,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 SO SO,dynamic_programming,2455426.0938736736,3013116.468611713,557690.3747380394,False,False,21,50,CA1 Horizontal Basket,CA1 Back Projection,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 SO SO,feedback_arc_ordering,0.0,3013116.468611713,3013116.468611713,False,False,0,50,CA1 SO SO,CA1 Back Projection,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 SO SO,greedy_tree_path,354124.0775455894,3013116.468611713,2658992.3910661237,False,False,33,50,CA1 Axo Axonic,CA1 Back Projection,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 SO SO,maximum_spanning_tree,0.0,3013116.468611713,3013116.468611713,False,False,0,50,CA1 SO SO,CA1 Back Projection,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 SO SO,maximum_weight_asymmetric_hamiltonian_path,3010840.0150420703,3013116.468611713,2276.453569642734,False,False,84,50,CA3 Basket CCK+,CA1 Back Projection,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Schaffer Collateral Associated,beam_path_plus_local,2469370.5630389457,3013160.920389599,543790.3573506535,False,False,27,51,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Schaffer Collateral Associated,branch_and_bound,988593.853460933,3013160.920389599,2024567.066928666,False,False,43,51,CA1 Perforant Path Associated,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Schaffer Collateral Associated,dynamic_programming,2455504.062177432,3013160.920389599,557656.8582121674,False,False,21,51,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Schaffer Collateral Associated,feedback_arc_ordering,0.0,3013160.920389599,3013160.920389599,False,False,0,51,CA1 Schaffer Collateral Associated,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Schaffer Collateral Associated,greedy_tree_path,18762.2650650288,3013160.920389599,2994398.6553245704,False,False,7,51,CA1 Axo Axonic,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Schaffer Collateral Associated,maximum_spanning_tree,0.0,3013160.920389599,3013160.920389599,False,False,0,51,CA1 Schaffer Collateral Associated,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Schaffer Collateral Associated,maximum_weight_asymmetric_hamiltonian_path,3010859.466150589,3013160.920389599,2301.454239010345,False,False,84,51,CA3 Basket CCK+,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Trilaminar,beam_path_plus_local,1891034.0303877075,1965931.802129948,74897.77174224053,True,True,51,50,CA1 Back Projection,CA1 Back Projection,Optimal solution certified
+CA1 Trilaminar,branch_and_bound,353135.6020526762,1965931.802129948,1612796.2000772718,True,True,32,50,CA1 Horizontal Basket,CA1 Back Projection,Optimal solution certified
+CA1 Trilaminar,dynamic_programming,1416221.0032886944,1965931.802129948,549710.7988412536,True,True,22,50,CA1 Back Projection,CA1 Back Projection,Optimal solution certified
+CA1 Trilaminar,feedback_arc_ordering,0.0,1965931.802129948,1965931.802129948,True,True,0,50,CA1 Trilaminar,CA1 Back Projection,Optimal solution certified
+CA1 Trilaminar,greedy_tree_path,352926.8802512833,1965931.802129948,1613004.9218786648,True,True,33,50,CA1 Axo Axonic,CA1 Back Projection,Optimal solution certified
+CA1 Trilaminar,maximum_spanning_tree,0.0,1965931.802129948,1965931.802129948,True,True,0,50,CA1 Trilaminar,CA1 Back Projection,Optimal solution certified
+CA1 Trilaminar,maximum_weight_asymmetric_hamiltonian_path,1963655.775282499,1965931.802129948,2276.0268474491313,True,True,84,50,CA3 Basket CCK+,CA1 Back Projection,Optimal solution certified
+CA2 Basket,beam_path_plus_local,2469388.9954114268,3013173.738634782,543784.7432233552,True,True,26,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA2 Basket,branch_and_bound,1177832.780225365,3013173.738634782,1835340.958409417,True,True,34,49,CA1 Horizontal Basket,CA1 SO SO,Optimal solution certified
+CA2 Basket,dynamic_programming,2456768.731653625,3013173.738634782,556405.0069811568,True,True,21,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA2 Basket,feedback_arc_ordering,0.0,3013173.738634782,3013173.738634782,True,True,0,49,CA2 Basket,CA1 SO SO,Optimal solution certified
+CA2 Basket,greedy_tree_path,1159971.2903587443,3013173.738634782,1853202.4482760376,True,True,34,49,DG Basket,CA1 SO SO,Optimal solution certified
+CA2 Basket,maximum_spanning_tree,0.0,3013173.738634782,3013173.738634782,True,True,0,49,CA2 Basket,CA1 SO SO,Optimal solution certified
+CA2 Basket,maximum_weight_asymmetric_hamiltonian_path,3010951.577381659,3013173.738634782,2222.1612531230785,True,True,84,49,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA2 Bistratified,beam_path_plus_local,2469447.9637620053,3013232.7069853605,543784.7432233552,False,False,26,49,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Bistratified,branch_and_bound,1142401.316257706,3013232.7069853605,1870831.3907276546,False,False,42,49,CA1 Perforant Path Associated,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Bistratified,dynamic_programming,2456827.700004204,3013232.7069853605,556405.0069811563,False,False,21,49,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Bistratified,feedback_arc_ordering,0.0,3013232.7069853605,3013232.7069853605,False,False,0,49,CA2 Bistratified,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Bistratified,greedy_tree_path,370902.0773654781,3013232.7069853605,2642330.6296198824,False,False,32,49,CA1 Axo Axonic,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Bistratified,maximum_spanning_tree,0.0,3013232.7069853605,3013232.7069853605,False,False,0,49,CA2 Bistratified,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Bistratified,maximum_weight_asymmetric_hamiltonian_path,3010971.690760032,3013232.7069853605,2261.016225328669,False,False,84,49,CA3 Basket CCK+,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Pyramidal,beam_path_plus_local,2469456.8758204123,3013241.619043767,543784.7432233547,True,True,25,48,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA2 Pyramidal,branch_and_bound,1174679.9095152766,3013241.619043767,1838561.7095284904,True,True,44,48,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+CA2 Pyramidal,dynamic_programming,2456836.6120626107,3013241.619043767,556405.0069811563,True,True,20,48,CA1 SO SO,CA1 SO SO,Optimal solution certified
+CA2 Pyramidal,feedback_arc_ordering,246619.57704416435,3013241.619043767,2766622.0419996027,True,True,7,48,DG AIPRIM,CA1 SO SO,Optimal solution certified
+CA2 Pyramidal,greedy_tree_path,106888.58320434594,3013241.619043767,2906353.035839421,True,True,15,48,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+CA2 Pyramidal,maximum_spanning_tree,90298.35835968416,3013241.619043767,2922943.2606840828,True,True,1,48,CA1 Trilaminar,CA1 SO SO,Optimal solution certified
+CA2 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3010516.5356469536,3013241.619043767,2725.0833968133666,True,True,84,48,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified
+CA2 SP SR,beam_path_plus_local,2469454.9649815843,3013239.6493924893,543784.684410905,False,False,26,48,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 SP SR,branch_and_bound,1177899.6206581595,3013239.6493924893,1835340.0287343299,False,False,33,48,CA1 Horizontal Basket,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 SP SR,dynamic_programming,2456834.7012237827,3013239.6493924893,556404.9481687066,False,False,21,48,CA1 SO SO,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 SP SR,feedback_arc_ordering,0.0,3013239.6493924893,3013239.6493924893,False,False,0,48,CA2 SP SR,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 SP SR,greedy_tree_path,1160038.1307915389,3013239.6493924893,1853201.5186009505,False,False,33,48,DG Basket,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 SP SR,maximum_spanning_tree,0.0,3013239.6493924893,3013239.6493924893,False,False,0,48,CA2 SP SR,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 SP SR,maximum_weight_asymmetric_hamiltonian_path,3010636.6115257554,3013239.6493924893,2603.0378667339683,False,False,84,48,CA3 Basket CCK+,CA1 SO SO,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Wide Arbor Basket,beam_path_plus_local,2469383.5648632897,3013156.229218131,543772.6643548412,False,False,26,51,CA1 SO SO,CA1 LMR,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Wide Arbor Basket,branch_and_bound,1088442.3660122696,3013156.229218131,1924713.8632058613,False,False,36,51,CA1 Perforant Path Associated,CA1 LMR,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Wide Arbor Basket,dynamic_programming,2455517.0640017763,3013156.229218131,557639.1652163547,False,False,20,51,CA1 SO SO,CA1 LMR,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Wide Arbor Basket,feedback_arc_ordering,0.0,3013156.229218131,3013156.229218131,False,False,0,51,CA2 Wide Arbor Basket,CA1 LMR,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Wide Arbor Basket,greedy_tree_path,18700.99201489548,3013156.229218131,2994455.2372032353,False,False,11,51,CA1 Axo Axonic,CA1 LMR,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Wide Arbor Basket,maximum_spanning_tree,945907.9520573596,3013156.229218131,2067248.2771607712,False,False,2,51,CA1 Perforant Path Associated QuadD,CA1 LMR,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA2 Wide Arbor Basket,maximum_weight_asymmetric_hamiltonian_path,3010858.777985245,3013156.229218131,2297.451232885942,False,False,84,51,CA3 Basket CCK+,CA1 LMR,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Axo Axonic,beam_path_plus_local,2455760.751731077,3013184.3516787803,557423.5999477031,True,True,24,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Axo Axonic,branch_and_bound,2190813.153443877,3013184.3516787803,822371.1982349032,True,True,33,48,CA1 Horizontal Basket,DG AIPRIM,Optimal solution certified
+CA3 Axo Axonic,dynamic_programming,2455647.536377011,3013184.3516787803,557536.8153017694,True,True,20,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Axo Axonic,feedback_arc_ordering,0.0,3013184.3516787803,3013184.3516787803,True,True,0,48,CA3 Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 Axo Axonic,greedy_tree_path,2172951.6635772563,3013184.3516787803,840232.688101524,True,True,33,48,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 Axo Axonic,maximum_spanning_tree,1227402.2783096058,3013184.3516787803,1785782.0733691745,True,True,2,48,CA1 Trilaminar,DG AIPRIM,Optimal solution certified
+CA3 Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,3010750.556228785,3013184.3516787803,2433.795449995436,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3 Basket,beam_path_plus_local,2455592.92890223,0.0,-2455592.92890223,False,False,24,0,CA1 SO SO,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,branch_and_bound,2190645.3306150297,0.0,-2190645.3306150297,False,False,33,0,CA1 Horizontal Basket,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,dynamic_programming,2455479.713548164,0.0,-2455479.713548164,False,False,20,0,CA1 SO SO,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA3 Basket,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,greedy_tree_path,2172783.840748409,0.0,-2172783.840748409,False,False,33,0,DG Basket,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,maximum_spanning_tree,1227234.4554807586,0.0,-1227234.4554807586,False,False,2,0,CA1 Trilaminar,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,maximum_weight_asymmetric_hamiltonian_path,3010898.923079116,0.0,-3010898.923079116,False,False,84,0,CA3 Basket CCK+,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,beam_path_plus_local,2455331.277108944,0.0,-2455331.277108944,False,False,24,0,CA1 SO SO,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,branch_and_bound,2190383.678821744,0.0,-2190383.678821744,False,False,33,0,CA1 Horizontal Basket,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,dynamic_programming,2455218.061754878,0.0,-2455218.061754878,False,False,20,0,CA1 SO SO,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA3 Basket CCK+,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,greedy_tree_path,2172522.188955123,0.0,-2172522.188955123,False,False,33,0,DG Basket,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,maximum_spanning_tree,1226972.8036874728,0.0,-1226972.8036874728,False,False,2,0,CA1 Trilaminar,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Granule,beam_path_plus_local,2455761.1787203224,3013184.8617280954,557423.683007773,True,True,23,47,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Granule,branch_and_bound,1073984.0632188716,3013184.8617280954,1939200.7985092239,True,True,44,47,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 Granule,dynamic_programming,2455649.0955069973,3013184.8617280954,557535.7662210981,True,True,20,47,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Granule,feedback_arc_ordering,24.883456235184177,3013184.8617280954,3013159.97827186,True,True,1,47,CA3 Lucidum ORAX,DG AIPRIM,Optimal solution certified
+CA3 Granule,greedy_tree_path,946768.6272580536,3013184.8617280954,2066416.234470042,True,True,30,47,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 Granule,maximum_spanning_tree,0.0,3013184.8617280954,3013184.8617280954,True,True,0,47,CA3 Granule,DG AIPRIM,Optimal solution certified
+CA3 Granule,maximum_weight_asymmetric_hamiltonian_path,3010871.568029394,3013184.8617280954,2313.293698701542,True,True,84,47,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3 Horizontal Axo Axonic,beam_path_plus_local,2455756.8972423044,3013179.82519013,557422.9279478258,True,True,24,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Horizontal Axo Axonic,branch_and_bound,2190809.298955104,3013179.82519013,822370.5262350263,True,True,33,48,CA1 Horizontal Basket,DG AIPRIM,Optimal solution certified
+CA3 Horizontal Axo Axonic,dynamic_programming,2455643.6818882385,3013179.82519013,557536.1433018916,True,True,20,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Horizontal Axo Axonic,feedback_arc_ordering,0.0,3013179.82519013,3013179.82519013,True,True,0,48,CA3 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 Horizontal Axo Axonic,greedy_tree_path,2172947.809088483,3013179.82519013,840232.0161016472,True,True,33,48,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 Horizontal Axo Axonic,maximum_spanning_tree,1227398.423820833,3013179.82519013,1785781.4013692972,True,True,2,48,CA1 Trilaminar,DG AIPRIM,Optimal solution certified
+CA3 Horizontal Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,3010897.187354298,3013179.82519013,2282.6378358323127,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3 LMR Targeting,beam_path_plus_local,2455712.83723983,3013177.4374465123,557464.6002066825,True,True,25,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 LMR Targeting,branch_and_bound,1243162.5873544803,3013177.4374465123,1770014.850092032,True,True,44,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 LMR Targeting,dynamic_programming,2455570.2486224947,3013177.4374465123,557607.1888240175,True,True,20,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 LMR Targeting,feedback_arc_ordering,0.0,3013177.4374465123,3013177.4374465123,True,True,0,48,CA3 LMR Targeting,DG AIPRIM,Optimal solution certified
+CA3 LMR Targeting,greedy_tree_path,964805.8146344743,3013177.4374465123,2048371.6228120378,True,True,10,48,CA1 Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 LMR Targeting,maximum_spanning_tree,0.0,3013177.4374465123,3013177.4374465123,True,True,0,48,CA3 LMR Targeting,DG AIPRIM,Optimal solution certified
+CA3 LMR Targeting,maximum_weight_asymmetric_hamiltonian_path,3010878.441981828,3013177.4374465123,2298.9954646844417,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3 Lucidum ORAX,beam_path_plus_local,2526013.7611004096,3013167.425193661,487153.66409325134,True,True,25,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Lucidum ORAX,branch_and_bound,2190629.176483158,3013167.425193661,822538.2487105029,True,True,33,48,CA1 Horizontal Basket,DG AIPRIM,Optimal solution certified
+CA3 Lucidum ORAX,dynamic_programming,2524548.025771816,3013167.425193661,488619.3994218451,True,True,19,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Lucidum ORAX,feedback_arc_ordering,0.0,3013167.425193661,3013167.425193661,True,True,0,48,CA3 Lucidum ORAX,DG AIPRIM,Optimal solution certified
+CA3 Lucidum ORAX,greedy_tree_path,2172767.686616537,3013167.425193661,840399.7385771237,True,True,33,48,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 Lucidum ORAX,maximum_spanning_tree,1227402.7755467093,3013167.425193661,1785764.6496469516,True,True,2,48,CA1 Trilaminar,DG AIPRIM,Optimal solution certified
+CA3 Lucidum ORAX,maximum_weight_asymmetric_hamiltonian_path,3010882.7834965223,3013167.425193661,2284.641697138548,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated,beam_path_plus_local,2526029.408849744,3013183.18037112,487153.771521376,True,True,25,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated,branch_and_bound,1074036.8208715382,3013183.18037112,1939146.3594995819,True,True,44,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated,dynamic_programming,2524541.97348872,3013183.18037112,488641.2068824,True,True,19,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated,feedback_arc_ordering,0.0,3013183.18037112,3013183.18037112,True,True,0,48,CA3 Mossy Fiber Associated,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated,greedy_tree_path,946766.9459010782,3013183.18037112,2066416.234470042,True,True,31,48,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated,maximum_spanning_tree,0.0,3013183.18037112,3013183.18037112,True,True,0,48,CA3 Mossy Fiber Associated,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated,maximum_weight_asymmetric_hamiltonian_path,3010898.9402756826,3013183.18037112,2284.2400954375044,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,beam_path_plus_local,2526029.49726446,3013182.998745078,487153.501480618,False,False,25,49,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Mossy Fiber Associated ORDEN,branch_and_bound,878003.4784226154,3013182.998745078,2135179.5203224625,False,False,43,49,CA1 R Receiving Apical Targeting,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Mossy Fiber Associated ORDEN,dynamic_programming,2524546.3625816978,3013182.998745078,488636.63616338046,False,False,19,49,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Mossy Fiber Associated ORDEN,feedback_arc_ordering,0.0,3013182.998745078,3013182.998745078,False,False,0,49,CA3 Mossy Fiber Associated ORDEN,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Mossy Fiber Associated ORDEN,greedy_tree_path,313874.78812556254,3013182.998745078,2699308.2106195157,False,False,28,49,DG MOLAX,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Mossy Fiber Associated ORDEN,maximum_spanning_tree,1227401.1123565913,3013182.998745078,1785781.886388487,False,False,2,49,CA1 Trilaminar,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Mossy Fiber Associated ORDEN,maximum_weight_asymmetric_hamiltonian_path,3010895.2007463244,3013182.998745078,2287.797998753842,False,False,84,49,CA3 Basket CCK+,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 O LM,beam_path_plus_local,2455735.935360332,3013164.268228588,557428.3328682561,True,True,25,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 O LM,branch_and_bound,1073973.704855407,3013164.268228588,1939190.5633731813,True,True,45,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 O LM,dynamic_programming,2455550.2868101853,3013164.268228588,557613.9814184029,True,True,20,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 O LM,feedback_arc_ordering,0.0,3013164.268228588,3013164.268228588,True,True,0,48,CA3 O LM,DG AIPRIM,Optimal solution certified
+CA3 O LM,greedy_tree_path,946758.2688945888,3013164.268228588,2066405.9993339994,True,True,31,48,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 O LM,maximum_spanning_tree,1227305.02874278,3013164.268228588,1785859.2394858082,True,True,2,48,CA1 Trilaminar,DG AIPRIM,Optimal solution certified
+CA3 O LM,maximum_weight_asymmetric_hamiltonian_path,3010898.891512402,3013164.268228588,2265.3767161862925,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3 Pyramidal,beam_path_plus_local,2455761.36884218,3013183.113947056,557421.7451048759,False,False,23,47,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Pyramidal,branch_and_bound,2190813.77055498,3013183.113947056,822369.343392076,False,False,32,47,CA1 Horizontal Basket,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Pyramidal,dynamic_programming,2455648.153488114,3013183.113947056,557534.9604589418,False,False,19,47,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Pyramidal,feedback_arc_ordering,1227402.8954207087,3013183.113947056,1785780.218526347,False,False,1,47,CA1 Trilaminar,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Pyramidal,greedy_tree_path,2172952.280688359,3013183.113947056,840230.8332586968,False,False,32,47,DG Basket,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Pyramidal,maximum_spanning_tree,1227402.8954207087,3013183.113947056,1785780.218526347,False,False,1,47,CA1 Trilaminar,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3009093.0013008555,3013183.113947056,4090.1126462002285,False,False,84,47,CA3 Horizontal Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Spiny Lucidum,beam_path_plus_local,2455722.52546707,3013182.763911669,557460.2384445993,True,True,24,49,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Spiny Lucidum,branch_and_bound,987637.477334356,3013182.763911669,2025545.2865773132,True,True,45,49,CA1 Perforant Path Associated,DG AIPRIM,Optimal solution certified
+CA3 Spiny Lucidum,dynamic_programming,2455640.75751137,3013182.763911669,557542.0064002993,True,True,19,49,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Spiny Lucidum,feedback_arc_ordering,0.0,3013182.763911669,3013182.763911669,True,True,0,49,CA3 Spiny Lucidum,DG AIPRIM,Optimal solution certified
+CA3 Spiny Lucidum,greedy_tree_path,172963.9920619076,3013182.763911669,2840218.7718497617,True,True,28,49,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 Spiny Lucidum,maximum_spanning_tree,224232.6918833105,3013182.763911669,2788950.0720283585,True,True,2,49,DG AIPRIM,DG AIPRIM,Optimal solution certified
+CA3 Trilaminar,beam_path_plus_local,2455746.3103913777,3013169.9933991507,557423.683007773,True,True,24,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Trilaminar,branch_and_bound,1073984.0798864523,3013169.9933991507,1939185.9135126984,True,True,44,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3 Trilaminar,dynamic_programming,2455621.874869425,3013169.9933991507,557548.1185297258,True,True,20,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+CA3 Trilaminar,feedback_arc_ordering,0.0,3013169.9933991507,3013169.9933991507,True,True,0,48,CA3 Trilaminar,DG AIPRIM,Optimal solution certified
+CA3 Trilaminar,greedy_tree_path,946768.6439256344,3013169.9933991507,2066401.3494735162,True,True,30,48,DG Basket,DG AIPRIM,Optimal solution certified
+CA3 Trilaminar,maximum_spanning_tree,1227376.6168020198,3013169.9933991507,1785793.376597131,True,True,2,48,CA1 Trilaminar,DG AIPRIM,Optimal solution certified
+CA3 Trilaminar,maximum_weight_asymmetric_hamiltonian_path,3010864.391543303,3013169.9933991507,2305.601855847519,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+CA3c Pyramidal,beam_path_plus_local,2824974.6316197333,3013184.982031407,188210.35041167354,True,True,49,47,CA1 LMR,DG AIPRIM,Optimal solution certified
+CA3c Pyramidal,branch_and_bound,1243170.131939375,3013184.982031407,1770014.8500920318,True,True,43,47,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3c Pyramidal,dynamic_programming,2364035.868972241,3013184.982031407,649149.1130591659,True,True,23,47,CA1 LMR,DG AIPRIM,Optimal solution certified
+CA3c Pyramidal,feedback_arc_ordering,946052.1472884584,3013184.982031407,2067132.8347429484,True,True,1,47,CA1 Perforant Path Associated QuadD,DG AIPRIM,Optimal solution certified
+CA3c Pyramidal,greedy_tree_path,964813.359219369,3013184.982031407,2048371.6228120378,True,True,9,47,CA1 Axo Axonic,DG AIPRIM,Optimal solution certified
+CA3c Pyramidal,maximum_spanning_tree,946052.1472884584,3013184.982031407,2067132.8347429484,True,True,1,47,CA1 Perforant Path Associated QuadD,DG AIPRIM,Optimal solution certified
+CA3c Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3009093.790804471,3013184.982031407,4091.1912269359455,True,True,84,47,CA3 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG AIPRIM,beam_path_plus_local,2277901.3596269167,2963060.1845355164,685158.8249085997,True,True,25,50,CA1 SO SO,DG Basket,Optimal solution certified
+DG AIPRIM,branch_and_bound,1059258.4351092314,2963060.1845355164,1903801.749426285,True,True,44,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+DG AIPRIM,dynamic_programming,2263372.918689515,2963060.1845355164,699687.2658460014,True,True,20,50,CA1 SO SO,DG Basket,Optimal solution certified
+DG AIPRIM,feedback_arc_ordering,0.0,2963060.1845355164,2963060.1845355164,True,True,0,50,DG AIPRIM,DG Basket,Optimal solution certified
+DG AIPRIM,greedy_tree_path,171338.96795542608,2963060.1845355164,2791721.21658009,True,True,31,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+DG AIPRIM,maximum_spanning_tree,191559.95280275407,2963060.1845355164,2771500.2317327624,True,True,2,50,DG Axo Axonic,DG Basket,Optimal solution certified
+DG AIPRIM,maximum_weight_asymmetric_hamiltonian_path,2960787.113654012,2963060.1845355164,2273.0708815045655,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+DG Axo Axonic,beam_path_plus_local,2508106.0814325768,2995450.7008767314,487344.61944415467,False,False,27,50,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Axo Axonic,branch_and_bound,1045648.9241194718,2995450.7008767314,1949801.7767572596,False,False,44,50,CA1 Horizontal Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Axo Axonic,dynamic_programming,2502519.774481023,2995450.7008767314,492930.92639570823,False,False,18,50,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Axo Axonic,feedback_arc_ordering,0.0,2995450.7008767314,2995450.7008767314,False,False,0,50,DG Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Axo Axonic,greedy_tree_path,157729.4569656665,2995450.7008767314,2837721.243911065,False,False,31,50,CA1 Horizontal Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Axo Axonic,maximum_spanning_tree,224236.5052356901,2995450.7008767314,2771214.1956410413,False,False,2,50,DG AIPRIM,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,2993243.934212054,2995450.7008767314,2206.7666646772996,False,False,84,50,CA3 Basket CCK+,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,beam_path_plus_local,2525699.5933387643,3012658.9784248425,486959.3850860782,False,False,28,58,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,branch_and_bound,877951.5054488719,3012658.9784248425,2134707.4729759707,False,False,43,58,CA1 R Receiving Apical Targeting,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,dynamic_programming,2524012.937777482,3012658.9784248425,488646.0406473605,False,False,20,58,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,feedback_arc_ordering,0.0,3012658.9784248425,3012658.9784248425,False,False,0,58,DG Basket,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,greedy_tree_path,314159.869497637,3012658.9784248425,2698499.1089272057,False,False,27,58,DG MOLAX,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,maximum_spanning_tree,224012.14349804644,3012658.9784248425,2788646.834926796,False,False,2,58,DG AIPRIM,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,maximum_weight_asymmetric_hamiltonian_path,3010886.696178482,3012658.9784248425,1772.2822463605553,False,False,84,58,CA3 Basket CCK+,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,beam_path_plus_local,2525936.913520341,3013170.2977827834,487233.3842624426,False,False,27,49,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,branch_and_bound,901467.4714069176,3013170.2977827834,2111702.826375866,False,False,41,49,CA1 R Receiving Apical Targeting,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,dynamic_programming,2524250.2579590585,3013170.2977827834,488920.0398237249,False,False,19,49,CA1 SO SO,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,feedback_arc_ordering,224249.4636796229,3013170.2977827834,2788920.8341031605,False,False,1,49,DG AIPRIM,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,greedy_tree_path,333312.3366243148,3013170.2977827834,2679857.9611584684,False,False,26,49,DG Basket,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,maximum_spanning_tree,224249.4636796229,3013170.2977827834,2788920.8341031605,False,False,1,49,DG AIPRIM,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,maximum_weight_asymmetric_hamiltonian_path,3010885.90333002,3013170.2977827834,2284.3944527632557,False,False,84,49,CA3 Basket CCK+,CA1 R Receiving Apical Targeting,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HICAP,beam_path_plus_local,2296681.679627749,3009132.4528086125,712450.7731808634,True,True,26,50,CA1 SO SO,DG Basket,Optimal solution certified
+DG HICAP,branch_and_bound,1069524.4263152736,3009132.4528086125,1939608.0264933389,True,True,46,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+DG HICAP,dynamic_programming,2282170.638044515,3009132.4528086125,726961.8147640973,True,True,21,50,CA1 SO SO,DG Basket,Optimal solution certified
+DG HICAP,feedback_arc_ordering,0.0,3009132.4528086125,3009132.4528086125,True,True,0,50,DG HICAP,DG Basket,Optimal solution certified
+DG HICAP,greedy_tree_path,184301.3192410892,3009132.4528086125,2824831.133567523,True,True,34,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+DG HICAP,maximum_spanning_tree,224243.8420783751,3009132.4528086125,2784888.6107302373,True,True,2,50,DG AIPRIM,DG Basket,Optimal solution certified
+DG HICAP,maximum_weight_asymmetric_hamiltonian_path,3006859.381927108,3009132.4528086125,2273.0708815045655,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+DG HIPP,beam_path_plus_local,2339834.079470595,3013159.636785034,673325.5573144392,True,True,27,50,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG HIPP,branch_and_bound,878003.7962047316,3013159.636785034,2135155.8405803023,True,True,42,50,CA1 R Receiving Apical Targeting,DG AIPRIM,Optimal solution certified
+DG HIPP,dynamic_programming,2281974.53357736,3013159.636785034,731185.1032076739,True,True,21,50,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG HIPP,feedback_arc_ordering,0.0,3013159.636785034,3013159.636785034,True,True,0,50,DG HIPP,DG AIPRIM,Optimal solution certified
+DG HIPP,greedy_tree_path,313875.1059076788,3013159.636785034,2699284.5308773555,True,True,27,50,DG MOLAX,DG AIPRIM,Optimal solution certified
+DG HIPP,maximum_spanning_tree,224047.7376112197,3013159.636785034,2789111.8991738143,True,True,2,50,DG AIPRIM,DG AIPRIM,Optimal solution certified
+DG HIPP,maximum_weight_asymmetric_hamiltonian_path,3010701.1782695763,3013159.636785034,2458.458515457809,True,True,84,50,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG HIPROM,beam_path_plus_local,2455755.300146849,3013183.8516150247,557428.5514681758,True,True,24,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG HIPROM,branch_and_bound,987726.4508531956,3013183.8516150247,2025457.4007618292,True,True,45,48,CA1 Perforant Path Associated,DG AIPRIM,Optimal solution certified
+DG HIPROM,dynamic_programming,2455645.4377284576,3013183.8516150247,557538.4138865671,True,True,20,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG HIPROM,feedback_arc_ordering,0.0,3013183.8516150247,3013183.8516150247,True,True,0,48,DG HIPROM,DG AIPRIM,Optimal solution certified
+DG HIPROM,greedy_tree_path,172965.07976526365,3013183.8516150247,2840218.7718497613,True,True,27,48,DG Basket,DG AIPRIM,Optimal solution certified
+DG HIPROM,maximum_spanning_tree,224249.1424377931,3013183.8516150247,2788934.7091772314,True,True,2,48,DG AIPRIM,DG AIPRIM,Optimal solution certified
+DG HIPROM,maximum_weight_asymmetric_hamiltonian_path,3010873.5844779667,3013183.8516150247,2310.2671370580792,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,beam_path_plus_local,2526026.9640266546,3013180.6524879606,487153.68846130604,True,True,25,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,branch_and_bound,1064677.181432739,3013180.6524879606,1948503.4710552217,True,True,44,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,dynamic_programming,2524548.1589493533,3013180.6524879606,488632.4935386074,True,True,19,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,feedback_arc_ordering,8.067746480781004,3013180.6524879606,3013172.5847414797,True,True,1,48,DG AIPRIM,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,greedy_tree_path,179454.0743585545,3013180.6524879606,2833726.578129406,True,True,32,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,maximum_spanning_tree,0.0,3013180.6524879606,3013180.6524879606,True,True,0,48,DG Hilar Ectopic Granule,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,maximum_weight_asymmetric_hamiltonian_path,3010883.640814108,3013180.6524879606,2297.0116738528013,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG MOLAX,beam_path_plus_local,2339882.2522298414,3013164.6748821028,673282.4226522613,False,False,27,50,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,branch_and_bound,1174731.0874090055,3013164.6748821028,1838433.5874730973,False,False,42,50,CA1 Perforant Path Associated,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,dynamic_programming,2282022.2954175314,3013164.6748821028,731142.3794645714,False,False,21,50,CA1 SO SO,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,feedback_arc_ordering,0.0,3013164.6748821028,3013164.6748821028,False,False,0,50,DG MOLAX,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,greedy_tree_path,403157.8583371581,3013164.6748821028,2610006.8165449444,False,False,28,50,CA1 Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,maximum_spanning_tree,224095.49945139143,3013164.6748821028,2789069.1754307114,False,False,2,50,DG AIPRIM,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,maximum_weight_asymmetric_hamiltonian_path,3010885.7750040423,3013164.6748821028,2278.899878060445,False,False,84,50,CA3 Basket CCK+,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOPP,beam_path_plus_local,2339907.1977814976,3013177.8218801217,673270.6240986241,True,True,26,50,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG MOPP,branch_and_bound,1073985.9710257882,3013177.8218801217,1939191.8508543335,True,True,44,50,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG MOPP,dynamic_programming,2282169.956760759,3013177.8218801217,731007.8651193627,True,True,21,50,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG MOPP,feedback_arc_ordering,0.0,3013177.8218801217,3013177.8218801217,True,True,0,50,DG MOPP,DG AIPRIM,Optimal solution certified
+DG MOPP,greedy_tree_path,133842.39947776182,3013177.8218801217,2879335.42240236,True,True,27,50,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG MOPP,maximum_spanning_tree,0.0,3013177.8218801217,3013177.8218801217,True,True,0,50,DG MOPP,DG AIPRIM,Optimal solution certified
+DG MOPP,maximum_weight_asymmetric_hamiltonian_path,3010842.6031757467,3013177.8218801217,2335.2187043749727,True,True,84,50,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG Mossy,beam_path_plus_local,2356572.188829602,3013182.465038934,656610.2762093316,True,True,27,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Mossy,branch_and_bound,1060643.5018869622,3013182.465038934,1952538.9631519716,True,True,44,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Mossy,dynamic_programming,2267921.0594772347,3013182.465038934,745261.4055616991,True,True,16,48,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Mossy,feedback_arc_ordering,17690.93784711118,3013182.465038934,2995491.5271918224,True,True,1,48,DG Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Mossy,greedy_tree_path,175420.3948127777,3013182.465038934,2837762.070226156,True,True,32,48,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Mossy,maximum_spanning_tree,225217.7139786307,3013182.465038934,2787964.7510603033,True,True,2,48,DG AIPRIM,DG AIPRIM,Optimal solution certified
+DG Mossy,maximum_weight_asymmetric_hamiltonian_path,3010884.797911057,3013182.465038934,2297.667127877008,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG Neurogliaform,beam_path_plus_local,2339897.564646956,3013179.2437389363,673281.6790919802,True,True,24,49,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Neurogliaform,branch_and_bound,1073730.255971364,3013179.2437389363,1939448.9877675723,True,True,45,49,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Neurogliaform,dynamic_programming,2280791.439779758,3013179.2437389363,732387.8039591783,True,True,18,49,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Neurogliaform,feedback_arc_ordering,0.0,3013179.2437389363,3013179.2437389363,True,True,0,49,DG Neurogliaform,DG AIPRIM,Optimal solution certified
+DG Neurogliaform,greedy_tree_path,188507.14889717952,3013179.2437389363,2824672.094841757,True,True,33,49,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Neurogliaform,maximum_spanning_tree,0.0,3013179.2437389363,3013179.2437389363,True,True,0,49,DG Neurogliaform,DG AIPRIM,Optimal solution certified
+DG Neurogliaform,maximum_weight_asymmetric_hamiltonian_path,3010825.853880236,3013179.2437389363,2353.389858700335,True,True,84,49,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG Semilunar Granule,beam_path_plus_local,2451478.405638556,3013177.368037874,561698.9623993179,True,True,25,49,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Semilunar Granule,branch_and_bound,1073784.5242172033,3013177.368037874,1939392.8438206706,True,True,45,49,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Semilunar Granule,dynamic_programming,2438182.1747342385,3013177.368037874,574995.1933036353,True,True,20,49,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Semilunar Granule,feedback_arc_ordering,224737.6925765448,3013177.368037874,2788439.675461329,True,True,2,49,DG AIPRIM,DG AIPRIM,Optimal solution certified
+DG Semilunar Granule,greedy_tree_path,188561.4171430189,3013177.368037874,2824615.950894855,True,True,33,49,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Semilunar Granule,maximum_spanning_tree,235453.2156104595,3013177.368037874,2777724.1524274144,True,True,3,49,DG Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Semilunar Granule,maximum_weight_asymmetric_hamiltonian_path,3010661.711438028,3013177.368037874,2515.656599845737,True,True,84,49,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG Total Molecular Layer,beam_path_plus_local,2339882.6172023546,3013162.569756358,673279.9525540033,True,True,27,50,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Total Molecular Layer,branch_and_bound,988509.4024219108,3013162.569756358,2024653.1673344471,True,True,45,50,CA1 Perforant Path Associated,DG AIPRIM,Optimal solution certified
+DG Total Molecular Layer,dynamic_programming,2281993.79119932,3013162.569756358,731168.7785570379,True,True,21,50,CA1 SO SO,DG AIPRIM,Optimal solution certified
+DG Total Molecular Layer,feedback_arc_ordering,0.0,3013162.569756358,3013162.569756358,True,True,0,50,DG Total Molecular Layer,DG AIPRIM,Optimal solution certified
+DG Total Molecular Layer,greedy_tree_path,188545.7385625352,3013162.569756358,2824616.831193823,True,True,34,50,CA1 Horizontal Axo Axonic,DG AIPRIM,Optimal solution certified
+DG Total Molecular Layer,maximum_spanning_tree,224066.9952331801,3013162.569756358,2789095.574523178,True,True,2,50,DG AIPRIM,DG AIPRIM,Optimal solution certified
+DG Total Molecular Layer,maximum_weight_asymmetric_hamiltonian_path,3010885.584478963,3013162.569756358,2276.985277394764,True,True,84,50,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+EC LI II Multipolar Pyramidal,beam_path_plus_local,2936552.0351134464,3051910.141734136,115358.10662068939,False,False,51,55,CA1 LMR,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,branch_and_bound,1517782.9885154597,3051910.141734136,1534127.153218676,False,False,47,55,CA1 Horizontal Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,dynamic_programming,2893464.0416000844,3051910.141734136,158446.1001340514,False,False,27,55,CA1 LMR,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,feedback_arc_ordering,1263370.0928697714,3051910.141734136,1788540.0488643644,False,False,4,55,CA1 Trilaminar,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,greedy_tree_path,629863.5213616544,3051910.141734136,2422046.6203724816,False,False,34,55,CA1 Horizontal Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,maximum_spanning_tree,696370.5696316779,3051910.141734136,2355539.5721024578,False,False,5,55,DG AIPRIM,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3049781.1263559056,3051910.141734136,2129.0153782302514,False,False,84,55,CA3 Basket CCK+,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,beam_path_plus_local,2947692.362133948,0.0,-2947692.362133948,False,False,54,0,CA1 SO SO,EC LI II Pyramidal Fan,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,branch_and_bound,1109642.566854573,0.0,-1109642.566854573,False,False,45,0,CA1 Horizontal Axo Axonic,EC LI II Pyramidal Fan,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,dynamic_programming,2896557.55314523,0.0,-2896557.55314523,False,False,22,0,CA1 SO SO,EC LI II Pyramidal Fan,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,feedback_arc_ordering,1270842.5299766192,0.0,-1270842.5299766192,False,False,5,0,CA1 Trilaminar,EC LI II Pyramidal Fan,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,greedy_tree_path,221723.099700768,0.0,-221723.099700768,False,False,32,0,CA1 Horizontal Axo Axonic,EC LI II Pyramidal Fan,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,maximum_spanning_tree,288230.1479707916,0.0,-288230.1479707916,False,False,3,0,DG AIPRIM,EC LI II Pyramidal Fan,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,maximum_weight_asymmetric_hamiltonian_path,3051213.6737161456,0.0,-3051213.6737161456,False,False,84,0,CA3 Basket CCK+,EC LI II Pyramidal Fan,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LII III Pyramidal Tripolar,beam_path_plus_local,2937843.155771755,0.0,-2937843.155771755,False,False,50,0,CA1 LMR,EC LII III Pyramidal Tripolar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LII III Pyramidal Tripolar,branch_and_bound,1144587.556294416,0.0,-1144587.556294416,False,False,47,0,CA1 Horizontal Axo Axonic,EC LII III Pyramidal Tripolar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LII III Pyramidal Tripolar,dynamic_programming,2897680.437303734,0.0,-2897680.437303734,False,False,28,0,CA1 LMR,EC LII III Pyramidal Tripolar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LII III Pyramidal Tripolar,feedback_arc_ordering,1234515.6004821202,0.0,-1234515.6004821202,False,False,3,0,CA1 Trilaminar,EC LII III Pyramidal Tripolar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LII III Pyramidal Tripolar,greedy_tree_path,256668.0891406107,0.0,-256668.0891406107,False,False,34,0,CA1 Horizontal Axo Axonic,EC LII III Pyramidal Tripolar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LII III Pyramidal Tripolar,maximum_spanning_tree,323175.1374106343,0.0,-323175.1374106343,False,False,5,0,DG AIPRIM,EC LII III Pyramidal Tripolar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal,beam_path_plus_local,2905621.35885392,3053508.633763947,147887.27491002716,False,False,47,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal,branch_and_bound,897854.1987591372,3053508.633763947,2155654.43500481,False,False,43,50,CA1 R Receiving Apical Targeting,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal,dynamic_programming,2871846.799131016,3053508.633763947,181661.83463293128,False,False,24,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal,feedback_arc_ordering,4323.962922313244,3053508.633763947,3049184.670841634,False,False,1,50,CA1 Perforant Path Associated,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal,greedy_tree_path,375224.4795918758,3053508.633763947,2678284.1541720713,False,False,33,50,CA1 Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal,maximum_spanning_tree,0.0,3053508.633763947,3053508.633763947,False,False,0,50,EC LIII Pyramidal,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051270.781694131,3053508.633763947,2237.8520698160864,False,False,84,50,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal Stellate,beam_path_plus_local,2924819.5382740297,3053431.1252541407,128611.58698011097,True,True,54,50,CA1 SO SO,DG Basket,Optimal solution certified
+EC LIII Pyramidal Stellate,branch_and_bound,951600.5721477933,3053431.1252541407,2101830.5531063476,True,True,43,50,CA1 R Receiving Apical Targeting,DG Basket,Optimal solution certified
+EC LIII Pyramidal Stellate,dynamic_programming,2874472.953033612,3053431.1252541407,178958.1722205286,True,True,22,50,CA1 SO SO,DG Basket,Optimal solution certified
+EC LIII Pyramidal Stellate,feedback_arc_ordering,246438.5079655447,3053431.1252541407,2806992.617288596,True,True,7,50,DG AIPRIM,DG Basket,Optimal solution certified
+EC LIII Pyramidal Stellate,greedy_tree_path,428970.8529805317,3053431.1252541407,2624460.272273609,True,True,33,50,CA1 Axo Axonic,DG Basket,Optimal solution certified
+EC LIII Pyramidal Stellate,maximum_spanning_tree,58070.33631096913,3053431.1252541407,2995360.7889431715,True,True,1,50,CA1 Perforant Path Associated,DG Basket,Optimal solution certified
+EC LIII Pyramidal Stellate,maximum_weight_asymmetric_hamiltonian_path,3051158.054372636,3053431.1252541407,2273.0708815045655,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+EC LIII Stellate,beam_path_plus_local,2905259.428848886,3053508.232939228,148248.80409034202,False,False,47,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Stellate,branch_and_bound,1111413.475137246,3053508.232939228,1942094.7578019819,False,False,47,50,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Stellate,dynamic_programming,2871898.0088745835,3053508.232939228,181610.22406464443,False,False,24,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Stellate,feedback_arc_ordering,4389.382931185234,3053508.232939228,3049118.8500080425,False,False,2,50,CA1 Perforant Path Associated,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Stellate,greedy_tree_path,223494.0079834408,3053508.232939228,2830014.224955787,False,False,34,50,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Stellate,maximum_spanning_tree,0.0,3053508.232939228,3053508.232939228,False,False,0,50,EC LIII Stellate,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Stellate,maximum_weight_asymmetric_hamiltonian_path,3051273.402670511,3053508.232939228,2234.8302687169053,False,False,84,50,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII V Bipolar Pyramidal,beam_path_plus_local,2904823.581203741,3053489.5768392063,148665.99563546525,True,True,46,50,CA1 SO SO,DG Basket,Optimal solution certified
+EC LIII V Bipolar Pyramidal,branch_and_bound,1116000.786681257,3053489.5768392063,1937488.7901579493,True,True,47,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+EC LIII V Bipolar Pyramidal,dynamic_programming,2872168.628571065,3053489.5768392063,181320.94826814113,True,True,24,50,CA1 SO SO,DG Basket,Optimal solution certified
+EC LIII V Bipolar Pyramidal,feedback_arc_ordering,234663.4265210802,3053489.5768392063,2818826.150318126,True,True,4,50,DG AIPRIM,DG Basket,Optimal solution certified
+EC LIII V Bipolar Pyramidal,greedy_tree_path,228081.31952745176,3053489.5768392063,2825408.2573117544,True,True,34,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+EC LIII V Bipolar Pyramidal,maximum_spanning_tree,294588.36779747537,3053489.5768392063,2758901.209041731,True,True,5,50,DG AIPRIM,DG Basket,Optimal solution certified
+EC LIII V Bipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051216.505957702,3053489.5768392063,2273.0708815041,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,beam_path_plus_local,2814773.8521618643,3053366.7092083204,238592.85704645608,True,True,53,50,CA3 Lucidum ORAX,DG Basket,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,branch_and_bound,956267.9102329102,3053366.7092083204,2097098.7989754102,True,True,49,50,CA1 R Receiving Apical Targeting,DG Basket,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,dynamic_programming,2324791.3602644764,3053366.7092083204,728575.348943844,True,True,29,50,CA3 Lucidum ORAX,DG Basket,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,feedback_arc_ordering,235705.0125868221,3053366.7092083204,2817661.696621498,True,True,5,50,DG AIPRIM,DG Basket,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,greedy_tree_path,433638.1910656488,3053366.7092083204,2619728.5181426713,True,True,39,50,CA1 Axo Axonic,DG Basket,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,maximum_spanning_tree,0.0,3053366.7092083204,3053366.7092083204,True,True,0,50,EC LIV VI Deep Multipolar Principal,DG Basket,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,3051093.638326816,3053366.7092083204,2273.0708815045655,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+EC LV Deep Pyramidal,beam_path_plus_local,2939537.4944243524,3053350.762105676,113813.26768132346,False,False,49,50,CA1 LMR,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LV Deep Pyramidal,branch_and_bound,955965.4648938722,3053350.762105676,2097385.2972118035,False,False,49,50,CA1 R Receiving Apical Targeting,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LV Deep Pyramidal,dynamic_programming,2894200.9958588136,3053350.762105676,159149.76624686224,False,False,29,50,CA1 LMR,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LV Deep Pyramidal,feedback_arc_ordering,11802.929656035376,3053350.762105676,3041547.8324496406,False,False,5,50,MEC LIII Superficial Multipolar Interneuron,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LV Deep Pyramidal,greedy_tree_path,433335.7457266107,3053350.762105676,2620015.0163790653,False,False,39,50,CA1 Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LV Deep Pyramidal,maximum_spanning_tree,0.0,3053350.762105676,3053350.762105676,False,False,0,50,EC LV Deep Pyramidal,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LV Deep Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051101.513785461,3053350.762105676,2249.248320214916,False,False,84,50,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Complex Pyramidal,beam_path_plus_local,2939430.5647617467,3053398.2891052994,113967.72434355272,True,True,49,50,CA1 LMR,DG Basket,Optimal solution certified
+LEC LIII Complex Pyramidal,branch_and_bound,1519137.3595392914,3053398.2891052994,1534260.929566008,True,True,49,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+LEC LIII Complex Pyramidal,dynamic_programming,2893708.6574701867,3053398.2891052994,159689.6316351127,True,True,28,50,CA1 LMR,DG Basket,Optimal solution certified
+LEC LIII Complex Pyramidal,feedback_arc_ordering,11988.761275447192,3053398.2891052994,3041409.5278298524,True,True,6,50,MEC LIII Superficial Multipolar Interneuron,DG Basket,Optimal solution certified
+LEC LIII Complex Pyramidal,greedy_tree_path,631217.8923854863,3053398.2891052994,2422180.3967198133,True,True,36,50,CA1 Horizontal Axo Axonic,DG Basket,Optimal solution certified
+LEC LIII Complex Pyramidal,maximum_spanning_tree,696615.1855017801,3053398.2891052994,2356783.1036035195,True,True,6,50,DG AIPRIM,DG Basket,Optimal solution certified
+LEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051125.218223795,3053398.2891052994,2273.0708815045655,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+LEC LIII Multipolar Principal,beam_path_plus_local,2939002.738192277,2636804.5432169926,-302198.1949752844,False,False,49,52,CA1 LMR,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,branch_and_bound,952694.7358191283,2636804.5432169926,1684109.8073978643,False,False,45,52,CA1 R Receiving Apical Targeting,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,dynamic_programming,2894003.493427736,2636804.5432169926,-257198.95021074358,False,False,28,52,CA1 LMR,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,feedback_arc_ordering,4796.590083700696,2636804.5432169926,2632007.953133292,False,False,3,52,CA1 Perforant Path Associated,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,greedy_tree_path,430065.0166518669,2636804.5432169926,2206739.5265651257,False,False,35,52,CA1 Axo Axonic,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,maximum_spanning_tree,696910.0214593299,2636804.5432169926,1939894.5217576628,False,False,6,52,DG AIPRIM,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,3050666.100060406,2636804.5432169926,-413861.5568434135,False,False,84,52,CA3 Basket CCK+,DG AIPRIM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LVI Multipolar Pyramidal,beam_path_plus_local,2923656.426427672,3052581.1663566884,128924.73992901621,True,True,53,50,CA1 SO SO,DG Basket,Optimal solution certified
+LEC LVI Multipolar Pyramidal,branch_and_bound,952998.7675729194,3052581.1663566884,2099582.398783769,True,True,46,50,CA1 R Receiving Apical Targeting,DG Basket,Optimal solution certified
+LEC LVI Multipolar Pyramidal,dynamic_programming,2874267.3002634207,3052581.1663566884,178313.8660932677,True,True,22,50,CA1 SO SO,DG Basket,Optimal solution certified
+LEC LVI Multipolar Pyramidal,feedback_arc_ordering,5100.621837491867,3052581.1663566884,3047480.5445191967,True,True,4,50,CA1 Perforant Path Associated,DG Basket,Optimal solution certified
+LEC LVI Multipolar Pyramidal,greedy_tree_path,430369.048405658,3052581.1663566884,2622212.1179510304,True,True,36,50,CA1 Axo Axonic,DG Basket,Optimal solution certified
+LEC LVI Multipolar Pyramidal,maximum_spanning_tree,0.0,3052581.1663566884,3052581.1663566884,True,True,0,50,LEC LVI Multipolar Pyramidal,DG Basket,Optimal solution certified
+LEC LVI Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3050308.095475184,3052581.1663566884,2273.0708815045655,True,True,84,50,CA3 Basket CCK+,DG Basket,Optimal solution certified
+MEC LII III Pyramidal Multiform,beam_path_plus_local,2939907.495734114,3053332.591634135,113425.09590002103,False,False,49,54,CA1 LMR,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,branch_and_bound,1116402.2009184298,3053332.591634135,1936930.3907157055,False,False,47,54,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,dynamic_programming,2893567.8661226514,3053332.591634135,159764.72551148385,False,False,28,54,CA1 LMR,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,feedback_arc_ordering,234367.00754307696,3053332.591634135,2818965.5840910585,False,False,3,54,DG AIPRIM,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,greedy_tree_path,228482.7337646244,3053332.591634135,2824849.857869511,False,False,34,54,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,maximum_spanning_tree,696474.3941542446,3053332.591634135,2356858.1974798907,False,False,6,54,DG AIPRIM,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,maximum_weight_asymmetric_hamiltonian_path,3051269.3897859408,3053332.591634135,2063.2018481944688,False,False,84,54,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,beam_path_plus_local,2905230.419647333,3053553.536713017,148323.11706568394,False,False,47,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,branch_and_bound,1110484.932888167,3053553.536713017,1943068.6038248502,False,False,47,50,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,dynamic_programming,2871840.16624943,3053553.536713017,181713.37046358734,False,False,24,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,feedback_arc_ordering,4399.708547962503,3053553.536713017,3049153.828165055,False,False,3,50,CA1 Perforant Path Associated,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,greedy_tree_path,222565.4657343617,3053553.536713017,2830988.0709786555,False,False,34,50,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,maximum_spanning_tree,0.0,3053553.536713017,3053553.536713017,False,False,0,50,MEC LII Oblique Pyramidal,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051313.0453537125,3053553.536713017,2240.4913593046367,False,False,84,50,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Stellate,beam_path_plus_local,2479382.4747954663,3052882.5796992923,573500.104903826,False,False,25,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Stellate,branch_and_bound,1149716.7605691426,3052882.5796992923,1903165.8191301497,False,False,47,50,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Stellate,dynamic_programming,2479269.2594414,3052882.5796992923,573613.3202578924,False,False,21,50,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Stellate,feedback_arc_ordering,1231326.554427429,3052882.5796992923,1821556.0252718632,False,False,2,50,CA1 Trilaminar,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Stellate,greedy_tree_path,261797.29341533736,3052882.5796992923,2791085.286283955,False,False,34,50,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Stellate,maximum_spanning_tree,328304.34168536094,3052882.5796992923,2724578.2380139316,False,False,5,50,DG AIPRIM,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Stellate,maximum_weight_asymmetric_hamiltonian_path,3050640.6173565555,3052882.5796992923,2241.962342736777,False,False,84,50,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Bipolar Complex Pyramidal,beam_path_plus_local,2939916.5149805965,3053412.162872439,113495.6478918423,False,False,51,50,CA1 LMR,DG HICAP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Bipolar Complex Pyramidal,branch_and_bound,1112762.9215735204,3053412.162872439,1940649.2412989184,False,False,47,50,CA1 Horizontal Axo Axonic,DG HICAP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Bipolar Complex Pyramidal,dynamic_programming,2893574.882019482,3053412.162872439,159837.2808529567,False,False,28,50,CA1 LMR,DG HICAP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Bipolar Complex Pyramidal,feedback_arc_ordering,11363.864978095256,3053412.162872439,3042048.2978943437,False,False,2,50,MEC LIII Superficial Multipolar Interneuron,DG HICAP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Bipolar Complex Pyramidal,greedy_tree_path,224843.454419715,3053412.162872439,2828568.708452724,False,False,34,50,CA1 Horizontal Axo Axonic,DG HICAP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Bipolar Complex Pyramidal,maximum_spanning_tree,696481.4100510755,3053412.162872439,2356930.7528213635,False,False,6,50,DG AIPRIM,DG HICAP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Bipolar Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051219.4129884085,3053412.162872439,2192.749884030316,False,False,84,50,CA3 Basket CCK+,DG HICAP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Complex Pyramidal,beam_path_plus_local,2939104.343231978,0.0,-2939104.343231978,False,False,51,0,CA1 LMR,MEC LIII Complex Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Complex Pyramidal,branch_and_bound,1120138.5191866118,0.0,-1120138.5191866118,False,False,47,0,CA1 Horizontal Axo Axonic,MEC LIII Complex Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Complex Pyramidal,dynamic_programming,2894016.094846084,0.0,-2894016.094846084,False,False,28,0,CA1 LMR,MEC LIII Complex Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Complex Pyramidal,feedback_arc_ordering,10502.673558883704,0.0,-10502.673558883704,False,False,1,0,MEC LIII Superficial Multipolar Interneuron,MEC LIII Complex Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Complex Pyramidal,greedy_tree_path,232219.05203280647,0.0,-232219.05203280647,False,False,34,0,CA1 Horizontal Axo Axonic,MEC LIII Complex Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Complex Pyramidal,maximum_spanning_tree,696922.6228776776,0.0,-696922.6228776776,False,False,6,0,DG AIPRIM,MEC LIII Complex Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3050267.688630164,0.0,-3050267.688630164,False,False,84,0,CA3 Basket CCK+,MEC LIII Complex Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,beam_path_plus_local,2570119.4939766983,2675977.4639305454,105857.96995384712,False,False,56,49,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,branch_and_bound,1109635.8456277282,2675977.4639305454,1566341.6183028172,False,False,46,49,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,dynamic_programming,2505137.5815699566,2675977.4639305454,170839.88236058876,False,False,21,49,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,feedback_arc_ordering,0.0,2675977.4639305454,2675977.4639305454,False,False,0,49,MEC LIII Superficial Multipolar Interneuron,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,greedy_tree_path,221716.3784739228,2675977.4639305454,2454261.0854566228,False,False,33,49,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,maximum_spanning_tree,288223.4267439464,2675977.4639305454,2387754.037186599,False,False,4,49,DG AIPRIM,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,maximum_weight_asymmetric_hamiltonian_path,2673738.490927704,2675977.4639305454,2238.9730028412305,False,False,84,49,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,beam_path_plus_local,2940082.8229013416,0.0,-2940082.8229013416,False,False,50,0,CA1 LMR,MEC LIII Superficial Trilayered Interneuron,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,branch_and_bound,1115990.5425370603,0.0,-1115990.5425370603,False,False,48,0,CA1 Horizontal Axo Axonic,MEC LIII Superficial Trilayered Interneuron,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,dynamic_programming,2893334.6929687564,0.0,-2893334.6929687564,False,False,28,0,CA1 LMR,MEC LIII Superficial Trilayered Interneuron,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,MEC LIII Superficial Trilayered Interneuron,MEC LIII Superficial Trilayered Interneuron,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,greedy_tree_path,228071.0753832551,0.0,-228071.0753832551,False,False,35,0,CA1 Horizontal Axo Axonic,MEC LIII Superficial Trilayered Interneuron,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,maximum_spanning_tree,696241.22100035,0.0,-696241.22100035,False,False,6,0,DG AIPRIM,MEC LIII Superficial Trilayered Interneuron,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,maximum_weight_asymmetric_hamiltonian_path,3050616.211603741,0.0,-3050616.211603741,False,False,84,0,CA3 Basket CCK+,MEC LIII Superficial Trilayered Interneuron,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,beam_path_plus_local,2905102.0947570205,3053310.984254692,148208.88949767174,False,False,47,49,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,branch_and_bound,1111665.231311497,3053310.984254692,1941645.7529431952,False,False,47,49,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,dynamic_programming,2871857.881495813,3053310.984254692,181453.1027588793,False,False,24,49,CA1 SO SO,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,feedback_arc_ordering,11512.93762986889,3053310.984254692,3041798.0466248235,False,False,3,49,MEC LIII Superficial Multipolar Interneuron,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,greedy_tree_path,223745.76415769185,3053310.984254692,2829565.2200970002,False,False,34,49,CA1 Horizontal Axo Axonic,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,maximum_spanning_tree,0.0,3053310.984254692,3053310.984254692,False,False,0,49,MEC LV Multipolar Pyramidal,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051069.0807244056,3053310.984254692,2241.903530286625,False,False,84,49,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,beam_path_plus_local,2940077.656442901,0.0,-2940077.656442901,False,False,51,0,CA1 LMR,MEC LV Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,branch_and_bound,1081759.266463718,0.0,-1081759.266463718,False,False,45,0,CA1 Horizontal Axo Axonic,MEC LV Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,dynamic_programming,2893861.3735837047,0.0,-2893861.3735837047,False,False,28,0,CA1 LMR,MEC LV Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,feedback_arc_ordering,233818.20057626648,0.0,-233818.20057626648,False,False,2,0,DG AIPRIM,MEC LV Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,greedy_tree_path,193839.7993099129,0.0,-193839.7993099129,False,False,32,0,CA1 Horizontal Axo Axonic,MEC LV Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,maximum_spanning_tree,260346.8475799365,0.0,-260346.8475799365,False,False,3,0,DG AIPRIM,MEC LV Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051247.1783702555,0.0,-3051247.1783702555,False,False,84,0,CA3 Basket CCK+,MEC LV Pyramidal,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,beam_path_plus_local,2939944.0863993843,3053423.703553029,113479.61715364456,False,False,51,52,CA1 LMR,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,branch_and_bound,1112591.6261184453,3053423.703553029,1940832.0774345836,False,False,47,52,CA1 Horizontal Axo Axonic,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,dynamic_programming,2893504.9143380625,3053423.703553029,159918.78921496635,False,False,28,52,CA1 LMR,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,feedback_arc_ordering,11731.448776117975,3053423.703553029,3041692.254776911,False,False,4,52,MEC LIII Superficial Multipolar Interneuron,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,greedy_tree_path,224672.15896464,3053423.703553029,2828751.544588389,False,False,34,52,CA1 Horizontal Axo Axonic,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,maximum_spanning_tree,291179.20723466366,3053423.703553029,2762244.4963183654,False,False,5,52,DG AIPRIM,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3051246.9844071968,3053423.703553029,2176.7191458321176,False,False,84,52,CA3 Basket CCK+,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,beam_path_plus_local,2906495.2355815405,3049538.777060084,143043.54147854354,False,False,46,50,CA1 SO SO,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,branch_and_bound,955331.9071531928,3049538.777060084,2094206.8699068911,False,False,48,50,CA1 R Receiving Apical Targeting,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,dynamic_programming,2870125.711993417,3049538.777060084,179413.06506666727,False,False,25,50,CA1 SO SO,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,feedback_arc_ordering,0.0,3049538.777060084,3049538.777060084,False,False,0,50,MEC LV VI Pyramidal Polymorphic,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,greedy_tree_path,432702.1879859312,3049538.777060084,2616836.589074153,False,False,38,50,CA1 Axo Axonic,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,maximum_spanning_tree,0.0,3049538.777060084,3049538.777060084,False,False,0,50,MEC LV VI Pyramidal Polymorphic,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,maximum_weight_asymmetric_hamiltonian_path,3047311.787943144,3049538.777060084,2226.9891169401817,False,False,84,50,CA3 Basket CCK+,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+SUB CA1 Projecting Pyramidal,beam_path_plus_local,2469338.4744826388,3013181.579003664,543843.1045210254,True,True,27,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+SUB CA1 Projecting Pyramidal,branch_and_bound,988403.0228940488,3013181.579003664,2024778.5561096154,True,True,45,49,CA1 Perforant Path Associated,CA1 SO SO,Optimal solution certified
+SUB CA1 Projecting Pyramidal,dynamic_programming,2454346.6372358715,3013181.579003664,558834.9417677927,True,True,20,49,CA1 SO SO,CA1 SO SO,Optimal solution certified
+SUB CA1 Projecting Pyramidal,feedback_arc_ordering,2990.9938020416625,3013181.579003664,3010190.5852016225,True,True,1,49,CA1 Perforant Path Associated QuadD,CA1 SO SO,Optimal solution certified
+SUB CA1 Projecting Pyramidal,greedy_tree_path,21752.2057329523,3013181.579003664,2991429.373270712,True,True,9,49,CA1 Axo Axonic,CA1 SO SO,Optimal solution certified
+SUB CA1 Projecting Pyramidal,maximum_spanning_tree,13670.853365857882,3013181.579003664,2999510.725637806,True,True,2,49,MEC LV VI Pyramidal Polymorphic,CA1 SO SO,Optimal solution certified
+SUB CA1 Projecting Pyramidal,maximum_weight_asymmetric_hamiltonian_path,3010878.403090002,3013181.579003664,2303.175913662184,True,True,84,49,CA3 Basket CCK+,CA1 SO SO,Optimal solution certified

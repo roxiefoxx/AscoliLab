@@ -1,0 +1,322 @@
+CELL 1
+# Triad Spectral Analysis
+
+Computes eigenvalues of the 3x3 weighted adjacency matrix for each spatially possible triad.
+
+## Background
+
+Each triad is represented as a 3x3 directed weighted adjacency matrix **W** where:
+- `W[i,j]` = weight of the edge from node i to node j (from `w_ij_gaa.csv`)
+- Diagonal entries are zero (no self-connections)
+- Positive values = excitatory, negative = inhibitory
+
+The eigenvalues of **W** capture how signals propagate through the triad:
+
+| Measure | Interpretation |
+|---|---|
+| **Spectral radius** `max(|lambda|)` | Maximum amplification rate of the circuit |
+| **Re(lambda_1)** | Positive = net excitatory amplification; negative = net inhibitory damping |
+| **Im(lambda_1)** | Non-zero = circuit supports oscillatory dynamics |
+| **Frobenius norm** | Overall signal energy across all edges |
+| **Determinant** | Zero = singular (rank < 3); non-zero = full rank |
+
+### Notes on complex eigenvalues
+Because **W** is real but asymmetric (directed graph), eigenvalues may be complex,
+always appearing as conjugate pairs `a +/- bi`.
+A non-zero imaginary part means the triad supports oscillatory dynamics.
+
+### Note on trace
+Since there are no self-connections, `trace(W) = 0` for all triads,
+meaning the sum of all three eigenvalues is always zero.
+Of the 4,048 triads, 917 have complex dominant eigenvalues and 2,494 are singular (det=0).
+
+CELL 2
+import pandas as pd
+import numpy as np
+from itertools import combinations
+from pathlib import Path
+
+DATA_DIR   = Path('matrices')
+OUTPUT_DIR = Path('outputs/triads')
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+CELL 3
+w_ij = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+nodes = list(w_ij.index)
+n     = len(nodes)
+W     = w_ij.values
+
+netlist = pd.read_csv(DATA_DIR / 'netlist_72_v7.csv')
+netlist['Presynaptic Neuron Type']  = netlist['Presynaptic Neuron Type'].str.strip()
+netlist['Postsynaptic Neuron Type'] = netlist['Postsynaptic Neuron Type'].str.strip()
+possible_pairs = set(zip(netlist['Presynaptic Neuron Type'],
+                         netlist['Postsynaptic Neuron Type']))
+POSSIBLE = np.zeros((n, n), dtype=bool)
+for pre, post in possible_pairs:
+    if pre in nodes and post in nodes:
+        POSSIBLE[nodes.index(pre), nodes.index(post)] = True
+
+izh = pd.read_csv(DATA_DIR / 'izhikevich_72_v3.csv')
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+izh['E/I']         = izh['E/I'].str.upper().str.strip()
+ei_map = izh.set_index('Neuron Type')['E/I'].to_dict()
+ei_map['MEC LV Multipolar Pyramidal'] = 'E'
+
+print(f'Nodes: {n}  |  Spatial pairs: {len(possible_pairs)}')
+
+Nodes: 72  |  Spatial pairs: 1128
+
+
+CELL 4
+# ── Worked examples: G and D triads ───────────────────────────────
+
+def triad_eigenvalues(n1, n2, n3, label=''):
+    node_list = [n1, n2, n3]
+    M = np.array([[w_ij.loc[r, c] for c in node_list] for r in node_list])
+    eigs = np.linalg.eigvals(M)
+    dom  = eigs[np.argmax(np.abs(eigs))]
+    sr   = np.max(np.abs(eigs))
+    fn   = np.linalg.norm(M, 'fro')
+    det  = np.linalg.det(M)
+
+    print(f'=== {label} ===')
+    print(f'  Nodes: {n1} / {n2} / {n3}')
+    print()
+    print('  Weight matrix W:')
+    for i, rn in enumerate(node_list):
+        row_str = '  '.join(f'{M[i,j]:>14.2f}' for j in range(3))
+        print(f'    [ {row_str} ]  <- {rn}')
+    print()
+    print('  Eigenvalues (sorted by |lambda|):')
+    for idx_e, e in enumerate(sorted(eigs, key=lambda x: -abs(x))):
+        if abs(e.imag) > 1e-6:
+            print(f'    lambda_{idx_e+1} = {e.real:+.4f} + {e.imag:+.4f}i  (complex)')
+        else:
+            print(f'    lambda_{idx_e+1} = {e.real:+.4f}  (real)')
+    print()
+    print(f'  Spectral radius:  {sr:>14,.4f}')
+    print(f'  Re(lambda_1):     {dom.real:>+14,.4f}')
+    print(f'  Im(lambda_1):     {dom.imag:>+14,.4f}')
+    print(f'  Frobenius norm:   {fn:>14,.4f}')
+    print(f'  Determinant:      {det:.4e}')
+    print(f'  Singular:         {abs(det) < 1e-3}')
+    print()
+    return M, eigs
+
+Mg, eig_g = triad_eigenvalues(
+    'DG Granule', 'CA3 Pyramidal', 'CA1 Perforant Path Associated',
+    label='Superpattern G -- Feedback Loop')
+
+Md, eig_d = triad_eigenvalues(
+    'DG Granule', 'CA2 Basket', 'CA2 SP SR',
+    label='Superpattern D -- Downlink to Mutual Dyad')
+
+=== Superpattern G -- Feedback Loop ===
+  Nodes: DG Granule / CA3 Pyramidal / CA1 Perforant Path Associated
+
+  Weight matrix W:
+    [           0.00        19094.66            0.00 ]  <- DG Granule
+    [           0.00       266540.71        78833.56 ]  <- CA3 Pyramidal
+    [        -410.16            0.00         -469.13 ]  <- CA1 Perforant Path Associated
+
+  Eigenvalues (sorted by |lambda|):
+    lambda_1 = +266532.0368  (real)
+    lambda_2 = -1769.5398  (real)
+    lambda_3 = +1309.0889  (real)
+
+  Spectral radius:    266,532.0368
+  Re(lambda_1):      +266,532.0368
+  Im(lambda_1):            +0.0000
+  Frobenius norm:     278,610.2588
+  Determinant:      -6.1742e+11
+  Singular:         False
+
+=== Superpattern D -- Downlink to Mutual Dyad ===
+  Nodes: DG Granule / CA2 Basket / CA2 SP SR
+
+  Weight matrix W:
+    [           0.00       520440.61            0.00 ]  <- DG Granule
+    [           0.00        -5327.32        -2453.76 ]  <- CA2 Basket
+    [           0.00         -156.67         -101.47 ]  <- CA2 SP SR
+
+  Eigenvalues (sorted by |lambda|):
+    lambda_1 = -5399.8810  (real)
+    lambda_2 = -28.9134  (real)
+    lambda_3 = +0.0000  (real)
+
+  Spectral radius:      5,399.8810
+  Re(lambda_1):        -5,399.8810
+  Im(lambda_1):            +0.0000
+  Frobenius norm:     520,473.6968
+  Determinant:      0.0000e+00
+  Singular:         True
+
+
+
+CELL 5
+# ── Full enumeration: eigenvalues for all 4,048 triads ─────────────
+
+# Load superpattern classifications (run superpattern_counts.ipynb first)
+sp_path = OUTPUT_DIR / 'superpattern_counts_per_combination.csv'
+if sp_path.exists():
+    sp_df = pd.read_csv(sp_path)[['node1','node2','node3','superpattern','ei_pattern']]
+    sp_lookup = {(r.node1, r.node2, r.node3): (r.superpattern, r.ei_pattern)
+                 for _, r in sp_df.iterrows()}
+    print('Loaded superpattern classifications.')
+else:
+    sp_lookup = {}
+    print('WARNING: superpattern_counts_per_combination.csv not found.')
+    print('Run superpattern_counts.ipynb first to populate superpattern column.')
+
+records = []
+
+for i, j, k in combinations(range(n), 3):
+    if not (POSSIBLE[i,j] or POSSIBLE[j,i]): continue
+    if not (POSSIBLE[i,k] or POSSIBLE[k,i]): continue
+    if not (POSSIBLE[j,k] or POSSIBLE[k,j]): continue
+
+    node_list = [nodes[i], nodes[j], nodes[k]]
+    M = W[np.ix_([i,j,k], [i,j,k])].copy()
+    np.fill_diagonal(M, 0)
+
+    eigs = np.linalg.eigvals(M)
+    eigs_sorted = sorted(eigs, key=lambda x: -abs(x))
+    lam1, lam2, lam3 = eigs_sorted
+
+    sp, ei_pat = sp_lookup.get(tuple(node_list), ('', ''))
+
+    records.append({
+        'node1':           nodes[i],
+        'node2':           nodes[j],
+        'node3':           nodes[k],
+        'superpattern':    sp,
+        'ei_pattern':      ei_pat,
+        'lam1_real':       lam1.real,
+        'lam1_imag':       lam1.imag,
+        'lam1_abs':        abs(lam1),
+        'lam1_complex':    abs(lam1.imag) > 1e-6,
+        'lam2_real':       lam2.real,
+        'lam2_imag':       lam2.imag,
+        'lam2_abs':        abs(lam2),
+        'lam3_real':       lam3.real,
+        'lam3_imag':       lam3.imag,
+        'lam3_abs':        abs(lam3),
+        'spectral_radius': abs(lam1),
+        'frobenius_norm':  np.linalg.norm(M, 'fro'),
+        'determinant':     np.linalg.det(M),
+        'is_singular':     abs(np.linalg.det(M)) < 1e-3,
+        'has_complex_eig': any(abs(e.imag) > 1e-6 for e in eigs),
+    })
+
+spec_df = pd.DataFrame(records)
+print(f'Triads computed:             {len(spec_df):,}')
+print(f'With complex eigenvalues:    {spec_df["has_complex_eig"].sum():,}')
+print(f'Singular (det ~ 0):          {spec_df["is_singular"].sum():,}')
+print(f'Dominant eigenvalue is real: {(~spec_df["lam1_complex"]).sum():,}')
+
+Loaded superpattern classifications.
+Triads computed:             4,048
+With complex eigenvalues:    1,146
+Singular (det ~ 0):          2,494
+Dominant eigenvalue is real: 3,131
+
+
+CELL 6
+# ── Summary statistics ─────────────────────────────────────────────
+
+ORDER = ['-C','-B','-A','A','B','B*','C','D','E','F','G','H','I/J','J*','K','L','M']
+
+print('=== Spectral radius by superpattern ===')
+sr_by_sp = (spec_df.groupby('superpattern')['spectral_radius']
+            .agg(['count','mean','median','min','max'])
+            .round(2))
+present_order = [sp for sp in ORDER if sp in sr_by_sp.index]
+print(sr_by_sp.reindex(present_order).to_string())
+print()
+
+print('=== Complex eigenvalue frequency by superpattern ===')
+cx_by_sp = (spec_df.groupby('superpattern')['has_complex_eig']
+            .agg(['sum','count'])
+            .rename(columns={'sum':'n_complex','count':'n_total'}))
+cx_by_sp['pct_complex'] = (cx_by_sp['n_complex'] / cx_by_sp['n_total'] * 100).round(1)
+print(cx_by_sp.reindex(present_order).to_string())
+
+=== Spectral radius by superpattern ===
+              count      mean     median      min        max
+superpattern                                                
+-B                1      0.00       0.00     0.00       0.00
+B                 3      0.00       0.00     0.00       0.00
+B*               21      0.00       0.00     0.00       0.00
+C                 1      0.00       0.00     0.00       0.00
+D                33   3271.64     833.63   332.21   80806.90
+E               992      0.00       0.00     0.00       0.00
+F                 3  83133.44  110913.35  8525.47  129961.50
+G                 5   3572.88    2530.21   585.59    8515.16
+H               882   6339.70     810.42     6.37  110913.35
+J*              188  10929.10    1916.93    15.10  183294.15
+K               558  14039.29    1319.20     6.37  195693.76
+L               824  15982.39    3399.87    22.83  225443.52
+M               537  23315.33   10058.08    90.32  253325.37
+
+=== Complex eigenvalue frequency by superpattern ===
+              n_complex  n_total  pct_complex
+superpattern                                 
+-B                    0        1          0.0
+B                     0        3          0.0
+B*                    0       21          0.0
+C                     0        1          0.0
+D                     1       33          3.0
+E                     0      992          0.0
+F                     1        3         33.3
+G                     5        5        100.0
+H                   285      882         32.3
+J*                  135      188         71.8
+K                   110      558         19.7
+L                   420      824         51.0
+M                   189      537         35.2
+
+
+CELL 7
+# ── Save ───────────────────────────────────────────────────────────
+out_cols = [
+    'node1','node2','node3','superpattern','ei_pattern',
+    'spectral_radius',
+    'lam1_real','lam1_imag','lam1_abs','lam1_complex',
+    'lam2_real','lam2_imag','lam2_abs',
+    'lam3_real','lam3_imag','lam3_abs',
+    'frobenius_norm','determinant','is_singular','has_complex_eig',
+]
+spec_df[out_cols].to_csv(OUTPUT_DIR / 'triad_spectral.csv', index=False)
+print(f'Saved -> outputs/triads/triad_spectral.csv  ({len(spec_df):,} rows)')
+print()
+
+print('=== Top 10 triads by spectral radius ===')
+top = spec_df.nlargest(10, 'spectral_radius')[[
+    'node1','node2','node3','superpattern','ei_pattern',
+    'spectral_radius','lam1_real','lam1_imag','has_complex_eig']]
+for _, r in top.iterrows():
+    cx = '(complex)' if r['has_complex_eig'] else '(real)'
+    sp_str = str(r['superpattern']).ljust(4)
+    print(f'  [{sp_str}][{r["ei_pattern"]}] '
+          f'{r["node1"]} / {r["node2"]} / {r["node3"]}'
+          f'  SR={r["spectral_radius"]:>12,.0f}  '
+          f'lam1={r["lam1_real"]:+.1f}+{r["lam1_imag"]:+.1f}i {cx}')
+
+Saved -> outputs/triads/triad_spectral.csv  (4,048 rows)
+
+=== Top 10 triads by spectral radius ===
+  [M   ][EEE] EC LI II Multipolar Pyramidal / EC LI II Pyramidal Fan / EC LII III Pyramidal Tripolar  SR=     253,325  lam1=+253325.4++0.0i (real)
+  [L   ][EEE] DG Granule / DG Mossy / CA3c Pyramidal  SR=     225,444  lam1=+225443.5++0.0i (real)
+  [M   ][EEE] EC LI II Multipolar Pyramidal / MEC LII Stellate / EC LII III Pyramidal Tripolar  SR=     216,081  lam1=+216081.2++0.0i (real)
+  [M   ][EEE] EC LI II Multipolar Pyramidal / EC LII III Pyramidal Tripolar / LEC LIII Complex Pyramidal  SR=     203,413  lam1=+203413.3++0.0i (real)
+  [M   ][EEE] EC LI II Multipolar Pyramidal / EC LII III Pyramidal Tripolar / LEC LIII Multipolar Principal  SR=     202,704  lam1=+202703.7++0.0i (real)
+  [M   ][EEE] EC LI II Multipolar Pyramidal / EC LII III Pyramidal Tripolar / MEC LIII Complex Pyramidal  SR=     201,578  lam1=+201577.6++0.0i (real)
+  [M   ][EEE] EC LI II Multipolar Pyramidal / EC LII III Pyramidal Tripolar / MEC LV Pyramidal  SR=     198,935  lam1=+198935.1++0.0i (real)
+  [M   ][EEE] EC LI II Multipolar Pyramidal / MEC LII III Pyramidal Multiform / EC LII III Pyramidal Tripolar  SR=     198,858  lam1=+198857.5++0.0i (real)
+  [L   ][EEE] EC LI II Multipolar Pyramidal / EC LII III Pyramidal Tripolar / EC LIII Pyramidal  SR=     198,163  lam1=+198162.6++0.0i (real)
+  [L   ][EEE] EC LI II Multipolar Pyramidal / EC LII III Pyramidal Tripolar / EC LIII V Bipolar Pyramidal  SR=     198,038  lam1=+198037.7++0.0i (real)
+
+
+CELL 8

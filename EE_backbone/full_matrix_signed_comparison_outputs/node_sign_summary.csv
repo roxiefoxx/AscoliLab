@@ -1,0 +1,86 @@
+node,n_positive_outgoing,n_negative_outgoing
+CA1 Axo Axonic,0,2
+CA1 Back Projection,0,53
+CA1 Basket,0,10
+CA1 Basket CCK+,0,10
+CA1 Bistratified,0,27
+CA1 Horizontal Axo Axonic,0,2
+CA1 Horizontal Basket,0,10
+CA1 Ivy,0,27
+CA1 LMR,0,19
+CA1 Neurogliaform,0,14
+CA1 Neurogliaform Projecting,0,25
+CA1 O LM,0,14
+CA1 O LMR,0,19
+CA1 OR LM,0,14
+CA1 Oriens Alveus,0,21
+CA1 Oriens Bistratified,0,25
+CA1 Perforant Path Associated,0,26
+CA1 Perforant Path Associated QuadD,0,12
+CA1 Pyramidal,30,0
+CA1 Quadrilaminar,0,28
+CA1 R Receiving Apical Targeting,0,19
+CA1 Radial Trilaminar,0,27
+CA1 Radiatum,0,17
+CA1 Radiatum Giant,20,0
+CA1 Recurrent O LM,0,26
+CA1 SO SO,0,20
+CA1 Schaffer Collateral Associated,0,27
+CA1 Trilaminar,0,28
+CA2 Basket,0,5
+CA2 Bistratified,0,31
+CA2 Pyramidal,55,0
+CA2 SP SR,0,5
+CA2 Wide Arbor Basket,0,21
+CA3 Axo Axonic,0,2
+CA3 Basket,0,6
+CA3 Basket CCK+,0,6
+CA3 Granule,10,0
+CA3 Horizontal Axo Axonic,0,2
+CA3 LMR Targeting,0,10
+CA3 Lucidum ORAX,0,15
+CA3 Mossy Fiber Associated,0,22
+CA3 Mossy Fiber Associated ORDEN,0,21
+CA3 O LM,0,13
+CA3 Pyramidal,44,0
+CA3 Spiny Lucidum,0,24
+CA3 Trilaminar,0,41
+CA3c Pyramidal,57,0
+DG AIPRIM,0,12
+DG Axo Axonic,0,3
+DG Basket,0,7
+DG Granule,24,0
+DG HICAP,0,10
+DG HIPP,0,12
+DG HIPROM,0,30
+DG Hilar Ectopic Granule,20,0
+DG MOLAX,0,13
+DG MOPP,0,12
+DG Mossy,12,0
+DG Neurogliaform,0,13
+DG Semilunar Granule,22,0
+DG Total Molecular Layer,0,15
+EC LI II Multipolar Pyramidal,19,0
+EC LI II Pyramidal Fan,32,0
+EC LII III Pyramidal Tripolar,32,0
+EC LIII Pyramidal,34,0
+EC LIII Pyramidal Stellate,28,0
+EC LIII Stellate,13,0
+EC LIII V Bipolar Pyramidal,19,0
+EC LIV VI Deep Multipolar Principal,13,0
+EC LV Deep Pyramidal,9,0
+LEC LIII Complex Pyramidal,12,0
+LEC LIII Multipolar Principal,12,0
+LEC LVI Multipolar Pyramidal,10,0
+MEC LII III Pyramidal Multiform,20,0
+MEC LII Oblique Pyramidal,13,0
+MEC LII Stellate,41,0
+MEC LIII Bipolar Complex Pyramidal,19,0
+MEC LIII Complex Pyramidal,19,0
+MEC LIII Superficial Multipolar Interneuron,0,17
+MEC LIII Superficial Trilayered Interneuron,0,17
+MEC LV Multipolar Pyramidal,16,0
+MEC LV Pyramidal,34,0
+MEC LV Superficial Pyramidal,20,0
+MEC LV VI Pyramidal Polymorphic,3,0
+SUB CA1 Projecting Pyramidal,22,0

@@ -1,0 +1,679 @@
+{
+  "notebooks_scanned": 88,
+  "notebooks_updated": 53,
+  "executed": false,
+  "changes": [
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\EE_backbone\\_pre_sync_backup_20260905\\ei_backbone_analysis.ipynb",
+      "changed_code_cells": [
+        10
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "bd994c30c908a50aa21e923fb01718c293b5e2a37c14c67b0f4869e964093d28",
+      "after_sha256": "b0b81bd1d673cc76b40722a942dc2cf47d36df1241feaff079991df10083585e",
+      "changed_source_cells": [
+        9,
+        10
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\EE_backbone\\ei_backbone_analysis.ipynb",
+      "changed_code_cells": [
+        10
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "a1e5c2f57e948ff0e784b5870e078cf67a6346d8bcd7df04b1c3836155562587",
+      "after_sha256": "9839c7f23314f5ba63b68944b476eac86480492d3f1fabcfcca9d6df5c7dd8c1",
+      "changed_source_cells": [
+        9,
+        10
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\inhib_modulation\\notebooks\\01_inhibitory_modulation_backbone_workflow.ipynb",
+      "changed_code_cells": [
+        12
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "835c88e3ada7fd01f8a0b492d313a11ccc6afc32edb49c091399ab2ae4cc9869",
+      "after_sha256": "46d0eb1938d2fe2b423d7b57727fff4794da198940429d76a8cf85fb5b8c782f",
+      "changed_source_cells": [
+        11,
+        12
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\inhib_modulation\\notebooks\\02_inhibitory_modulation_analysis.ipynb",
+      "changed_code_cells": [],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "ba55a21f20fdbbf1072b35cbdf627220ab39a9a993f4a4baa586a9dd6a1670bc",
+      "after_sha256": "717e143e6dc56de0fd0a78ea811fc677434a978718cd4514774b0d2160e53e44",
+      "changed_source_cells": []
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\inhib_modulation\\notebooks\\inhibitory_modulation_analysis.ipynb",
+      "changed_code_cells": [],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "d65bf58a6f1f6e50c6fe65049c6fb63f577c1b1118dbb7ab07fe90e063525d43",
+      "after_sha256": "a81097c10697bb7f178b58bc975578c711e127ca58bfa19ac8a968b3a834c60f",
+      "changed_source_cells": []
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\jacobian_analysis\\01_jacobian_construction.ipynb",
+      "changed_code_cells": [
+        2,
+        27
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "3ded5815ddd96f61b9719a0ebce5f235cf9c5073f5bb6ad54b74d92ffebf73ef",
+      "after_sha256": "5ed525aa9f6170ca94b5f10c1b697e78b4dbedd5c9939591f5142dc907e3d89f",
+      "changed_source_cells": [
+        2,
+        27
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\jacobian_analysis\\02_jacobian_schur_modes.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "5abd9ce4975a991968e2e1f6e197d47c6a6ab7c9a44a3c496b957d7cdbba7e24",
+      "after_sha256": "3f19552dabc453178a88298a8c20968b484246c98fe3f921d241797736c4e59f",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\jacobian_analysis\\03_jacobian_transient_amplification.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "75302bca3a82660b3902201824da5958bd95c28f3e5d9c16e2e94a87f3d33ad4",
+      "after_sha256": "76316977d8c93eac2d09a3f77d919376def58450ae2ca1fc77ac87f14e80f208",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\jacobian_analysis\\04_jacobian_ablation_tests.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "a98a4a61036792686a4efb4e2397c73e7012a1099eec975e2c35949d838119e2",
+      "after_sha256": "60d539b41ae6c96b59858881200cb215476ab9eb6e0baa78fb696e91fdef3bfd",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\jacobian_analysis\\05_jacobian_ei_block_fractures.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "9ff199689e7986832aa40c38adcee696b93b7f17154b7467c3cf455adf1b6ea2",
+      "after_sha256": "13215d8f6c8362bcfb1744de63f53580627a95397712ef722c2a3f1f3eaca122",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\jacobian_analysis\\06_jacobian_compare_variants.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "715b1d12159f9144b1e2e1e5693781bce2f28a95fb57a8ad1971df6cdc9bec71",
+      "after_sha256": "334f2d354f3608c5bf698ec6765a9ae4b986222d6f25f9605e6abdfbc2cefb47",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\motif_analysis\\triad_ablation_stability.ipynb",
+      "changed_code_cells": [
+        2,
+        15
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "50794372a7f0184521527ef8c08ffbc252a5f4e5ee1617b5f6c08598f4e3d9fd",
+      "after_sha256": "9eecb92bcd4b86eca0144e23e829c18c5c4624f738579111287113859a03dccc",
+      "changed_source_cells": [
+        2,
+        15
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\non-normal_matrices\\analyses\\mij_paper_replication.ipynb",
+      "changed_code_cells": [],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "d12d36db62b701906dbb81c32d661d8d7b93b162a26d207992233158213ff313",
+      "after_sha256": "ba3dfdec669056c6e331d5273a1b2bcd4713a18d3336809ff1d5ecb2551e683b",
+      "changed_source_cells": []
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\notebook_templates\\01_jacobian_construction.ipynb",
+      "changed_code_cells": [
+        2,
+        27
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "3ded5815ddd96f61b9719a0ebce5f235cf9c5073f5bb6ad54b74d92ffebf73ef",
+      "after_sha256": "5ed525aa9f6170ca94b5f10c1b697e78b4dbedd5c9939591f5142dc907e3d89f",
+      "changed_source_cells": [
+        2,
+        27
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\notebook_templates\\01_schur_eigenmodes.ipynb",
+      "changed_code_cells": [
+        7
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "c1dc6219049f32b3688e3337c76f8fdfa02491626f5d8d0f2aa2cb1908b3486b",
+      "after_sha256": "ab1ca04da6c71b24a7693b682ec5a1c00e60cea450ce0ad0a5eb288c9a7ec865",
+      "changed_source_cells": [
+        7
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\notebook_templates\\02_inhibitory_modulation_analysis.ipynb",
+      "changed_code_cells": [],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "ba55a21f20fdbbf1072b35cbdf627220ab39a9a993f4a4baa586a9dd6a1670bc",
+      "after_sha256": "717e143e6dc56de0fd0a78ea811fc677434a978718cd4514774b0d2160e53e44",
+      "changed_source_cells": []
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\notebook_templates\\03_schur_signal.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "39c4dcf058d5075457c765dd7d98adb0b80c04254e92ade516493a1071187a85",
+      "after_sha256": "7aa1dd9b2d8a4a9a236b4d6d88504818f43665289caf1662c989b7cae6e11ae7",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\notebook_templates\\07_inhibitory_modulation.ipynb",
+      "changed_code_cells": [
+        3
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "fa015db1506315ad2cdcff1bb85209503b6b267b4636dd31b01b1bc185181191",
+      "after_sha256": "1a3a43b3e402fc81af5dc6c3238b6d530a8c0afbe290e92ae705d68f544357e1",
+      "changed_source_cells": [
+        3
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\notebook_templates\\08_inhibitory_compare.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "76d14a06fd05cf67a0a8682011123f5ae0aa2d0e1cf55181d9f073111e474b91",
+      "after_sha256": "07be2ffd704a1c7224e7afff05bb3151dd11c05f52e7f1dcacc03478a36cd2b3",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\01_schur_eigenmodes.ipynb",
+      "changed_code_cells": [
+        7
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "c1dc6219049f32b3688e3337c76f8fdfa02491626f5d8d0f2aa2cb1908b3486b",
+      "after_sha256": "ab1ca04da6c71b24a7693b682ec5a1c00e60cea450ce0ad0a5eb288c9a7ec865",
+      "changed_source_cells": [
+        7
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\02_schur_eigenmodes_compare.ipynb",
+      "changed_code_cells": [
+        3
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "866e16ea75a56c7f3528af6ad9245846d6c777a40fafd34e517354b87ae2ef67",
+      "after_sha256": "288a5df61335eb0e6faa74b2507d6663b13c31ac44ac3496131fca6149b753be",
+      "changed_source_cells": [
+        3
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\03_schur_signal.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "39c4dcf058d5075457c765dd7d98adb0b80c04254e92ade516493a1071187a85",
+      "after_sha256": "7aa1dd9b2d8a4a9a236b4d6d88504818f43665289caf1662c989b7cae6e11ae7",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\04_schur_signal_compare.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "3af709a32d5788a475d998a19e9c36ab8ceb9458ae5da6114b813a2a2ea409ec",
+      "after_sha256": "30b5cef5b5fb30f0d12228eb996f9195556640c3d134283eb174ac57802420e8",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\05_schur_greedy_trees.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "c1ef5a3fefa352c0cf16062ba77701fc00dbcf245c24fdbf05295fa695c2107e",
+      "after_sha256": "4249b9d77d615846d35d4598556ca46bbe8ce2f4a6ddb4894504a3369b077446",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\07_inhibitory_modulation.ipynb",
+      "changed_code_cells": [
+        3
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "fa015db1506315ad2cdcff1bb85209503b6b267b4636dd31b01b1bc185181191",
+      "after_sha256": "1a3a43b3e402fc81af5dc6c3238b6d530a8c0afbe290e92ae705d68f544357e1",
+      "changed_source_cells": [
+        3
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\08_inhibitory_compare.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "76d14a06fd05cf67a0a8682011123f5ae0aa2d0e1cf55181d9f073111e474b91",
+      "after_sha256": "07be2ffd704a1c7224e7afff05bb3151dd11c05f52e7f1dcacc03478a36cd2b3",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\09_linear_systems.ipynb",
+      "changed_code_cells": [
+        4
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "ee1d0d739517f85f7dc89ba346e7a389bfada41ed27e843a1c1ab1f4f12cb1a6",
+      "after_sha256": "d57ea3613ab0153f458901d95ce5cf220972b44b2751c4c23bfad3ccc87294dc",
+      "changed_source_cells": [
+        4
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\10_linear_systems_compare.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "87b624da06130f73f012cfee7488cfebeb50abcba8472d608f598cf8b9e47ba3",
+      "after_sha256": "5991f8de332ab4f2f30278be9a0d2e329275551a5e52a202feed81dd9442cbdb",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\eigenmode_analysis_mij_schur.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "9005977e2ef4a9b80c83c089bcf08480cb72664066d62042f0173649ee2794f5",
+      "after_sha256": "7f226f1b25a0d76fa9e8eb03ed86ce8e0c216290ee84fe7da5e6172aa05dd35e",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\eigenmode_analysis_mij_schur_corrected_left_action.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "24ecb4402eca9f4fce097037ac94f90981bdf63cccbebc497d75f735685ba31f",
+      "after_sha256": "1a085636b8e673f7366f372e15d56d7d04e936068ca963b59609175fe97b7040",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\eigenmode_analysis_mij_schur_norm.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "fc3c222846e62d984b32ceeebdf7dfc17e18ef7355aa1b5ba78f56540b7d6753",
+      "after_sha256": "30c9bb32f259b85b8ca0b9207b150e10fafa24ef35a203776c62ffe631446a78",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\eigenmode_analysis_with_vs_no_self.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "12a3d4a4801e859785dc26c825c8a3695c976469600c322c07aaae203ee5e839",
+      "after_sha256": "a6a86a3934f115a0d9c90044f2a733644d4629aa531055d45ec8b3b9f1d04f33",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\individual_analyses\\070826_mij_schur_noself.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "cce99cbe558dd017487aa48d4a14e5519253deda422214b96900b36359665993",
+      "after_sha256": "86dddfcfb51413b5008f1efbeaf5e82fb60f8e181b2bf5628469126aa358a6b1",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\individual_analyses\\070826_mij_schur_wself.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "cce99cbe558dd017487aa48d4a14e5519253deda422214b96900b36359665993",
+      "after_sha256": "86dddfcfb51413b5008f1efbeaf5e82fb60f8e181b2bf5628469126aa358a6b1",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\inhibitory_schur_modulation.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "647e51bc76414fb3b8b911f1088c01371f66040cedc754fc7a6d947699ddedeb",
+      "after_sha256": "8718998d9ad48b62829bee1c72f9b7c694d4b45ae2b8e4584e12d2567ad9a369",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\inhibitory_schur_modulation_with_vs_no_self.ipynb",
+      "changed_code_cells": [
+        4
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "0a939dbba33877ac0233e130c55877bb6abf5f3e5ac37a5589e6b0756c53980e",
+      "after_sha256": "113218c2bf3a0acf8674e9e3a85f7b00e6f0d0ee0f8206de6510601d23b40b45",
+      "changed_source_cells": [
+        4
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\schur_mode_greedy_trees.ipynb",
+      "changed_code_cells": [
+        4
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "a6e04238744d69dc1a796710daa180486faebae0d1e4fd36096efd77418953cd",
+      "after_sha256": "f8182387a6aec41123df7c6a310b3df1db23f943511a4c7c744215f859b8396c",
+      "changed_source_cells": [
+        4
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\schur_modes_eda_draft.ipynb",
+      "changed_code_cells": [
+        4
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "598bee8e3dd63b4483e70a8f6583453786eb71845dd68a38ce911ec6a2293a69",
+      "after_sha256": "02b64da1ed3588a4326bb3ed9c391b04a8f9b0c1b712bef8fe54bcb785c332d4",
+      "changed_source_cells": [
+        4
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\schur_signal_propagation.ipynb",
+      "changed_code_cells": [
+        4
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "4e61d61bea6d021bc48c66303e3b54868844c7ca29e1df2b0014a9d83047278e",
+      "after_sha256": "f688ac9414c086a34f2824d1fce0c8ca66854e6cf55454df304e2aa0714f7ea9",
+      "changed_source_cells": [
+        4
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\schur_signal_propagation_with_vs_no_self.ipynb",
+      "changed_code_cells": [
+        4
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "c5416ba2e549874887025de2921a21b9fc35a24e2ffa5537cbda090322b59984",
+      "after_sha256": "f2d40071c6762adf6eaedb3eda901cd9565b3758063410f8ee08bc8110d9df41",
+      "changed_source_cells": [
+        4
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\unmasked_network_linear_systems_analysis.ipynb",
+      "changed_code_cells": [
+        3
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "fc35f1b62017aace9ea828d7b77887e24222a3e5ec499ed58d1a7ad2a60ebf93",
+      "after_sha256": "a30d277f7089ec010a7601f63f7820e154dd9fb96ecda96102e9e7d99b6bd7dd",
+      "changed_source_cells": [
+        3
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\archive\\unmasked_network_linear_systems_with_vs_no_self.ipynb",
+      "changed_code_cells": [
+        4
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "f48893f776098d919b9b965dc5e6d4c83026c03f3a1ea8ee11028a9447fdaba2",
+      "after_sha256": "e0f738401bee2d618d1d547ef7bdf95d6b86c4a9244e99988db980cf5dd82ce8",
+      "changed_source_cells": [
+        4
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\individual_analyses\\070826_mij_schur_noself.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "cce99cbe558dd017487aa48d4a14e5519253deda422214b96900b36359665993",
+      "after_sha256": "86dddfcfb51413b5008f1efbeaf5e82fb60f8e181b2bf5628469126aa358a6b1",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\individual_analyses\\070826_mij_schur_wself.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "cce99cbe558dd017487aa48d4a14e5519253deda422214b96900b36359665993",
+      "after_sha256": "86dddfcfb51413b5008f1efbeaf5e82fb60f8e181b2bf5628469126aa358a6b1",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\schur_decomp\\individual_analyses\\BINF751_finalproject_2.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "e90f76c7bd671a4aafeec605a7c7fec4928a099c10b1ae0b1fe2e77c3385766c",
+      "after_sha256": "e4c4b164664d0e2abafa0dd29dc15f35da45e06600c68c4087f39a66ee6c9e29",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\tarjan_reorder\\01_matrix_reordering_paper_analysis.ipynb",
+      "changed_code_cells": [],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "175a4ab6caa420e1115cb5af2bcf3de6f0a23e5f2c57d72163a009c325a74b17",
+      "after_sha256": "7691cc7b95949edf9daa6307671c4eb18e8eec126eb560d7ac11bab3965529f5",
+      "changed_source_cells": []
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\tarjan_reorder\\02_modified_tarjan_pathway_reconstruction.ipynb",
+      "changed_code_cells": [],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "7960165f5f5ad89f7bda683bee349595b666657319f292f221b3c21564340ed9",
+      "after_sha256": "2ce6aaf884b2cc4436934496e26fcbac2173b9fe92fb2a1ae77a8788d7b24e8d",
+      "changed_source_cells": []
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\02-1_inhibitory_modulation_analysis.ipynb",
+      "changed_code_cells": [],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "0b6598f7d5dd8c220152fe5d8026698f746c95caf3446b69e4dd167df301943c",
+      "after_sha256": "8e2b9cdae0e29f219d78733ff42e3ce1661664dc9ae1bfb2946befcc8a54a3ba",
+      "changed_source_cells": []
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\02-2_inhibitory_modulation.ipynb",
+      "changed_code_cells": [
+        3
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "a9fceae1a6c6171495618e426f5c47765742de78062f991fbc0c63dbc6dac44c",
+      "after_sha256": "0008d3e654178717b4e2df5a217acfbf14ff58cff348b3bdbc590a8cbc897a98",
+      "changed_source_cells": [
+        3
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\02-3_inhibitory_compare.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "8f17759d067a5a68d801b2fc55327dce51d5ad8333ce39db1d9bf3b6b2321a82",
+      "after_sha256": "3a0f1d03898d85a82ff2a577f12ceb8d5fb852f97d5d3cd09a88ec4cf32a883e",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\04-1_schur_eigenmodes.ipynb",
+      "changed_code_cells": [
+        7
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "490dfadd12d68ba37ee23463f4d4eca0a2aa5165ee6a3335cd9bce1bd53c56bf",
+      "after_sha256": "07ee96d6cdadebc70bbb906c11411fa6d1af0644f0e239614e63414e6296abc9",
+      "changed_source_cells": [
+        7
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\04-2_schur_signal.ipynb",
+      "changed_code_cells": [
+        5
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "bf466df6e83a83fd6061f7ae825884a4f5910d8e7ed4ec9609afde633c41cdb7",
+      "after_sha256": "a2fc1a6ce99fdd82795440d58d0af944953385734ac71acc60d8221fab57199e",
+      "changed_source_cells": [
+        5
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\04-3_jacobian_construction.ipynb",
+      "changed_code_cells": [
+        2,
+        27
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "ff87c71f48216cecf9b10d8598599875e2e1867a2b641e60a93c57c76d90219a",
+      "after_sha256": "80c7993d470f1e343979c4c9a0a8e9d5734fef8a14127a5f5d4558d94d0aced5",
+      "changed_source_cells": [
+        2,
+        27
+      ]
+    }
+  ]
+}

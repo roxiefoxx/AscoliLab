@@ -1,0 +1,311 @@
+CELL 1
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.impute import SimpleImputer
+import plotly.express as px
+import plotly.graph_objects as go
+
+# ── Load ──────────────────────────────────────────────────────────
+w_ij = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+izh  = pd.read_csv('matrices/izhikevich_72_v3.csv')
+izh['E/I'] = izh['E/I'].str.upper().str.strip()
+izh_idx = izh.set_index('Neuron Type')
+
+nodes    = list(w_ij.index)
+n        = len(nodes)
+W        = w_ij.values.astype(float)
+adj      = (W != 0).astype(int)
+
+# ── Subregion encoding (spatial proxy along TSL axis) ─────────────
+SUBREGION_ORDER = {'DG':0, 'CA3':1, 'CA2':2, 'CA1':3, 'EC':4}
+
+def get_subregion(name):
+    for prefix in ['DG','CA3','CA2','CA1','MEC','LEC','EC']:
+        if name.startswith(prefix):
+            return 'EC' if prefix in ('MEC','LEC') else prefix
+    return 'CA1'  # fallback
+
+subregion      = [get_subregion(nd) for nd in nodes]
+subregion_pos  = [SUBREGION_ORDER.get(sr, 2) for sr in subregion]
+
+# ── Build node feature matrix ─────────────────────────────────────
+
+# --- Connectivity features (from w_ij) ---
+OD_bin    = adj.sum(axis=1).astype(float)
+ID_bin    = adj.sum(axis=0).astype(float)
+TD_bin    = OD_bin + ID_bin
+polarity  = np.where(TD_bin>0, (ID_bin-OD_bin)/TD_bin, 0)
+OD_wt     = np.abs(W).sum(axis=1)
+ID_wt     = np.abs(W).sum(axis=0)
+OD_signed = W.sum(axis=1)
+ID_signed = W.sum(axis=0)
+avg_out_wt = np.where(OD_bin>0, OD_wt/OD_bin, 0)
+avg_in_wt  = np.where(ID_bin>0, ID_wt/ID_bin, 0)
+
+conn_features = pd.DataFrame({
+    'OD_bin'    : OD_bin,
+    'ID_bin'    : ID_bin,
+    'TD_bin'    : TD_bin,
+    'polarity'  : polarity,
+    'OD_wt'     : np.log1p(OD_wt),     # log-transform to handle range
+    'ID_wt'     : np.log1p(ID_wt),
+    'OD_signed' : OD_signed,            # keep sign for E/I axis
+    'avg_out_wt': np.log1p(avg_out_wt),
+    'avg_in_wt' : np.log1p(avg_in_wt),
+}, index=nodes)
+
+# --- Electrophysiological features (from Izhikevich) ---
+izh_feature_cols = ['Izh C','Izh k','Izh Vr','Izh Vt','Izh a','Izh b',
+                    'Izh Vpeak','Izh Vmin','Izh d','K',
+                    'tau_m','Vthresh','Rin','Vrest','Fast AHP']
+
+izh_feats = izh_idx.reindex(nodes)[izh_feature_cols].copy()
+
+# Impute median for any NaN (MEC LV Multipolar Pyramidal missing from izh)
+imputer = SimpleImputer(strategy='median')
+izh_feats_imp = pd.DataFrame(
+    imputer.fit_transform(izh_feats),
+    index=nodes, columns=izh_feature_cols
+)
+
+# ── E/I labels ────────────────────────────────────────────────────
+ei_map = {}
+for nd in nodes:
+    if nd in izh_idx.index:
+        ei_map[nd] = izh_idx.loc[nd, 'E/I']
+    else:
+        ei_map[nd] = 'E' if W[nodes.index(nd)].sum() >= 0 else 'I'
+ei_labels = [ei_map[nd] for nd in nodes]
+
+# Population size (for bubble sizing)
+pop_size = []
+for nd in nodes:
+    if nd in izh_idx.index and 'Population Size' in izh_idx.columns:
+        ps = izh_idx.loc[nd, 'Population Size']
+        pop_size.append(ps if pd.notna(ps) else 1)
+    else:
+        pop_size.append(1)
+pop_size = np.array(pop_size, dtype=float)
+pop_size_log = np.log1p(pop_size)
+
+# ════════════════════════════════════════════════════════════════════
+# PCA 1: Electrophysiological space
+# ════════════════════════════════════════════════════════════════════
+scaler_izh = StandardScaler()
+X_izh      = scaler_izh.fit_transform(izh_feats_imp)
+pca_izh    = PCA(n_components=5)
+Z_izh      = pca_izh.fit_transform(X_izh)
+
+print("=== PCA: Electrophysiological Space ===")
+print(f"Variance explained by PC1-3: "
+      f"{pca_izh.explained_variance_ratio_[:3].cumsum()[-1]*100:.1f}%")
+for i, (ev, ratio) in enumerate(zip(pca_izh.explained_variance_ratio_,
+                                     pca_izh.components_)):
+    top3 = np.argsort(np.abs(ratio))[::-1][:3]
+    print(f"  PC{i+1} ({ev*100:.1f}%): "
+          f"{', '.join([f'{izh_feature_cols[j]} ({ratio[j]:+.2f})' for j in top3])}")
+
+# ════════════════════════════════════════════════════════════════════
+# PCA 2: Connectivity space
+# ════════════════════════════════════════════════════════════════════
+scaler_conn = StandardScaler()
+X_conn      = scaler_conn.fit_transform(conn_features)
+pca_conn    = PCA(n_components=5)
+Z_conn      = pca_conn.fit_transform(X_conn)
+
+print("\n=== PCA: Connectivity Space ===")
+print(f"Variance explained by PC1-3: "
+      f"{pca_conn.explained_variance_ratio_[:3].cumsum()[-1]*100:.1f}%")
+conn_cols = list(conn_features.columns)
+for i, (ev, ratio) in enumerate(zip(pca_conn.explained_variance_ratio_,
+                                     pca_conn.components_)):
+    top3 = np.argsort(np.abs(ratio))[::-1][:3]
+    print(f"  PC{i+1} ({ev*100:.1f}%): "
+          f"{', '.join([f'{conn_cols[j]} ({ratio[j]:+.2f})' for j in top3])}")
+
+# ════════════════════════════════════════════════════════════════════
+# PCA 3: Combined space
+# ════════════════════════════════════════════════════════════════════
+X_combined = np.hstack([X_izh, X_conn])
+pca_comb   = PCA(n_components=5)
+Z_comb     = pca_comb.fit_transform(X_combined)
+all_feature_names = izh_feature_cols + conn_cols
+
+print("\n=== PCA: Combined Space ===")
+print(f"Variance explained by PC1-3: "
+      f"{pca_comb.explained_variance_ratio_[:3].cumsum()[-1]*100:.1f}%")
+for i, (ev, ratio) in enumerate(zip(pca_comb.explained_variance_ratio_,
+                                     pca_comb.components_)):
+    top3 = np.argsort(np.abs(ratio))[::-1][:3]
+    print(f"  PC{i+1} ({ev*100:.1f}%): "
+          f"{', '.join([f'{all_feature_names[j]} ({ratio[j]:+.2f})' for j in top3])}")
+
+# ════════════════════════════════════════════════════════════════════
+# SCREE PLOT — how many PCs to keep?
+# ════════════════════════════════════════════════════════════════════
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+for ax, pca, title in zip(axes,
+                           [pca_izh, pca_conn, pca_comb],
+                           ['Electrophys', 'Connectivity', 'Combined']):
+    evr = pca.explained_variance_ratio_
+    ax.bar(range(1, len(evr)+1), evr*100, color='steelblue', alpha=0.7)
+    ax.plot(range(1, len(evr)+1), np.cumsum(evr)*100, 'ro-', ms=5)
+    ax.axhline(80, color='gray', ls='--', lw=1, label='80% threshold')
+    ax.set_xlabel('Principal Component')
+    ax.set_ylabel('Variance Explained (%)')
+    ax.set_title(f'Scree Plot: {title}')
+    ax.legend(fontsize=8)
+plt.tight_layout()
+plt.savefig('outputs/pca_scree_plots.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+# ════════════════════════════════════════════════════════════════════
+# INTERACTIVE 3D SCATTER — Plotly
+# One figure per PCA space, colored by E/I, sized by population
+# Z axis = subregion position (spatial/TSL proxy)
+# ════════════════════════════════════════════════════════════════════
+
+SR_COLOR = {'DG':'#4CAF50','CA3':'#2196F3','CA2':'#9C27B0',
+            'CA1':'#FF9800','EC':'#F44336'}
+EI_COLOR = {'E':'#27AE60','I':'#C0392B'}
+
+for Z_pca, pca_obj, space_name in [
+        (Z_izh,  pca_izh,  'Electrophysiological'),
+        (Z_conn, pca_conn, 'Connectivity'),
+        (Z_comb, pca_comb, 'Combined')]:
+
+    ev = pca_obj.explained_variance_ratio_
+
+    df_plot = pd.DataFrame({
+        'PC1'          : Z_pca[:, 0],
+        'PC2'          : Z_pca[:, 1],
+        'PC3'          : Z_pca[:, 2],
+        'Neuron_Type'  : nodes,
+        'E_I'          : ei_labels,
+        'Subregion'    : subregion,
+        'TSL_Position' : subregion_pos,
+        'OD'           : OD_bin,
+        'TD'           : TD_bin,
+        'Pop_Size_log' : pop_size_log,
+        'OD_wt_log'    : np.log1p(OD_wt),
+    })
+
+    # --- Version A: color by E/I, size by population ---
+    fig = px.scatter_3d(
+        df_plot,
+        x='PC1', y='PC2', z='PC3',
+        color='E_I',
+        color_discrete_map=EI_COLOR,
+        symbol='Subregion',
+        size='Pop_Size_log',
+        size_max=20,
+        hover_name='Neuron_Type',
+        hover_data={'OD': True, 'TD': True, 'E_I': True, 'Subregion': True,
+                    'PC1': ':.2f', 'PC2': ':.2f', 'PC3': ':.2f'},
+        title=f'3D PCA — {space_name} Space<br>'
+              f'(PC1={ev[0]*100:.1f}%, PC2={ev[1]*100:.1f}%, PC3={ev[2]*100:.1f}%)<br>'
+              f'Color=E/I, Symbol=Subregion, Size=log(Population)',
+        labels={'PC1': f'PC1 ({ev[0]*100:.1f}%)',
+                'PC2': f'PC2 ({ev[1]*100:.1f}%)',
+                'PC3': f'PC3 ({ev[2]*100:.1f}%)'},
+    )
+    fig.update_traces(marker=dict(opacity=0.85, line=dict(width=1, color='black')))
+    fig.write_html(f'outputs/pca_3d_{space_name.lower()}_ei.html')
+
+    # --- Version B: color by subregion, size by weighted out-degree ---
+    fig2 = px.scatter_3d(
+        df_plot,
+        x='PC1', y='PC2', z='TSL_Position',
+        color='Subregion',
+        color_discrete_map=SR_COLOR,
+        size='OD_wt_log',
+        size_max=25,
+        hover_name='Neuron_Type',
+        hover_data={'OD': True, 'TD': True, 'E_I': True},
+        title=f'3D: {space_name} PC1/PC2 + TSL Spatial Axis<br>'
+              f'(Z = subregion position in trisynaptic loop)<br>'
+              f'Color=Subregion, Size=log(Weighted OD)',
+        labels={'PC1': f'PC1 ({ev[0]*100:.1f}%)',
+                'PC2': f'PC2 ({ev[1]*100:.1f}%)',
+                'TSL_Position': 'TSL Position (DG→EC)'},
+    )
+    fig2.update_traces(marker=dict(opacity=0.85, line=dict(width=1, color='black')))
+    fig2.write_html(f'outputs/pca_3d_{space_name.lower()}_spatial.html')
+    print(f"Saved: pca_3d_{space_name.lower()}_ei.html and _spatial.html")
+
+# ════════════════════════════════════════════════════════════════════
+# LOADINGS PLOT — which original features drive each PC?
+# (Essential for interpreting what the axes mean)
+# ════════════════════════════════════════════════════════════════════
+fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+
+for ax, pca_obj, feat_names, title in [
+        (axes[0], pca_izh,  izh_feature_cols, 'Electrophys'),
+        (axes[1], pca_conn, conn_cols,         'Connectivity'),
+        (axes[2], pca_comb, all_feature_names, 'Combined')]:
+
+    loadings = pca_obj.components_[:3].T   # shape: n_features x 3
+    colors   = ['#E74C3C','#3498DB','#2ECC71']
+    x        = np.arange(len(feat_names))
+    width    = 0.25
+
+    for k, (col, pc_label) in enumerate(zip(colors, ['PC1','PC2','PC3'])):
+        ax.bar(x + k*width, loadings[:, k], width, label=pc_label,
+               color=col, alpha=0.75)
+
+    ax.set_xticks(x + width)
+    ax.set_xticklabels(feat_names, rotation=45, ha='right', fontsize=8)
+    ax.set_ylabel('Loading')
+    ax.set_title(f'PCA Loadings: {title}')
+    ax.axhline(0, color='black', lw=0.8)
+    ax.legend(fontsize=9)
+
+plt.tight_layout()
+plt.savefig('outputs/pca_loadings.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+print("\nAll outputs saved. Open the .html files in a browser for interactive 3D rotation.")
+=== PCA: Electrophysiological Space ===
+Variance explained by PC1-3: 48.9%
+  PC1 (20.1%): Izh Vmin (+0.41), Izh Vt (+0.37), Izh k (-0.37)
+  PC2 (16.9%): Izh Vr (+0.53), Vrest (+0.50), Vthresh (-0.32)
+  PC3 (11.9%): Izh d (+0.58), Izh a (+0.52), Izh b (-0.37)
+  PC4 (10.7%): Izh Vt (+0.47), Vthresh (+0.43), Rin (-0.39)
+  PC5 (8.0%): Izh C (+0.51), Fast AHP (+0.41), Izh Vpeak (+0.35)
+
+=== PCA: Connectivity Space ===
+Variance explained by PC1-3: 80.1%
+  PC1 (37.0%): OD_bin (+0.47), OD_wt (+0.44), TD_bin (+0.43)
+  PC2 (25.4%): ID_wt (+0.62), ID_bin (+0.49), avg_in_wt (+0.47)
+  PC3 (17.7%): avg_out_wt (+0.53), polarity (+0.46), OD_wt (+0.40)
+  PC4 (13.2%): ID_bin (+0.58), avg_in_wt (-0.53), TD_bin (+0.42)
+  PC5 (6.2%): OD_signed (+0.89), OD_wt (-0.29), polarity (+0.24)
+
+=== PCA: Combined Space ===
+Variance explained by PC1-3: 42.2%
+  PC1 (17.8%): OD_wt (+0.34), OD_bin (+0.32), K (-0.28)
+  PC2 (12.7%): ID_wt (+0.38), TD_bin (+0.35), avg_in_wt (+0.31)
+  PC3 (11.7%): Izh Vr (+0.42), Izh Vmin (+0.37), Vrest (+0.32)
+  PC4 (7.9%): Izh d (+0.41), Izh a (+0.33), Vthresh (+0.30)
+  PC5 (7.5%): polarity (+0.41), Vrest (-0.37), Izh Vr (-0.36)
+
+
+
+<Figure size 1500x400 with 3 Axes>
+Saved: pca_3d_electrophysiological_ei.html and _spatial.html
+Saved: pca_3d_connectivity_ei.html and _spatial.html
+Saved: pca_3d_combined_ei.html and _spatial.html
+
+
+
+<Figure size 1800x500 with 3 Axes>
+
+All outputs saved. Open the .html files in a browser for interactive 3D rotation.
+
+
+CELL 2
+
+CELL 3

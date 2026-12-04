@@ -1,0 +1,145 @@
+CELL 1
+# Advisor Review Notebook: Motif Analysis Flow
+
+This notebook summarizes how the current motif-analysis files should fit together, what the new Schur and signed-overlap notebooks add, and what needs clarification before the results are presented as a coherent advisor-facing analysis.
+CELL 2
+## Bottom Line
+
+The expanded analysis now has three distinct layers:
+
+1. **Statistical motif screening** in `triad_modulation_analysis.ipynb`: count signed E/I triads, compare against a degree-preserving directed null, and test motif-class perturbations.
+2. **Local motif dynamics** in `03_motif_schur_decomposition_analysis.ipynb`: decompose exported 3x3 motif blocks, rank local Schur/eigen modes, and compare no-self versus with-self assumptions.
+3. **Motif-neighborhood structure** in `04_motif_signed_overlap_operator_analysis.ipynb`: build a motif-motif operator from signed dominant-mode vectors and decompose that operator to find groups of motifs with aligned or opposed local modes.
+
+This is a sensible conceptual progression, but the files are not yet wired into one reproducible pipeline. The new notebooks expect `outputs/motif_pathway_analysis` exports that are not present in this local project folder, and the advisor memo still needs to distinguish motif enrichment, local Schur spectra, and motif-overlap operator modes as separate claims.
+CELL 3
+## Current File Flow
+
+```text
+mij_matrix.csv / mij_netlist.csv
+    -> triad_modulation_analysis.ipynb
+        -> motif counts, degree-preserving null enrichment, perturbation, regional summaries
+
+missing or external: motif_pathway_analysis.ipynb
+    -> outputs/motif_pathway_analysis/schur_ready_3x3_subnetworks_*.csv
+    -> outputs/motif_pathway_analysis/schur_ready_3x3_subnetworks_*.npz
+        -> 03_motif_schur_decomposition_analysis.ipynb
+            -> local 3x3 Schur/eigen summaries and self-weight sensitivity
+        -> 04_motif_signed_overlap_operator_analysis.ipynb
+            -> signed motif-motif overlap operator and Laplacian/operator modes
+```
+
+The main flow gap is the missing bridge between the motif-count/null notebook and the exported 3x3 motif-block notebooks. If the Schur-ready motif blocks are generated elsewhere, the advisor document should name that upstream notebook and output folder explicitly.
+CELL 4
+## Review Of `03_motif_schur_decomposition_analysis.ipynb`
+
+**What it adds.** This notebook is the right place for local motif dynamics. It treats each enumerated 3-node motif block as a small signed weighted system, computes Schur/eigen quantities, ranks individual modes, compares with-self and without-self variants, and exports mode-level and superpattern-level summaries.
+
+**How it fits.** It should come after motif enumeration and 3x3 block export. It should not replace the enrichment/null notebook; it answers a different question. The enrichment notebook asks whether motif types are overrepresented. The Schur notebook asks whether particular motif occurrences or superpatterns have strong local modes.
+
+**Flow issues to fix.**
+
+- Verify the block orientation against the `w_11` through `w_33` metadata columns instead of relying only on `TRANSPOSE_SOURCE_TARGET_BLOCKS = True`.
+- Rename the current Schur coupling fields or convert the triangular matrix into the lower-triangular convention used in the paper. As written, `schur_upper_coupling_out_abs` reads like outgoing mode coupling, but upper-triangular Schur entries represent coupling from later modes into earlier mode equations.
+- Make clear that this is a Schur/eigen decomposition of 3x3 motif blocks, not a true Schur complement unless a retained/eliminated-node complement is explicitly implemented.
+- Add a short join key back to the enrichment table: `motif_id`, `canonical_motif_id`, `superpattern`, and `motif_index` should let an advisor see whether dynamically strong motifs are also statistically enriched.
+CELL 5
+## Review Of `04_motif_signed_overlap_operator_analysis.ipynb`
+
+**What it adds.** This notebook creates a second-order motif graph: each motif occurrence becomes a node, and two motif nodes are connected by a signed similarity score when they share cell types with aligned or opposed dominant-mode loadings.
+
+**How it fits.** This is an exploratory motif-neighborhood analysis. It should come after `03`, because it uses dominant eigenvectors from local 3x3 blocks. Its claims should be framed as motif-mode organization, not as direct motif enrichment or direct stability evidence.
+
+**Flow issues to fix.**
+
+- Remove self-loops before constructing the signed Laplacian. The operator diagonal can be useful for raw operator spectra, but a Laplacian neighborhood analysis should use a zero-diagonal adjacency.
+- Add an assertion that each motif occurrence contains three distinct cell types before building sparse feature matrices. Duplicate cell types would make membership/Jaccard values wrong because duplicate sparse coordinates are summed.
+- Avoid hard-coded shape prose such as `39141 x 39141`; compute and display the shape from the loaded data.
+- Treat this method as a novel hybrid operator. The literature note is honest; the advisor memo should preserve that caveat and avoid implying this exact operator is established canon.
+CELL 6
+## Recommended Advisor-Facing Structure
+
+Use a three-part story:
+
+1. **Which motif classes exist and are enriched?** Report motif counts, edge-density coverage from 1 to 6 edges, and degree-preserving null results. This is the statistical screen.
+2. **Which motif occurrences have strong local dynamics?** Report Schur/eigen spectral radius, departure ratio, dominant-node participation, and self-weight sensitivity. This is the local dynamics layer.
+3. **Do dynamically strong motifs organize into larger motif neighborhoods?** Report signed overlap and signed Laplacian modes only after clarifying the operator construction. This is the exploratory motif-neighborhood layer.
+
+Keep these claims separate. A motif can be enriched but dynamically weak, dynamically strong but not enriched, or central in the signed-overlap operator for reasons driven by shared cell types rather than enrichment.
+CELL 7
+## Advisor Memo Revision Notes
+
+The older advisor memo should be revised so it no longer reads as a two-edge-only analysis. The current result should be framed as an all non-empty directed-triad analysis, with the former 120 ordered classes described only as the two-edge slice of a larger 502-class signed/E-I motif universe.
+
+The results should be explained in three separate layers:
+
+1. **Enrichment layer:** asks which motif classes occur more often than expected under a degree-preserving directed null.
+2. **Local dynamics layer:** asks which concrete 3x3 motif blocks have strong eigen/Schur structure, and how sensitive that structure is to diagonal self terms.
+3. **Motif-neighborhood layer:** asks whether motifs with similar signed dominant-mode participation cluster into broader operator modes.
+
+The advisor-facing conclusion should avoid saying that a motif is biologically causal or stabilizing unless the dynamical sign convention has been defined. A safer wording is: enriched motifs are candidates for structured local circuitry, while Schur and signed-overlap analyses prioritize which of those candidates also have strong local dynamical signatures.
+CELL 8
+## Concrete Fixes Before Advisor Submission
+
+| Priority | Fix | Why it matters |
+| ---: | --- | --- |
+| 1 | Add or locate `motif_pathway_analysis.ipynb` and its `outputs/motif_pathway_analysis` exports. | `03` and `04` are not reproducible without their upstream block exports. |
+| 2 | Add orientation checks for 3x3 blocks using metadata `w_ij` columns. | Cell-attributed Schur and signed-overlap results depend on correct source/target orientation. |
+| 3 | Zero the signed-overlap operator diagonal before Laplacian decomposition. | Prevents self-similarity from dominating motif-neighborhood modes. |
+| 4 | Add motif-family and superpattern join columns across all notebooks. | Lets the advisor compare enrichment, local dynamics, and operator modes at the same reporting level. |
+| 5 | Clarify the definition of stability. | Eigenvalue shifts can be interpreted in opposite directions unless the dynamical meaning is fixed. |
+| 6 | Increase null shuffles after method choices are settled. | The 100-shuffle p-value grid is useful for screening but coarse for final claims. |
+| 7 | Update stale memo language from two-edge motifs to all 1-6 edge motifs. | The analysis definition changed and the old memo wording is now misleading. |
+CELL 9
+## Clarification Questions For Advisor
+
+1. Should final motif claims be reported at the ordered motif level, canonical signed/E/I motif-family level, or classical triad superpattern level?
+2. Should the pipeline include empty/disconnected triads for a complete triad census denominator, or only non-empty connected/off-diagonal motifs?
+3. Which null constraints are background anatomy and should be preserved: directed degree, sign-specific degree, E/I source-target blocks, region, cell class, reciprocity, or weights?
+4. Should motif identity be binary/sign-only, or should edge-weight magnitude define motif strength or motif class?
+5. In this model, does lower dominant eigenvalue mean greater stability? If so, is a stabilizing motif one whose presence lowers the eigenvalue or one whose removal lowers it?
+6. Are diagonal/self entries biological self-dynamics or matrix artifacts? Should they be included only in spectral sensitivity checks or in the primary dynamics analysis?
+7. Is a true Schur complement required, or is Schur/eigen decomposition of local 3x3 blocks sufficient?
+8. Should significance be controlled over ordered classes, canonical motif families, or superpatterns?
+9. Should perturbation remove full motif classes, one occurrence at a time, or matched edge/weight budgets?
+10. Should the signed motif-overlap operator be positioned as an exploratory method-development result or as a primary biological result?
+CELL 10
+## Suggested Next Notebook Edits
+
+- In `triad_modulation_analysis.ipynb`, clear stale error outputs and add a small summary table by `num_edges` before enrichment.
+- In `03_motif_schur_decomposition_analysis.ipynb`, add a block-orientation audit cell immediately after loading blocks.
+- In `03`, either rename Schur upper-coupling metrics or convert to the lower-triangular convention before interpreting mode flow.
+- In `04_motif_signed_overlap_operator_analysis.ipynb`, create `operator_for_laplacian = operator.copy(); operator_for_laplacian.setdiag(0); operator_for_laplacian.eliminate_zeros()` and use that for Laplacian decomposition.
+- In `04`, add a distinct-node assertion before building signed feature matrices.
+- In the advisor memo, replace the older two-edge-only language with the current all-motif 1-6 edge definition and add the `03`/`04` layer descriptions.
+CELL 11
+from pathlib import Path
+
+project = Path.cwd()
+neighbor = project.parent / "AscoliLab" / "motif_analysis"
+
+expected = [
+    "triad_modulation_analysis.ipynb",
+    "triad_utils.py",
+    "mij_matrix.csv",
+    "mij_netlist.csv",
+    "03_motif_schur_decomposition_analysis.ipynb",
+    "04_motif_signed_overlap_operator_analysis.ipynb",
+    "motif_schur_decomposition_analysis_script.py",
+    "motif_signed_overlap_analysis_script.py",
+    "outputs/motif_pathway_analysis",
+]
+
+for rel in expected:
+    local_path = project / rel
+    neighbor_path = neighbor / rel
+    if local_path.exists():
+        status = "OK local"
+        found = local_path
+    elif neighbor_path.exists():
+        status = "FOUND neighboring folder"
+        found = neighbor_path
+    else:
+        status = "MISSING"
+        found = local_path
+    print(f"{status}: {found}")

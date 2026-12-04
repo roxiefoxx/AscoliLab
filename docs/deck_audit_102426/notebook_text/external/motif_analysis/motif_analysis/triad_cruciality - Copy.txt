@@ -1,0 +1,514 @@
+CELL 1
+# Triad Cruciality Ranking
+
+Ranks all 4,048 spatially possible triads by biological cruciality —
+a composite score reflecting how strongly a triad can amplify signals,
+how many neurons instantiate it, and how densely connected it is.
+
+## What 'cruciality' means here
+
+A triad is considered more crucial if it:
+1. **Amplifies signals strongly** — high spectral radius means a perturbation
+   entering the triad grows rather than decays
+2. **Is instantiated by many neurons** — a circuit involving DG Granule cells
+   (pop ~962,000) matters more than one involving CA3 Lucidum ORAX (pop ~10)
+3. **Is densely connected** — a 6-edge fully connected triad (M) has more
+   ways to process and route signals than a 2-edge chain (B)
+
+These three dimensions are combined into a single **cruciality score**
+after normalizing each to [0, 1] so that no single dimension dominates.
+
+## Steps
+1. Compute **spectral radius score** from eigenvalues
+2. Compute **population score** from geometric mean of node population sizes
+3. Compute **connectivity density score** from edge count
+4. Normalize each score to [0, 1]
+5. Combine into composite cruciality score
+6. Rank triads and summarize by superpattern
+
+CELL 2
+import pandas as pd
+import numpy as np
+from itertools import combinations, permutations
+from pathlib import Path
+
+DATA_DIR   = Path('matrices')
+OUTPUT_DIR = Path('outputs/triads')
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+CELL 3
+## Data Loading and Triad Enumeration
+
+This notebook is self-contained — it loads raw data files and builds
+all triad features from scratch without depending on other notebooks.
+
+The **spatial possibility mask** from `netlist_72_v7.csv` is applied:
+a triplet (i, j, k) is only included if all three node pairs appear in the
+netlist, meaning axonal and dendritic territories overlap spatially.
+This reduces C(72,3)=59,640 possible triplets to 4,048 biologically plausible ones.
+
+For each triad the following are computed in a single pass:
+- All 6 directed edge weights from `w_ij_gaa.csv`
+- Superpattern classification via directed graph isomorphism
+- Eigenvalues of the 3x3 weight matrix
+- Population sizes from `izhikevich_72_v3.csv`
+
+CELL 4
+# ── Load source files ──────────────────────────────────────────────
+w_ij = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+nodes = list(w_ij.index)
+n     = len(nodes)
+W     = w_ij.values
+
+netlist = pd.read_csv(DATA_DIR / 'netlist_72_v7.csv')
+netlist['Presynaptic Neuron Type']  = netlist['Presynaptic Neuron Type'].str.strip()
+netlist['Postsynaptic Neuron Type'] = netlist['Postsynaptic Neuron Type'].str.strip()
+possible_pairs = set(zip(netlist['Presynaptic Neuron Type'],
+                         netlist['Postsynaptic Neuron Type']))
+POSSIBLE = np.zeros((n, n), dtype=bool)
+for pre, post in possible_pairs:
+    if pre in nodes and post in nodes:
+        POSSIBLE[nodes.index(pre), nodes.index(post)] = True
+
+izh = pd.read_csv(DATA_DIR / 'izhikevich_72_v3.csv')
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+izh['E/I']         = izh['E/I'].str.upper().str.strip()
+ei_map  = izh.set_index('Neuron Type')['E/I'].to_dict()
+pop_map = izh.set_index('Neuron Type')['Population Size'].to_dict()
+ei_map['MEC LV Multipolar Pyramidal']  = 'E'
+pop_map['MEC LV Multipolar Pyramidal'] = 1000
+
+print(f'Nodes: {n}  |  Spatial pairs in netlist: {len(possible_pairs)}')
+
+CELL 5
+# ── Superpattern classifier ────────────────────────────────────────
+
+def directed_canonical(edge_set):
+    min_form = None
+    for perm in permutations([0, 1, 2]):
+        rotated = tuple(sorted((perm[a], perm[b]) for a, b in edge_set))
+        if min_form is None or rotated < min_form:
+            min_form = rotated
+    return min_form
+
+SUPERPATTERN_MAP = {
+    ():                                             '-C',
+    ((0,1),):                                       'A',
+    ((0,1),(0,2)):                                  'C',
+    ((0,1),(1,2)):                                  'B',
+    ((0,1),(2,1)):                                  'B*',
+    ((0,1),(0,2),(1,0)):                            'F',
+    ((0,1),(0,2),(1,2)):                            'E',
+    ((0,1),(1,0),(2,0)):                            'D',
+    ((0,1),(1,2),(2,0)):                            'G',
+    ((0,1),(0,2),(1,0),(1,2)):                      'K',
+    ((0,1),(0,2),(1,0),(2,0)):                      'I/J',
+    ((0,1),(0,2),(1,0),(2,1)):                      'J*',
+    ((0,1),(0,2),(1,2),(2,1)):                      'H',
+    ((0,1),(0,2),(1,0),(1,2),(2,0)):                'L',
+    ((0,1),(0,2),(1,0),(1,2),(2,0),(2,1)):          'M',
+}
+
+def classify_triad(w12, w21, w13, w31, w23, w32):
+    edges = frozenset(
+        (a, b) for a, b, w in
+        [(0,1,w12),(1,0,w21),(0,2,w13),(2,0,w31),(1,2,w23),(2,1,w32)]
+        if w != 0
+    )
+    n0 = any(e[0]==0 or e[1]==0 for e in edges)
+    n1 = any(e[0]==1 or e[1]==1 for e in edges)
+    n2 = any(e[0]==2 or e[1]==2 for e in edges)
+    if not (n0 and n1 and n2):
+        if len(edges) == 0: return '-C'
+        recip = any((a,b) in edges and (b,a) in edges for a,b in edges)
+        if len(edges) == 2 and recip: return '-A'
+        return '-B'
+    return SUPERPATTERN_MAP.get(directed_canonical(edges), '?')
+
+print('Classifier ready.')
+
+CELL 6
+# ── Enumerate all spatially possible triads ────────────────────────
+
+records = []
+
+for i, j, k in combinations(range(n), 3):
+    if not (POSSIBLE[i,j] or POSSIBLE[j,i]): continue
+    if not (POSSIBLE[i,k] or POSSIBLE[k,i]): continue
+    if not (POSSIBLE[j,k] or POSSIBLE[k,j]): continue
+
+    w12=W[i,j]; w21=W[j,i]
+    w13=W[i,k]; w31=W[k,i]
+    w23=W[j,k]; w32=W[k,j]
+
+    sp     = classify_triad(w12, w21, w13, w31, w23, w32)
+    ei_pat = (ei_map.get(nodes[i],'?') +
+              ei_map.get(nodes[j],'?') +
+              ei_map.get(nodes[k],'?'))
+
+    M = W[np.ix_([i,j,k],[i,j,k])].copy()
+    np.fill_diagonal(M, 0)
+    eigs        = np.linalg.eigvals(M)
+    eigs_sorted = sorted(eigs, key=lambda x: -abs(x))
+    lam1, lam2, lam3 = eigs_sorted
+
+    pop1 = pop_map.get(nodes[i], 1)
+    pop2 = pop_map.get(nodes[j], 1)
+    pop3 = pop_map.get(nodes[k], 1)
+
+    records.append({
+        'node1':           nodes[i],
+        'node2':           nodes[j],
+        'node3':           nodes[k],
+        'superpattern':    sp,
+        'ei_pattern':      ei_pat,
+        'n_edges':         sum(1 for w in [w12,w21,w13,w31,w23,w32] if w != 0),
+        'w_12': w12, 'w_21': w21,
+        'w_13': w13, 'w_31': w31,
+        'w_23': w23, 'w_32': w32,
+        'spectral_radius': abs(lam1),
+        'lam1_real':       lam1.real,
+        'lam1_imag':       lam1.imag,
+        'lam2_real':       lam2.real,
+        'lam2_imag':       lam2.imag,
+        'lam3_real':       lam3.real,
+        'lam3_imag':       lam3.imag,
+        'has_complex_eig': any(abs(e.imag) > 1e-6 for e in eigs),
+        'is_singular':     abs(np.linalg.det(M)) < 1e-3,
+        'frobenius_norm':  np.linalg.norm(M, 'fro'),
+        'determinant':     np.linalg.det(M),
+        'pop_1': pop1, 'pop_2': pop2, 'pop_3': pop3,
+        'pop_geo_mean':    (pop1 * pop2 * pop3) ** (1/3),
+    })
+
+df = pd.DataFrame(records)
+print(f'Triads enumerated:  {len(df):,}')
+print(f'Unclassified (?):   {(df.superpattern=="?").sum()}')
+print(f'Complex eigenvalue: {df.has_complex_eig.sum():,}')
+print(f'Singular (det~0):   {df.is_singular.sum():,}')
+
+CELL 7
+## Step 1: Spectral Radius Score
+
+The **spectral radius** is the largest absolute eigenvalue of the triad's
+3x3 weight matrix: `max(|lambda_i|)`.
+
+### Why it matters
+In a linear dynamical system, the spectral radius determines whether a signal
+injected into the circuit will grow (SR > 1), decay (SR < 1), or stay constant (SR = 1).
+A high spectral radius means the triad acts as an **amplifier** — small inputs
+get magnified as they propagate through the three nodes.
+
+For neural circuits, this maps to the idea that a triad with high spectral radius
+has the structural potential to generate large, sustained responses from weak inputs.
+This is relevant to both signal routing (which pathways carry and amplify information)
+and stability (which circuits are at risk of runaway excitation).
+
+### Why log-transform
+Raw spectral radius spans ~0 to ~250,000 — a 5-order-of-magnitude range driven
+primarily by the largest weights in the network. Log-transforming compresses this
+so that a triad with SR=100 and one with SR=100,000 are meaningfully distinguishable
+rather than the latter simply dominating everything.
+We use `log10(1 + SR)` to handle SR=0 gracefully (silent/disconnected triads).
+
+CELL 8
+# ── Step 1: Spectral Radius Score ─────────────────────────────────
+
+# Raw spectral radius is already computed
+# Log-transform to compress the 5-order-of-magnitude range
+df['log_spectral_radius'] = np.log10(1 + df['spectral_radius'])
+
+print('Spectral radius distribution:')
+print(f'  Raw:  min={df.spectral_radius.min():.2e}  '
+      f'median={df.spectral_radius.median():.2e}  '
+      f'max={df.spectral_radius.max():.2e}')
+print(f'  Log:  min={df.log_spectral_radius.min():.3f}  '
+      f'median={df.log_spectral_radius.median():.3f}  '
+      f'max={df.log_spectral_radius.max():.3f}')
+print()
+
+# Triads with SR=0 are fully disconnected (no edges between any pair)
+print(f'Triads with SR=0 (no edges): {(df.spectral_radius==0).sum()}')
+print(f'Triads with complex dominant eigenvalue: {df.has_complex_eig.sum():,}')
+print('(Complex eigenvalue = circuit has oscillatory dynamics)')
+
+CELL 9
+## Step 2: Population Score
+
+The **geometric mean of the three node population sizes** weights each triad
+by how many actual neurons instantiate it.
+
+### Why geometric mean
+The geometric mean `(pop1 * pop2 * pop3)^(1/3)` is appropriate here because
+population sizes are multiplicative — a circuit that involves one very rare
+interneuron (pop=10) is instantiated very few times regardless of how large
+the other two populations are. The geometric mean captures this bottleneck effect:
+one small value pulls the mean down much more than an arithmetic mean would.
+
+### Why log-transform
+Population sizes span ~10 to ~962,000 — also ~5 orders of magnitude.
+DG Granule (962,200 neurons) would otherwise dominate every triad it appears in.
+Log-transforming gives rare interneurons a fair representation while still
+correctly ranking larger populations as more influential.
+
+### Biological interpretation
+A triad involving CA3 Pyramidal (pop ~184,000), CA1 Pyramidal (pop ~389,000),
+and DG Granule (pop ~962,000) is instantiated by orders of magnitude more
+neurons than a triad involving CA3 Lucidum ORAX (pop ~10). The former circuit
+operates at a scale that can meaningfully influence network-wide dynamics;
+the latter is a rare edge case.
+
+CELL 10
+# ── Step 2: Population Score ───────────────────────────────────────
+
+# Geometric mean already stored as pop_geo_mean
+# Log-transform
+df['log_pop_geo'] = np.log10(1 + df['pop_geo_mean'])
+
+print('Population geometric mean distribution:')
+print(f'  Raw:  min={df.pop_geo_mean.min():.0f}  '
+      f'median={df.pop_geo_mean.median():.0f}  '
+      f'max={df.pop_geo_mean.max():.0f}')
+print(f'  Log:  min={df.log_pop_geo.min():.3f}  '
+      f'median={df.log_pop_geo.median():.3f}  '
+      f'max={df.log_pop_geo.max():.3f}')
+print()
+
+# Show which node combinations drive the top population scores
+top_pop = df.nlargest(5, 'pop_geo_mean')[['node1','node2','node3','pop_1','pop_2','pop_3','pop_geo_mean']]
+print('Top 5 triads by geometric mean population:')
+print(top_pop.to_string(index=False))
+
+CELL 11
+## Step 3: Connectivity Density Score
+
+**Connectivity density** is simply `n_edges / 6` — the fraction of the
+six possible directed edges between three nodes that are actually present.
+
+### Why it matters
+A fully connected triad (M, 6 edges, density=1.0) has the maximum number of
+paths through which signals can flow, be modulated, and feed back on themselves.
+A sparse triad (B, 2 edges, density=0.33) has limited signal routing options.
+
+Density also correlates with the number of ways the circuit can be disrupted
+or regulated — a dense triad has more potential control points and is therefore
+both more powerful and more robust to single-edge perturbations.
+
+### No transformation needed
+Density is already bounded [0, 1] and varies only across 6 discrete levels
+(1/6, 2/6, 3/6, 4/6, 5/6, 6/6), so no log transform is needed.
+
+CELL 12
+# ── Step 3: Connectivity Density Score ────────────────────────────
+
+df['connectivity_density'] = df['n_edges'] / 6
+
+print('Connectivity density distribution (n_edges / 6):')
+print(df['connectivity_density'].value_counts().sort_index())
+print()
+print('By superpattern (mean density):')
+ORDER = ['-C','-B','-A','A','B','B*','C','D','E','F','G','H','I/J','J*','K','L','M']
+dens = df.groupby('superpattern')['connectivity_density'].mean().round(3)
+present = [sp for sp in ORDER if sp in dens.index]
+print(dens.reindex(present).to_string())
+
+CELL 13
+## Step 4: Min-Max Normalization
+
+Each of the three scores is rescaled to [0, 1] using min-max normalization:
+
+```
+score_norm = (score - score_min) / (score_max - score_min)
+```
+
+### Why normalize
+Without normalization, the spectral radius (range ~0 to 5.4 in log space)
+would dominate over connectivity density (range 0.17 to 1.0).
+Normalization ensures each dimension contributes equally to the final score
+before any weighting is applied.
+
+### Weighting
+The three components are combined with equal weights (1/3 each) by default.
+You can adjust `w_spectral`, `w_population`, and `w_density` to reflect
+your biological priorities — for example, upweighting population if you care
+primarily about network-scale impact, or upweighting spectral radius if you
+care primarily about amplification dynamics.
+Weights must sum to 1.
+
+CELL 14
+# ── Step 4: Min-Max Normalization ─────────────────────────────────
+
+def minmax(series):
+    mn, mx = series.min(), series.max()
+    if mx == mn:
+        return pd.Series(np.zeros(len(series)), index=series.index)
+    return (series - mn) / (mx - mn)
+
+df['score_spectral']    = minmax(df['log_spectral_radius'])
+df['score_population']  = minmax(df['log_pop_geo'])
+df['score_density']     = minmax(df['connectivity_density'])
+
+print('Normalized score ranges (all should be 0.0 to 1.0):')
+for col in ['score_spectral','score_population','score_density']:
+    print(f'  {col}: min={df[col].min():.3f}  max={df[col].max():.3f}  '
+          f'mean={df[col].mean():.3f}  median={df[col].median():.3f}')
+
+CELL 15
+## Step 5: Composite Cruciality Score
+
+The three normalized scores are combined into a single cruciality score:
+
+```
+cruciality = w_spectral  * score_spectral
+           + w_population * score_population
+           + w_density    * score_density
+```
+
+With equal weights (1/3 each), this is simply the arithmetic mean of the
+three normalized dimensions.
+
+### What a high score means biologically
+A triad with **cruciality near 1.0** is one that simultaneously:
+- Has a large spectral radius — it can strongly amplify signals
+- Involves large neuronal populations — it operates at network scale
+- Is densely connected — it has many signal routing and feedback paths
+
+A triad with **cruciality near 0.0** is sparse, involves rare cell types,
+and has minimal amplification potential. It may still be biologically
+interesting (rare circuits can be highly specific) but it is unlikely
+to drive large-scale hippocampal dynamics.
+
+### Interpretation caveat
+Cruciality ranks triads relative to each other within this network.
+It is not an absolute measure — a score of 0.8 does not mean the triad
+is 'important' in an absolute sense, only that it ranks highly among
+the 4,048 spatially possible triads in your 72-node dataset.
+
+CELL 16
+# ── Step 5: Composite Cruciality Score ────────────────────────────
+# Adjust weights here to reflect your biological priorities.
+# Must sum to 1.
+
+w_spectral   = 1/3   # amplification capacity
+w_population = 1/3   # network-scale instantiation
+w_density    = 1/3   # signal routing richness
+
+assert abs(w_spectral + w_population + w_density - 1.0) < 1e-9, 'Weights must sum to 1'
+
+df['cruciality'] = (w_spectral   * df['score_spectral'] +
+                    w_population * df['score_population'] +
+                    w_density    * df['score_density'])
+
+df['cruciality_rank'] = df['cruciality'].rank(ascending=False, method='min').astype(int)
+
+print(f'Cruciality score range: {df.cruciality.min():.4f} to {df.cruciality.max():.4f}')
+print(f'Median: {df.cruciality.median():.4f}')
+print()
+print('Score component contributions at the top-ranked triad:')
+top1 = df.nsmallest(1, 'cruciality_rank').iloc[0]
+print(f'  Triad: {top1.node1} / {top1.node2} / {top1.node3}')
+print(f'  Spectral score:   {top1.score_spectral:.4f}  (log SR = {top1.log_spectral_radius:.3f})')
+print(f'  Population score: {top1.score_population:.4f}  (log pop = {top1.log_pop_geo:.3f})')
+print(f'  Density score:    {top1.score_density:.4f}  (density = {top1.connectivity_density:.3f})')
+print(f'  Cruciality:       {top1.cruciality:.4f}')
+
+CELL 17
+# ── Step 6: Rankings ──────────────────────────────────────────────
+
+display_cols = ['cruciality_rank','superpattern','ei_pattern','node1','node2','node3',
+                'cruciality','score_spectral','score_population','score_density',
+                'spectral_radius','pop_geo_mean','n_edges',
+                'lam1_real','lam1_imag','has_complex_eig']
+
+ranked = df.sort_values('cruciality_rank')[display_cols]
+
+print('=== Top 20 triads by cruciality ===')
+print(ranked.head(20).to_string(index=False))
+print()
+
+print('=== Bottom 10 triads by cruciality ===')
+print(ranked.tail(10).to_string(index=False))
+
+CELL 18
+## Step 7: Superpattern-level Summary
+
+Aggregating cruciality scores by superpattern answers the question:
+*which topological circuit types are most biologically crucial on average,
+and which individual instances of each type are the strongest?*
+
+The **mean cruciality** per superpattern reflects the average biological
+weight of that circuit topology across all its instantiations in the network.
+
+The **max cruciality** identifies the single most important instance of
+each superpattern — the specific neuron combination that makes that topology
+most biologically relevant.
+
+The **median rank** gives you a rank-order comparison that is robust to
+outliers — a superpattern with a low median rank is consistently important
+across most of its instances, not just driven by one exceptional triad.
+
+CELL 19
+# ── Step 7: Superpattern-level summary ────────────────────────────
+
+ORDER = ['-C','-B','-A','A','B','B*','C','D','E','F','G','H','I/J','J*','K','L','M']
+
+sp_summary = (df.groupby('superpattern')
+              .agg(
+                  n_triads        = ('cruciality', 'count'),
+                  mean_cruciality = ('cruciality', 'mean'),
+                  median_cruciality = ('cruciality', 'median'),
+                  max_cruciality  = ('cruciality', 'max'),
+                  median_rank     = ('cruciality_rank', 'median'),
+                  mean_spectral   = ('score_spectral', 'mean'),
+                  mean_population = ('score_population', 'mean'),
+                  mean_density    = ('score_density', 'mean'),
+              )
+              .round(4))
+
+present = [sp for sp in ORDER if sp in sp_summary.index]
+sp_summary_ordered = sp_summary.reindex(present)
+sp_summary_ordered['overall_rank'] = sp_summary_ordered['mean_cruciality'].rank(
+    ascending=False, method='min').astype(int)
+sp_summary_ordered = sp_summary_ordered.sort_values('overall_rank')
+
+print('=== Superpattern cruciality summary (ranked by mean cruciality) ===')
+print(sp_summary_ordered.to_string())
+print()
+
+print('=== Top 3 instances per superpattern ===')
+for sp in sp_summary_ordered.index:
+    sub = df[df['superpattern']==sp].nsmallest(3, 'cruciality_rank')
+    if len(sub) == 0: continue
+    print(f'\n  {sp} (n={len(df[df["superpattern"]==sp])}, '
+          f'mean_cruciality={sp_summary.loc[sp,"mean_cruciality"]:.4f})')
+    for _, r in sub.iterrows():
+        cx = ' [oscillatory]' if r['has_complex_eig'] else ''
+        print(f'    rank={r["cruciality_rank"]:4d} [{r["ei_pattern"]}] '
+              f'{r["node1"]} / {r["node2"]} / {r["node3"]}'
+              f'  cruciality={r["cruciality"]:.4f}{cx}')
+
+CELL 20
+# ── Save ───────────────────────────────────────────────────────────
+
+# Full ranked triad table
+save_cols = [
+    'cruciality_rank','superpattern','ei_pattern',
+    'node1','node2','node3',
+    'cruciality','score_spectral','score_population','score_density',
+    'spectral_radius','pop_geo_mean','n_edges',
+    'lam1_real','lam1_imag','has_complex_eig','is_singular',
+    'frobenius_norm','determinant',
+    'pop_1','pop_2','pop_3',
+    'w_12','w_21','w_13','w_31','w_23','w_32',
+]
+df.sort_values('cruciality_rank')[save_cols].to_csv(
+    OUTPUT_DIR / 'triad_cruciality_ranked.csv', index=False)
+print(f'Saved -> outputs/triads/triad_cruciality_ranked.csv  ({len(df):,} rows)')
+
+# Superpattern summary
+sp_summary_ordered.to_csv(OUTPUT_DIR / 'superpattern_cruciality_summary.csv')
+print(f'Saved -> outputs/triads/superpattern_cruciality_summary.csv')
+print()
+print('Done. Adjust w_spectral / w_population / w_density in Step 5 to re-weight.')

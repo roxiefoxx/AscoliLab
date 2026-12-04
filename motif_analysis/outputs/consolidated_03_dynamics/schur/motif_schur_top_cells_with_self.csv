@@ -1,0 +1,83 @@
+cell_type,top_motif_mentions,dominant_schur_mentions
+CA2 Pyramidal,100,38
+EC LI II Multipolar Pyramidal,147,32
+EC LII III Pyramidal Tripolar,37,29
+CA1 Back Projection,46,27
+MEC LII Stellate,34,27
+DG Granule,63,19
+MEC LIII Superficial Multipolar Interneuron,94,17
+MEC LIII Bipolar Complex Pyramidal,26,17
+MEC LII III Pyramidal Multiform,27,16
+EC LI II Pyramidal Fan,34,15
+EC LIII Stellate,20,14
+MEC LIII Complex Pyramidal,35,13
+MEC LIII Superficial Trilayered Interneuron,23,13
+EC LIII Pyramidal,21,12
+DG AIPRIM,23,11
+CA1 SO SO,11,11
+EC LIII Pyramidal Stellate,26,10
+DG Mossy,15,9
+CA1 OR LM,11,9
+CA1 Trilaminar,9,9
+MEC LV Pyramidal,26,8
+CA3 Pyramidal,157,7
+CA1 Recurrent O LM,9,7
+CA1 Perforant Path Associated QuadD,7,7
+EC LIII V Bipolar Pyramidal,25,6
+CA3 Mossy Fiber Associated ORDEN,7,5
+CA1 R Receiving Apical Targeting,6,5
+CA2 Basket,5,5
+CA1 Bistratified,8,4
+CA1 O LM,8,4
+CA1 Axo Axonic,7,4
+CA3 Mossy Fiber Associated,7,4
+CA1 Basket CCK+,6,4
+CA1 Oriens Alveus,6,4
+CA2 Bistratified,6,4
+CA1 Horizontal Basket,5,4
+CA1 Quadrilaminar,5,4
+CA3 Axo Axonic,5,4
+CA3c Pyramidal,117,3
+CA1 Perforant Path Associated,9,3
+CA1 Pyramidal,9,3
+CA1 Radial Trilaminar,7,3
+CA1 Basket,6,3
+CA1 Schaffer Collateral Associated,6,3
+CA1 LMR,5,3
+CA3 Lucidum ORAX,5,3
+CA1 Horizontal Axo Axonic,4,3
+CA1 Radiatum,4,3
+CA2 Wide Arbor Basket,4,3
+CA3 Basket,4,3
+DG Axo Axonic,4,3
+DG HICAP,4,3
+DG HIPROM,7,2
+DG Hilar Ectopic Granule,7,2
+DG Basket,6,2
+DG HIPP,6,2
+CA1 Ivy,5,2
+CA1 O LMR,5,2
+CA3 O LM,5,2
+DG Total Molecular Layer,6,1
+CA3 Horizontal Axo Axonic,5,1
+DG MOLAX,5,1
+CA1 Oriens Bistratified,4,1
+CA2 SP SR,3,1
+DG Semilunar Granule,3,1
+LEC LIII Complex Pyramidal,22,0
+LEC LIII Multipolar Principal,22,0
+MEC LV Superficial Pyramidal,20,0
+MEC LII Oblique Pyramidal,17,0
+EC LV Deep Pyramidal,13,0
+EC LIV VI Deep Multipolar Principal,6,0
+MEC LV Multipolar Pyramidal,6,0
+CA3 Granule,5,0
+CA3 Spiny Lucidum,5,0
+CA1 Radiatum Giant,4,0
+CA3 Basket CCK+,4,0
+CA3 LMR Targeting,4,0
+CA3 Trilaminar,4,0
+LEC LVI Multipolar Pyramidal,3,0
+CA1 Neurogliaform Projecting,1,0
+DG MOPP,1,0
+DG Neurogliaform,1,0

@@ -1,0 +1,68 @@
+{
+  "created": "2026-12-02T00:25:42",
+  "demo_mode": false,
+  "input": "../motif_analysis/mij_matrix.csv",
+  "input_sha256": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+  "config": {
+    "CSV_ROWS_ARE": "pre",
+    "EXCLUDE_TYPES": [],
+    "TAU_PATH": null,
+    "RHO_TARGET": 0.99,
+    "RHO_SWEEP": [
+      0.5,
+      0.7,
+      0.85,
+      0.95,
+      0.97,
+      0.99
+    ],
+    "ZERO_DIAGONAL": false,
+    "HUB_FRAC": 0.1282051282051282,
+    "K": 11,
+    "MERGE_EC": true,
+    "COMMUNITY_SOURCE": "modularity",
+    "N_LOUVAIN": 100,
+    "BOUNDARY_EDGE_QUANTILE": 0.0,
+    "N_NULL": 200,
+    "NULL_MODES": [
+      "all_blocks",
+      "inhibitory_sources"
+    ],
+    "SEED": 20151001
+  },
+  "versions": {
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "pandas": "2.3.3",
+    "networkx": "3.4.2"
+  },
+  "N": 85,
+  "E_I_counts": {
+    "E": 32,
+    "I": 53
+  },
+  "rho_raw": 26213.130120909358,
+  "rho_after_paper_normalization": 3.502793805699495,
+  "nonnormality": {
+    "spectral_radius_A": 0.9899999999999987,
+    "spectral_abscissa_J": -0.01000000000000012,
+    "numerical_abscissa_J": 30.867415619048117,
+    "henrici_departure_rel": 0.9998761695600968,
+    "eigvec_condition_number": 99205.98713277097,
+    "commutator_norm_rel": 0.9853655860086118
+  },
+  "lyapunov_residuals": {
+    "discrete": 4.765794435509914e-15,
+    "continuous": 1.772006504517067e-15
+  },
+  "types_reaching_all_others": 85,
+  "gramians_numerically_singular": 85,
+  "boundary_round1_nodes": 85,
+  "boundary_unscored": 0,
+  "isn_threshold_rho": 0.9597589671312755,
+  "isn_threshold_rho_noself": 1.5078288303559746,
+  "isn_at_target": true,
+  "paradoxical_types": [
+    "MEC LIII Superficial Multipolar Interneuron"
+  ]
+}

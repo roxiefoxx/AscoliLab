@@ -1,0 +1,246 @@
+CELL 1
+import pandas as pd
+import numpy as np
+
+W = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+# Note: naming fix NOT needed here — w_ij_gaa.csv and triad_enumeration.csv
+# both consistently use 'MEC LV Multipolar Pyramidal'; the discrepancy only
+# affects izhikevich_72_v3.csv
+
+trimers = pd.read_csv('outputs/triads/triad_enumeration.csv')
+
+# Outgoing baseline: sum of all outgoing edge weights (row sums)
+baseline_out = W.sum(axis=1).rename('baseline_out')
+
+# Incoming baseline: sum of all incoming edge weights (column sums)
+baseline_in  = W.sum(axis=0).rename('baseline_in')
+
+print("Sample outgoing baselines:")
+print(baseline_out.sort_values(ascending=False).head(5).to_string())
+print("\nSample incoming baselines:")
+print(baseline_in.sort_values(ascending=False).head(5).to_string())
+Sample outgoing baselines:
+1151
+CA3c Pyramidal                   3.374507e+07
+CA3 Pyramidal                    1.373812e+07
+DG Granule                       8.598393e+06
+EC LI II Multipolar Pyramidal    4.608898e+06
+CA1 Pyramidal                    3.120662e+06
+
+Sample incoming baselines:
+CA1 Pyramidal                          3.588370e+06
+CA1 OR LM                              3.577204e+06
+CA1 Perforant Path Associated QuadD    3.556198e+06
+CA1 Basket CCK+                        3.140223e+06
+CA1 Recurrent O LM                     2.528026e+06
+
+
+CELL 2
+alpha = 0.10
+
+def score_triad(row, baseline_out, baseline_in, alpha=0.10):
+    n1, n2, n3 = row['node1'], row['node2'], row['node3']
+
+    bo1, bo2, bo3 = baseline_out[n1], baseline_out[n2], baseline_out[n3]
+    bi1, bi2, bi3 = baseline_in[n1],  baseline_in[n2],  baseline_in[n3]
+
+    # Signed incoming edges into each node from the other two in the triad
+    in1 = row['w_21'] + row['w_31']
+    in2 = row['w_12'] + row['w_32']
+    in3 = row['w_13'] + row['w_23']
+
+    # Signed outgoing edges from each node to the other two in the triad
+    out1 = row['w_12'] + row['w_13']
+    out2 = row['w_21'] + row['w_23']
+    out3 = row['w_31'] + row['w_32']
+
+    total_edge = sum(abs(row[c]) for c in ['w_12','w_13','w_21','w_23','w_31','w_32'])
+
+    # A: out_base + alpha * signed incoming edge weight
+    score_A = (bo1 + alpha * in1) + (bo2 + alpha * in2) + (bo3 + alpha * in3)
+
+    # B: out_base + alpha * sender's outgoing baseline, signed by edge direction
+    sB1 = bo1 + alpha * (bo2 * np.sign(row['w_21']) * (row['w_21'] != 0) +
+                         bo3 * np.sign(row['w_31']) * (row['w_31'] != 0))
+    sB2 = bo2 + alpha * (bo1 * np.sign(row['w_12']) * (row['w_12'] != 0) +
+                         bo3 * np.sign(row['w_32']) * (row['w_32'] != 0))
+    sB3 = bo3 + alpha * (bo1 * np.sign(row['w_13']) * (row['w_13'] != 0) +
+                         bo2 * np.sign(row['w_23']) * (row['w_23'] != 0))
+    score_B = sB1 + sB2 + sB3
+
+    # C: out_base + signed total incoming edge weight
+    score_C = bo1 + bo2 + bo3 + (in1 + in2 + in3)
+
+    # D: in_base + alpha * signed incoming edge weight
+    score_D = (bi1 + alpha * in1) + (bi2 + alpha * in2) + (bi3 + alpha * in3)
+
+    # E: in_base + alpha * sender's incoming baseline, signed by edge direction
+    sE1 = bi1 + alpha * (bi2 * np.sign(row['w_21']) * (row['w_21'] != 0) +
+                         bi3 * np.sign(row['w_31']) * (row['w_31'] != 0))
+    sE2 = bi2 + alpha * (bi1 * np.sign(row['w_12']) * (row['w_12'] != 0) +
+                         bi3 * np.sign(row['w_32']) * (row['w_32'] != 0))
+    sE3 = bi3 + alpha * (bi1 * np.sign(row['w_13']) * (row['w_13'] != 0) +
+                         bi2 * np.sign(row['w_23']) * (row['w_23'] != 0))
+    score_E = sE1 + sE2 + sE3
+
+    # F: in_base + signed total triad edge weight
+    score_F = bi1 + bi2 + bi3 + (in1 + in2 + in3)
+
+    return {
+        'node1': n1, 'node2': n2, 'node3': n3,
+        'ei_pattern': row['ei_pattern'],
+        'n_edges': row['n_edges'],
+        'baseline_out_sum': bo1 + bo2 + bo3,
+        'baseline_in_sum':  bi1 + bi2 + bi3,
+        'total_edge_weight': total_edge,
+        'score_A': score_A,
+        'score_B': score_B,
+        'score_C': score_C,
+        'score_D': score_D,
+        'score_E': score_E,
+        'score_F': score_F,
+    }
+
+scored = pd.DataFrame([score_triad(row, baseline_out, baseline_in, alpha)
+                       for _, row in trimers.iterrows()])
+print(scored.shape)
+scored.head(3)
+(4403, 14)
+
+
+
+        node1                 node2          node3 ei_pattern  n_edges  \
+0  DG Granule  DG Semilunar Granule       DG Mossy        EEE        5   
+1  DG Granule  DG Semilunar Granule      DG AIPRIM        EEI        5   
+2  DG Granule  DG Semilunar Granule  DG Axo Axonic        EEI        4   
+
+   baseline_out_sum  baseline_in_sum  total_edge_weight       score_A  \
+0      1.043850e+07     2.709841e+06       1.771604e+06  1.061566e+07   
+1      9.809524e+06     2.239691e+06       1.092502e+06  9.916890e+06   
+2      9.909487e+06     2.370121e+06       8.475769e+05  9.994236e+06   
+
+        score_B       score_C       score_D       score_E       score_F  
+0  1.166637e+07  1.221011e+07  2.887001e+06  3.200634e+06  4.481445e+06  
+1  1.095223e+07  1.088319e+07  2.347058e+06  2.102455e+06  3.313353e+06  
+2  1.103203e+07  1.075698e+07  2.454870e+06  2.353341e+06  3.217618e+06  
+CELL 3
+# 1. Canonical trisynaptic proxy: CA3 Pyramidal / CA3c Pyramidal / CA1 Pyramidal
+#    (DG Granule-CA3c-CA1 is absent because DG Granule->CA1 Pyramidal = 0,
+#     so no connected triad exists; CA3 Pyramidal bridges the full circuit)
+canon_targets = {'CA3 Pyramidal', 'CA3c Pyramidal', 'CA1 Pyramidal'}
+canon_mask = scored.apply(
+    lambda r: {r['node1'], r['node2'], r['node3']} == canon_targets, axis=1)
+
+# 2. Strongest excitatory triad (top score_A among EEE)
+top_eee_idx = scored[scored['ei_pattern'] == 'EEE']['score_A'].idxmax()
+
+# 3. Strongest inhibitory triad (top score_A among III)
+top_iii_idx = scored[scored['ei_pattern'] == 'III']['score_A'].idxmax()
+
+focus_idx = list(scored[canon_mask].index) + [top_eee_idx, top_iii_idx]
+labels     = ['Canonical (CA3→CA3c→CA1)', 'Strongest EEE', 'Strongest III']
+
+score_cols = ['score_A','score_B','score_C','score_D','score_E','score_F']
+variant_labels = [
+    'A: out_base + α·edge',
+    'B: out_base + α·sender_base',
+    'C: out_base + edge_sum',
+    'D: in_base + α·edge',
+    'E: in_base + α·sender_base',
+    'F: in_base + edge_sum',
+]
+
+print("=" * 80)
+for idx, label in zip(focus_idx, labels):
+    row = scored.loc[idx]
+    print(f"\n{label}")
+    print(f"  Nodes: {row['node1']}  |  {row['node2']}  |  {row['node3']}")
+    print(f"  EI pattern : {row['ei_pattern']}    n_edges: {row['n_edges']}")
+    print(f"  Outgoing baseline sum : {row['baseline_out_sum']:.3e}")
+    print(f"  Incoming baseline sum : {row['baseline_in_sum']:.3e}")
+    print(f"  Total triad edge weight: {row['total_edge_weight']:.3e}")
+    print(f"  {'Variant':<35}  {'Score':>15}")
+    print(f"  {'-'*52}")
+    for col, vlabel in zip(score_cols, variant_labels):
+        print(f"  {vlabel:<35}  {row[col]:>15.3e}")
+print("=" * 80)
+================================================================================
+
+Canonical (CA3→CA3c→CA1)
+  Nodes: CA3 Pyramidal  |  CA3c Pyramidal  |  CA1 Pyramidal
+  EI pattern : EEE    n_edges: 4
+  Outgoing baseline sum : 5.060e+07
+  Incoming baseline sum : 4.667e+06
+  Total triad edge weight: 3.755e+06
+  Variant                                        Score
+  ----------------------------------------------------
+  A: out_base + α·edge                       5.098e+07
+  B: out_base + α·sender_base                6.010e+07
+  C: out_base + edge_sum                     5.436e+07
+  D: in_base + α·edge                        5.042e+06
+  E: in_base + α·sender_base                 4.882e+06
+  F: in_base + edge_sum                      8.421e+06
+
+Strongest EEE
+  Nodes: DG Granule  |  CA3 Pyramidal  |  CA3c Pyramidal
+  EI pattern : EEE    n_edges: 5
+  Outgoing baseline sum : 5.608e+07
+  Incoming baseline sum : 1.590e+06
+  Total triad edge weight: 7.116e+05
+  Variant                                        Score
+  ----------------------------------------------------
+  A: out_base + α·edge                       5.615e+07
+  B: out_base + α·sender_base                6.592e+07
+  C: out_base + edge_sum                     5.679e+07
+  D: in_base + α·edge                        1.661e+06
+  E: in_base + α·sender_base                 1.852e+06
+  F: in_base + edge_sum                      2.302e+06
+
+Strongest III
+  Nodes: DG HIPROM  |  DG Neurogliaform  |  CA1 Neurogliaform Projecting
+  EI pattern : III    n_edges: 4
+  Outgoing baseline sum : -1.329e+03
+  Incoming baseline sum : 1.806e+06
+  Total triad edge weight: 5.925e+01
+  Variant                                        Score
+  ----------------------------------------------------
+  A: out_base + α·edge                      -1.335e+03
+  B: out_base + α·sender_base               -1.175e+03
+  C: out_base + edge_sum                    -1.388e+03
+  D: in_base + α·edge                        1.806e+06
+  E: in_base + α·sender_base                 1.468e+06
+  F: in_base + edge_sum                      1.806e+06
+================================================================================
+
+
+CELL 4
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+# Rank correlation heatmap
+rank_corr = scored[score_cols].rank().corr(method='spearman')
+im = axes[0].imshow(rank_corr.values, vmin=-1, vmax=1, cmap='RdBu_r')
+axes[0].set_xticks(range(6)); axes[0].set_xticklabels(['A','B','C','D','E','F'], fontsize=10)
+axes[0].set_yticks(range(6)); axes[0].set_yticklabels(['A','B','C','D','E','F'], fontsize=10)
+for i in range(6):
+    for j in range(6):
+        axes[0].text(j, i, f"{rank_corr.values[i,j]:.2f}", ha='center', va='center', fontsize=8)
+axes[0].set_title("Spearman rank correlation across scoring variants")
+plt.colorbar(im, ax=axes[0])
+
+# Distribution comparison (log-scaled x)
+for col, vlabel in zip(score_cols, variant_labels):
+    vals = scored[col].dropna()
+    axes[1].hist(vals, bins=80, alpha=0.4, label=vlabel, histtype='step', linewidth=1.5)
+axes[1].set_xlabel('Score')
+axes[1].set_ylabel('Count')
+axes[1].set_title('Score distributions across variants')
+axes[1].set_yscale('log')
+axes[1].legend(fontsize=7)
+
+plt.tight_layout()
+plt.show()
+
+<Figure size 1400x500 with 3 Axes>
+CELL 5

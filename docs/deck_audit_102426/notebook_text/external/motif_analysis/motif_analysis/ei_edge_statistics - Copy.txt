@@ -1,0 +1,603 @@
+CELL 1
+# E/I Edge Weight Statistics
+Exploratory analysis of excitatory and inhibitory edges in the 72-neuron hippocampal connectome.
+
+**Data sources:**
+- `wij_netlist.csv` — edge list with signed weights
+- `izhikevich_72_v3.csv` — ground-truth E/I labels per neuron type
+- `w_ij_gaa.csv` — full 72×72 weight matrix
+CELL 2
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+import seaborn as sns
+from pathlib import Path
+
+# ── Paths (edit if needed) ────────────────────────────────────────
+DATA_DIR = Path('matrices')  # adjust to your local path
+
+netlist = pd.read_csv(DATA_DIR / 'wij_netlist.csv')
+izh     = pd.read_csv(DATA_DIR / 'izhikevich_72_v3.csv')
+w_ij    = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+
+print(f"netlist shape : {netlist.shape}")
+print(f"izhikevich    : {izh.shape}")
+print(f"w_ij          : {w_ij.shape}")
+print()
+print(netlist.head())
+netlist shape : (1151, 3)
+izhikevich    : (72, 26)
+w_ij          : (72, 72)
+
+  Presynaptic Neuron Type Postsynaptic Neuron Type        weight
+0              DG Granule                 DG Mossy  1.548576e+06
+1              DG Granule                DG AIPRIM  8.966392e+05
+2              DG Granule            DG Axo Axonic  7.085299e+05
+3              DG Granule                DG Basket  3.813847e+05
+4              DG Granule                 DG HICAP  4.183161e+05
+
+
+CELL 3
+## 1. Attach E/I labels to each edge
+E/I identity comes from the Izhikevich file (ground truth), with a fallback
+for `MEC LV Multipolar Pyramidal` which is excitatory based on row-sum sign.
+CELL 4
+# ── Build neuron → E/I lookup ─────────────────────────────────────
+izh['E/I'] = izh['E/I'].str.upper().str.strip()
+ei_lookup  = izh.set_index('Neuron Type')['E/I'].to_dict()
+
+# Manual fallback for the one missing node
+ei_lookup['MEC LV Multipolar Pyramidal'] = 'E'
+
+# ── Annotate edges ────────────────────────────────────────────────
+df = netlist.copy()
+df['pre_ei']  = df['Presynaptic Neuron Type'].map(ei_lookup)
+df['post_ei'] = df['Postsynaptic Neuron Type'].map(ei_lookup)
+df['edge_type'] = df['pre_ei'] + '→' + df['post_ei']   # EE, EI, IE, II
+
+# Drop zero-weight rows if any exist
+df_nz = df[df['weight'] != 0].copy()
+df_nz['abs_weight'] = df_nz['weight'].abs()
+df_nz['sign']       = np.sign(df_nz['weight'])
+
+print(f"Total edges in netlist : {len(df):,}")
+print(f"Non-zero weight edges  : {len(df_nz):,}")
+print(f"Zero-weight edges      : {(df['weight'] == 0).sum():,}")
+print()
+print("E/I label coverage:")
+print(f"  pre_ei  nulls : {df['pre_ei'].isna().sum()}")
+print(f"  post_ei nulls : {df['post_ei'].isna().sum()}")
+Total edges in netlist : 1,151
+Non-zero weight edges  : 1,151
+Zero-weight edges      : 0
+
+E/I label coverage:
+  pre_ei  nulls : 0
+  post_ei nulls : 0
+
+
+CELL 5
+## 2. High-level counts
+CELL 6
+# ── Overall E / I breakdown ───────────────────────────────────────
+n_exc = (df_nz['weight'] > 0).sum()
+n_inh = (df_nz['weight'] < 0).sum()
+n_tot = len(df_nz)
+
+print("=" * 50)
+print(" OVERALL EDGE COUNTS (non-zero weights)")
+print("=" * 50)
+print(f"  Total edges     : {n_tot:,}")
+print(f"  Excitatory (+)  : {n_exc:,}  ({100*n_exc/n_tot:.1f}%)")
+print(f"  Inhibitory (-)  : {n_inh:,}  ({100*n_inh/n_tot:.1f}%)")
+print()
+
+# ── Breakdown by connection class ─────────────────────────────────
+print("=" * 50)
+print(" EDGE COUNTS BY CLASS (pre→post)")
+print("=" * 50)
+type_counts = df_nz['edge_type'].value_counts()
+for t, c in type_counts.items():
+    print(f"  {t}  :  {c:,}  ({100*c/n_tot:.1f}%)")
+print()
+
+# ── Node-level E/I counts ─────────────────────────────────────────
+n_nodes   = len(w_ij)
+node_ei   = pd.Series(ei_lookup).reindex(w_ij.index)
+n_e_nodes = (node_ei == 'E').sum()
+n_i_nodes = (node_ei == 'I').sum()
+print("=" * 50)
+print(" NEURON TYPE COUNTS")
+print("=" * 50)
+print(f"  Total neuron types  : {n_nodes}")
+print(f"  Excitatory types    : {n_e_nodes}")
+print(f"  Inhibitory types    : {n_i_nodes}")
+
+==================================================
+ OVERALL EDGE COUNTS (non-zero weights)
+==================================================
+  Total edges     : 1,151
+  Excitatory (+)  : 523  (45.4%)
+  Inhibitory (-)  : 628  (54.6%)
+
+==================================================
+ EDGE COUNTS BY CLASS (pre→post)
+==================================================
+  I→I  :  514  (44.7%)
+  E→E  :  315  (27.4%)
+  E→I  :  208  (18.1%)
+  I→E  :  114  (9.9%)
+
+==================================================
+ NEURON TYPE COUNTS
+==================================================
+  Total neuron types  : 72
+  Excitatory types    : 28
+  Inhibitory types    : 44
+
+
+CELL 7
+no_self = wij_netlist[wij_netlist['Presynaptic Neuron Type'] != wij_netlist['Postsynaptic Neuron Type']]
+counts = no_self.groupby(['pre_ei', 'post_ei']).size()
+print(counts)
+
+
+CELL 8
+## 3. Weight magnitude statistics
+CELL 9
+def weight_stats(subset, label):
+    w = subset['weight']
+    aw = subset['abs_weight']
+    print(f"\n--- {label} (n={len(w):,}) ---")
+    print(f"  raw   min / max  : {w.min():.4g} / {w.max():.4g}")
+    print(f"  |w|   min / max  : {aw.min():.4g} / {aw.max():.4g}")
+    print(f"  |w|   mean       : {aw.mean():.4g}")
+    print(f"  |w|   median     : {aw.median():.4g}")
+    print(f"  |w|   std        : {aw.std():.4g}")
+    print(f"  |w|   IQR        : {aw.quantile(0.25):.4g} – {aw.quantile(0.75):.4g}")
+    for p in [90, 95, 99]:
+        print(f"  |w|   p{p}         : {aw.quantile(p/100):.4g}")
+
+print("=" * 50)
+print(" WEIGHT MAGNITUDE STATISTICS")
+print("=" * 50)
+weight_stats(df_nz, 'All edges')
+weight_stats(df_nz[df_nz['weight'] > 0], 'Excitatory edges')
+weight_stats(df_nz[df_nz['weight'] < 0], 'Inhibitory edges')
+
+for etype in ['E→E', 'E→I', 'I→E', 'I→I']:
+    sub = df_nz[df_nz['edge_type'] == etype]
+    if len(sub):
+        weight_stats(sub, etype)
+==================================================
+ WEIGHT MAGNITUDE STATISTICS
+==================================================
+
+--- All edges (n=1,151) ---
+  raw   min / max  : -3.142e+04 / 2.983e+06
+  |w|   min / max  : 0.1821 / 2.983e+06
+  |w|   mean       : 6.531e+04
+  |w|   median     : 1770
+  |w|   std        : 2.71e+05
+  |w|   IQR        : 235.4 – 1.681e+04
+  |w|   p90         : 1.089e+05
+  |w|   p95         : 2.746e+05
+  |w|   p99         : 1.646e+06
+
+--- Excitatory edges (n=523) ---
+  raw   min / max  : 53.26 / 2.983e+06
+  |w|   min / max  : 53.26 / 2.983e+06
+  |w|   mean       : 1.419e+05
+  |w|   median     : 1.98e+04
+  |w|   std        : 3.886e+05
+  |w|   IQR        : 4286 – 9.302e+04
+  |w|   p90         : 3.087e+05
+  |w|   p95         : 6.355e+05
+  |w|   p99         : 2.108e+06
+
+--- Inhibitory edges (n=628) ---
+  raw   min / max  : -3.142e+04 / -0.1821
+  |w|   min / max  : 0.1821 / 3.142e+04
+  |w|   mean       : 1573
+  |w|   median     : 312.1
+  |w|   std        : 3642
+  |w|   IQR        : 76.48 – 1256
+  |w|   p90         : 4282
+  |w|   p95         : 6445
+  |w|   p99         : 2.156e+04
+
+--- E→E (n=315) ---
+  raw   min / max  : 76.59 / 2.947e+06
+  |w|   min / max  : 76.59 / 2.947e+06
+  |w|   mean       : 6.285e+04
+  |w|   median     : 1.055e+04
+  |w|   std        : 2.363e+05
+  |w|   IQR        : 2992 – 3.167e+04
+  |w|   p90         : 1.445e+05
+  |w|   p95         : 2.813e+05
+  |w|   p99         : 4.98e+05
+
+--- E→I (n=208) ---
+  raw   min / max  : 53.26 / 2.983e+06
+  |w|   min / max  : 53.26 / 2.983e+06
+  |w|   mean       : 2.615e+05
+  |w|   median     : 6.873e+04
+  |w|   std        : 5.218e+05
+  |w|   IQR        : 1.336e+04 – 1.905e+05
+  |w|   p90         : 7.225e+05
+  |w|   p95         : 1.353e+06
+  |w|   p99         : 2.748e+06
+
+--- I→E (n=114) ---
+  raw   min / max  : -3.083e+04 / -0.1821
+  |w|   min / max  : 0.1821 / 3.083e+04
+  |w|   mean       : 2343
+  |w|   median     : 485.4
+  |w|   std        : 4703
+  |w|   IQR        : 136.8 – 2361
+  |w|   p90         : 5403
+  |w|   p95         : 1.215e+04
+  |w|   p99         : 2.417e+04
+
+--- I→I (n=514) ---
+  raw   min / max  : -3.142e+04 / -0.7108
+  |w|   min / max  : 0.7108 / 3.142e+04
+  |w|   mean       : 1402
+  |w|   median     : 288.2
+  |w|   std        : 3343
+  |w|   IQR        : 72.65 – 1048
+  |w|   p90         : 3924
+  |w|   p95         : 6005
+  |w|   p99         : 2.083e+04
+
+
+CELL 10
+## 4. Visualisations
+CELL 11
+# ── Figure 1: Counts bar chart ────────────────────────────────────
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+# Left: E vs I edge counts
+ax = axes[0]
+counts = pd.Series({'Excitatory\n(+)': n_exc, 'Inhibitory\n(−)': n_inh})
+bars = ax.bar(counts.index, counts.values,
+              color=['#2ECC71', '#E74C3C'], edgecolor='k', linewidth=0.8)
+for bar, val in zip(bars, counts.values):
+    ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 5,
+            f'{val:,}\n({100*val/n_tot:.1f}%)',
+            ha='center', va='bottom', fontsize=11)
+ax.set_title('Edge counts by sign', fontsize=13, fontweight='bold')
+ax.set_ylabel('Number of edges')
+ax.set_ylim(0, max(counts) * 1.2)
+ax.spines[['top', 'right']].set_visible(False)
+
+# Right: E→E, E→I, I→E, I→I
+ax = axes[1]
+colors = {'E→E': '#27AE60', 'E→I': '#F39C12', 'I→E': '#3498DB', 'I→I': '#8E44AD'}
+ordered = ['E→E', 'E→I', 'I→E', 'I→I']
+vals = [type_counts.get(t, 0) for t in ordered]
+bars = ax.bar(ordered, vals,
+              color=[colors[t] for t in ordered],
+              edgecolor='k', linewidth=0.8)
+for bar, val in zip(bars, vals):
+    ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 2,
+            f'{val:,}\n({100*val/n_tot:.1f}%)',
+            ha='center', va='bottom', fontsize=10)
+ax.set_title('Edge counts by connection class', fontsize=13, fontweight='bold')
+ax.set_ylabel('Number of edges')
+ax.set_ylim(0, max(vals) * 1.2)
+ax.spines[['top', 'right']].set_visible(False)
+
+plt.suptitle('72-Neuron Hippocampal Connectome — Edge E/I Summary',
+             fontsize=14, fontweight='bold', y=1.02)
+plt.tight_layout()
+plt.savefig('ei_edge_counts.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1200x500 with 2 Axes>
+CELL 12
+# ── Figure 2: Weight distributions (log scale) ───────────────────
+fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+
+subsets = [
+    (df_nz[df_nz['weight'] > 0], 'Excitatory edges', '#2ECC71'),
+    (df_nz[df_nz['weight'] < 0], 'Inhibitory edges (|w|)', '#E74C3C'),
+    (df_nz[df_nz['edge_type'].isin(['E→E', 'E→I'])], 'Edges from E neurons', '#F39C12'),
+    (df_nz[df_nz['edge_type'].isin(['I→E', 'I→I'])], 'Edges from I neurons', '#8E44AD'),
+]
+
+for ax, (sub, title, color) in zip(axes.flat, subsets):
+    vals = np.log10(sub['abs_weight'].replace(0, np.nan).dropna())
+    ax.hist(vals, bins=60, color=color, alpha=0.8, edgecolor='white', linewidth=0.3)
+    ax.axvline(vals.median(), color='k', linestyle='--', linewidth=1.5,
+               label=f'Median = 10^{vals.median():.2f}')
+    ax.axvline(vals.mean(), color='gray', linestyle=':', linewidth=1.5,
+               label=f'Mean = 10^{vals.mean():.2f}')
+    ax.set_title(title, fontsize=12, fontweight='bold')
+    ax.set_xlabel('log₁₀(|weight|)')
+    ax.set_ylabel('Frequency')
+    ax.legend(fontsize=9)
+    ax.spines[['top', 'right']].set_visible(False)
+
+plt.suptitle('Weight Magnitude Distributions (log scale)', fontsize=14,
+             fontweight='bold', y=1.01)
+plt.tight_layout()
+plt.savefig('ei_weight_distributions.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1400x1000 with 4 Axes>
+CELL 13
+# ── Figure 3: Box plots of |weight| per connection class ─────────
+fig, ax = plt.subplots(figsize=(10, 6))
+
+palette = {'E→E': '#27AE60', 'E→I': '#F39C12', 'I→E': '#3498DB', 'I→I': '#8E44AD'}
+order   = ['E→E', 'E→I', 'I→E', 'I→I']
+
+data_for_plot = df_nz[df_nz['edge_type'].isin(order)].copy()
+data_for_plot['log_abs_w'] = np.log10(data_for_plot['abs_weight'].replace(0, np.nan))
+
+sns.boxplot(data=data_for_plot, x='edge_type', y='log_abs_w',
+            order=order, palette=palette, ax=ax,
+            flierprops=dict(marker='.', markersize=3, alpha=0.4))
+
+ax.set_xlabel('Connection class', fontsize=12)
+ax.set_ylabel('log₁₀(|weight|)', fontsize=12)
+ax.set_title('Weight magnitude by connection class', fontsize=13, fontweight='bold')
+ax.spines[['top', 'right']].set_visible(False)
+
+# Annotate n per group
+for i, etype in enumerate(order):
+    n = (data_for_plot['edge_type'] == etype).sum()
+    ax.text(i, ax.get_ylim()[0] - 0.5, f'n={n:,}', ha='center',
+            fontsize=10, color='gray')
+
+plt.tight_layout()
+plt.savefig('ei_boxplots.png', dpi=150, bbox_inches='tight')
+plt.show()
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\3139699053.py:10: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.boxplot(data=data_for_plot, x='edge_type', y='log_abs_w',
+
+
+
+<Figure size 1000x600 with 1 Axes>
+CELL 14
+# ── Figure 4: ECDF of absolute weights, E vs I ───────────────────
+fig, ax = plt.subplots(figsize=(9, 6))
+
+for label, color, selector in [
+    ('Excitatory', '#2ECC71', df_nz['weight'] > 0),
+    ('Inhibitory', '#E74C3C', df_nz['weight'] < 0),
+]:
+    vals = np.sort(np.log10(df_nz.loc[selector, 'abs_weight'].replace(0, np.nan).dropna()))
+    ecdf = np.arange(1, len(vals)+1) / len(vals)
+    ax.plot(vals, ecdf, label=label, color=color, linewidth=2)
+
+ax.set_xlabel('log₁₀(|weight|)', fontsize=12)
+ax.set_ylabel('Cumulative proportion', fontsize=12)
+ax.set_title('ECDF of edge weight magnitudes — E vs I', fontsize=13, fontweight='bold')
+ax.legend(fontsize=11)
+ax.spines[['top', 'right']].set_visible(False)
+ax.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('ei_ecdf.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 900x600 with 1 Axes>
+CELL 15
+# ── Figure 5: Signed weight matrix heatmap (log-scaled, sorted by E/I) ──
+import matplotlib.colors as mcolors
+
+# Sort nodes: E first, then I
+node_ei_series = pd.Series(ei_lookup).reindex(w_ij.index).fillna('E')
+sort_order = node_ei_series.sort_values().index
+W_sorted = w_ij.loc[sort_order, sort_order]
+
+# Signed log transform: sign(w) * log10(1 + |w|)
+W_vals = W_sorted.values.astype(float)
+W_logscaled = np.sign(W_vals) * np.log10(1 + np.abs(W_vals))
+
+n_e = (node_ei_series == 'E').sum()
+n_i = (node_ei_series == 'I').sum()
+
+fig, ax = plt.subplots(figsize=(14, 12))
+vmax = np.max(np.abs(W_logscaled))
+im = ax.imshow(W_logscaled, cmap='RdBu_r', vmin=-vmax, vmax=vmax,
+               aspect='auto', interpolation='none')
+plt.colorbar(im, ax=ax, label='sign(w) × log₁₀(1 + |w|)', shrink=0.7)
+
+# Draw E/I boundary
+ax.axhline(n_e - 0.5, color='k', linewidth=2)
+ax.axvline(n_e - 0.5, color='k', linewidth=2)
+ax.text(n_e/2, -1.5, f'E ({n_e})', ha='center', fontsize=11, fontweight='bold', color='#27AE60')
+ax.text(n_e + n_i/2, -1.5, f'I ({n_i})', ha='center', fontsize=11, fontweight='bold', color='#E74C3C')
+ax.text(-2, n_e/2, f'E ({n_e})', va='center', fontsize=11, fontweight='bold',
+        color='#27AE60', rotation=90)
+ax.text(-2, n_e + n_i/2, f'I ({n_i})', va='center', fontsize=11, fontweight='bold',
+        color='#E74C3C', rotation=90)
+
+ax.set_xticks([]); ax.set_yticks([])
+ax.set_xlabel('Postsynaptic neuron type', fontsize=12)
+ax.set_ylabel('Presynaptic neuron type', fontsize=12)
+ax.set_title('Signed weight matrix (log-scaled, sorted E/I)',
+             fontsize=13, fontweight='bold')
+
+plt.tight_layout()
+plt.savefig('ei_weight_matrix.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1400x1200 with 2 Axes>
+CELL 16
+# ── Figure 6: Per-neuron out-degree and out-strength by E/I ───────
+# Out-degree = number of non-zero outgoing edges
+# Out-strength = sum of |weight| of outgoing edges
+
+out_degree   = (w_ij != 0).sum(axis=1).rename('out_degree')
+out_strength = w_ij.abs().sum(axis=1).rename('out_strength')
+in_degree    = (w_ij != 0).sum(axis=0).rename('in_degree')
+in_strength  = w_ij.abs().sum(axis=0).rename('in_strength')
+
+node_df = pd.DataFrame({
+    'ei': node_ei_series,
+    'out_degree':   out_degree,
+    'out_strength': out_strength,
+    'in_degree':    in_degree,
+    'in_strength':  in_strength,
+})
+node_df['log_out_strength'] = np.log10(node_df['out_strength'].replace(0, np.nan))
+node_df['log_in_strength']  = np.log10(node_df['in_strength'].replace(0, np.nan))
+
+fig, axes = plt.subplots(2, 2, figsize=(13, 10))
+palette_ei = {'E': '#2ECC71', 'I': '#E74C3C'}
+
+metrics = [
+    ('out_degree',        'Out-degree (# outgoing edges)'),
+    ('in_degree',         'In-degree (# incoming edges)'),
+    ('log_out_strength',  'log₁₀(out-strength)'),
+    ('log_in_strength',   'log₁₀(in-strength)'),
+]
+for ax, (col, label) in zip(axes.flat, metrics):
+    sns.boxplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+                order=['E', 'I'],
+                flierprops=dict(marker='.', markersize=4, alpha=0.5))
+    sns.stripplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+                  order=['E', 'I'], alpha=0.6, jitter=True, size=4)
+    ax.set_title(label, fontsize=12, fontweight='bold')
+    ax.set_xlabel('Neuron type E/I')
+    ax.spines[['top', 'right']].set_visible(False)
+    # Annotate group sizes
+    for i, ei in enumerate(['E', 'I']):
+        n = (node_df['ei'] == ei).sum()
+        ax.text(i, ax.get_ylim()[0], f'n={n}', ha='center',
+                fontsize=9, color='gray')
+
+plt.suptitle('Per-neuron degree and strength by E/I identity',
+             fontsize=14, fontweight='bold', y=1.01)
+plt.tight_layout()
+plt.savefig('ei_node_degree_strength.png', dpi=150, bbox_inches='tight')
+plt.show()
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:30: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.boxplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:33: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.stripplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:30: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.boxplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:33: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.stripplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:30: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.boxplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:33: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.stripplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:30: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.boxplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_23184\1132138384.py:33: FutureWarning: 
+
+Passing `palette` without assigning `hue` is deprecated and will be removed in v0.14.0. Assign the `x` variable to `hue` and set `legend=False` for the same effect.
+
+  sns.stripplot(data=node_df, x='ei', y=col, palette=palette_ei, ax=ax,
+
+
+
+<Figure size 1300x1000 with 4 Axes>
+CELL 17
+# ── Figure 7: E/I ratio per region ───────────────────────────────
+# Extract region from neuron type name (first token)
+node_df['region'] = node_df.index.str.split().str[0]
+
+region_ei = node_df.groupby(['region', 'ei']).size().unstack(fill_value=0)
+region_ei['total']  = region_ei.sum(axis=1)
+region_ei['pct_E']  = 100 * region_ei.get('E', 0) / region_ei['total']
+region_ei['pct_I']  = 100 * region_ei.get('I', 0) / region_ei['total']
+region_ei = region_ei.sort_values('total', ascending=False)
+
+fig, ax = plt.subplots(figsize=(10, 5))
+x = np.arange(len(region_ei))
+ax.bar(x, region_ei.get('E', 0), label='Excitatory', color='#2ECC71', edgecolor='k', lw=0.7)
+ax.bar(x, region_ei.get('I', 0), bottom=region_ei.get('E', 0),
+       label='Inhibitory', color='#E74C3C', edgecolor='k', lw=0.7)
+ax.set_xticks(x)
+ax.set_xticklabels(region_ei.index, fontsize=11)
+ax.set_ylabel('Number of neuron types')
+ax.set_title('E/I neuron type composition per region', fontsize=13, fontweight='bold')
+ax.legend()
+ax.spines[['top', 'right']].set_visible(False)
+plt.tight_layout()
+plt.savefig('ei_region_composition.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+print(region_ei[['E', 'I', 'total', 'pct_E', 'pct_I']].to_string())
+
+<Figure size 1000x500 with 1 Axes>
+ei      E   I  total       pct_E       pct_I
+region                                      
+CA1     2  22     24    8.333333   91.666667
+DG      3  10     13   23.076923   76.923077
+MEC     9   1     10   90.000000   10.000000
+CA3     2   7      9   22.222222   77.777778
+EC      8   0      8  100.000000    0.000000
+CA2     0   4      4    0.000000  100.000000
+LEC     3   0      3  100.000000    0.000000
+CA3c    1   0      1  100.000000    0.000000
+
+
+CELL 18
+# ── Summary table ─────────────────────────────────────────────────
+print("\n" + "=" * 60)
+print(" SUMMARY TABLE: weight statistics by connection class")
+print("=" * 60)
+
+rows = []
+for etype in ['E→E', 'E→I', 'I→E', 'I→I']:
+    sub = df_nz[df_nz['edge_type'] == etype]
+    if len(sub) == 0:
+        continue
+    aw = sub['abs_weight']
+    rows.append({
+        'Class': etype,
+        'N edges': len(sub),
+        '% of total': f"{100*len(sub)/n_tot:.1f}",
+        '|w| min': f"{aw.min():.3g}",
+        '|w| max': f"{aw.max():.3g}",
+        '|w| mean': f"{aw.mean():.3g}",
+        '|w| median': f"{aw.median():.3g}",
+        '|w| std': f"{aw.std():.3g}",
+    })
+
+summary = pd.DataFrame(rows).set_index('Class')
+print(summary.to_string())
+
+============================================================
+ SUMMARY TABLE: weight statistics by connection class
+============================================================
+       N edges % of total |w| min   |w| max  |w| mean |w| median   |w| std
+Class                                                                     
+E→E        315       27.4    76.6  2.95e+06  6.28e+04   1.06e+04  2.36e+05
+E→I        208       18.1    53.3  2.98e+06  2.62e+05   6.87e+04  5.22e+05
+I→E        114        9.9   0.182  3.08e+04  2.34e+03        485   4.7e+03
+I→I        514       44.7   0.711  3.14e+04   1.4e+03        288  3.34e+03
+

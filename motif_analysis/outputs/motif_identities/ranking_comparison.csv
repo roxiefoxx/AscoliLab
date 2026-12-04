@@ -1,0 +1,11 @@
+rees,ranking,cell_types,edge_geomean_abs,sum_abs_weight,max_edge_share
+M,edge_geomean_abs,DG AIPRIM | DG Granule | DG Mossy,4528.292571797518,286432.7970701508,0.78290428321552
+M,sum_abs_weight,EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Multipolar Interneuron,3996.2806979380375,476267.5942171186,0.8569702155752118
+H,edge_geomean_abs,CA1 Basket | CA1 Basket CCK+ | CA3c Pyramidal,17030.653587060086,703381.2819436522,0.5011941656484445
+H,sum_abs_weight,CA1 Perforant Path Associated | CA1 Perforant Path Associated QuadD | CA3c Pyramidal,7568.37470802585,1720067.9381801202,0.550008593433471
+E,edge_geomean_abs,CA1 Perforant Path Associated QuadD | CA1 Pyramidal | CA3c Pyramidal,111647.05951171722,1048844.966151571,0.901994267808444
+E,sum_abs_weight,CA1 Perforant Path Associated QuadD | CA1 R Receiving Apical Targeting | CA3c Pyramidal,44765.602480283145,1471091.1869720067,0.6430955168970507
+F,edge_geomean_abs,CA1 Perforant Path Associated QuadD | CA3c Pyramidal | DG Granule,23026.347219897634,955014.1478771807,0.9906158452116723
+F,sum_abs_weight,CA1 Trilaminar | CA3 Lucidum ORAX | CA3 Pyramidal,1637.2152873781554,1257229.717264533,0.9762757581735172
+D,edge_geomean_abs,DG Granule | DG Mossy | MEC LV Pyramidal,7465.477845909912,55445.69717422238,0.8099584326166578
+D,sum_abs_weight,CA1 Neurogliaform | CA1 Perforant Path Associated QuadD | CA3c Pyramidal,1062.6047781981524,946314.1621313395,0.9997231206576355

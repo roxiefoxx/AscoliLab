@@ -1,0 +1,1388 @@
+CELL 1 [None]
+# Inhibitory Modulation Analysis
+
+This notebook compares the original modular inhibitory modulation workflow with the newer `inhibitory_schur_modulation` analysis and merges the missing pieces. Numerical work remains in `inhibitory_modulation.py` so the notebook stays focused on setup, interpretation, and outputs.
+CELL 2 [None]
+## tl;dr
+
+This is the main mechanistic fracture notebook. It compares `with_self` and `no_self` normalized matrix variants, then asks which source-to-receiver blocks, inhibitory feedback terms, motif edge sets, and explicit inhibitory/disinhibitory paths most shape the dominant dynamics. In the saved outputs, removing EE strongly lowers the dominant real eigenvalue, removing EI or IE raises it, and removing II has only a small direct effect. The Schur summaries show that inhibitory feedback brings the effective E operator back to the normalized full-system reference, while the Neumann model selects a longer I-I chain for `with_self` than for `no_self`.
+
+CELL 3 [None]
+## Comparison With The Newer Version
+
+The earlier notebook already loaded a backbone matrix, built EE/EI/IE/II blocks, computed block statistics, ran simple ablation and scale perturbations, estimated an inhibitory feedback operator, selected E-I-I-...-E chain depth, and expanded the Neumann series.
+
+The newer PDF adds several important pieces: E/I labels are recovered from the netlist when available; analyses are run side-by-side with self connections retained and removed; each variant is normalized to a chosen spectral radius; block perturbation reports both exact eigenvalue shifts and a first-order eigenvalue perturbation estimate; the Schur complement is evaluated at the dominant eigenvalue using `M_EE + M_EI inv(zI - M_II) M_IE`; resolvent responses to exciting all E or all I cells are ranked; motif enrichment and motif-removal stability effects are added; Neumann model selection includes a spectral-tail rule; top disinhibitory relays and explicit E-I-E / E-I-I-E paths are enumerated; and final tables are saved.
+
+This merged notebook keeps the earlier clean function-outside-notebook design, but uses the newer perturbation analysis and adds the missing sections listed above.
+CELL 4 [None]
+## Setup
+
+Import the helper functions and set the analysis parameters. To switch to another EE_backbone export, change `CONNECTIVITY_PATH`. If a matching netlist is available, set `METADATA_NETLIST_PATH` so E/I labels come from explicit metadata rather than inference.
+CELL 5 [1]
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+try:
+    import matplotlib.pyplot as plt
+    import seaborn as sns
+    sns.set_theme(style="whitegrid", context="notebook")
+    HAS_PLOTS = True
+except ImportError:
+    HAS_PLOTS = False
+
+import sys
+PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+for candidate in (PROJECT_ROOT, PROJECT_ROOT / "notebooks"):
+    if str(candidate) not in sys.path:
+        sys.path.append(str(candidate))
+
+from inhibitory_modulation import (
+    load_connectivity,
+    run_side_by_side_analysis,
+    save_side_by_side_outputs,
+    source_receiver_block_view,
+)
+
+pd.set_option("display.max_rows", 60)
+pd.set_option("display.max_columns", 40)
+pd.set_option("display.precision", 4)
+
+CONNECTIVITY_PATH = PROJECT_ROOT / "matrices" / "mij_matrix.csv"
+METADATA_NETLIST_PATH = PROJECT_ROOT / "matrices" / "mij_netlist.csv"
+MATRIX_ORIENTATION = "pre_by_post"
+OUTPUT_DIR = PROJECT_ROOT / "outputs" / "02_inhibitory_modulation_analysis"
+
+TARGET_RHO = 1.0
+ALPHA = 0.85
+N_NULL = 250
+CLASS_MAP = {}
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CONNECTIVITY_PATH
+
+WindowsPath('c:/Users/ranic/Documents/GitHub/AscoliLab/inhib_modulation/matrices/mij_matrix.csv')
+CELL 6 [None]
+## Load, Orient, And Label The Backbone
+
+The loader normalizes the matrix convention to `M[receiver, source]`. When `METADATA_NETLIST_PATH` exists, E/I labels are read from the netlist; otherwise the helper falls back to explicit `CLASS_MAP`, neuron-name hints, and signed outgoing weights. The expected output is the matrix size, E/I population counts, and a small matrix preview.
+CELL 7 [2]
+data = load_connectivity(
+    CONNECTIVITY_PATH,
+    metadata_netlist_path=METADATA_NETLIST_PATH,
+    class_map=CLASS_MAP,
+    matrix_orientation=MATRIX_ORIENTATION,
+)
+
+print(f"Loaded matrix: {data.source}")
+print(f"Matrix shape: {data.matrix.shape[0]} x {data.matrix.shape[1]}")
+display(data.classes.value_counts().rename(index={"e": "excitatory", "i": "inhibitory"}).to_frame("population_count"))
+display(data.matrix.iloc[:5, :5])
+Loaded matrix: c:\Users\ranic\Documents\GitHub\AscoliLab\inhib_modulation\matrices\mij_matrix.csv
+Matrix shape: 85 x 85
+
+
+
+            population_count
+inhibitory                53
+excitatory                32
+
+                     CA1 Axo Axonic  CA1 Back Projection  CA1 Basket  \
+CA1 Axo Axonic                  0.0            -165.9509   -280.0289   
+CA1 Back Projection             0.0            -196.3417      0.0000   
+CA1 Basket                      0.0            -370.3578   -655.9737   
+CA1 Basket CCK+                 0.0            -344.9752   -512.4557   
+CA1 Bistratified                0.0            -155.6643   -301.3494   
+
+                     CA1 Basket CCK+  CA1 Bistratified  
+CA1 Axo Axonic             -601.3362         -103.5303  
+CA1 Back Projection           0.0000         -126.4084  
+CA1 Basket                -1334.2639         -261.8975  
+CA1 Basket CCK+           -1112.0869         -241.2268  
+CA1 Bistratified           -744.3095         -145.3104  
+CELL 8 [None]
+## Normalize With-Self And No-Self Variants
+
+The newer workflow compares two variants: `with_self`, where diagonal/self connections are retained, and `no_self`, where the diagonal is zeroed before normalization. Each variant is independently normalized to `TARGET_RHO`, so a dominant value of 1.0 is the chosen reference scale rather than a raw measurement.
+CELL 9 [3]
+results = run_side_by_side_analysis(
+    data,
+    normalization="spectral_radius",
+    target=TARGET_RHO,
+    alpha=ALPHA,
+    n_null=N_NULL,
+)
+
+display(results["normalization"])
+
+            method  target       scale  spectral_radius  spectral_abscissa  \
+0  spectral_radius     1.0  3.8149e-05              1.0                1.0   
+1  spectral_radius     1.0  6.7395e-05              1.0                1.0   
+
+   dominant_eigenvalue  dominant_real  dominant_imag    variant  
+0             1.0+0.0j            1.0            0.0  with_self  
+1             1.0+0.0j            1.0            0.0    no_self  
+CELL 10 [None]
+## Build EE, EI, IE, And II Blocks
+
+This table summarizes source-to-receiver blocks using the newer convention: `EI` means E source to I receiver, while `IE` means I source to E receiver. The expected output is a side-by-side block table with density, sign counts, and Frobenius norms for both variants.
+CELL 11 [4]
+block_rows = []
+for variant, payload in results["variants"].items():
+    for block_name, block in source_receiver_block_view(payload["matrix"], data.classes).items():
+        values = block.to_numpy(dtype=float)
+        nonzero = values[values != 0]
+        block_rows.append({
+            "variant": variant,
+            "block": block_name,
+            "shape": str(block.shape),
+            "nonzero": int(np.count_nonzero(values)),
+            "positive": int(np.count_nonzero(values > 0)),
+            "negative": int(np.count_nonzero(values < 0)),
+            "density": np.count_nonzero(values) / values.size if values.size else np.nan,
+            "median": np.median(nonzero) if len(nonzero) else 0.0,
+            "abs_median": np.median(np.abs(nonzero)) if len(nonzero) else 0.0,
+            "fro_norm": np.linalg.norm(values, "fro"),
+        })
+block_summary = pd.DataFrame(block_rows)
+display(block_summary)
+
+     variant block     shape  nonzero  positive  negative  density  median  \
+0  with_self    EE  (32, 32)      382       382         0   0.3730  0.0142   
+1  with_self    EI  (53, 32)      352       352         0   0.2075  0.1640   
+2  with_self    IE  (32, 53)      171         0       171   0.1008 -0.0004   
+3  with_self    II  (53, 53)      736         0       736   0.2620 -0.0011   
+4    no_self    EE  (32, 32)      355       355         0   0.3467  0.0241   
+5    no_self    EI  (53, 32)      352       352         0   0.2075  0.2898   
+6    no_self    IE  (32, 53)      171         0       171   0.1008 -0.0007   
+7    no_self    II  (53, 53)      692         0       692   0.2464 -0.0019   
+
+   abs_median  fro_norm  
+0      0.0142    5.1716  
+1      0.1640   81.0784  
+2      0.0004    0.0889  
+3      0.0011    0.4233  
+4      0.0241    9.0421  
+5      0.2898  143.2362  
+6      0.0007    0.1571  
+7      0.0019    0.6254  
+CELL 12 [None]
+## Newer Perturbation Analysis: Remove EE, EI, IE, II, Or Self-Connections
+
+This replaces the earlier scale-only perturbation as the primary perturbation table. Each row removes one source-to-receiver block or the diagonal self-connection group, recomputes the dominant eigenvalue exactly, and compares it with a first-order perturbation estimate from the dominant left/right eigenvectors. If removal increases the dominant real part, the removed group was stabilizing relative to the normalized baseline.
+CELL 13 [5]
+perturbation = results["perturbation"].sort_values(["removed_block", "variant"])
+display(perturbation)
+
+if HAS_PLOTS:
+    fig, ax = plt.subplots(figsize=(9, 4), dpi=140)
+    sns.barplot(data=perturbation, x="removed_block", y="delta_dominant_real", hue="variant", ax=ax, palette="vlag")
+    ax.axhline(0, color="black", linewidth=1)
+    ax.set_title("Dominant eigenvalue real-part shift after block removal")
+    ax.set_xlabel("Removed source->receiver block")
+    ax.set_ylabel("Delta dominant real part")
+    plt.tight_layout()
+    fig.savefig(OUTPUT_DIR / "block_removal_delta_dominant_real_by_variant.png", bbox_inches="tight")
+    plt.show()
+
+     variant removed_block              block_meaning  \
+5    no_self            EE     E source -> E receiver   
+0  with_self            EE     E source -> E receiver   
+9    no_self            EI     E source -> I receiver   
+3  with_self            EI     E source -> I receiver   
+8    no_self            IE     I source -> E receiver   
+4  with_self            IE     I source -> E receiver   
+6    no_self            II     I source -> I receiver   
+2  with_self            II     I source -> I receiver   
+7    no_self          SELF  diagonal self-connections   
+1  with_self          SELF  diagonal self-connections   
+
+   dominant_eigenvalue_before  dominant_real_before  dominant_imag_before  \
+5                    1.0+0.0j                   1.0                   0.0   
+0                    1.0+0.0j                   1.0                   0.0   
+9                    1.0+0.0j                   1.0                   0.0   
+3                    1.0+0.0j                   1.0                   0.0   
+8                    1.0+0.0j                   1.0                   0.0   
+4                    1.0+0.0j                   1.0                   0.0   
+6                    1.0+0.0j                   1.0                   0.0   
+2                    1.0+0.0j                   1.0                   0.0   
+7                    1.0+0.0j                   1.0                   0.0   
+1                    1.0+0.0j                   1.0                   0.0   
+
+   dominant_real_after  dominant_imag_after  delta_dominant_real  \
+5               0.1170               0.0256              -0.8830   
+0               0.0743               0.0000              -0.9257   
+9               1.1716               0.0000               0.1716   
+3               1.0419               0.0000               0.0419   
+8               1.1716               0.0000               0.1716   
+4               1.0419               0.0000               0.0419   
+6               0.9855               0.0000              -0.0145   
+2               0.9925               0.0000              -0.0075   
+7               1.0000               0.0000               0.0000   
+1               0.5660               0.0000              -0.4340   
+
+   spectral_radius_before  spectral_radius_after  delta_spectral_radius  \
+5                     1.0                 0.6457                -0.3543   
+0                     1.0                 0.3670                -0.6330   
+9                     1.0                 1.1716                 0.1716   
+3                     1.0                 1.0419                 0.0419   
+8                     1.0                 1.1716                 0.1716   
+4                     1.0                 1.0419                 0.0419   
+6                     1.0                 0.9855                -0.0145   
+2                     1.0                 0.9925                -0.0075   
+7                     1.0                 1.0000                 0.0000   
+1                     1.0                 0.5660                -0.4340   
+
+   first_order_delta_real  first_order_delta_imag  
+5                 -1.3779                     0.0  
+0                 -1.0800                     0.0  
+9                  0.1955                     0.0  
+3                  0.0431                     0.0  
+8                  0.1955                     0.0  
+4                  0.0431                     0.0  
+6                 -0.0131                     0.0  
+2                 -0.0063                     0.0  
+7                  0.0000                     0.0  
+1                 -0.5298                     0.0  
+
+<Figure size 1260x560 with 1 Axes>
+CELL 14 [None]
+## Schur Complement: Eliminate Inhibitory Nodes
+
+The newer Schur analysis uses the eigenvalue-dependent effective E operator `M_eff_E(z) = M_EE + M_EI inv(zI - M_II) M_IE`, where `z` defaults to the dominant eigenvalue of each full variant. The expected output compares direct E dynamics, inhibitory feedback, and the effective E operator.
+CELL 15 [6]
+schur_summary = results["schur_summary"]
+display(schur_summary)
+
+if HAS_PLOTS:
+    fig, ax = plt.subplots(figsize=(8, 4), dpi=140)
+    sns.barplot(data=schur_summary, x="component", y="dominant_real", hue="variant", ax=ax, palette="Set2")
+    ax.axhline(0, color="black", linewidth=1)
+    ax.set_title("Schur component dominant real part")
+    ax.set_xlabel("")
+    ax.set_ylabel("Dominant real part")
+    plt.tight_layout()
+    fig.savefig(OUTPUT_DIR / "schur_summary_by_variant.png", bbox_inches="tight")
+    plt.show()
+
+     variant            component  z_real  z_imag  rho_MII_over_z  \
+0  with_self                 M_EE     1.0     0.0          0.1822   
+1  with_self  inhibitory_feedback     1.0     0.0          0.1822   
+2  with_self              M_eff_E     1.0     0.0          0.1822   
+3    no_self                 M_EE     1.0     0.0          0.1369   
+4    no_self  inhibitory_feedback     1.0     0.0          0.1369   
+5    no_self              M_eff_E     1.0     0.0          0.1369   
+
+   spectral_radius  spectral_abscissa  dominant_eigenvalue  dominant_real  \
+0           1.0419             1.0419       1.0419+0.0000j         1.0419   
+1           0.1163             0.0061       0.0061+0.0000j         0.0061   
+2           1.0000             1.0000       1.0000+0.0000j         1.0000   
+3           1.1716             1.1716       1.1716+0.0000j         1.1716   
+4           0.3654             0.0183       0.0183+0.0000j         0.0183   
+5           1.0000             1.0000       1.0000+0.0000j         1.0000   
+
+   dominant_imag  
+0            0.0  
+1            0.0  
+2            0.0  
+3            0.0  
+4            0.0  
+5            0.0  
+
+<Figure size 1120x560 with 1 Axes>
+CELL 16 [None]
+## Resolvent Response To Exciting E Or I Populations
+
+This section applies the stable discrete resolvent `(I - alpha M)^-1 u` after stimulating all inhibitory or all excitatory populations. Positive E responses after inhibitory excitation are candidate disinhibitory effects, while large I responses point to candidate inhibitory relays.
+CELL 17 [7]
+print("Top response to exciting all inhibitory populations")
+display(results["response_I"])
+print("Top response to exciting all excitatory populations")
+display(results["response_E"])
+
+if HAS_PLOTS:
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5), dpi=140)
+    for ax, (title, frame) in zip(axes, [("All I excited", results["response_I"]), ("All E excited", results["response_E"])]):
+        sns.barplot(data=frame.groupby("variant", group_keys=False).head(10), y="cell", x="response", hue="variant", ax=ax)
+        ax.axvline(0, color="black", linewidth=1)
+        ax.set_title(title)
+        ax.set_xlabel("Resolvent response")
+        ax.set_ylabel("")
+    plt.tight_layout()
+    fig.savefig(OUTPUT_DIR / "population_excitation_responses_by_variant.png", bbox_inches="tight")
+    plt.show()
+Top response to exciting all inhibitory populations
+
+
+
+      variant                                         cell ei  response  \
+0   with_self                               CA1 Trilaminar  i   -1.7261   
+1   with_self          CA1 Perforant Path Associated QuadD  i   -1.0670   
+2   with_self                             DG Neurogliaform  i    0.9971   
+3   with_self                               CA3 Trilaminar  i    0.9949   
+4   with_self                                      DG MOPP  i    0.9947   
+5   with_self                            CA3 Spiny Lucidum  i    0.9943   
+6   with_self                 CA1 Neurogliaform Projecting  i    0.9877   
+7   with_self                      CA1 Oriens Bistratified  i    0.9778   
+8   with_self                    CA3 Horizontal Axo Axonic  i    0.9770   
+9   with_self                                      DG HIPP  i    0.9643   
+10  with_self                            CA1 Neurogliaform  i    0.9602   
+11  with_self                                    CA2 SP SR  i    0.9568   
+12  with_self                            CA3 LMR Targeting  i    0.9521   
+13  with_self  MEC LIII Superficial Trilayered Interneuron  i    0.9493   
+14  with_self                                     CA3 O LM  i    0.9478   
+15    no_self                               CA1 Trilaminar  i  -11.6007   
+16    no_self          CA1 Perforant Path Associated QuadD  i   -8.4340   
+17    no_self                CA1 Perforant Path Associated  i   -6.0439   
+18    no_self             CA1 R Receiving Apical Targeting  i   -4.1517   
+19    no_self                                    DG AIPRIM  i   -3.0183   
+20    no_self                                DG Axo Axonic  i   -2.8143   
+21    no_self                                    CA1 OR LM  i   -2.6313   
+22    no_self  MEC LIII Superficial Multipolar Interneuron  i   -2.1647   
+23    no_self                                   CA1 Basket  i   -2.0048   
+24    no_self                              CA1 Basket CCK+  i   -1.9495   
+25    no_self                                      CA1 LMR  i   -1.6795   
+26    no_self                            CA1 Oriens Alveus  i   -1.4119   
+27    no_self                             DG Neurogliaform  i    0.9950   
+28    no_self                                      DG MOPP  i    0.9880   
+29    no_self                               CA3 Trilaminar  i    0.9807   
+
+    abs_response source_population  
+0         1.7261                 I  
+1         1.0670                 I  
+2         0.9971                 I  
+3         0.9949                 I  
+4         0.9947                 I  
+5         0.9943                 I  
+6         0.9877                 I  
+7         0.9778                 I  
+8         0.9770                 I  
+9         0.9643                 I  
+10        0.9602                 I  
+11        0.9568                 I  
+12        0.9521                 I  
+13        0.9493                 I  
+14        0.9478                 I  
+15       11.6007                 I  
+16        8.4340                 I  
+17        6.0439                 I  
+18        4.1517                 I  
+19        3.0183                 I  
+20        2.8143                 I  
+21        2.6313                 I  
+22        2.1647                 I  
+23        2.0048                 I  
+24        1.9495                 I  
+25        1.6795                 I  
+26        1.4119                 I  
+27        0.9950                 I  
+28        0.9880                 I  
+29        0.9807                 I  
+Top response to exciting all excitatory populations
+
+
+
+      variant                                         cell ei  response  \
+0   with_self                               CA1 Trilaminar  i  149.2049   
+1   with_self  MEC LIII Superficial Multipolar Interneuron  i  123.1772   
+2   with_self          CA1 Perforant Path Associated QuadD  i  103.4521   
+3   with_self                CA1 Perforant Path Associated  i   78.5326   
+4   with_self             CA1 R Receiving Apical Targeting  i   51.7655   
+5   with_self                                DG Axo Axonic  i   50.8669   
+6   with_self                                    DG AIPRIM  i   40.4111   
+7   with_self                                    CA1 OR LM  i   36.2238   
+8   with_self                                      CA1 LMR  i   30.8155   
+9   with_self                              CA1 Basket CCK+  i   30.6968   
+10  with_self                                   CA1 Basket  i   30.2538   
+11  with_self                            CA1 Oriens Alveus  i   25.8419   
+12  with_self                                    CA1 SO SO  i   22.9367   
+13  with_self                                   CA2 Basket  i   22.2380   
+14  with_self                          CA1 Back Projection  i   19.7756   
+15    no_self                               CA1 Trilaminar  i  536.9655   
+16    no_self          CA1 Perforant Path Associated QuadD  i  373.5773   
+17    no_self                CA1 Perforant Path Associated  i  292.1892   
+18    no_self  MEC LIII Superficial Multipolar Interneuron  i  256.6615   
+19    no_self             CA1 R Receiving Apical Targeting  i  204.6317   
+20    no_self                                    DG AIPRIM  i  192.1865   
+21    no_self                                DG Axo Axonic  i  188.9777   
+22    no_self                                    CA1 OR LM  i  138.9506   
+23    no_self                              CA1 Basket CCK+  i  112.8618   
+24    no_self                                   CA1 Basket  i  109.3627   
+25    no_self                                      CA1 LMR  i  105.5250   
+26    no_self                            CA1 Oriens Alveus  i   93.8435   
+27    no_self                                   CA2 Basket  i   84.8811   
+28    no_self                                    CA1 SO SO  i   82.5891   
+29    no_self                          CA1 Back Projection  i   69.3750   
+
+    abs_response source_population  
+0       149.2049                 E  
+1       123.1772                 E  
+2       103.4521                 E  
+3        78.5326                 E  
+4        51.7655                 E  
+5        50.8669                 E  
+6        40.4111                 E  
+7        36.2238                 E  
+8        30.8155                 E  
+9        30.6968                 E  
+10       30.2538                 E  
+11       25.8419                 E  
+12       22.9367                 E  
+13       22.2380                 E  
+14       19.7756                 E  
+15      536.9655                 E  
+16      373.5773                 E  
+17      292.1892                 E  
+18      256.6615                 E  
+19      204.6317                 E  
+20      192.1865                 E  
+21      188.9777                 E  
+22      138.9506                 E  
+23      112.8618                 E  
+24      109.3627                 E  
+25      105.5250                 E  
+26       93.8435                 E  
+27       84.8811                 E  
+28       82.5891                 E  
+29       69.3750                 E  
+
+<Figure size 1820x700 with 2 Axes>
+CELL 18 [None]
+## Motif Enrichment And Motif-Removal Stability
+
+The motif table includes broad motifs plus `self_connections` as an explicit group. The companion causal perturbation asks: if edges participating in a motif class, including the diagonal self-connection class, are removed, how does the dominant eigenvalue shift? This version also reports every excitatory population touched by each motif edge set, split into source, receiver, and any-role lists.
+CELL 19 [8]
+motif = results["motif"]
+motif_stability = results["motif_stability"]
+
+affected_e_columns = [
+    "variant",
+    "motif",
+    "affected_excitatory_count",
+    "affected_excitatory_cells",
+    "affected_excitatory_source_count",
+    "affected_excitatory_sources",
+    "affected_excitatory_receiver_count",
+    "affected_excitatory_receivers",
+]
+
+print("Motif enrichment/counts")
+display(motif.sort_values(["motif", "variant"]))
+print("Excitatory populations affected by motif edge sets")
+display(motif_stability.sort_values(["motif", "variant"])[affected_e_columns])
+print("Motif-removal dominant eigenvalue stability effects")
+display(motif_stability.sort_values(["motif", "variant"]))
+
+if HAS_PLOTS:
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5), dpi=140)
+    sns.barplot(data=motif, y="motif", x="z_score", hue="variant", ax=axes[0], palette="crest")
+    axes[0].axvline(0, color="black", linewidth=1)
+    axes[0].set_title("Motif enrichment against shuffled-weight null")
+    axes[0].set_xlabel("Null z-score")
+    axes[0].set_ylabel("")
+    sns.barplot(data=motif_stability, y="motif", x="delta_dominant_real", hue="variant", ax=axes[1], palette="vlag")
+    axes[1].axvline(0, color="black", linewidth=1)
+    axes[1].set_title("Motif-removal stability effect")
+    axes[1].set_xlabel("Delta dominant real eigenvalue")
+    axes[1].set_ylabel("")
+    plt.tight_layout()
+    fig.savefig(OUTPUT_DIR / "motif_enrichment_and_stability_by_variant.png", bbox_inches="tight")
+    plt.show()
+
+Motif enrichment/counts
+
+
+
+      variant                                motif  count  null_mean  \
+11    no_self                E_to_I_to_I_to_E_loop  11255   1520.248   
+0   with_self                E_to_I_to_I_to_E_loop  12468   1701.480   
+17    no_self          all_excitatory_E_E_E_chains   4472   4472.000   
+6   with_self          all_excitatory_E_E_E_chains   4472   4472.000   
+20    no_self          all_excitatory_edges_E_to_E    355    355.000   
+9   with_self          all_excitatory_edges_E_to_E    355    355.000   
+16    no_self          all_inhibitory_I_I_I_chains   9553   9553.000   
+5   with_self          all_inhibitory_I_I_I_chains   9553   9553.000   
+18    no_self          all_inhibitory_edges_I_to_I    692    692.000   
+7   with_self          all_inhibitory_edges_I_to_I    692    692.000   
+15    no_self  convergent_two_sources_one_receiver  15879  15879.000   
+4   with_self  convergent_two_sources_one_receiver  15879  15879.000   
+13    no_self              directed_two_step_chain  28037  28037.000   
+2   with_self              directed_two_step_chain  28037  28037.000   
+12    no_self            disinhibitory_I_to_I_to_E   1805    541.652   
+1   with_self            disinhibitory_I_to_I_to_E   1956    593.712   
+14    no_self   divergent_one_source_two_receivers  19285  19285.000   
+3   with_self   divergent_one_source_two_receivers  19285  19285.000   
+19    no_self                      reciprocal_pair    422    422.000   
+8   with_self                      reciprocal_pair    422    422.000   
+21    no_self                     self_connections      0      0.000   
+10  with_self                     self_connections     71     71.000   
+
+     null_sd  z_score  empirical_p_ge  
+11  179.0122  54.3804           0.004  
+0   191.4497  56.2368           0.004  
+17       NaN      NaN           1.000  
+6        NaN      NaN           1.000  
+20       NaN      NaN           1.000  
+9        NaN      NaN           1.000  
+16       NaN      NaN           1.000  
+5        NaN      NaN           1.000  
+18       NaN      NaN           1.000  
+7        NaN      NaN           1.000  
+15       NaN      NaN           1.000  
+4        NaN      NaN           1.000  
+13       NaN      NaN           1.000  
+2        NaN      NaN           1.000  
+12   43.3086  29.1708           0.004  
+1    46.3459  29.3939           0.004  
+14       NaN      NaN           1.000  
+3        NaN      NaN           1.000  
+19       NaN      NaN           1.000  
+8        NaN      NaN           1.000  
+21       NaN      NaN           1.000  
+10       NaN      NaN           1.000  
+Excitatory populations affected by motif edge sets
+
+
+
+      variant                           motif  affected_excitatory_count  \
+13    no_self       E_I_E_inhibitory_feedback                         27   
+5   with_self       E_I_E_inhibitory_feedback                         27   
+12    no_self  E_I_I_E_disinhibitory_feedback                         27   
+6   with_self  E_I_I_E_disinhibitory_feedback                         27   
+8     no_self     all_excitatory_E_E_E_chains                         32   
+2   with_self     all_excitatory_E_E_E_chains                         32   
+7     no_self     all_excitatory_edges_E_to_E                         32   
+1   with_self     all_excitatory_edges_E_to_E                         32   
+10    no_self     all_inhibitory_I_I_I_chains                          0   
+4   with_self     all_inhibitory_I_I_I_chains                          0   
+9     no_self     all_inhibitory_edges_I_to_I                          0   
+3   with_self     all_inhibitory_edges_I_to_I                          0   
+11    no_self                self_connections                          0   
+0   with_self                self_connections                         27   
+
+                            affected_excitatory_cells  \
+13  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+5   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+12  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+6   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+8   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+2   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+7   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+1   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+10                                                      
+4                                                       
+9                                                       
+3                                                       
+11                                                      
+0   CA1 Pyramidal | CA2 Pyramidal | CA3 Pyramidal ...   
+
+    affected_excitatory_source_count  \
+13                                26   
+5                                 26   
+12                                26   
+6                                 26   
+8                                 32   
+2                                 32   
+7                                 32   
+1                                 32   
+10                                 0   
+4                                  0   
+9                                  0   
+3                                  0   
+11                                 0   
+0                                 27   
+
+                          affected_excitatory_sources  \
+13  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+5   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+12  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+6   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+8   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+2   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+7   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+1   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+10                                                      
+4                                                       
+9                                                       
+3                                                       
+11                                                      
+0   CA1 Pyramidal | CA2 Pyramidal | CA3 Pyramidal ...   
+
+    affected_excitatory_receiver_count  \
+13                                  26   
+5                                   26   
+12                                  26   
+6                                   26   
+8                                   32   
+2                                   32   
+7                                   32   
+1                                   32   
+10                                   0   
+4                                    0   
+9                                    0   
+3                                    0   
+11                                   0   
+0                                   27   
+
+                        affected_excitatory_receivers  
+13  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+5   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+12  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+6   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+8   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+2   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+7   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+1   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...  
+10                                                     
+4                                                      
+9                                                      
+3                                                      
+11                                                     
+0   CA1 Pyramidal | CA2 Pyramidal | CA3 Pyramidal ...  
+Motif-removal dominant eigenvalue stability effects
+
+
+
+      variant                           motif  \
+13    no_self       E_I_E_inhibitory_feedback   
+5   with_self       E_I_E_inhibitory_feedback   
+12    no_self  E_I_I_E_disinhibitory_feedback   
+6   with_self  E_I_I_E_disinhibitory_feedback   
+8     no_self     all_excitatory_E_E_E_chains   
+2   with_self     all_excitatory_E_E_E_chains   
+7     no_self     all_excitatory_edges_E_to_E   
+1   with_self     all_excitatory_edges_E_to_E   
+10    no_self     all_inhibitory_I_I_I_chains   
+4   with_self     all_inhibitory_I_I_I_chains   
+9     no_self     all_inhibitory_edges_I_to_I   
+3   with_self     all_inhibitory_edges_I_to_I   
+11    no_self                self_connections   
+0   with_self                self_connections   
+
+                                         description  motif_count  \
+13  Expected-sign E->I->E inhibitory feedback paths.         1341   
+5   Expected-sign E->I->E inhibitory feedback paths.         1341   
+12     Expected-sign E->I->I->E disinhibitory paths.        11255   
+6      Expected-sign E->I->I->E disinhibitory paths.        12468   
+8           Two-step chains containing only E nodes.         4472   
+2           Two-step chains containing only E nodes.         4472   
+7                  All E-source to E-receiver edges.          355   
+1                  All E-source to E-receiver edges.          355   
+10          Two-step chains containing only I nodes.         9553   
+4           Two-step chains containing only I nodes.         9553   
+9                  All I-source to I-receiver edges.          692   
+3                  All I-source to I-receiver edges.          692   
+11            All nonzero diagonal self-connections.            0   
+0             All nonzero diagonal self-connections.           71   
+
+    edges_removed  affected_excitatory_count  \
+13            515                         27   
+5             515                         27   
+12           1159                         27   
+6            1202                         27   
+8             355                         32   
+2             355                         32   
+7             355                         32   
+1             355                         32   
+10            692                          0   
+4             692                          0   
+9             692                          0   
+3             692                          0   
+11              0                          0   
+0              71                         27   
+
+                            affected_excitatory_cells  \
+13  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+5   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+12  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+6   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+8   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+2   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+7   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+1   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+10                                                      
+4                                                       
+9                                                       
+3                                                       
+11                                                      
+0   CA1 Pyramidal | CA2 Pyramidal | CA3 Pyramidal ...   
+
+    affected_excitatory_source_count  \
+13                                26   
+5                                 26   
+12                                26   
+6                                 26   
+8                                 32   
+2                                 32   
+7                                 32   
+1                                 32   
+10                                 0   
+4                                  0   
+9                                  0   
+3                                  0   
+11                                 0   
+0                                 27   
+
+                          affected_excitatory_sources  \
+13  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+5   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+12  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+6   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+8   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+2   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+7   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+1   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...   
+10                                                      
+4                                                       
+9                                                       
+3                                                       
+11                                                      
+0   CA1 Pyramidal | CA2 Pyramidal | CA3 Pyramidal ...   
+
+    affected_excitatory_receiver_count  \
+13                                  26   
+5                                   26   
+12                                  26   
+6                                   26   
+8                                   32   
+2                                   32   
+7                                   32   
+1                                   32   
+10                                   0   
+4                                    0   
+9                                    0   
+3                                    0   
+11                                   0   
+0                                   27   
+
+                        affected_excitatory_receivers  dominant_real_before  \
+13  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+5   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+12  CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+6   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+8   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+2   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+7   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+1   CA1 Pyramidal | CA1 Radiatum Giant | CA2 Pyram...                   1.0   
+10                                                                      1.0   
+4                                                                       1.0   
+9                                                                       1.0   
+3                                                                       1.0   
+11                                                                      1.0   
+0   CA1 Pyramidal | CA2 Pyramidal | CA3 Pyramidal ...                   1.0   
+
+    dominant_real_after  delta_dominant_real  spectral_radius_before  \
+13               1.1716               0.1716                     1.0   
+5                1.0419               0.0419                     1.0   
+12               1.1716               0.1716                     1.0   
+6                1.0419               0.0419                     1.0   
+8                0.1170              -0.8830                     1.0   
+2                0.6629              -0.3371                     1.0   
+7                0.1170              -0.8830                     1.0   
+1                0.6629              -0.3371                     1.0   
+10               0.9855              -0.0145                     1.0   
+4                0.9992              -0.0008                     1.0   
+9                0.9855              -0.0145                     1.0   
+3                0.9992              -0.0008                     1.0   
+11               1.0000               0.0000                     1.0   
+0                0.5660              -0.4340                     1.0   
+
+    spectral_radius_after  delta_spectral_radius  
+13                 1.1716                 0.1716  
+5                  1.0419                 0.0419  
+12                 1.1716                 0.1716  
+6                  1.0419                 0.0419  
+8                  0.6457                -0.3543  
+2                  0.6629                -0.3371  
+7                  0.6457                -0.3543  
+1                  0.6629                -0.3371  
+10                 0.9855                -0.0145  
+4                  0.9992                -0.0008  
+9                  0.9855                -0.0145  
+3                  0.9992                -0.0008  
+11                 1.0000                 0.0000  
+0                  0.5660                -0.4340  
+
+<Figure size 1820x700 with 2 Axes>
+CELL 20 [None]
+## Motif Visualization: Null Scores Versus Eigenvalue Effects
+
+These figures separate two different questions so the comparisons stay apples-to-apples.
+
+The first visualization shows null-standardized motif evidence. The left panel uses the existing motif-enrichment z scores from observed motif counts versus the shuffled-weight null. The right panel uses a matched motif-removal null: for each motif-removal edge set, random nonzero edge sets of the same size are removed and the observed `delta_dominant_real` is converted to a z score against that distribution.
+
+![Null-standardized motif evidence](../outputs/02_inhibitory_modulation_analysis/motif_null_z_scores_enrichment_vs_removal.svg)
+
+The second visualization shows the raw motif-removal effect size, `dominant_real_after_removal - dominant_real_before`. Negative values mean the removal lowered the dominant real eigenvalue; positive values mean the removal raised it. Motif enrichment does not have a raw eigenvalue delta because enrichment counts motifs rather than removing edges.
+
+![Raw eigenvalue effect of motif removal](../outputs/02_inhibitory_modulation_analysis/motif_delta_dominant_real_removal.svg)
+
+CELL 21 [None]
+# Regenerate the motif comparison visualizations and inspect the matched removal-null table.
+import subprocess
+import sys
+from IPython.display import SVG, display
+
+visualization_script = PROJECT_ROOT / "tools" / "create_motif_comparison_visualizations.py"
+subprocess.run([sys.executable, str(visualization_script)], check=True)
+
+null_z_svg = OUTPUT_DIR / "motif_null_z_scores_enrichment_vs_removal.svg"
+delta_svg = OUTPUT_DIR / "motif_delta_dominant_real_removal.svg"
+removal_null = pd.read_csv(OUTPUT_DIR / "motif_removal_null_z_by_variant.csv")
+
+display(SVG(filename=str(null_z_svg)))
+display(SVG(filename=str(delta_svg)))
+display(
+    removal_null[[
+        "variant",
+        "motif_label",
+        "edges_removed",
+        "observed_delta_dominant_real",
+        "null_mean_delta_dominant_real",
+        "null_sd_delta_dominant_real",
+        "null_z_delta_dominant_real",
+    ]]
+)
+
+CELL 22 [None]
+## Neumann Series And Chain-Depth Model Selection
+
+The Neumann expansion decomposes inhibitory feedback into `E->I->E`, `E->I->I->E`, and longer chained I-I terms. This merged version keeps the original decay, cumulative energy, and null significance rules, and adds the newer spectral-tail rule based on `alpha * rho(M_II)`. The expected output is a per-order contribution table plus selected order by rule and by variant.
+CELL 23 [9]
+neumann = results["neumann"]
+print("Selected order by variant")
+display(neumann["selected_orders"])
+print("Selected order by rule")
+display(neumann["selected_by_rule"])
+display(neumann["selection_table"])
+
+if HAS_PLOTS:
+    selection_table = neumann["selection_table"]
+    fig, ax = plt.subplots(figsize=(9, 4.5), dpi=140)
+    sns.lineplot(data=selection_table, x="ii_chain_order", y="relative_contribution", hue="variant", marker="o", ax=ax)
+    sns.lineplot(data=selection_table, x="ii_chain_order", y="spectral_bound", hue="variant", marker="s", linestyle="--", ax=ax, legend=False)
+    ax.set_xlabel("I-I chain order")
+    ax.set_ylabel("Relative contribution / spectral bound")
+    ax.set_title("Neumann model selection for inhibitory-chain depth")
+    plt.tight_layout()
+    fig.savefig(OUTPUT_DIR / "neumann_ii_model_selection_by_variant.png", bbox_inches="tight")
+    plt.show()
+Selected order by variant
+
+
+
+     variant  selected_order  alpha_rho_MII
+0  with_self               2         0.1549
+1    no_self               1         0.1164
+Selected order by rule
+
+
+
+     variant                rule  selected_order
+0  with_self  contribution_decay               1
+1  with_self   cumulative_energy               0
+2  with_self     spectral_radius               2
+3  with_self   null_significance              12
+4    no_self  contribution_decay               1
+5    no_self   cumulative_energy               0
+6    no_self     spectral_radius               1
+7    no_self   null_significance               0
+
+      variant  ii_chain_order                                 motif_length  \
+0   with_self               0                                      E->I->E   
+1   with_self               1                                   E->I->I->E   
+2   with_self               2                                E->I->I->I->E   
+3   with_self               3                             E->I->I->I->I->E   
+4   with_self               4                          E->I->I->I->I->I->E   
+5   with_self               5                       E->I->I->I->I->I->I->E   
+6   with_self               6                    E->I->I->I->I->I->I->I->E   
+7   with_self               7                 E->I->I->I->I->I->I->I->I->E   
+8   with_self               8              E->I->I->I->I->I->I->I->I->I->E   
+9   with_self               9           E->I->I->I->I->I->I->I->I->I->I->E   
+10  with_self              10        E->I->I->I->I->I->I->I->I->I->I->I->E   
+11  with_self              11     E->I->I->I->I->I->I->I->I->I->I->I->I->E   
+12  with_self              12  E->I->I->I->I->I->I->I->I->I->I->I->I->I->E   
+13    no_self               0                                      E->I->E   
+14    no_self               1                                   E->I->I->E   
+15    no_self               2                                E->I->I->I->E   
+16    no_self               3                             E->I->I->I->I->E   
+17    no_self               4                          E->I->I->I->I->I->E   
+18    no_self               5                       E->I->I->I->I->I->I->E   
+19    no_self               6                    E->I->I->I->I->I->I->I->E   
+20    no_self               7                 E->I->I->I->I->I->I->I->I->E   
+21    no_self               8              E->I->I->I->I->I->I->I->I->I->E   
+22    no_self               9           E->I->I->I->I->I->I->I->I->I->I->E   
+23    no_self              10        E->I->I->I->I->I->I->I->I->I->I->I->E   
+24    no_self              11     E->I->I->I->I->I->I->I->I->I->I->I->I->E   
+25    no_self              12  E->I->I->I->I->I->I->I->I->I->I->I->I->I->E   
+
+      fro_norm  signed_sum  positive_sum  negative_sum     max_abs  \
+0   2.2342e+00 -5.5741e+00    0.0000e+00   -5.5741e+00  2.1357e+00   
+1   9.0934e-02  4.5853e-01    4.5853e-01    0.0000e+00  4.4564e-02   
+2   1.0601e-02 -5.3721e-02    0.0000e+00   -5.3721e-02  5.8751e-03   
+3   1.5367e-03  7.1751e-03    7.1751e-03    0.0000e+00  9.0991e-04   
+4   2.3252e-04 -1.0113e-03    0.0000e+00   -1.0113e-03  1.4092e-04   
+5   3.5685e-05  1.4697e-04    1.4697e-04    0.0000e+00  2.1825e-05   
+6   5.5063e-06 -2.1806e-05    0.0000e+00   -2.1806e-05  3.3802e-06   
+7   8.5145e-07  3.2812e-06    3.2812e-06    0.0000e+00  5.2351e-07   
+8   1.3178e-07 -4.9846e-07    0.0000e+00   -4.9846e-07  8.1078e-08   
+9   2.0403e-08  7.6209e-08    7.6209e-08    0.0000e+00  1.2557e-08   
+10  3.1595e-09 -1.1701e-08    0.0000e+00   -1.1701e-08  1.9447e-09   
+11  4.8929e-10  1.8018e-09    1.8018e-09    0.0000e+00  3.0119e-10   
+12  7.5777e-11 -2.7797e-10    0.0000e+00   -2.7797e-10  4.6647e-11   
+13  6.9730e+00 -1.7397e+01    0.0000e+00   -1.7397e+01  6.6654e+00   
+14  2.5301e-01  9.1848e-01    9.1848e-01    0.0000e+00  1.4182e-01   
+15  2.4194e-02 -9.1783e-02    0.0000e+00   -9.1783e-02  1.4503e-02   
+16  2.6987e-03  9.4564e-03    9.4564e-03    0.0000e+00  1.6707e-03   
+17  3.1368e-04 -1.0725e-03    0.0000e+00   -1.0725e-03  1.9508e-04   
+18  3.6403e-05  1.2128e-04    1.2128e-04    0.0000e+00  2.2670e-05   
+19  4.2327e-06 -1.3877e-05    0.0000e+00   -1.3877e-05  2.6394e-06   
+20  4.9220e-07  1.5923e-06    1.5923e-06    0.0000e+00  3.0706e-07   
+21  5.7270e-08 -1.8338e-07    0.0000e+00   -1.8338e-07  3.5735e-08   
+22  6.6646e-09  2.1169e-08    2.1169e-08    0.0000e+00  4.1582e-09   
+23  7.7570e-10 -2.4482e-09    0.0000e+00   -2.4482e-09  4.8388e-10   
+24  9.0288e-11  2.8354e-10    2.8354e-10    0.0000e+00  5.6308e-11   
+25  1.0509e-11 -3.2875e-11    0.0000e+00   -3.2875e-11  6.5525e-12   
+
+    spectral_bound  relative_contribution  cumulative_energy  \
+0       1.0000e+00             9.5579e-01             0.9558   
+1       1.5487e-01             3.8901e-02             0.9947   
+2       2.3986e-02             4.5350e-03             0.9992   
+3       3.7149e-03             6.5739e-04             0.9999   
+4       5.7534e-04             9.9473e-05             1.0000   
+5       8.9105e-05             1.5266e-05             1.0000   
+6       1.3800e-05             2.3556e-06             1.0000   
+7       2.1373e-06             3.6425e-07             1.0000   
+8       3.3101e-07             5.6375e-08             1.0000   
+9       5.1266e-08             8.7284e-09             1.0000   
+10      7.9397e-09             1.3516e-09             1.0000   
+11      1.2297e-09             2.0932e-10             1.0000   
+12      1.9044e-10             3.2417e-11             1.0000   
+13      1.0000e+00             9.6136e-01             0.9614   
+14      1.1637e-01             3.4882e-02             0.9962   
+15      1.3542e-02             3.3356e-03             0.9996   
+16      1.5759e-03             3.7207e-04             1.0000   
+17      1.8339e-04             4.3247e-05             1.0000   
+18      2.1341e-05             5.0189e-06             1.0000   
+19      2.4835e-06             5.8355e-07             1.0000   
+20      2.8901e-07             6.7859e-08             1.0000   
+21      3.3632e-08             7.8958e-09             1.0000   
+22      3.9138e-09             9.1885e-10             1.0000   
+23      4.5545e-10             1.0695e-10             1.0000   
+24      5.3001e-11             1.2448e-11             1.0000   
+25      6.1678e-12             1.4489e-12             1.0000   
+
+    passes_decay_rule  passes_cumulative_energy_rule  \
+0                True                          False   
+1                True                          False   
+2               False                          False   
+3               False                          False   
+4               False                          False   
+5               False                          False   
+6               False                          False   
+7               False                          False   
+8               False                          False   
+9               False                          False   
+10              False                          False   
+11              False                          False   
+12              False                          False   
+13               True                          False   
+14               True                          False   
+15              False                          False   
+16              False                          False   
+17              False                          False   
+18              False                          False   
+19              False                          False   
+20              False                          False   
+21              False                          False   
+22              False                          False   
+23              False                          False   
+24              False                          False   
+25              False                          False   
+
+    passes_spectral_radius_rule  null_mean_fro  null_sd_fro   null_z  \
+0                          True     2.2342e+00   1.0680e-14   0.9980   
+1                          True     8.5591e-02   5.1321e-02   0.1041   
+2                          True     6.5408e-03   4.6437e-03   0.8743   
+3                         False     5.4828e-04   4.4445e-04   2.2239   
+4                         False     4.8883e-05   5.2970e-05   3.4668   
+5                         False     4.4743e-06   6.3737e-06   4.8968   
+6                         False     4.2691e-07   7.7787e-07   6.5299   
+7                         False     4.2447e-08   9.5260e-08   8.4927   
+8                         False     4.3895e-09   1.1733e-08  10.8574   
+9                         False     4.7175e-10   1.4532e-09  13.7154   
+10                        False     5.2597e-11   1.8140e-10  17.1275   
+11                        False     6.0836e-12   2.2870e-11  21.1283   
+12                        False     7.2705e-13   2.9209e-12  25.6940   
+13                         True     6.9730e+00   2.4029e-14  -0.9980   
+14                         True     3.8499e-01   2.4510e-01  -0.5385   
+15                        False     4.7335e-02   3.3161e-02  -0.6979   
+16                        False     5.8650e-03   3.3745e-03  -0.9383   
+17                        False     7.5699e-04   5.6733e-04  -0.7814   
+18                        False     9.8658e-05   7.5453e-05  -0.8251   
+19                        False     1.3306e-05   1.3484e-05  -0.6729   
+20                        False     1.7816e-06   1.8697e-06  -0.6897   
+21                        False     2.4573e-07   3.2777e-07  -0.5750   
+22                        False     3.4127e-08   4.8406e-08  -0.5673   
+23                        False     4.7875e-09   8.1950e-09  -0.4895   
+24                        False     6.8963e-10   1.2977e-09  -0.4619   
+25                        False     9.8611e-11   2.1112e-10  -0.4173   
+
+    passes_null_significance_rule  
+0                           False  
+1                           False  
+2                           False  
+3                            True  
+4                            True  
+5                            True  
+6                            True  
+7                            True  
+8                            True  
+9                            True  
+10                           True  
+11                           True  
+12                           True  
+13                          False  
+14                          False  
+15                          False  
+16                          False  
+17                          False  
+18                          False  
+19                          False  
+20                          False  
+21                          False  
+22                          False  
+23                          False  
+24                          False  
+25                          False  
+
+<Figure size 1260x630 with 1 Axes>
+CELL 24 [None]
+## Candidate Disinhibitory Relays
+
+This ranking scores inhibitory populations by their I-to-E strength, E-to-I recruitment, and participation in the selected I-I chain order. The expected output is a shortlist of inhibitory cell classes that may carry stabilizing disinhibitory feedback.
+CELL 25 [10]
+disinhibitors = results["disinhibitors"]
+display(disinhibitors)
+
+if HAS_PLOTS:
+    fig, ax = plt.subplots(figsize=(10, 6), dpi=140)
+    sns.barplot(data=disinhibitors.groupby("variant", group_keys=False).head(12), y="inhibitory_cell", x="score", hue="variant", ax=ax)
+    ax.set_title("Top candidate disinhibitory stabilizers")
+    ax.set_xlabel("Composite disinhibition score")
+    ax.set_ylabel("")
+    plt.tight_layout()
+    fig.savefig(OUTPUT_DIR / "top_disinhibitory_sources_by_variant.png", bbox_inches="tight")
+    plt.show()
+
+      variant                              inhibitory_cell  ii_chain_order  \
+0   with_self                CA1 Perforant Path Associated               2   
+1   with_self  MEC LIII Superficial Multipolar Interneuron               2   
+2   with_self                                    DG AIPRIM               2   
+3   with_self                              CA1 Basket CCK+               2   
+4   with_self                          CA1 Back Projection               2   
+5   with_self                               CA1 Trilaminar               2   
+6   with_self                                   CA1 Basket               2   
+7   with_self  MEC LIII Superficial Trilayered Interneuron               2   
+8   with_self                        CA2 Wide Arbor Basket               2   
+9   with_self                     DG Total Molecular Layer               2   
+10  with_self                              CA3 Basket CCK+               2   
+11  with_self                                   CA3 Basket               2   
+12  with_self                                     DG MOLAX               2   
+13  with_self                                    DG Basket               2   
+14  with_self                        CA1 Horizontal Basket               2   
+15  with_self                                   CA2 Basket               2   
+16  with_self                                     CA3 O LM               2   
+17  with_self                             CA1 Bistratified               2   
+18  with_self                                      DG HIPP               2   
+19  with_self                                DG Axo Axonic               2   
+20    no_self                CA1 Perforant Path Associated               1   
+21    no_self  MEC LIII Superficial Multipolar Interneuron               1   
+22    no_self                                    DG AIPRIM               1   
+23    no_self                              CA1 Basket CCK+               1   
+24    no_self                          CA1 Back Projection               1   
+25    no_self                                   CA1 Basket               1   
+26    no_self                               CA1 Trilaminar               1   
+27    no_self                        CA2 Wide Arbor Basket               1   
+28    no_self  MEC LIII Superficial Trilayered Interneuron               1   
+29    no_self                     DG Total Molecular Layer               1   
+30    no_self                                   CA3 Basket               1   
+31    no_self                              CA3 Basket CCK+               1   
+32    no_self                                     DG MOLAX               1   
+33    no_self                                    DG Basket               1   
+34    no_self                        CA1 Horizontal Basket               1   
+35    no_self                             CA1 Bistratified               1   
+36    no_self                                   CA2 Basket               1   
+37    no_self                                DG Axo Axonic               1   
+38    no_self                                     CA3 O LM               1   
+39    no_self                                      DG HIPP               1   
+
+      score  I_to_E_abs  E_to_I_abs  II_chain_participation  \
+0    2.7575      0.0742     35.9413                  0.0066   
+1    1.5421      0.0632     22.0154                  0.0608   
+2    0.4887      0.0307     14.0344                  0.0573   
+3    0.2216      0.0128     15.6421                  0.0403   
+4    0.1785      0.0192      8.0707                  0.0269   
+5    0.1386      0.0023     59.7276                  0.0124   
+6    0.1349      0.0076     16.2563                  0.0287   
+7    0.1090      0.0436      1.4642                  0.0145   
+8    0.0874      0.0215      2.9238                  0.0358   
+9    0.0789      0.0214      2.6094                  0.0227   
+10   0.0610      0.0330      0.7755                  0.0425   
+11   0.0609      0.0145      3.0152                  0.0482   
+12   0.0397      0.0096      3.0673                  0.0149   
+13   0.0374      0.0091      3.0905                  0.0110   
+14   0.0264      0.0036      6.1946                  0.0280   
+15   0.0242      0.0026      8.2879                  0.0055   
+16   0.0229      0.0124      0.8303                  0.0081   
+17   0.0220      0.0023      8.4176                  0.0192   
+18   0.0211      0.0123      0.7011                  0.0089   
+19   0.0198      0.0011     16.5982                  0.0180   
+20  10.2644      0.1310     63.4953                  0.2148   
+21   5.1422      0.1116     38.8932                  0.1551   
+22   2.2089      0.0543     24.7937                  0.5768   
+23   1.0320      0.0226     27.6340                  0.5935   
+24   0.8597      0.0339     14.2581                  0.6645   
+25   0.5738      0.0134     28.7190                  0.4380   
+26   0.5663      0.0040    105.5171                  0.3353   
+27   0.3810      0.0380      5.1653                  0.6276   
+28   0.3190      0.0770      2.5867                  0.1551   
+29   0.2825      0.0378      4.6099                  0.3338   
+30   0.2552      0.0256      5.3268                  0.5767   
+31   0.2202      0.0582      1.3701                  0.5957   
+32   0.1355      0.0170      5.4187                  0.2437   
+33   0.1288      0.0160      5.4598                  0.2466   
+34   0.1074      0.0063     10.9436                  0.4255   
+35   0.0916      0.0040     14.8708                  0.4270   
+36   0.0789      0.0046     14.6417                  0.1031   
+37   0.0787      0.0020     29.3230                  0.3292   
+38   0.0622      0.0219      1.4668                  0.1511   
+39   0.0574      0.0218      1.2386                  0.1784   
+
+    positive_disinhibitory_drive_to_E  
+0                              0.0000  
+1                              0.0000  
+2                              0.0000  
+3                              0.0000  
+4                              0.0000  
+5                              0.0000  
+6                              0.0000  
+7                              0.0000  
+8                              0.0000  
+9                              0.0000  
+10                             0.0000  
+11                             0.0000  
+12                             0.0000  
+13                             0.0000  
+14                             0.0000  
+15                             0.0000  
+16                             0.0000  
+17                             0.0000  
+18                             0.0000  
+19                             0.0000  
+20                             0.0004  
+21                             0.0007  
+22                             0.0035  
+23                             0.0019  
+24                             0.0089  
+25                             0.0011  
+26                             0.0017  
+27                             0.0062  
+28                             0.0163  
+29                             0.0047  
+30                             0.0025  
+31                             0.0054  
+32                             0.0021  
+33                             0.0014  
+34                             0.0010  
+35                             0.0034  
+36                             0.0007  
+37                             0.0000  
+38                             0.0025  
+39                             0.0028  
+
+<Figure size 1400x840 with 1 Axes>
+CELL 26 [None]
+## Explicit E-I-E And E-I-I-E Configurations
+
+The path tables list the strongest explicit inhibitory-feedback and disinhibitory-feedback configurations. `E-I-E` is a two-hop inhibitory route; `E-I-I-E` is the shortest disinhibitory route, where two inhibitory edges create a positive E-to-E contribution under expected signs.
+CELL 27 [11]
+paths = results["paths"]
+print("Top E-I-E configurations")
+display(paths["EIE"])
+print("Top E-I-I-E disinhibitory configurations")
+display(paths["EIIE"])
+
+if HAS_PLOTS and not paths["EIE"].empty and not paths["EIIE"].empty:
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5), dpi=140)
+    for ax, title, frame, xcol in [
+        (axes[0], "Top E-I-E", paths["EIE"].groupby("variant", group_keys=False).head(10), "abs_contribution"),
+        (axes[1], "Top E-I-I-E", paths["EIIE"].groupby("variant", group_keys=False).head(10), "signed_contribution"),
+    ]:
+        plot_frame = frame.copy()
+        plot_frame["configuration"] = plot_frame.apply(
+            lambda r: f"{r['E_source']} -> {r.get('I_middle', r.get('I_first'))} -> {r.get('I_second', '')} -> {r['E_receiver']}".replace(" ->  -> ", " -> "),
+            axis=1,
+        )
+        sns.barplot(data=plot_frame, y="configuration", x=xcol, hue="variant", ax=ax)
+        ax.set_title(title)
+        ax.set_ylabel("")
+    plt.tight_layout()
+    fig.savefig(OUTPUT_DIR / "top_path_configurations_by_variant.png", bbox_inches="tight")
+    plt.show()
+Top E-I-E configurations
+
+
+
+      variant  motif                       E_source  \
+0   with_self  E-I-E                 CA3c Pyramidal   
+1   with_self  E-I-E  EC LI II Multipolar Pyramidal   
+2   with_self  E-I-E  EC LI II Multipolar Pyramidal   
+3   with_self  E-I-E                  CA2 Pyramidal   
+4   with_self  E-I-E     EC LIII Pyramidal Stellate   
+..        ...    ...                            ...   
+95    no_self  E-I-E                     DG Granule   
+96    no_self  E-I-E  EC LI II Multipolar Pyramidal   
+97    no_self  E-I-E              EC LIII Pyramidal   
+98    no_self  E-I-E                     DG Granule   
+99    no_self  E-I-E                 CA3c Pyramidal   
+
+                                       I_middle  \
+0                 CA1 Perforant Path Associated   
+1   MEC LIII Superficial Multipolar Interneuron   
+2   MEC LIII Superficial Multipolar Interneuron   
+3                 CA1 Perforant Path Associated   
+4                 CA1 Perforant Path Associated   
+..                                          ...   
+95                                    DG Basket   
+96  MEC LIII Superficial Multipolar Interneuron   
+97                CA1 Perforant Path Associated   
+98                     DG Total Molecular Layer   
+99                              CA1 Basket CCK+   
+
+                            E_receiver   E_to_I  I_to_E  signed_contribution  \
+0         SUB CA1 Projecting Pyramidal  29.5168 -0.0722              -2.1313   
+1   MEC LIII Bipolar Complex Pyramidal  15.5703 -0.0153              -0.2388   
+2           MEC LIII Complex Pyramidal  15.5703 -0.0147              -0.2291   
+3         SUB CA1 Projecting Pyramidal   2.2469 -0.0722              -0.1622   
+4         SUB CA1 Projecting Pyramidal   2.2153 -0.0722              -0.1600   
+..                                 ...      ...     ...                  ...   
+95                          DG Granule   2.3480 -0.0160              -0.0376   
+96         EC LIII V Bipolar Pyramidal  27.5071 -0.0014              -0.0375   
+97        SUB CA1 Projecting Pyramidal   0.2914 -0.1276              -0.0372   
+98                          DG Granule   3.0136 -0.0123              -0.0371   
+99                  CA1 Radiatum Giant  23.5212 -0.0015              -0.0363   
+
+    abs_contribution  
+0             2.1313  
+1             0.2388  
+2             0.2291  
+3             0.1622  
+4             0.1600  
+..               ...  
+95            0.0376  
+96            0.0375  
+97            0.0372  
+98            0.0371  
+99            0.0363  
+
+[100 rows x 9 columns]
+Top E-I-I-E disinhibitory configurations
+
+
+
+      variant    motif                       E_source  \
+0   with_self  E-I-I-E  EC LI II Multipolar Pyramidal   
+1   with_self  E-I-I-E  EC LI II Multipolar Pyramidal   
+2   with_self  E-I-I-E  EC LI II Multipolar Pyramidal   
+3   with_self  E-I-I-E                 CA3c Pyramidal   
+4   with_self  E-I-I-E                  CA3 Pyramidal   
+..        ...      ...                            ...   
+95    no_self  E-I-I-E                  CA3 Pyramidal   
+96    no_self  E-I-I-E                  CA3 Pyramidal   
+97    no_self  E-I-I-E                  CA3 Pyramidal   
+98    no_self  E-I-I-E                  CA3 Pyramidal   
+99    no_self  E-I-I-E                  CA3 Pyramidal   
+
+                                        I_first  \
+0   MEC LIII Superficial Multipolar Interneuron   
+1   MEC LIII Superficial Multipolar Interneuron   
+2   MEC LIII Superficial Multipolar Interneuron   
+3                 CA1 Perforant Path Associated   
+4                                CA1 Trilaminar   
+..                                          ...   
+95                               CA1 Trilaminar   
+96                          CA1 Back Projection   
+97                                    CA1 O LMR   
+98                                    CA1 OR LM   
+99                               CA1 Trilaminar   
+
+                                       I_second  \
+0   MEC LIII Superficial Multipolar Interneuron   
+1   MEC LIII Superficial Multipolar Interneuron   
+2   MEC LIII Superficial Multipolar Interneuron   
+3                 CA1 Perforant Path Associated   
+4                 CA1 Perforant Path Associated   
+..                                          ...   
+95                          CA1 Back Projection   
+96                                     CA3 O LM   
+97                CA1 Perforant Path Associated   
+98                CA1 Perforant Path Associated   
+99                          CA1 Back Projection   
+
+                            E_receiver   E_to_I  I_to_I  I_to_E  \
+0   MEC LIII Bipolar Complex Pyramidal  15.5703 -0.1790 -0.0153   
+1           MEC LIII Complex Pyramidal  15.5703 -0.1790 -0.0147   
+2      MEC LII III Pyramidal Multiform  15.5703 -0.1790 -0.0080   
+3         SUB CA1 Projecting Pyramidal  29.5168 -0.0104 -0.0722   
+4         SUB CA1 Projecting Pyramidal  46.8240 -0.0046 -0.0722   
+..                                 ...      ...     ...     ...   
+95                      CA3c Pyramidal  82.7210 -0.0088 -0.0061   
+96                         CA3 Granule  11.0188 -0.0274 -0.0139   
+97        SUB CA1 Projecting Pyramidal   3.0436 -0.0105 -0.1276   
+98        SUB CA1 Projecting Pyramidal   4.2810 -0.0074 -0.1276   
+99                       CA1 Pyramidal  82.7210 -0.0088 -0.0054   
+
+    signed_contribution  abs_contribution  
+0                0.0427            0.0427  
+1                0.0410            0.0410  
+2                0.0222            0.0222  
+3                0.0221            0.0221  
+4                0.0156            0.0156  
+..                  ...               ...  
+95               0.0044            0.0044  
+96               0.0042            0.0042  
+97               0.0041            0.0041  
+98               0.0040            0.0040  
+99               0.0039            0.0039  
+
+[100 rows x 11 columns]
+C:\Users\ranic\AppData\Local\Temp\ipykernel_20016\1620912393.py:21: UserWarning: Tight layout not applied. tight_layout cannot make Axes width small enough to accommodate all Axes decorations
+  plt.tight_layout()
+
+
+
+<Figure size 1820x700 with 2 Axes>
+CELL 28 [None]
+## Takeaways
+
+- Use this notebook after the backbone workflow: it assumes the signed matrix, E/I labels, orientation, normalization, and self-connection handling are already conceptually defined.
+- Keep the `with_self` and `no_self` results side by side throughout; the with-self variant is the primary self-inclusive analysis, while the no-self variant remains a sensitivity contrast.
+- Self-connections are now tested directly in the block-removal table and in motif enrichment/removal stability as the `SELF` / `self_connections` group.
+- Use the consolidated triad sensitivity notebook as a local motif companion rather than as a prerequisite for this global E/I analysis.
+CELL 29 [None]
+## Save Tables
+
+The final step saves the side-by-side tables to `outputs/02_inhibitory_modulation_analysis`. Expected outputs include perturbation, Schur, response, motif, Neumann, disinhibitory-source, explicit-path CSVs, and the motif comparison visualizations:
+
+- `motif_null_z_scores_enrichment_vs_removal.svg`
+- `motif_delta_dominant_real_removal.svg`
+- `motif_removal_null_z_by_variant.csv`
+
+CELL 30 [12]
+save_side_by_side_outputs(OUTPUT_DIR, results)
+print(f"Saved side-by-side tables and figures to {OUTPUT_DIR.resolve()}")
+Saved side-by-side tables and figures to C:\Users\ranic\Documents\GitHub\AscoliLab\inhib_modulation\outputs\02_inhibitory_modulation_analysis
+

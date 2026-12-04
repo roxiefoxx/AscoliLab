@@ -1,0 +1,6 @@
+{"schema":"openai.presentation.layout/v5","unit":"px","slide":{"id":"sl/y90nupkv","index":0,"layout":{"id":"ly/14ra9krq","name":"Blank"},"backgroundColor":"rgba(248,250,249,1)","position":{"left":0,"top":0,"width":1280,"height":720}},
+"elements":[
+{"id":"sh/7qp4be9c","kind":"textbox","position":{"left":72,"top":145,"width":1050,"height":165},"text":"Inhibition stabilization and\nparadoxical response","style":{"fontSize":53,"typeface":"Arial","color":"#12263A","bold":true,"alignment":"left"},"geometry":"rect","lineWidth":0},
+{"id":"sh/547294r6","kind":"textbox","position":{"left":72,"top":338,"width":1050,"height":85},"text":"With-self scaling sweep of the signed hippocampal connectivity matrix","style":{"fontSize":27,"typeface":"Arial","color":"#526579","alignment":"left"},"geometry":"rect","lineWidth":0},
+{"id":"sh/k3yl0zql","kind":"textbox","position":{"left":72,"top":518,"width":1050,"height":45},"text":"Research briefing. About 45 minutes including discussion.","style":{"fontSize":21,"typeface":"Arial","color":"#1D5D86","alignment":"left"},"geometry":"rect","lineWidth":0}
+]}

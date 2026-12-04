@@ -1,0 +1,9 @@
+{"schema":"openai.presentation.layout/v5","unit":"px","slide":{"id":"sl/x8f69ofe","index":5,"layout":{"id":"ly/14ra9krq","name":"Blank"},"backgroundColor":"rgba(248,250,249,1)","position":{"left":0,"top":0,"width":1280,"height":720}},
+"elements":[
+{"id":"sh/7m98ru9g","kind":"textbox","position":{"left":72,"top":52,"width":1136,"height":75},"text":"Sweep protocol","style":{"fontSize":36,"typeface":"Arial","color":"#12263A","bold":true,"alignment":"left"},"geometry":"rect","lineWidth":0},
+{"id":"sh/yhg7epsj","kind":"textbox","position":{"left":82,"top":190,"width":1090,"height":46},"text":"Target full-network spectral radii","style":{"fontSize":29,"typeface":"Arial","color":"#1D5D86","bold":true,"alignment":"left"},"geometry":"rect","lineWidth":0},
+{"id":"sh/zi98nu94","kind":"textbox","position":{"left":82,"top":260,"width":1100,"height":80},"text":"0.85        0.95        0.99        1.00","style":{"fontSize":41,"typeface":"Arial","color":"#12263A","bold":true,"alignment":"left"},"geometry":"rect","lineWidth":0},
+{"id":"sh/87ipkzal","kind":"textbox","position":{"left":84,"top":390,"width":1100,"height":49},"text":"For each target: scale the with-self matrix and measure ρ(MEE)","style":{"fontSize":24,"typeface":"Arial","color":"#12263A","alignment":"left"},"geometry":"rect","lineWidth":0},
+{"id":"sh/98rqt4r6","kind":"textbox","position":{"left":84,"top":452,"width":1100,"height":49},"text":"Drive every I cell type equally, then solve for the steady-state response","style":{"fontSize":24,"typeface":"Arial","color":"#12263A","alignment":"left"},"geometry":"rect","lineWidth":0},
+{"id":"sh/ml07i9sv","kind":"textbox","position":{"left":84,"top":514,"width":1100,"height":49},"text":"Repeat at α = 1 and α = 0.85","style":{"fontSize":24,"typeface":"Arial","color":"#12263A","alignment":"left"},"geometry":"rect","lineWidth":0}
+]}

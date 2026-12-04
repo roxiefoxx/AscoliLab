@@ -1,0 +1,48 @@
+CELL 1 [None]
+# Two-Edge Triad Modulation Analysis
+
+This notebook is a compact orchestration layer for the legacy two-edge motif workflow. The implementation lives in `triad_utils.py` so the notebook stays focused on configuration and result inspection.
+CELL 2 [None]
+from IPython.display import display
+
+import triad_utils as tu
+
+NUM_NULL_SHUFFLES = 100
+
+result = tu.run_triad_modulation_workflow(
+    matrix_path="mij_matrix.csv",
+    output_dir="outputs/triad_modulation_analysis",
+    num_null_shuffles=NUM_NULL_SHUFFLES,
+    random_seed=42,
+)
+
+print(f"Variants: {', '.join(result['variants'])}")
+print(f"Output directory: {result['output_dir'].resolve()}")
+CELL 3 [None]
+## Motif Counts
+CELL 4 [None]
+for variant, table in result["motif_counts"].items():
+    print(f"Triad motif counts ({variant})")
+    display(table.head(20))
+CELL 5 [None]
+## Enrichment And Perturbation
+CELL 6 [None]
+for variant in result["variants"]:
+    print(f"Triad enrichment analysis ({variant})")
+    display(result["enrichment_stats"][variant].sort_values("z_score", ascending=False).head(20))
+
+    print(f"Triad perturbation analysis ({variant})")
+    display(result["perturbation_results"][variant].sort_values("eigenvalue_shift").head(20))
+CELL 7 [None]
+## Regional Counts
+CELL 8 [None]
+for variant, table in result["regional_triad_counts"].items():
+    print(f"Regional triad counts ({variant})")
+    display(table.head(20))
+CELL 9 [None]
+## Schur Summaries And Candidate Motifs
+CELL 10 [None]
+for variant in result["variants"]:
+    print(f"Schur motif classes with summaries ({variant}): {len(result['schur_stats'][variant])}")
+    print(f"Candidate stabilizing triads ({variant})")
+    display(result["candidate_motifs"][variant])

@@ -1,0 +1,255 @@
+CELL 1
+# Unmasked linear systems: normalized with-self vs no-self
+
+Each state matrix is normalized independently to spectral radius 0.95. Structural paths, finite-horizon controllability, and stable continuous frequency response are then compared using identical settings.
+CELL 2
+## Notebook role in the analysis sequence
+
+**Role:** Companion to `09_linear_systems.ipynb`.
+
+**Inputs:**
+- `matrices/mij_matrix.csv`
+
+**Outputs:**
+- `outputs/network_linear_systems/self_comparison/summary.csv`
+- `outputs/network_linear_systems/self_comparison/top_path_scores.csv`
+- `outputs/network_linear_systems/self_comparison/top_controllability_scores.csv`
+- `outputs/network_linear_systems/self_comparison/frequency_curves.csv`
+
+**What this notebook adds:**
+- Compares structural paths, controllability, and frequency response with and without self-connections.
+- Uses matched independent spectral-radius normalization to `0.95`.
+- Tests whether off-diagonal network structure produces stronger path accumulation and transfer gain.
+
+CELL 3
+from pathlib import Path
+import matplotlib.pyplot as plt
+from IPython.display import display
+from network_linear_systems_tools_script import compare_self_linear_systems
+
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+OUTPUT_DIR = Path('outputs/network_linear_systems/self_comparison')
+Could not save font_manager cache [Errno 13] Permission denied: 'C:\\Users\\ranic\\.matplotlib\\fontlist-v3.11.0.json.matplotlib-lock'
+
+
+CELL 4
+## Run the matched comparison
+CELL 5
+comparison = compare_self_linear_systems(
+    MATRIX_PATH,
+    target_spectral_radius=0.95,
+    max_path_length=6,
+    gramian_horizon=25,
+)
+display(comparison['summary'])
+
+     variant  raw_spectral_radius  achieved_spectral_radius  matrix_fro_norm  \
+0  with_self         26213.130121                      0.95        77.182134   
+1    no_self         14837.865933                      0.95       136.346623   
+
+   non_normality  cumulative_path_fro_norm  gramian_trace  gramian_condition  \
+0    5869.903453                131.963304    9546.597885        5767.198603   
+1   18319.829226                323.867335   56245.572758       42740.433659   
+
+   peak_frequency  peak_frequency_gain  
+0            0.01            69.386541  
+1            0.01           193.433871  
+CELL 6
+## Path and controllability rankings
+CELL 7
+display(comparison['top_path_scores'])
+display(comparison['top_controllability_scores'])
+
+      variant                                 cell  outgoing_path_score  \
+0   with_self                       CA3c Pyramidal           300.702316   
+1   with_self        EC LI II Multipolar Pyramidal           291.319707   
+2   with_self                        CA3 Pyramidal           202.232120   
+3   with_self               EC LI II Pyramidal Fan            98.308919   
+4   with_self                        CA2 Pyramidal            57.910547   
+5   with_self        EC LII III Pyramidal Tripolar            57.170432   
+6   with_self                     MEC LII Stellate            57.140984   
+7   with_self                           DG Granule            54.270022   
+8   with_self                     MEC LV Pyramidal            28.374096   
+9   with_self                        CA1 Pyramidal            14.987982   
+10  with_self           EC LIII Pyramidal Stellate            12.168084   
+11  with_self           MEC LIII Complex Pyramidal             8.270801   
+12  with_self                 DG Semilunar Granule             7.850704   
+13  with_self                      CA3 Basket CCK+             7.406042   
+14  with_self        LEC LIII Multipolar Principal             5.633654   
+15  with_self                             DG Mossy             3.699362   
+16  with_self           LEC LIII Complex Pyramidal             3.376784   
+17  with_self                           CA3 Basket             3.270132   
+18  with_self      MEC LII III Pyramidal Multiform             2.997234   
+19  with_self                CA2 Wide Arbor Basket             2.818303   
+20    no_self        EC LI II Multipolar Pyramidal           817.586620   
+21    no_self                       CA3c Pyramidal           777.844802   
+22    no_self                        CA3 Pyramidal           499.873813   
+23    no_self               EC LI II Pyramidal Fan           472.174979   
+24    no_self        EC LII III Pyramidal Tripolar           259.548497   
+25    no_self                     MEC LII Stellate           230.895119   
+26    no_self                        CA2 Pyramidal           162.260321   
+27    no_self                           DG Granule           133.680255   
+28    no_self                     MEC LV Pyramidal           112.383140   
+29    no_self                        CA1 Pyramidal            45.192611   
+30    no_self           MEC LIII Complex Pyramidal            41.170486   
+31    no_self           EC LIII Pyramidal Stellate            31.127068   
+32    no_self                      CA3 Basket CCK+            30.990664   
+33    no_self        LEC LIII Multipolar Principal            28.740861   
+34    no_self           LEC LIII Complex Pyramidal            18.029129   
+35    no_self                 DG Semilunar Granule            17.196640   
+36    no_self      MEC LII III Pyramidal Multiform            16.070891   
+37    no_self                           CA3 Basket            13.817900   
+38    no_self  EC LIV VI Deep Multipolar Principal            13.683431   
+39    no_self          EC LIII V Bipolar Pyramidal            11.355636   
+
+    incoming_path_score  net_out_minus_in  
+0              1.094099        299.608217  
+1              6.348489        284.971218  
+2              1.354195        200.877925  
+3              0.775857         97.533062  
+4              5.065881         52.844666  
+5              7.825161         49.345271  
+6              6.875329         50.265655  
+7              2.839643         51.430379  
+8              2.624853         25.749242  
+9              9.370290          5.617691  
+10             5.529709          6.638375  
+11             5.259308          3.011493  
+12             0.191174          7.659530  
+13             2.378354          5.027688  
+14             4.268902          1.364753  
+15             7.056111         -3.356749  
+16             5.097631         -1.720847  
+17            10.904772         -7.634641  
+18             5.869504         -2.872271  
+19             8.033577         -5.215274  
+20             5.259049        812.327572  
+21             3.231835        774.612968  
+22             2.831854        497.041959  
+23             1.257708        470.917271  
+24            11.439835        248.108662  
+25            11.348221        219.546898  
+26            14.061342        148.198980  
+27             7.909618        125.770636  
+28             8.310511        104.072630  
+29            25.501005         19.691606  
+30             9.148707         32.021778  
+31             9.868619         21.258450  
+32             6.108165         24.882499  
+33            11.441745         17.299116  
+34             9.216087          8.813042  
+35             0.490832         16.705807  
+36             9.101564          6.969328  
+37            33.759685        -19.941784  
+38             9.522598          4.160833  
+39            12.726288         -1.370652  
+
+      variant                                         cell  diagonal_energy  \
+0   with_self                               CA1 Trilaminar      2961.520462   
+1   with_self          CA1 Perforant Path Associated QuadD      1580.886385   
+2   with_self  MEC LIII Superficial Multipolar Interneuron      1573.143131   
+3   with_self                CA1 Perforant Path Associated      1011.411633   
+4   with_self             CA1 R Receiving Apical Targeting       466.339584   
+5   with_self                                    CA1 OR LM       219.309961   
+6   with_self                                   CA1 Basket       193.835501   
+7   with_self                              CA1 Basket CCK+       191.494203   
+8   with_self                                      CA1 LMR       188.175241   
+9   with_self                                DG Axo Axonic       178.310098   
+10  with_self                                    DG AIPRIM       143.850377   
+11  with_self                            CA1 Oriens Alveus       119.314674   
+12  with_self                                    CA1 SO SO        67.687298   
+13  with_self                             CA1 Bistratified        57.749373   
+14  with_self                          CA1 Back Projection        53.448770   
+15  with_self                               CA1 Axo Axonic        39.896578   
+16  with_self                                   CA2 Basket        38.566150   
+17  with_self                                 CA1 Radiatum        34.169744   
+18  with_self                            CA1 Quadrilaminar        33.375528   
+19  with_self                        CA1 Radial Trilaminar        28.364638   
+20    no_self                               CA1 Trilaminar     20064.230675   
+21    no_self          CA1 Perforant Path Associated QuadD      9604.481455   
+22    no_self                CA1 Perforant Path Associated      6288.238826   
+23    no_self  MEC LIII Superficial Multipolar Interneuron      4159.349095   
+24    no_self             CA1 R Receiving Apical Targeting      3029.286946   
+25    no_self                                    DG AIPRIM      2036.125019   
+26    no_self                                DG Axo Axonic      1800.477340   
+27    no_self                                    CA1 OR LM      1379.517497   
+28    no_self                              CA1 Basket CCK+      1053.120104   
+29    no_self                                   CA1 Basket      1031.249999   
+30    no_self                                      CA1 LMR      1000.669311   
+31    no_self                            CA1 Oriens Alveus       673.529346   
+32    no_self                                    CA1 SO SO       471.736819   
+33    no_self                                   CA2 Basket       360.143606   
+34    no_self                          CA1 Back Projection       348.310660   
+35    no_self                             CA1 Bistratified       292.564035   
+36    no_self                               CA1 Axo Axonic       218.116077   
+37    no_self                                     DG HICAP       210.800810   
+38    no_self                                 CA1 Radiatum       189.338049   
+39    no_self                    CA1 Horizontal Axo Axonic       180.873658   
+
+    row_abs_spread  
+0     12851.017439  
+1     12069.223784  
+2      8374.619035  
+3      9289.697357  
+4      6211.084168  
+5      4334.463348  
+6      3892.857385  
+7      3875.433855  
+8      3854.172810  
+9      3030.590651  
+10     2326.922557  
+11     3136.304792  
+12     1951.481670  
+13     2022.316246  
+14     1710.837195  
+15     1831.173280  
+16     2008.006320  
+17     1571.874835  
+18     1626.564787  
+19     1287.299980  
+20   109444.374990  
+21    84385.122561  
+22    66021.123019  
+23    44656.725467  
+24    46588.268904  
+25    33836.369035  
+26    32848.944226  
+27    31686.944232  
+28    26073.461719  
+29    25655.487951  
+30    24557.073595  
+31    21447.729089  
+32    16761.657838  
+33    17179.516630  
+34    14135.354666  
+35    13349.155643  
+36    12011.440049  
+37     9956.718598  
+38    10976.643052  
+39    10213.900696  
+CELL 8
+## Frequency-response curves
+CELL 9
+frequency = comparison['frequency_curves']
+for variant, table in frequency.groupby('variant'):
+    plt.semilogx(table['omega'], table['gain_2norm'], label=variant)
+plt.xlabel('Angular frequency')
+plt.ylabel('Transfer gain (2-norm)')
+plt.grid(alpha=0.25)
+plt.legend()
+plt.show()
+C:\Users\ranic\AppData\Local\Temp\ipykernel_59644\3433901284.py:8: UserWarning: FigureCanvasAgg is non-interactive, and thus cannot be shown
+  plt.show()
+
+
+CELL 10
+## Save comparison tables
+CELL 11
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+comparison['summary'].to_csv(OUTPUT_DIR / 'summary.csv', index=False)
+comparison['top_path_scores'].to_csv(OUTPUT_DIR / 'top_path_scores.csv', index=False)
+comparison['top_controllability_scores'].to_csv(OUTPUT_DIR / 'top_controllability_scores.csv', index=False)
+comparison['frequency_curves'].to_csv(OUTPUT_DIR / 'frequency_curves.csv', index=False)
+print(f'Saved comparison tables to {OUTPUT_DIR.resolve()}')
+Saved comparison tables to C:\Users\ranic\Documents\GitHub\schur_decomp\outputs\network_linear_systems\self_comparison
+

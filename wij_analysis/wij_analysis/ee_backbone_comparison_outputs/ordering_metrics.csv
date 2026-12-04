@@ -1,0 +1,13 @@
+,0
+n_edges,355
+n_forward_edges,220
+n_feedback_edges,135
+forward_weight,23862556.728809364
+feedback_weight,1340094.1692100451
+total_weight,25202650.89801941
+forward_weight_fraction,0.9468272534253387
+feedback_weight_fraction,0.053172746574661256
+lop_forward_fraction,0.9468272534253387
+lop_upper_bound,0.9468272534253387
+lop_gap,0.0
+lop_certified,True

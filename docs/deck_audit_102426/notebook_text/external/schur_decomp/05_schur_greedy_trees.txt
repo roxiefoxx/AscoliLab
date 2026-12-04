@@ -1,0 +1,1827 @@
+CELL 1
+# Schur mode top-7 subnetworks and greedy information-flow trees
+
+This notebook uses the companion script `schur_mode_greedy_trees_script.py` to:
+
+- load the saved Schur modes from `outputs/schur_modes/schur_modes.npz` when available;
+- take the top 7 contributors for each mode;
+- extract their small source→receiver `M_ij` submatrix;
+- pull the matching rows from `mij_netlist`;
+- print a greedy directed flow tree for each mode.
+
+Greedy tree rule: start at the largest-loading contributor, then repeatedly add the strongest available directed edge from any reached contributor to one unreached contributor. If the subnetwork is disconnected, start a new component at the next-largest unreached contributor.
+CELL 2
+## Notebook role in the analysis sequence
+
+**Role:** Downstream structural explanation of Schur modes.
+
+**Inputs:**
+- `matrices/mij_matrix.csv`
+- `matrices/mij_netlist.csv`
+- `outputs/schur_modes/schur_modes.npz` when available from `03_schur_signal.ipynb`
+
+**Outputs:**
+- `outputs/schur_mode_greedy_trees/schur_mode_greedy_tree_summary.csv`
+- `outputs/schur_mode_greedy_trees/greedy_trees/`
+- `outputs/schur_mode_greedy_trees/submatrices/`
+- `outputs/schur_mode_greedy_trees/netlist_edges/`
+
+**What this notebook adds:**
+- Reduces each Schur mode to a compact top-contributor subnetwork.
+- Builds greedy source-to-receiver information-flow trees.
+- Supports the case-study synthesis in `06_schur_mode_case_studies.ipynb`.
+
+CELL 3
+from pathlib import Path
+import pandas as pd
+
+from schur_mode_greedy_trees_script import (
+    build_all_mode_greedy_trees,
+    print_all_greedy_trees,
+    print_greedy_tree,
+    save_greedy_tree_outputs,
+)
+
+pd.set_option("display.max_colwidth", 120)
+pd.set_option("display.max_rows", 100)
+CELL 4
+## Configuration
+
+Leave `MAX_MODES = None` to process every Schur mode. Set it to a small number like `3` when you only want a fast preview.
+CELL 5
+MATRIX_PATH = Path("matrices/mij_matrix.csv")
+NETLIST_PATH = Path("matrices/mij_netlist.csv")
+OUTPUT_DIR = Path("outputs/schur_mode_greedy_trees")
+
+TOP_N = 7
+MAX_MODES = None  # use 3 for a quick preview
+NORMALIZATION = "spectral_radius"
+TARGET_SPECTRAL_RADIUS = 0.95
+INCLUDE_SELF = True
+
+# The script will use this saved archive if present; otherwise it recomputes Schur modes.
+SCHUR_ARCHIVE_PATH = Path("outputs/schur_modes/schur_modes.npz")
+CELL 6
+## Build the top-7 subnetworks and greedy trees
+CELL 7
+results = build_all_mode_greedy_trees(
+    matrix_path=MATRIX_PATH,
+    netlist_path=NETLIST_PATH,
+    top_n=TOP_N,
+    normalization=NORMALIZATION,
+    target_spectral_radius=TARGET_SPECTRAL_RADIUS,
+    include_self=INCLUDE_SELF,
+    max_modes=MAX_MODES,
+    schur_archive_path=SCHUR_ARCHIVE_PATH,
+    prefer_schur_archive=True,
+)
+
+summary = save_greedy_tree_outputs(results, OUTPUT_DIR)
+summary.head(10)
+
+   mode  eigenvalue_real  eigenvalue_imag  eigenvalue_magnitude  \
+0     0         0.950000     0.000000e+00              0.950000   
+1     1         0.370060     0.000000e+00              0.370060   
+2     2         0.028286    -3.099216e-01              0.311210   
+3     3         0.028286     3.099216e-01              0.311210   
+4     4        -0.310286    -6.962804e-20              0.310286   
+5     5        -0.181766     1.149596e-16              0.181766   
+6     6         0.159322     2.464619e-17              0.159322   
+7     7        -0.042630    -1.059215e-01              0.114178   
+8     8        -0.060965    -8.636200e-02              0.105712   
+9     9        -0.042630     1.059215e-01              0.114178   
+
+                            dominant_cell_type dominant_region dominant_ei  \
+0  MEC LIII Superficial Multipolar Interneuron             MEC           I   
+1  MEC LIII Superficial Multipolar Interneuron             MEC           I   
+2                                    DG AIPRIM              DG           I   
+3                               CA1 Trilaminar             CA1           I   
+4                                     DG HICAP              DG           I   
+5                CA1 Perforant Path Associated             CA1           I   
+6                                DG Axo Axonic              DG           I   
+7             CA1 R Receiving Apical Targeting             CA1           I   
+8             CA1 R Receiving Apical Targeting             CA1           I   
+9                                   CA3 Basket             CA3           I   
+
+   dominant_loading_magnitude  n_tree_edges  n_components  \
+0                    0.670392             5             2   
+1                    0.641513             4             3   
+2                    0.520732             4             3   
+3                    0.584300             6             1   
+4                    0.345367             5             2   
+5                    0.370415             4             3   
+6                    0.444091             1             6   
+7                    0.443261             6             1   
+8                    0.428715             6             1   
+9                    0.351438             4             3   
+
+                                                                                                                     roots  
+0                                                              MEC LIII Superficial Multipolar Interneuron; CA1 Trilaminar  
+1       MEC LIII Superficial Multipolar Interneuron; CA1 Perforant Path Associated QuadD; CA1 R Receiving Apical Targeting  
+2                                                   DG AIPRIM; CA1 Trilaminar; MEC LIII Superficial Multipolar Interneuron  
+3                                                                                                           CA1 Trilaminar  
+4                                                                            DG HICAP; CA1 Perforant Path Associated QuadD  
+5                             CA1 Perforant Path Associated; MEC LV VI Pyramidal Polymorphic; LEC LVI Multipolar Pyramidal  
+6  DG Axo Axonic; DG HICAP; MEC LV VI Pyramidal Polymorphic; CA1 R Receiving Apical Targeting; CA2 Basket; LEC LVI Mult...  
+7                                                                                         CA1 R Receiving Apical Targeting  
+8                                                                                         CA1 R Receiving Apical Targeting  
+9                                                                    CA3 Basket; CA3 Granule; SUB CA1 Projecting Pyramidal  
+CELL 8
+## Print every mode's greedy information-flow tree
+CELL 9
+print_all_greedy_trees(results)
+================================================================================================
+Mode 0    eigenvalue 0.95 + 0i |lambda|=0.95
+Top contributors:
+   1. MEC LIII Superficial Multipolar Interneuron [MEC, I] loading=0.6704
+   2. CA1 Trilaminar [CA1, I] loading=0.4928
+   3. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.2874
+   4. CA1 Perforant Path Associated [CA1, I] loading=0.2274
+   5. DG Axo Axonic [DG, I] loading=0.1941
+   6. DG AIPRIM [DG, I] loading=0.1377
+   7. CA1 R Receiving Apical Targeting [CA1, I] loading=0.1298
+Greedy tree flow:
+  root: MEC LIII Superficial Multipolar Interneuron
+  root: CA1 Trilaminar
+  CA1 Trilaminar -> CA1 Perforant Path Associated QuadD  m_ij=-607.6 (-, |m_ij|=607.6)
+  CA1 Trilaminar -> CA1 Perforant Path Associated  m_ij=-120.7 (-, |m_ij|=120.7)
+    CA1 Perforant Path Associated -> DG Axo Axonic  m_ij=-86.94 (-, |m_ij|=86.94)
+    CA1 Perforant Path Associated -> DG AIPRIM  m_ij=-43.27 (-, |m_ij|=43.27)
+  CA1 Trilaminar -> CA1 R Receiving Apical Targeting  m_ij=-116.7 (-, |m_ij|=116.7)
+================================================================================================
+Mode 1    eigenvalue 0.3701 + 0i |lambda|=0.3701
+Top contributors:
+   1. MEC LIII Superficial Multipolar Interneuron [MEC, I] loading=0.6415
+   2. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.3434
+   3. DG AIPRIM [DG, I] loading=0.2933
+   4. CA1 Perforant Path Associated [CA1, I] loading=0.2683
+   5. DG Axo Axonic [DG, I] loading=0.2512
+   6. CA1 R Receiving Apical Targeting [CA1, I] loading=0.2509
+   7. CA1 OR LM [CA1, I] loading=0.1727
+Greedy tree flow:
+  root: MEC LIII Superficial Multipolar Interneuron
+  root: CA1 Perforant Path Associated QuadD
+  CA1 Perforant Path Associated QuadD -> CA1 Perforant Path Associated  m_ij=-16.52 (-, |m_ij|=16.52)
+    CA1 Perforant Path Associated -> DG Axo Axonic  m_ij=-86.94 (-, |m_ij|=86.94)
+    CA1 Perforant Path Associated -> DG AIPRIM  m_ij=-43.27 (-, |m_ij|=43.27)
+  root: CA1 R Receiving Apical Targeting
+  CA1 R Receiving Apical Targeting -> CA1 OR LM  m_ij=-19.46 (-, |m_ij|=19.46)
+================================================================================================
+Mode 2    eigenvalue 0.02829 - 0.3099i |lambda|=0.3112
+Top contributors:
+   1. DG AIPRIM [DG, I] loading=0.5207
+   2. DG Axo Axonic [DG, I] loading=0.4642
+   3. CA1 Trilaminar [CA1, I] loading=0.4628
+   4. DG HICAP [DG, I] loading=0.2288
+   5. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.2206
+   6. MEC LIII Superficial Multipolar Interneuron [MEC, I] loading=0.1666
+   7. CA1 Perforant Path Associated [CA1, I] loading=0.1401
+Greedy tree flow:
+  root: DG AIPRIM
+  DG AIPRIM -> DG HICAP  m_ij=-2096 (-, |m_ij|=2096)
+  DG AIPRIM -> DG Axo Axonic  m_ij=-2091 (-, |m_ij|=2091)
+  root: CA1 Trilaminar
+  CA1 Trilaminar -> CA1 Perforant Path Associated QuadD  m_ij=-607.6 (-, |m_ij|=607.6)
+  CA1 Trilaminar -> CA1 Perforant Path Associated  m_ij=-120.7 (-, |m_ij|=120.7)
+  root: MEC LIII Superficial Multipolar Interneuron
+================================================================================================
+Mode 3    eigenvalue 0.02829 + 0.3099i |lambda|=0.3112
+Top contributors:
+   1. CA1 Trilaminar [CA1, I] loading=0.5843
+   2. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.3677
+   3. CA1 Perforant Path Associated [CA1, I] loading=0.2938
+   4. DG AIPRIM [DG, I] loading=0.2497
+   5. DG Axo Axonic [DG, I] loading=0.2085
+   6. DG HICAP [DG, I] loading=0.2009
+   7. CA1 LMR [CA1, I] loading=0.2002
+Greedy tree flow:
+  root: CA1 Trilaminar
+  CA1 Trilaminar -> CA1 Perforant Path Associated QuadD  m_ij=-607.6 (-, |m_ij|=607.6)
+  CA1 Trilaminar -> CA1 LMR  m_ij=-160.5 (-, |m_ij|=160.5)
+  CA1 Trilaminar -> CA1 Perforant Path Associated  m_ij=-120.7 (-, |m_ij|=120.7)
+    CA1 Perforant Path Associated -> DG Axo Axonic  m_ij=-86.94 (-, |m_ij|=86.94)
+    CA1 Perforant Path Associated -> DG HICAP  m_ij=-43.7 (-, |m_ij|=43.7)
+    CA1 Perforant Path Associated -> DG AIPRIM  m_ij=-43.27 (-, |m_ij|=43.27)
+================================================================================================
+Mode 4    eigenvalue -0.3103 - 6.963e-20i |lambda|=0.3103
+Top contributors:
+   1. DG HICAP [DG, I] loading=0.3454
+   2. DG Granule [DG, E] loading=0.3191
+   3. DG AIPRIM [DG, I] loading=0.3106
+   4. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.2998
+   5. CA1 Basket [CA1, I] loading=0.2769
+   6. CA3 Basket [CA3, I] loading=0.2325
+   7. CA1 Basket CCK+ [CA1, I] loading=0.2246
+Greedy tree flow:
+  root: DG HICAP
+  DG HICAP -> DG AIPRIM  m_ij=-17.68 (-, |m_ij|=17.68)
+    DG AIPRIM -> DG Granule  m_ij=-232 (-, |m_ij|=232)
+      DG Granule -> CA3 Basket  m_ij=1.081e+04 (+, |m_ij|=1.081e+04)
+  root: CA1 Perforant Path Associated QuadD
+  CA1 Perforant Path Associated QuadD -> CA1 Basket  m_ij=-4.994 (-, |m_ij|=4.994)
+    CA1 Basket -> CA1 Basket CCK+  m_ij=-512.5 (-, |m_ij|=512.5)
+================================================================================================
+Mode 5    eigenvalue -0.1818 + 1.15e-16i |lambda|=0.1818
+Top contributors:
+   1. CA1 Perforant Path Associated [CA1, I] loading=0.3704
+   2. CA1 Radial Trilaminar [CA1, I] loading=0.3275
+   3. MEC LV VI Pyramidal Polymorphic [MEC, E] loading=0.3052
+   4. DG HICAP [DG, I] loading=0.2757
+   5. CA1 Neurogliaform [CA1, I] loading=0.2630
+   6. DG Axo Axonic [DG, I] loading=0.2442
+   7. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.2384
+Greedy tree flow:
+  root: CA1 Perforant Path Associated
+  CA1 Perforant Path Associated -> CA1 Neurogliaform  m_ij=-87.15 (-, |m_ij|=87.15)
+  CA1 Perforant Path Associated -> DG Axo Axonic  m_ij=-86.94 (-, |m_ij|=86.94)
+  CA1 Perforant Path Associated -> CA1 Radial Trilaminar  m_ij=-69.05 (-, |m_ij|=69.05)
+  CA1 Perforant Path Associated -> DG HICAP  m_ij=-43.7 (-, |m_ij|=43.7)
+  root: MEC LV VI Pyramidal Polymorphic
+  root: LEC LVI Multipolar Pyramidal
+================================================================================================
+Mode 6    eigenvalue 0.1593 + 2.465e-17i |lambda|=0.1593
+Top contributors:
+   1. DG Axo Axonic [DG, I] loading=0.4441
+   2. DG HICAP [DG, I] loading=0.3772
+   3. MEC LV VI Pyramidal Polymorphic [MEC, E] loading=0.3255
+   4. CA1 R Receiving Apical Targeting [CA1, I] loading=0.3090
+   5. CA2 Basket [CA2, I] loading=0.2292
+   6. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.1876
+   7. CA1 Neurogliaform [CA1, I] loading=0.1738
+Greedy tree flow:
+  root: DG Axo Axonic
+  root: DG HICAP
+  root: MEC LV VI Pyramidal Polymorphic
+  root: CA1 R Receiving Apical Targeting
+  CA1 R Receiving Apical Targeting -> CA1 Neurogliaform  m_ij=-13.88 (-, |m_ij|=13.88)
+  root: CA2 Basket
+  root: LEC LVI Multipolar Pyramidal
+================================================================================================
+Mode 7    eigenvalue -0.04263 - 0.1059i |lambda|=0.1142
+Top contributors:
+   1. CA1 R Receiving Apical Targeting [CA1, I] loading=0.4433
+   2. SUB CA1 Projecting Pyramidal [SUB, E] loading=0.3918
+   3. CA1 Perforant Path Associated [CA1, I] loading=0.2385
+   4. CA1 LMR [CA1, I] loading=0.2287
+   5. CA1 Radial Trilaminar [CA1, I] loading=0.2020
+   6. CA1 Neurogliaform [CA1, I] loading=0.1952
+   7. CA1 Horizontal Basket [CA1, I] loading=0.1946
+Greedy tree flow:
+  root: CA1 R Receiving Apical Targeting
+  CA1 R Receiving Apical Targeting -> CA1 LMR  m_ij=-213.6 (-, |m_ij|=213.6)
+  CA1 R Receiving Apical Targeting -> CA1 Perforant Path Associated  m_ij=-150.1 (-, |m_ij|=150.1)
+    CA1 Perforant Path Associated -> SUB CA1 Projecting Pyramidal  m_ij=-1893 (-, |m_ij|=1893)
+      SUB CA1 Projecting Pyramidal -> CA1 Radial Trilaminar  m_ij=257.1 (+, |m_ij|=257.1)
+        CA1 Radial Trilaminar -> CA1 Horizontal Basket  m_ij=-17.32 (-, |m_ij|=17.32)
+      SUB CA1 Projecting Pyramidal -> CA1 Neurogliaform  m_ij=103.8 (+, |m_ij|=103.8)
+================================================================================================
+Mode 8    eigenvalue -0.06096 - 0.08636i |lambda|=0.1057
+Top contributors:
+   1. CA1 R Receiving Apical Targeting [CA1, I] loading=0.4287
+   2. DG Axo Axonic [DG, I] loading=0.3439
+   3. CA1 Neurogliaform [CA1, I] loading=0.2598
+   4. SUB CA1 Projecting Pyramidal [SUB, E] loading=0.2430
+   5. CA1 Perforant Path Associated [CA1, I] loading=0.2290
+   6. DG HICAP [DG, I] loading=0.2207
+   7. DG AIPRIM [DG, I] loading=0.1877
+Greedy tree flow:
+  root: CA1 R Receiving Apical Targeting
+  CA1 R Receiving Apical Targeting -> CA1 Perforant Path Associated  m_ij=-150.1 (-, |m_ij|=150.1)
+    CA1 Perforant Path Associated -> SUB CA1 Projecting Pyramidal  m_ij=-1893 (-, |m_ij|=1893)
+      SUB CA1 Projecting Pyramidal -> CA1 Neurogliaform  m_ij=103.8 (+, |m_ij|=103.8)
+    CA1 Perforant Path Associated -> DG Axo Axonic  m_ij=-86.94 (-, |m_ij|=86.94)
+    CA1 Perforant Path Associated -> DG HICAP  m_ij=-43.7 (-, |m_ij|=43.7)
+    CA1 Perforant Path Associated -> DG AIPRIM  m_ij=-43.27 (-, |m_ij|=43.27)
+================================================================================================
+Mode 9    eigenvalue -0.04263 + 0.1059i |lambda|=0.1142
+Top contributors:
+   1. CA3 Basket [CA3, I] loading=0.3514
+   2. CA3 Granule [CA3, E] loading=0.3179
+   3. SUB CA1 Projecting Pyramidal [SUB, E] loading=0.3033
+   4. CA1 Perforant Path Associated [CA1, I] loading=0.2141
+   5. CA1 Horizontal Basket [CA1, I] loading=0.2130
+   6. CA3 Axo Axonic [CA3, I] loading=0.2123
+   7. CA1 Oriens Alveus [CA1, I] loading=0.2117
+Greedy tree flow:
+  root: CA3 Basket
+  CA3 Basket -> CA3 Axo Axonic  m_ij=-610.2 (-, |m_ij|=610.2)
+  root: CA3 Granule
+  root: SUB CA1 Projecting Pyramidal
+  SUB CA1 Projecting Pyramidal -> CA1 Perforant Path Associated  m_ij=1392 (+, |m_ij|=1392)
+  SUB CA1 Projecting Pyramidal -> CA1 Oriens Alveus  m_ij=291.4 (+, |m_ij|=291.4)
+    CA1 Oriens Alveus -> CA1 Horizontal Basket  m_ij=-130.7 (-, |m_ij|=130.7)
+================================================================================================
+Mode 10    eigenvalue -0.06096 + 0.08636i |lambda|=0.1057
+Top contributors:
+   1. CA1 Neurogliaform [CA1, I] loading=0.3518
+   2. CA1 Oriens Alveus [CA1, I] loading=0.2917
+   3. CA3 Basket [CA3, I] loading=0.2888
+   4. CA1 Horizontal Basket [CA1, I] loading=0.2282
+   5. CA1 Radial Trilaminar [CA1, I] loading=0.2192
+   6. CA1 Perforant Path Associated [CA1, I] loading=0.2140
+   7. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2125
+Greedy tree flow:
+  root: CA1 Neurogliaform
+  CA1 Neurogliaform -> CA1 Perforant Path Associated  m_ij=-216 (-, |m_ij|=216)
+    CA1 Perforant Path Associated -> CA1 Oriens Alveus  m_ij=-94.49 (-, |m_ij|=94.49)
+      CA1 Oriens Alveus -> CA1 Horizontal Basket  m_ij=-130.7 (-, |m_ij|=130.7)
+        CA1 Horizontal Basket -> CA1 Radial Trilaminar  m_ij=-689.4 (-, |m_ij|=689.4)
+  root: CA3 Basket
+  CA3 Basket -> CA3 Mossy Fiber Associated ORDEN  m_ij=-1176 (-, |m_ij|=1176)
+================================================================================================
+Mode 11    eigenvalue 0.09253 - 5.553e-17i |lambda|=0.09253
+Top contributors:
+   1. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.3056
+   2. DG AIPRIM [DG, I] loading=0.2805
+   3. CA1 LMR [CA1, I] loading=0.2717
+   4. CA3 Granule [CA3, E] loading=0.2682
+   5. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2469
+   6. DG HICAP [DG, I] loading=0.2348
+   7. DG Axo Axonic [DG, I] loading=0.2340
+Greedy tree flow:
+  root: CA1 Perforant Path Associated QuadD
+  CA1 Perforant Path Associated QuadD -> CA1 LMR  m_ij=-23.8 (-, |m_ij|=23.8)
+  root: DG AIPRIM
+  DG AIPRIM -> DG HICAP  m_ij=-2096 (-, |m_ij|=2096)
+  DG AIPRIM -> DG Axo Axonic  m_ij=-2091 (-, |m_ij|=2091)
+  root: CA3 Granule
+  CA3 Granule -> CA3 Mossy Fiber Associated ORDEN  m_ij=7.127 (+, |m_ij|=7.127)
+================================================================================================
+Mode 12    eigenvalue -0.1015 + 1.1e-17i |lambda|=0.1015
+Top contributors:
+   1. EC LII III Pyramidal Tripolar [EC, E] loading=0.3774
+   2. MEC LII Stellate [MEC, E] loading=0.3483
+   3. LEC LIII Complex Pyramidal [LEC, E] loading=0.3108
+   4. MEC LIII Superficial Trilayered Interneuron [MEC, I] loading=0.2687
+   5. EC LIII Pyramidal [EC, E] loading=0.2615
+   6. EC LIII Pyramidal Stellate [EC, E] loading=0.2559
+   7. EC LIII Stellate [EC, E] loading=0.2528
+Greedy tree flow:
+  root: EC LII III Pyramidal Tripolar
+  EC LII III Pyramidal Tripolar -> MEC LII Stellate  m_ij=3189 (+, |m_ij|=3189)
+    MEC LII Stellate -> MEC LIII Superficial Trilayered Interneuron  m_ij=2834 (+, |m_ij|=2834)
+  EC LII III Pyramidal Tripolar -> EC LIII Stellate  m_ij=2760 (+, |m_ij|=2760)
+  EC LII III Pyramidal Tripolar -> EC LIII Pyramidal  m_ij=1662 (+, |m_ij|=1662)
+  EC LII III Pyramidal Tripolar -> EC LIII Pyramidal Stellate  m_ij=1646 (+, |m_ij|=1646)
+  EC LII III Pyramidal Tripolar -> LEC LIII Complex Pyramidal  m_ij=1473 (+, |m_ij|=1473)
+================================================================================================
+Mode 13    eigenvalue 0.006818 - 0.06428i |lambda|=0.06464
+Top contributors:
+   1. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.4104
+   2. SUB CA1 Projecting Pyramidal [SUB, E] loading=0.3683
+   3. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2236
+   4. MEC LV VI Pyramidal Polymorphic [MEC, E] loading=0.2116
+   5. CA3 Granule [CA3, E] loading=0.2049
+   6. CA1 Oriens Alveus [CA1, I] loading=0.1951
+   7. CA3 Basket [CA3, I] loading=0.1921
+Greedy tree flow:
+  root: CA1 Perforant Path Associated QuadD
+  CA1 Perforant Path Associated QuadD -> CA1 Oriens Alveus  m_ij=-5.712 (-, |m_ij|=5.712)
+  root: SUB CA1 Projecting Pyramidal
+  root: CA3 Mossy Fiber Associated ORDEN
+  CA3 Mossy Fiber Associated ORDEN -> CA3 Basket  m_ij=-22.2 (-, |m_ij|=22.2)
+  root: MEC LV VI Pyramidal Polymorphic
+  root: CA3 Granule
+================================================================================================
+Mode 14    eigenvalue 0.006818 + 0.06428i |lambda|=0.06464
+Top contributors:
+   1. SUB CA1 Projecting Pyramidal [SUB, E] loading=0.4308
+   2. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.3225
+   3. CA3 Basket [CA3, I] loading=0.2822
+   4. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.2803
+   5. MEC LV VI Pyramidal Polymorphic [MEC, E] loading=0.2295
+   6. CA3 Granule [CA3, E] loading=0.1903
+   7. DG Axo Axonic [DG, I] loading=0.1794
+Greedy tree flow:
+  root: SUB CA1 Projecting Pyramidal
+  SUB CA1 Projecting Pyramidal -> CA1 Perforant Path Associated QuadD  m_ij=2991 (+, |m_ij|=2991)
+  root: CA3 Mossy Fiber Associated ORDEN
+  CA3 Mossy Fiber Associated ORDEN -> CA3 Basket  m_ij=-22.2 (-, |m_ij|=22.2)
+  CA3 Mossy Fiber Associated ORDEN -> DG Axo Axonic  m_ij=-2.403 (-, |m_ij|=2.403)
+  root: MEC LV VI Pyramidal Polymorphic
+  root: CA3 Granule
+================================================================================================
+Mode 15    eigenvalue 0.04868 + 0.01304i |lambda|=0.05039
+Top contributors:
+   1. CA1 LMR [CA1, I] loading=0.3697
+   2. CA1 Horizontal Basket [CA1, I] loading=0.3524
+   3. CA1 OR LM [CA1, I] loading=0.2650
+   4. SUB CA1 Projecting Pyramidal [SUB, E] loading=0.2583
+   5. CA2 Bistratified [CA2, I] loading=0.2387
+   6. CA3 Lucidum ORAX [CA3, I] loading=0.2208
+   7. DG HICAP [DG, I] loading=0.2095
+Greedy tree flow:
+  root: CA1 LMR
+  CA1 LMR -> CA1 OR LM  m_ij=-10.8 (-, |m_ij|=10.8)
+  root: CA1 Horizontal Basket
+  root: SUB CA1 Projecting Pyramidal
+  root: CA2 Bistratified
+  root: CA3 Lucidum ORAX
+  root: DG HICAP
+================================================================================================
+Mode 16    eigenvalue 0.04868 - 0.01304i |lambda|=0.05039
+Top contributors:
+   1. CA2 Bistratified [CA2, I] loading=0.3342
+   2. CA1 Horizontal Basket [CA1, I] loading=0.3306
+   3. MEC LV VI Pyramidal Polymorphic [MEC, E] loading=0.2883
+   4. CA1 LMR [CA1, I] loading=0.2779
+   5. SUB CA1 Projecting Pyramidal [SUB, E] loading=0.2310
+   6. DG HICAP [DG, I] loading=0.2197
+   7. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2194
+Greedy tree flow:
+  root: CA2 Bistratified
+  CA2 Bistratified -> CA1 Horizontal Basket  m_ij=-5.111 (-, |m_ij|=5.111)
+  CA2 Bistratified -> CA1 LMR  m_ij=-1.094 (-, |m_ij|=1.094)
+  root: MEC LV VI Pyramidal Polymorphic
+  root: SUB CA1 Projecting Pyramidal
+  root: DG HICAP
+  root: CA3 Mossy Fiber Associated ORDEN
+================================================================================================
+Mode 17    eigenvalue 0.04591 - 5.506e-20i |lambda|=0.04591
+Top contributors:
+   1. MEC LV VI Pyramidal Polymorphic [MEC, E] loading=0.6381
+   2. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.2577
+   3. DG Granule [DG, E] loading=0.2563
+   4. LEC LIII Multipolar Principal [LEC, E] loading=0.2197
+   5. MEC LIII Complex Pyramidal [MEC, E] loading=0.2068
+   6. CA2 Bistratified [CA2, I] loading=0.1761
+   7. MEC LV Multipolar Pyramidal [MEC, E] loading=0.1703
+Greedy tree flow:
+  root: MEC LV VI Pyramidal Polymorphic
+  root: LEC LVI Multipolar Pyramidal
+  LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal  m_ij=304 (+, |m_ij|=304)
+  root: DG Granule
+  DG Granule -> CA2 Bistratified  m_ij=2.242e+04 (+, |m_ij|=2.242e+04)
+  root: MEC LIII Complex Pyramidal
+  MEC LIII Complex Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=159.9 (+, |m_ij|=159.9)
+================================================================================================
+Mode 18    eigenvalue -0.04522 + 1.04e-19i |lambda|=0.04522
+Top contributors:
+   1. DG Total Molecular Layer [DG, I] loading=0.3488
+   2. CA3 Lucidum ORAX [CA3, I] loading=0.3273
+   3. CA2 Basket [CA2, I] loading=0.3052
+   4. DG MOLAX [DG, I] loading=0.2806
+   5. MEC LII Stellate [MEC, E] loading=0.2643
+   6. CA2 Bistratified [CA2, I] loading=0.2574
+   7. CA3 Mossy Fiber Associated [CA3, I] loading=0.2028
+Greedy tree flow:
+  root: DG Total Molecular Layer
+  DG Total Molecular Layer -> DG MOLAX  m_ij=-554.5 (-, |m_ij|=554.5)
+  root: CA3 Lucidum ORAX
+  CA3 Lucidum ORAX -> CA3 Mossy Fiber Associated  m_ij=-0.618 (-, |m_ij|=0.618)
+  root: CA2 Basket
+  CA2 Basket -> CA2 Bistratified  m_ij=-858.4 (-, |m_ij|=858.4)
+  root: MEC LII Stellate
+================================================================================================
+Mode 19    eigenvalue -0.01179 - 0.0166i |lambda|=0.02036
+Top contributors:
+   1. CA2 Bistratified [CA2, I] loading=0.3920
+   2. CA3 Lucidum ORAX [CA3, I] loading=0.3509
+   3. CA3 O LM [CA3, I] loading=0.3317
+   4. CA1 R Receiving Apical Targeting [CA1, I] loading=0.2323
+   5. CA2 Basket [CA2, I] loading=0.2196
+   6. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2160
+   7. CA1 Horizontal Basket [CA1, I] loading=0.2151
+Greedy tree flow:
+  root: CA2 Bistratified
+  CA2 Bistratified -> CA2 Basket  m_ij=-61.8 (-, |m_ij|=61.8)
+  CA2 Bistratified -> CA1 Horizontal Basket  m_ij=-5.111 (-, |m_ij|=5.111)
+  CA2 Bistratified -> CA1 R Receiving Apical Targeting  m_ij=-2.465 (-, |m_ij|=2.465)
+  root: CA3 Lucidum ORAX
+  CA3 Lucidum ORAX -> CA3 Mossy Fiber Associated ORDEN  m_ij=-1.072 (-, |m_ij|=1.072)
+  CA3 Lucidum ORAX -> CA3 O LM  m_ij=-0.5761 (-, |m_ij|=0.5761)
+================================================================================================
+Mode 20    eigenvalue -0.01954 + 2.955e-18i |lambda|=0.01954
+Top contributors:
+   1. CA2 Basket [CA2, I] loading=0.4525
+   2. CA2 Bistratified [CA2, I] loading=0.3374
+   3. CA3 Mossy Fiber Associated [CA3, I] loading=0.2595
+   4. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2168
+   5. DG Mossy [DG, E] loading=0.2153
+   6. DG Granule [DG, E] loading=0.2137
+   7. CA3 Granule [CA3, E] loading=0.2012
+Greedy tree flow:
+  root: CA2 Basket
+  CA2 Basket -> CA2 Bistratified  m_ij=-858.4 (-, |m_ij|=858.4)
+  root: CA3 Mossy Fiber Associated
+  CA3 Mossy Fiber Associated -> CA3 Mossy Fiber Associated ORDEN  m_ij=-57.82 (-, |m_ij|=57.82)
+  CA3 Mossy Fiber Associated -> DG Mossy  m_ij=-23.6 (-, |m_ij|=23.6)
+    DG Mossy -> DG Granule  m_ij=968.3 (+, |m_ij|=968.3)
+  CA3 Mossy Fiber Associated -> CA3 Granule  m_ij=-1.681 (-, |m_ij|=1.681)
+================================================================================================
+Mode 21    eigenvalue -0.01179 + 0.0166i |lambda|=0.02036
+Top contributors:
+   1. CA2 Bistratified [CA2, I] loading=0.4576
+   2. CA3 Lucidum ORAX [CA3, I] loading=0.3120
+   3. CA3 Mossy Fiber Associated [CA3, I] loading=0.2704
+   4. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2631
+   5. CA3 O LM [CA3, I] loading=0.2281
+   6. DG Total Molecular Layer [DG, I] loading=0.2197
+   7. DG HIPROM [DG, I] loading=0.2171
+Greedy tree flow:
+  root: CA2 Bistratified
+  root: CA3 Lucidum ORAX
+  CA3 Lucidum ORAX -> CA3 Mossy Fiber Associated ORDEN  m_ij=-1.072 (-, |m_ij|=1.072)
+    CA3 Mossy Fiber Associated ORDEN -> CA3 Mossy Fiber Associated  m_ij=-15.09 (-, |m_ij|=15.09)
+      CA3 Mossy Fiber Associated -> DG Total Molecular Layer  m_ij=-37.13 (-, |m_ij|=37.13)
+        DG Total Molecular Layer -> DG HIPROM  m_ij=-205.9 (-, |m_ij|=205.9)
+  CA3 Lucidum ORAX -> CA3 O LM  m_ij=-0.5761 (-, |m_ij|=0.5761)
+================================================================================================
+Mode 22    eigenvalue 0.0002862 - 0.01384i |lambda|=0.01384
+Top contributors:
+   1. DG Total Molecular Layer [DG, I] loading=0.3595
+   2. CA1 LMR [CA1, I] loading=0.3166
+   3. DG Granule [DG, E] loading=0.2842
+   4. CA1 Horizontal Basket [CA1, I] loading=0.2515
+   5. DG HIPROM [DG, I] loading=0.2160
+   6. DG Mossy [DG, E] loading=0.1953
+   7. MEC LIII Complex Pyramidal [MEC, E] loading=0.1811
+Greedy tree flow:
+  root: DG Total Molecular Layer
+  DG Total Molecular Layer -> DG HIPROM  m_ij=-205.9 (-, |m_ij|=205.9)
+  DG Total Molecular Layer -> DG Granule  m_ij=-182.5 (-, |m_ij|=182.5)
+    DG Granule -> DG Mossy  m_ij=4.491e+04 (+, |m_ij|=4.491e+04)
+  root: CA1 LMR
+  root: CA1 Horizontal Basket
+  root: MEC LIII Complex Pyramidal
+================================================================================================
+Mode 23    eigenvalue -0.003722 - 0.01316i |lambda|=0.01368
+Top contributors:
+   1. CA1 LMR [CA1, I] loading=0.3284
+   2. MEC LII Stellate [MEC, E] loading=0.2949
+   3. LEC LIII Complex Pyramidal [LEC, E] loading=0.2409
+   4. CA1 Oriens Alveus [CA1, I] loading=0.2290
+   5. LEC LIII Multipolar Principal [LEC, E] loading=0.2250
+   6. CA3 Granule [CA3, E] loading=0.2052
+   7. DG Hilar Ectopic Granule [DG, E] loading=0.1908
+Greedy tree flow:
+  root: CA1 LMR
+  CA1 LMR -> CA1 Oriens Alveus  m_ij=-20.86 (-, |m_ij|=20.86)
+  root: MEC LII Stellate
+  MEC LII Stellate -> CA3 Granule  m_ij=1.964e+04 (+, |m_ij|=1.964e+04)
+  MEC LII Stellate -> DG Hilar Ectopic Granule  m_ij=257.2 (+, |m_ij|=257.2)
+  root: LEC LIII Complex Pyramidal
+  LEC LIII Complex Pyramidal -> LEC LIII Multipolar Principal  m_ij=814.9 (+, |m_ij|=814.9)
+================================================================================================
+Mode 24    eigenvalue 0.0002862 + 0.01384i |lambda|=0.01384
+Top contributors:
+   1. DG Mossy [DG, E] loading=0.3758
+   2. DG Granule [DG, E] loading=0.3478
+   3. DG Hilar Ectopic Granule [DG, E] loading=0.3141
+   4. DG Total Molecular Layer [DG, I] loading=0.2298
+   5. CA3 Basket CCK+ [CA3, I] loading=0.2125
+   6. CA2 Basket [CA2, I] loading=0.2041
+   7. CA1 Neurogliaform Projecting [CA1, I] loading=0.1859
+Greedy tree flow:
+  root: DG Mossy
+  DG Mossy -> DG Total Molecular Layer  m_ij=3626 (+, |m_ij|=3626)
+    DG Total Molecular Layer -> CA1 Neurogliaform Projecting  m_ij=-48.46 (-, |m_ij|=48.46)
+  DG Mossy -> DG Hilar Ectopic Granule  m_ij=2120 (+, |m_ij|=2120)
+  DG Mossy -> DG Granule  m_ij=968.3 (+, |m_ij|=968.3)
+    DG Granule -> CA2 Basket  m_ij=4.586e+04 (+, |m_ij|=4.586e+04)
+    DG Granule -> CA3 Basket CCK+  m_ij=1531 (+, |m_ij|=1531)
+================================================================================================
+Mode 25    eigenvalue -0.003722 + 0.01316i |lambda|=0.01368
+Top contributors:
+   1. EC LI II Multipolar Pyramidal [EC, E] loading=0.3000
+   2. CA1 Radial Trilaminar [CA1, I] loading=0.2987
+   3. CA1 Neurogliaform Projecting [CA1, I] loading=0.2274
+   4. CA3 LMR Targeting [CA3, I] loading=0.2198
+   5. MEC LII Stellate [MEC, E] loading=0.2194
+   6. CA1 Basket CCK+ [CA1, I] loading=0.1924
+   7. MEC LIII Complex Pyramidal [MEC, E] loading=0.1753
+Greedy tree flow:
+  root: EC LI II Multipolar Pyramidal
+  EC LI II Multipolar Pyramidal -> MEC LII Stellate  m_ij=2.413e+04 (+, |m_ij|=2.413e+04)
+    MEC LII Stellate -> CA3 LMR Targeting  m_ij=9977 (+, |m_ij|=9977)
+    MEC LII Stellate -> CA1 Neurogliaform Projecting  m_ij=84.92 (+, |m_ij|=84.92)
+      CA1 Neurogliaform Projecting -> CA1 Basket CCK+  m_ij=-4.477 (-, |m_ij|=4.477)
+        CA1 Basket CCK+ -> CA1 Radial Trilaminar  m_ij=-1509 (-, |m_ij|=1509)
+  EC LI II Multipolar Pyramidal -> MEC LIII Complex Pyramidal  m_ij=1.388e+04 (+, |m_ij|=1.388e+04)
+================================================================================================
+Mode 26    eigenvalue 0.01272 + 7.968e-19i |lambda|=0.01272
+Top contributors:
+   1. DG Granule [DG, E] loading=0.5115
+   2. MEC LIII Complex Pyramidal [MEC, E] loading=0.3925
+   3. CA1 LMR [CA1, I] loading=0.2077
+   4. CA3 Basket [CA3, I] loading=0.1964
+   5. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.1808
+   6. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.1743
+   7. CA1 Neurogliaform Projecting [CA1, I] loading=0.1660
+Greedy tree flow:
+  root: DG Granule
+  DG Granule -> CA3 Basket  m_ij=1.081e+04 (+, |m_ij|=1.081e+04)
+  DG Granule -> CA3 Mossy Fiber Associated ORDEN  m_ij=7079 (+, |m_ij|=7079)
+  root: MEC LIII Complex Pyramidal
+  MEC LIII Complex Pyramidal -> EC LIV VI Deep Multipolar Principal  m_ij=19.77 (+, |m_ij|=19.77)
+  root: CA1 LMR
+  CA1 LMR -> CA1 Neurogliaform Projecting  m_ij=-1.828 (-, |m_ij|=1.828)
+================================================================================================
+Mode 27    eigenvalue -0.00831 - 4.51e-18i |lambda|=0.00831
+Top contributors:
+   1. CA1 Radial Trilaminar [CA1, I] loading=0.5125
+   2. CA1 Horizontal Basket [CA1, I] loading=0.3701
+   3. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.2378
+   4. CA1 Bistratified [CA1, I] loading=0.2240
+   5. CA3 Lucidum ORAX [CA3, I] loading=0.2010
+   6. DG Mossy [DG, E] loading=0.1814
+   7. CA1 Horizontal Axo Axonic [CA1, I] loading=0.1807
+Greedy tree flow:
+  root: CA1 Radial Trilaminar
+  CA1 Radial Trilaminar -> CA1 Horizontal Basket  m_ij=-17.32 (-, |m_ij|=17.32)
+    CA1 Horizontal Basket -> CA1 Bistratified  m_ij=-334.5 (-, |m_ij|=334.5)
+      CA1 Bistratified -> CA1 Horizontal Axo Axonic  m_ij=-144.8 (-, |m_ij|=144.8)
+  root: LEC LVI Multipolar Pyramidal
+  root: CA3 Lucidum ORAX
+  root: DG Mossy
+================================================================================================
+Mode 28    eigenvalue 0.006498 - 0.003868i |lambda|=0.007562
+Top contributors:
+   1. DG Hilar Ectopic Granule [DG, E] loading=0.2656
+   2. DG Mossy [DG, E] loading=0.2400
+   3. LEC LIII Multipolar Principal [LEC, E] loading=0.2299
+   4. CA1 Perforant Path Associated [CA1, I] loading=0.2287
+   5. CA3 Granule [CA3, E] loading=0.1892
+   6. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.1882
+   7. DG Basket [DG, I] loading=0.1855
+Greedy tree flow:
+  root: DG Hilar Ectopic Granule
+  DG Hilar Ectopic Granule -> DG Mossy  m_ij=1.614 (+, |m_ij|=1.614)
+    DG Mossy -> DG Basket  m_ij=4084 (+, |m_ij|=4084)
+  DG Hilar Ectopic Granule -> CA3 Mossy Fiber Associated ORDEN  m_ij=0.3842 (+, |m_ij|=0.3842)
+  root: LEC LIII Multipolar Principal
+  root: CA1 Perforant Path Associated
+  root: CA3 Granule
+================================================================================================
+Mode 29    eigenvalue 0.006498 + 0.003868i |lambda|=0.007562
+Top contributors:
+   1. EC LI II Multipolar Pyramidal [EC, E] loading=0.3709
+   2. LEC LIII Multipolar Principal [LEC, E] loading=0.3183
+   3. MEC LV Multipolar Pyramidal [MEC, E] loading=0.2987
+   4. DG Total Molecular Layer [DG, I] loading=0.2557
+   5. CA3 Axo Axonic [CA3, I] loading=0.2202
+   6. MEC LIII Bipolar Complex Pyramidal [MEC, E] loading=0.1971
+   7. DG Basket [DG, I] loading=0.1856
+Greedy tree flow:
+  root: EC LI II Multipolar Pyramidal
+  EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal  m_ij=3.07e+04 (+, |m_ij|=3.07e+04)
+    MEC LIII Bipolar Complex Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=88.14 (+, |m_ij|=88.14)
+  EC LI II Multipolar Pyramidal -> LEC LIII Multipolar Principal  m_ij=9034 (+, |m_ij|=9034)
+  root: DG Total Molecular Layer
+  DG Total Molecular Layer -> DG Basket  m_ij=-324.9 (-, |m_ij|=324.9)
+  root: CA3 Axo Axonic
+================================================================================================
+Mode 30    eigenvalue -0.00363 - 0.003928i |lambda|=0.005348
+Top contributors:
+   1. CA3 Basket CCK+ [CA3, I] loading=0.3908
+   2. CA3 Axo Axonic [CA3, I] loading=0.3809
+   3. DG Mossy [DG, E] loading=0.2334
+   4. CA1 Bistratified [CA1, I] loading=0.2257
+   5. CA3 Lucidum ORAX [CA3, I] loading=0.2226
+   6. CA1 Radiatum [CA1, I] loading=0.2217
+   7. CA1 Back Projection [CA1, I] loading=0.1990
+Greedy tree flow:
+  root: CA3 Basket CCK+
+  CA3 Basket CCK+ -> CA3 Axo Axonic  m_ij=-1662 (-, |m_ij|=1662)
+  root: DG Mossy
+  root: CA1 Bistratified
+  CA1 Bistratified -> CA1 Back Projection  m_ij=-126.4 (-, |m_ij|=126.4)
+    CA1 Back Projection -> CA3 Lucidum ORAX  m_ij=-551.4 (-, |m_ij|=551.4)
+  CA1 Bistratified -> CA1 Radiatum  m_ij=-90.22 (-, |m_ij|=90.22)
+================================================================================================
+Mode 31    eigenvalue 0.001314 - 0.004817i |lambda|=0.004993
+Top contributors:
+   1. DG HIPROM [DG, I] loading=0.4827
+   2. DG Mossy [DG, E] loading=0.3100
+   3. DG Basket [DG, I] loading=0.2801
+   4. DG Total Molecular Layer [DG, I] loading=0.2436
+   5. CA3 O LM [CA3, I] loading=0.2314
+   6. CA3 Axo Axonic [CA3, I] loading=0.2212
+   7. CA3 Lucidum ORAX [CA3, I] loading=0.2128
+Greedy tree flow:
+  root: DG HIPROM
+  DG HIPROM -> DG Basket  m_ij=-1.252 (-, |m_ij|=1.252)
+    DG Basket -> DG Total Molecular Layer  m_ij=-403.2 (-, |m_ij|=403.2)
+      DG Total Molecular Layer -> DG Mossy  m_ij=-145.8 (-, |m_ij|=145.8)
+  DG HIPROM -> CA3 Lucidum ORAX  m_ij=-0.8103 (-, |m_ij|=0.8103)
+    CA3 Lucidum ORAX -> CA3 O LM  m_ij=-0.5761 (-, |m_ij|=0.5761)
+      CA3 O LM -> CA3 Axo Axonic  m_ij=-333.1 (-, |m_ij|=333.1)
+================================================================================================
+Mode 32    eigenvalue 0.001314 + 0.004817i |lambda|=0.004993
+Top contributors:
+   1. DG Mossy [DG, E] loading=0.3758
+   2. CA1 Neurogliaform Projecting [CA1, I] loading=0.3624
+   3. DG Basket [DG, I] loading=0.3249
+   4. DG MOLAX [DG, I] loading=0.2544
+   5. DG HIPROM [DG, I] loading=0.2544
+   6. CA3 Mossy Fiber Associated [CA3, I] loading=0.2314
+   7. DG MOPP [DG, I] loading=0.2268
+Greedy tree flow:
+  root: DG Mossy
+  DG Mossy -> DG Basket  m_ij=4084 (+, |m_ij|=4084)
+  DG Mossy -> DG MOLAX  m_ij=4049 (+, |m_ij|=4049)
+    DG MOLAX -> CA1 Neurogliaform Projecting  m_ij=-43.55 (-, |m_ij|=43.55)
+    DG MOLAX -> DG MOPP  m_ij=-24.95 (-, |m_ij|=24.95)
+  DG Mossy -> DG HIPROM  m_ij=2636 (+, |m_ij|=2636)
+    DG HIPROM -> CA3 Mossy Fiber Associated  m_ij=-0.543 (-, |m_ij|=0.543)
+================================================================================================
+Mode 33    eigenvalue -0.00363 + 0.003928i |lambda|=0.005348
+Top contributors:
+   1. CA3 Axo Axonic [CA3, I] loading=0.3352
+   2. CA3 Basket CCK+ [CA3, I] loading=0.3195
+   3. CA1 Bistratified [CA1, I] loading=0.2953
+   4. CA1 Radiatum [CA1, I] loading=0.2941
+   5. EC LI II Multipolar Pyramidal [EC, E] loading=0.2564
+   6. CA1 Basket [CA1, I] loading=0.2379
+   7. CA1 Perforant Path Associated [CA1, I] loading=0.1799
+Greedy tree flow:
+  root: CA3 Axo Axonic
+  root: CA3 Basket CCK+
+  root: CA1 Bistratified
+  CA1 Bistratified -> CA1 Perforant Path Associated  m_ij=-308.3 (-, |m_ij|=308.3)
+  CA1 Bistratified -> CA1 Basket  m_ij=-261.9 (-, |m_ij|=261.9)
+  CA1 Bistratified -> CA1 Radiatum  m_ij=-90.22 (-, |m_ij|=90.22)
+  root: EC LI II Multipolar Pyramidal
+================================================================================================
+Mode 34    eigenvalue 0.004008 - 9.071e-19i |lambda|=0.004008
+Top contributors:
+   1. CA3 Basket CCK+ [CA3, I] loading=0.4639
+   2. CA3 O LM [CA3, I] loading=0.3435
+   3. CA3 Basket [CA3, I] loading=0.2914
+   4. DG HIPROM [DG, I] loading=0.2304
+   5. CA3 Lucidum ORAX [CA3, I] loading=0.2287
+   6. CA1 Pyramidal [CA1, E] loading=0.2112
+   7. CA1 Basket CCK+ [CA1, I] loading=0.2037
+Greedy tree flow:
+  root: CA3 Basket CCK+
+  CA3 Basket CCK+ -> CA3 Basket  m_ij=-3611 (-, |m_ij|=3611)
+  root: CA3 O LM
+  CA3 O LM -> CA3 Lucidum ORAX  m_ij=-128.9 (-, |m_ij|=128.9)
+  root: DG HIPROM
+  root: CA1 Pyramidal
+  CA1 Pyramidal -> CA1 Basket CCK+  m_ij=6574 (+, |m_ij|=6574)
+================================================================================================
+Mode 35    eigenvalue -0.003351 - 0.002095i |lambda|=0.003952
+Top contributors:
+   1. DG MOLAX [DG, I] loading=0.4846
+   2. DG Total Molecular Layer [DG, I] loading=0.2421
+   3. CA1 Radiatum [CA1, I] loading=0.2409
+   4. DG Mossy [DG, E] loading=0.2331
+   5. CA3 O LM [CA3, I] loading=0.2303
+   6. CA3 Lucidum ORAX [CA3, I] loading=0.2269
+   7. DG Basket [DG, I] loading=0.2251
+Greedy tree flow:
+  root: DG MOLAX
+  DG MOLAX -> DG Basket  m_ij=-193.5 (-, |m_ij|=193.5)
+    DG Basket -> DG Total Molecular Layer  m_ij=-403.2 (-, |m_ij|=403.2)
+      DG Total Molecular Layer -> DG Mossy  m_ij=-145.8 (-, |m_ij|=145.8)
+  root: CA1 Radiatum
+  root: CA3 O LM
+  CA3 O LM -> CA3 Lucidum ORAX  m_ij=-128.9 (-, |m_ij|=128.9)
+================================================================================================
+Mode 36    eigenvalue -0.003351 + 0.002095i |lambda|=0.003952
+Top contributors:
+   1. LEC LIII Multipolar Principal [LEC, E] loading=0.3843
+   2. CA3 O LM [CA3, I] loading=0.2762
+   3. EC LI II Multipolar Pyramidal [EC, E] loading=0.2537
+   4. MEC LII Stellate [MEC, E] loading=0.2131
+   5. CA1 Back Projection [CA1, I] loading=0.2105
+   6. EC LIII Stellate [EC, E] loading=0.2037
+   7. CA3 Lucidum ORAX [CA3, I] loading=0.1981
+Greedy tree flow:
+  root: LEC LIII Multipolar Principal
+  LEC LIII Multipolar Principal -> EC LI II Multipolar Pyramidal  m_ij=539.5 (+, |m_ij|=539.5)
+    EC LI II Multipolar Pyramidal -> EC LIII Stellate  m_ij=2.935e+04 (+, |m_ij|=2.935e+04)
+    EC LI II Multipolar Pyramidal -> MEC LII Stellate  m_ij=2.413e+04 (+, |m_ij|=2.413e+04)
+  root: CA3 O LM
+  CA3 O LM -> CA3 Lucidum ORAX  m_ij=-128.9 (-, |m_ij|=128.9)
+  root: CA1 Back Projection
+================================================================================================
+Mode 37    eigenvalue 0.000534 - 0.00256i |lambda|=0.002615
+Top contributors:
+   1. CA1 Back Projection [CA1, I] loading=0.5329
+   2. CA1 Pyramidal [CA1, E] loading=0.2815
+   3. CA1 OR LM [CA1, I] loading=0.2264
+   4. CA3 Basket CCK+ [CA3, I] loading=0.2207
+   5. CA3 O LM [CA3, I] loading=0.2079
+   6. MEC LIII Complex Pyramidal [MEC, E] loading=0.1775
+   7. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.1629
+Greedy tree flow:
+  root: CA1 Back Projection
+  CA1 Back Projection -> CA3 O LM  m_ij=-406.1 (-, |m_ij|=406.1)
+    CA3 O LM -> CA3 Basket CCK+  m_ij=-303.2 (-, |m_ij|=303.2)
+  CA1 Back Projection -> CA1 OR LM  m_ij=-103.2 (-, |m_ij|=103.2)
+  CA1 Back Projection -> CA1 Pyramidal  m_ij=-79.95 (-, |m_ij|=79.95)
+    CA1 Pyramidal -> EC LIV VI Deep Multipolar Principal  m_ij=5382 (+, |m_ij|=5382)
+      EC LIV VI Deep Multipolar Principal -> MEC LIII Complex Pyramidal  m_ij=1428 (+, |m_ij|=1428)
+================================================================================================
+Mode 38    eigenvalue 0.000534 + 0.00256i |lambda|=0.002615
+Top contributors:
+   1. CA1 Pyramidal [CA1, E] loading=0.3577
+   2. CA1 Back Projection [CA1, I] loading=0.3351
+   3. MEC LIII Complex Pyramidal [MEC, E] loading=0.2820
+   4. CA1 OR LM [CA1, I] loading=0.2358
+   5. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2306
+   6. CA3 Basket CCK+ [CA3, I] loading=0.2202
+   7. EC LII III Pyramidal Tripolar [EC, E] loading=0.1924
+Greedy tree flow:
+  root: CA1 Pyramidal
+  CA1 Pyramidal -> CA1 Back Projection  m_ij=1.37e+04 (+, |m_ij|=1.37e+04)
+    CA1 Back Projection -> CA3 Basket CCK+  m_ij=-236.7 (-, |m_ij|=236.7)
+  CA1 Pyramidal -> CA1 OR LM  m_ij=9138 (+, |m_ij|=9138)
+  CA1 Pyramidal -> EC LIV VI Deep Multipolar Principal  m_ij=5382 (+, |m_ij|=5382)
+    EC LIV VI Deep Multipolar Principal -> MEC LIII Complex Pyramidal  m_ij=1428 (+, |m_ij|=1428)
+      MEC LIII Complex Pyramidal -> EC LII III Pyramidal Tripolar  m_ij=158 (+, |m_ij|=158)
+================================================================================================
+Mode 39    eigenvalue 0.002493 - 1.587e-18i |lambda|=0.002493
+Top contributors:
+   1. CA1 Schaffer Collateral Associated [CA1, I] loading=0.3216
+   2. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.3213
+   3. CA1 Neurogliaform [CA1, I] loading=0.2929
+   4. LEC LIII Multipolar Principal [LEC, E] loading=0.2607
+   5. CA1 Axo Axonic [CA1, I] loading=0.2593
+   6. MEC LV Pyramidal [MEC, E] loading=0.2455
+   7. MEC LV Multipolar Pyramidal [MEC, E] loading=0.2365
+Greedy tree flow:
+  root: CA1 Schaffer Collateral Associated
+  CA1 Schaffer Collateral Associated -> CA1 Axo Axonic  m_ij=-91.48 (-, |m_ij|=91.48)
+  root: LEC LVI Multipolar Pyramidal
+  LEC LVI Multipolar Pyramidal -> LEC LIII Multipolar Principal  m_ij=304 (+, |m_ij|=304)
+  root: CA1 Neurogliaform
+  root: MEC LV Pyramidal
+  MEC LV Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=662.4 (+, |m_ij|=662.4)
+================================================================================================
+Mode 40    eigenvalue -0.001925 - 1.019e-18i |lambda|=0.001925
+Top contributors:
+   1. CA3 Mossy Fiber Associated [CA3, I] loading=0.3578
+   2. LEC LIII Multipolar Principal [LEC, E] loading=0.2917
+   3. MEC LIII Complex Pyramidal [MEC, E] loading=0.2869
+   4. CA3 O LM [CA3, I] loading=0.2805
+   5. EC LIII Stellate [EC, E] loading=0.2385
+   6. CA3 Granule [CA3, E] loading=0.1997
+   7. DG HIPP [DG, I] loading=0.1973
+Greedy tree flow:
+  root: CA3 Mossy Fiber Associated
+  CA3 Mossy Fiber Associated -> DG HIPP  m_ij=-6.891 (-, |m_ij|=6.891)
+  CA3 Mossy Fiber Associated -> CA3 Granule  m_ij=-1.681 (-, |m_ij|=1.681)
+  root: LEC LIII Multipolar Principal
+  LEC LIII Multipolar Principal -> EC LIII Stellate  m_ij=407.2 (+, |m_ij|=407.2)
+    EC LIII Stellate -> MEC LIII Complex Pyramidal  m_ij=165.8 (+, |m_ij|=165.8)
+  root: CA3 O LM
+================================================================================================
+Mode 41    eigenvalue -0.0001928 - 0.00158i |lambda|=0.001592
+Top contributors:
+   1. CA2 Wide Arbor Basket [CA2, I] loading=0.3156
+   2. CA1 Pyramidal [CA1, E] loading=0.2754
+   3. CA1 Schaffer Collateral Associated [CA1, I] loading=0.2292
+   4. CA1 Horizontal Axo Axonic [CA1, I] loading=0.2166
+   5. CA1 SO SO [CA1, I] loading=0.2164
+   6. CA1 Back Projection [CA1, I] loading=0.2046
+   7. MEC LV Multipolar Pyramidal [MEC, E] loading=0.2019
+Greedy tree flow:
+  root: CA2 Wide Arbor Basket
+  CA2 Wide Arbor Basket -> CA1 Pyramidal  m_ij=-197.2 (-, |m_ij|=197.2)
+    CA1 Pyramidal -> CA1 SO SO  m_ij=1.543e+04 (+, |m_ij|=1.543e+04)
+    CA1 Pyramidal -> CA1 Back Projection  m_ij=1.37e+04 (+, |m_ij|=1.37e+04)
+      CA1 Back Projection -> CA1 Schaffer Collateral Associated  m_ij=-39.69 (-, |m_ij|=39.69)
+    CA1 Pyramidal -> CA1 Horizontal Axo Axonic  m_ij=1.154e+04 (+, |m_ij|=1.154e+04)
+    CA1 Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=3851 (+, |m_ij|=3851)
+================================================================================================
+Mode 42    eigenvalue -0.0001928 + 0.00158i |lambda|=0.001592
+Top contributors:
+   1. CA1 Pyramidal [CA1, E] loading=0.3989
+   2. MEC LV Multipolar Pyramidal [MEC, E] loading=0.3182
+   3. CA1 Schaffer Collateral Associated [CA1, I] loading=0.2725
+   4. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.2251
+   5. CA1 Axo Axonic [CA1, I] loading=0.2223
+   6. MEC LV Pyramidal [MEC, E] loading=0.2157
+   7. CA2 Wide Arbor Basket [CA2, I] loading=0.2140
+Greedy tree flow:
+  root: CA1 Pyramidal
+  CA1 Pyramidal -> LEC LVI Multipolar Pyramidal  m_ij=1.057e+04 (+, |m_ij|=1.057e+04)
+  CA1 Pyramidal -> CA1 Axo Axonic  m_ij=3875 (+, |m_ij|=3875)
+  CA1 Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=3851 (+, |m_ij|=3851)
+  CA1 Pyramidal -> MEC LV Pyramidal  m_ij=3424 (+, |m_ij|=3424)
+  root: CA1 Schaffer Collateral Associated
+  CA1 Schaffer Collateral Associated -> CA2 Wide Arbor Basket  m_ij=-13 (-, |m_ij|=13)
+================================================================================================
+Mode 43    eigenvalue 0.001652 - 0.0002508i |lambda|=0.001671
+Top contributors:
+   1. MEC LIII Bipolar Complex Pyramidal [MEC, E] loading=0.3210
+   2. CA1 Schaffer Collateral Associated [CA1, I] loading=0.2632
+   3. CA1 Basket [CA1, I] loading=0.2549
+   4. CA1 Pyramidal [CA1, E] loading=0.2348
+   5. EC LIII V Bipolar Pyramidal [EC, E] loading=0.2242
+   6. CA1 OR LM [CA1, I] loading=0.2187
+   7. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.2184
+Greedy tree flow:
+  root: MEC LIII Bipolar Complex Pyramidal
+  MEC LIII Bipolar Complex Pyramidal -> EC LIII V Bipolar Pyramidal  m_ij=33.48 (+, |m_ij|=33.48)
+    EC LIII V Bipolar Pyramidal -> LEC LVI Multipolar Pyramidal  m_ij=689.2 (+, |m_ij|=689.2)
+  root: CA1 Schaffer Collateral Associated
+  CA1 Schaffer Collateral Associated -> CA1 Basket  m_ij=-224.3 (-, |m_ij|=224.3)
+    CA1 Basket -> CA1 OR LM  m_ij=-315.3 (-, |m_ij|=315.3)
+    CA1 Basket -> CA1 Pyramidal  m_ij=-188.4 (-, |m_ij|=188.4)
+================================================================================================
+Mode 44    eigenvalue 0.001652 + 0.0002508i |lambda|=0.001671
+Top contributors:
+   1. MEC LIII Bipolar Complex Pyramidal [MEC, E] loading=0.4604
+   2. CA1 Horizontal Axo Axonic [CA1, I] loading=0.3787
+   3. EC LI II Multipolar Pyramidal [EC, E] loading=0.2663
+   4. LEC LVI Multipolar Pyramidal [LEC, E] loading=0.2545
+   5. CA1 SO SO [CA1, I] loading=0.2225
+   6. LEC LIII Complex Pyramidal [LEC, E] loading=0.2076
+   7. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2058
+Greedy tree flow:
+  root: MEC LIII Bipolar Complex Pyramidal
+  MEC LIII Bipolar Complex Pyramidal -> EC LI II Multipolar Pyramidal  m_ij=110.8 (+, |m_ij|=110.8)
+    EC LI II Multipolar Pyramidal -> LEC LIII Complex Pyramidal  m_ij=1.715e+04 (+, |m_ij|=1.715e+04)
+      LEC LIII Complex Pyramidal -> EC LIV VI Deep Multipolar Principal  m_ij=182 (+, |m_ij|=182)
+        EC LIV VI Deep Multipolar Principal -> LEC LVI Multipolar Pyramidal  m_ij=2246 (+, |m_ij|=2246)
+  root: CA1 Horizontal Axo Axonic
+  root: CA1 SO SO
+================================================================================================
+Mode 45    eigenvalue -0.00156 + 1.105e-18i |lambda|=0.00156
+Top contributors:
+   1. CA1 Basket [CA1, I] loading=0.4873
+   2. CA1 Pyramidal [CA1, E] loading=0.3208
+   3. CA1 Basket CCK+ [CA1, I] loading=0.2874
+   4. CA2 Wide Arbor Basket [CA2, I] loading=0.2359
+   5. CA1 Neurogliaform [CA1, I] loading=0.2231
+   6. CA3 LMR Targeting [CA3, I] loading=0.2224
+   7. MEC LV Multipolar Pyramidal [MEC, E] loading=0.1939
+Greedy tree flow:
+  root: CA1 Basket
+  CA1 Basket -> CA1 Basket CCK+  m_ij=-512.5 (-, |m_ij|=512.5)
+    CA1 Basket CCK+ -> CA1 Pyramidal  m_ij=-312.7 (-, |m_ij|=312.7)
+      CA1 Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=3851 (+, |m_ij|=3851)
+  root: CA2 Wide Arbor Basket
+  root: CA1 Neurogliaform
+  root: CA3 LMR Targeting
+================================================================================================
+Mode 46    eigenvalue -0.001245 - 5.293e-19i |lambda|=0.001245
+Top contributors:
+   1. CA2 Wide Arbor Basket [CA2, I] loading=0.4216
+   2. CA1 Axo Axonic [CA1, I] loading=0.2896
+   3. CA1 Schaffer Collateral Associated [CA1, I] loading=0.2853
+   4. CA1 Basket [CA1, I] loading=0.2277
+   5. CA1 Ivy [CA1, I] loading=0.2259
+   6. CA3 Basket [CA3, I] loading=0.1987
+   7. CA1 Back Projection [CA1, I] loading=0.1952
+Greedy tree flow:
+  root: CA2 Wide Arbor Basket
+  CA2 Wide Arbor Basket -> CA3 Basket  m_ij=-1133 (-, |m_ij|=1133)
+  CA2 Wide Arbor Basket -> CA1 Basket  m_ij=-971.7 (-, |m_ij|=971.7)
+  CA2 Wide Arbor Basket -> CA1 Axo Axonic  m_ij=-422.6 (-, |m_ij|=422.6)
+  CA2 Wide Arbor Basket -> CA1 Ivy  m_ij=-350.3 (-, |m_ij|=350.3)
+    CA1 Ivy -> CA1 Back Projection  m_ij=-143.7 (-, |m_ij|=143.7)
+      CA1 Back Projection -> CA1 Schaffer Collateral Associated  m_ij=-39.69 (-, |m_ij|=39.69)
+================================================================================================
+Mode 47    eigenvalue -0.0008341 - 0.0007272i |lambda|=0.001107
+Top contributors:
+   1. CA1 Horizontal Axo Axonic [CA1, I] loading=0.4282
+   2. MEC LIII Bipolar Complex Pyramidal [MEC, E] loading=0.3025
+   3. MEC LV Superficial Pyramidal [MEC, E] loading=0.2497
+   4. CA3 Mossy Fiber Associated [CA3, I] loading=0.2306
+   5. CA1 SO SO [CA1, I] loading=0.1969
+   6. MEC LIII Superficial Trilayered Interneuron [MEC, I] loading=0.1958
+   7. CA1 Axo Axonic [CA1, I] loading=0.1882
+Greedy tree flow:
+  root: CA1 Horizontal Axo Axonic
+  root: MEC LIII Bipolar Complex Pyramidal
+  MEC LIII Bipolar Complex Pyramidal -> MEC LIII Superficial Trilayered Interneuron  m_ij=195.8 (+, |m_ij|=195.8)
+  MEC LIII Bipolar Complex Pyramidal -> MEC LV Superficial Pyramidal  m_ij=146.4 (+, |m_ij|=146.4)
+  root: CA3 Mossy Fiber Associated
+  root: CA1 SO SO
+  CA1 SO SO -> CA1 Axo Axonic  m_ij=-18.47 (-, |m_ij|=18.47)
+================================================================================================
+Mode 48    eigenvalue -0.0008341 + 0.0007272i |lambda|=0.001107
+Top contributors:
+   1. MEC LV Superficial Pyramidal [MEC, E] loading=0.4997
+   2. CA1 Horizontal Axo Axonic [CA1, I] loading=0.2161
+   3. MEC LIII Superficial Trilayered Interneuron [MEC, I] loading=0.2051
+   4. CA3 Spiny Lucidum [CA3, I] loading=0.1928
+   5. CA3 LMR Targeting [CA3, I] loading=0.1835
+   6. CA3 Mossy Fiber Associated [CA3, I] loading=0.1802
+   7. EC LV Deep Pyramidal [EC, E] loading=0.1791
+Greedy tree flow:
+  root: MEC LV Superficial Pyramidal
+  MEC LV Superficial Pyramidal -> MEC LIII Superficial Trilayered Interneuron  m_ij=109 (+, |m_ij|=109)
+  MEC LV Superficial Pyramidal -> EC LV Deep Pyramidal  m_ij=27.33 (+, |m_ij|=27.33)
+  root: CA1 Horizontal Axo Axonic
+  root: CA3 Spiny Lucidum
+  CA3 Spiny Lucidum -> CA3 Mossy Fiber Associated  m_ij=-20.18 (-, |m_ij|=20.18)
+    CA3 Mossy Fiber Associated -> CA3 LMR Targeting  m_ij=-7.742 (-, |m_ij|=7.742)
+================================================================================================
+Mode 49    eigenvalue 0.000967 + 2.544e-19i |lambda|=0.000967
+Top contributors:
+   1. MEC LIII Superficial Trilayered Interneuron [MEC, I] loading=0.3174
+   2. DG Hilar Ectopic Granule [DG, E] loading=0.3083
+   3. DG Basket [DG, I] loading=0.2933
+   4. CA1 OR LM [CA1, I] loading=0.2264
+   5. MEC LV Pyramidal [MEC, E] loading=0.2179
+   6. DG MOLAX [DG, I] loading=0.2133
+   7. EC LV Deep Pyramidal [EC, E] loading=0.2070
+Greedy tree flow:
+  root: MEC LIII Superficial Trilayered Interneuron
+  MEC LIII Superficial Trilayered Interneuron -> MEC LV Pyramidal  m_ij=-43.73 (-, |m_ij|=43.73)
+    MEC LV Pyramidal -> DG Basket  m_ij=7228 (+, |m_ij|=7228)
+    MEC LV Pyramidal -> DG MOLAX  m_ij=5949 (+, |m_ij|=5949)
+    MEC LV Pyramidal -> DG Hilar Ectopic Granule  m_ij=3670 (+, |m_ij|=3670)
+    MEC LV Pyramidal -> EC LV Deep Pyramidal  m_ij=134.7 (+, |m_ij|=134.7)
+  root: CA1 OR LM
+================================================================================================
+Mode 50    eigenvalue -0.001034 - 1.978e-19i |lambda|=0.001034
+Top contributors:
+   1. MEC LV Superficial Pyramidal [MEC, E] loading=0.5278
+   2. CA3 Spiny Lucidum [CA3, I] loading=0.3272
+   3. CA3 Mossy Fiber Associated [CA3, I] loading=0.2719
+   4. CA1 Neurogliaform Projecting [CA1, I] loading=0.2591
+   5. CA3 LMR Targeting [CA3, I] loading=0.2440
+   6. CA3c Pyramidal [CA3, E] loading=0.2054
+   7. MEC LV Multipolar Pyramidal [MEC, E] loading=0.2006
+Greedy tree flow:
+  root: MEC LV Superficial Pyramidal
+  MEC LV Superficial Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=218.5 (+, |m_ij|=218.5)
+  root: CA3 Spiny Lucidum
+  CA3 Spiny Lucidum -> CA3 Mossy Fiber Associated  m_ij=-20.18 (-, |m_ij|=20.18)
+    CA3 Mossy Fiber Associated -> CA3 LMR Targeting  m_ij=-7.742 (-, |m_ij|=7.742)
+      CA3 LMR Targeting -> CA3c Pyramidal  m_ij=-7.545 (-, |m_ij|=7.545)
+  CA3 Spiny Lucidum -> CA1 Neurogliaform Projecting  m_ij=-3.966 (-, |m_ij|=3.966)
+================================================================================================
+Mode 51    eigenvalue -0.0006429 + 0.0003894i |lambda|=0.0007516
+Top contributors:
+   1. CA1 Radiatum [CA1, I] loading=0.3400
+   2. CA1 SO SO [CA1, I] loading=0.3103
+   3. CA1 Axo Axonic [CA1, I] loading=0.3056
+   4. CA1 Basket CCK+ [CA1, I] loading=0.2651
+   5. MEC LV Superficial Pyramidal [MEC, E] loading=0.2606
+   6. EC LIII V Bipolar Pyramidal [EC, E] loading=0.2276
+   7. CA3 Axo Axonic [CA3, I] loading=0.2074
+Greedy tree flow:
+  root: CA1 Radiatum
+  CA1 Radiatum -> CA1 Basket CCK+  m_ij=-7.517 (-, |m_ij|=7.517)
+    CA1 Basket CCK+ -> CA1 Axo Axonic  m_ij=-601.3 (-, |m_ij|=601.3)
+  root: CA1 SO SO
+  root: MEC LV Superficial Pyramidal
+  MEC LV Superficial Pyramidal -> EC LIII V Bipolar Pyramidal  m_ij=39.95 (+, |m_ij|=39.95)
+  root: CA3 Axo Axonic
+================================================================================================
+Mode 52    eigenvalue -0.0006429 - 0.0003894i |lambda|=0.0007516
+Top contributors:
+   1. MEC LII III Pyramidal Multiform [MEC, E] loading=0.3025
+   2. MEC LIII Bipolar Complex Pyramidal [MEC, E] loading=0.3005
+   3. EC LIII Pyramidal [EC, E] loading=0.2764
+   4. MEC LIII Superficial Trilayered Interneuron [MEC, I] loading=0.2660
+   5. CA1 Axo Axonic [CA1, I] loading=0.2560
+   6. CA1 Radiatum [CA1, I] loading=0.2023
+   7. EC LV Deep Pyramidal [EC, E] loading=0.1958
+Greedy tree flow:
+  root: MEC LII III Pyramidal Multiform
+  MEC LII III Pyramidal Multiform -> MEC LIII Bipolar Complex Pyramidal  m_ij=482.8 (+, |m_ij|=482.8)
+  MEC LII III Pyramidal Multiform -> MEC LIII Superficial Trilayered Interneuron  m_ij=303.7 (+, |m_ij|=303.7)
+  MEC LII III Pyramidal Multiform -> EC LV Deep Pyramidal  m_ij=132.4 (+, |m_ij|=132.4)
+  MEC LII III Pyramidal Multiform -> EC LIII Pyramidal  m_ij=85.25 (+, |m_ij|=85.25)
+    EC LIII Pyramidal -> CA1 Axo Axonic  m_ij=1082 (+, |m_ij|=1082)
+  root: CA1 Radiatum
+================================================================================================
+Mode 53    eigenvalue 0.0006584 - 2.937e-20i |lambda|=0.0006584
+Top contributors:
+   1. CA1 Axo Axonic [CA1, I] loading=0.4001
+   2. EC LIII V Bipolar Pyramidal [EC, E] loading=0.3340
+   3. MEC LIII Bipolar Complex Pyramidal [MEC, E] loading=0.2468
+   4. CA1 O LMR [CA1, I] loading=0.2414
+   5. CA1 Basket CCK+ [CA1, I] loading=0.2340
+   6. CA1 OR LM [CA1, I] loading=0.2215
+   7. CA1 Neurogliaform [CA1, I] loading=0.2212
+Greedy tree flow:
+  root: CA1 Axo Axonic
+  root: EC LIII V Bipolar Pyramidal
+  EC LIII V Bipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal  m_ij=498.7 (+, |m_ij|=498.7)
+  root: CA1 O LMR
+  CA1 O LMR -> CA1 Basket CCK+  m_ij=-42.4 (-, |m_ij|=42.4)
+    CA1 Basket CCK+ -> CA1 OR LM  m_ij=-668.9 (-, |m_ij|=668.9)
+      CA1 OR LM -> CA1 Neurogliaform  m_ij=-25.13 (-, |m_ij|=25.13)
+================================================================================================
+Mode 54    eigenvalue 0.000412 - 7.036e-05i |lambda|=0.0004179
+Top contributors:
+   1. CA3c Pyramidal [CA3, E] loading=0.3446
+   2. CA1 O LMR [CA1, I] loading=0.2616
+   3. EC LV Deep Pyramidal [EC, E] loading=0.2431
+   4. EC LIII Stellate [EC, E] loading=0.2369
+   5. CA1 Recurrent O LM [CA1, I] loading=0.2363
+   6. CA1 Ivy [CA1, I] loading=0.2315
+   7. CA1 O LM [CA1, I] loading=0.2045
+Greedy tree flow:
+  root: CA3c Pyramidal
+  CA3c Pyramidal -> CA1 Ivy  m_ij=8.069e+04 (+, |m_ij|=8.069e+04)
+  CA3c Pyramidal -> CA1 Recurrent O LM  m_ij=8931 (+, |m_ij|=8931)
+  CA3c Pyramidal -> CA1 O LMR  m_ij=7743 (+, |m_ij|=7743)
+  CA3c Pyramidal -> CA1 O LM  m_ij=6940 (+, |m_ij|=6940)
+  root: EC LV Deep Pyramidal
+  root: EC LIII Stellate
+================================================================================================
+Mode 55    eigenvalue 0.000412 + 7.036e-05i |lambda|=0.0004179
+Top contributors:
+   1. CA3c Pyramidal [CA3, E] loading=0.4128
+   2. CA1 Bistratified [CA1, I] loading=0.3745
+   3. CA3 Spiny Lucidum [CA3, I] loading=0.2733
+   4. CA1 Radiatum [CA1, I] loading=0.2717
+   5. EC LIII V Bipolar Pyramidal [EC, E] loading=0.2420
+   6. CA2 Pyramidal [CA2, E] loading=0.2160
+   7. EC LV Deep Pyramidal [EC, E] loading=0.1945
+Greedy tree flow:
+  root: CA3c Pyramidal
+  CA3c Pyramidal -> CA1 Bistratified  m_ij=1.944e+05 (+, |m_ij|=1.944e+05)
+  CA3c Pyramidal -> CA1 Radiatum  m_ij=1.463e+05 (+, |m_ij|=1.463e+05)
+  CA3c Pyramidal -> CA2 Pyramidal  m_ij=2.442e+04 (+, |m_ij|=2.442e+04)
+    CA2 Pyramidal -> CA3 Spiny Lucidum  m_ij=150.4 (+, |m_ij|=150.4)
+  root: EC LIII V Bipolar Pyramidal
+  EC LIII V Bipolar Pyramidal -> EC LV Deep Pyramidal  m_ij=430.7 (+, |m_ij|=430.7)
+================================================================================================
+Mode 56    eigenvalue -0.0001214 - 0.0002765i |lambda|=0.000302
+Top contributors:
+   1. CA1 Quadrilaminar [CA1, I] loading=0.4599
+   2. CA1 Bistratified [CA1, I] loading=0.2608
+   3. CA1 Radiatum [CA1, I] loading=0.2484
+   4. EC LIII Pyramidal Stellate [EC, E] loading=0.2293
+   5. EC LIII V Bipolar Pyramidal [EC, E] loading=0.2041
+   6. EC LV Deep Pyramidal [EC, E] loading=0.2041
+   7. CA1 OR LM [CA1, I] loading=0.1971
+Greedy tree flow:
+  root: CA1 Quadrilaminar
+  CA1 Quadrilaminar -> CA1 OR LM  m_ij=-0.804 (-, |m_ij|=0.804)
+  CA1 Quadrilaminar -> CA1 Bistratified  m_ij=-0.7741 (-, |m_ij|=0.7741)
+    CA1 Bistratified -> CA1 Radiatum  m_ij=-90.22 (-, |m_ij|=90.22)
+  root: EC LIII Pyramidal Stellate
+  EC LIII Pyramidal Stellate -> EC LIII V Bipolar Pyramidal  m_ij=64.26 (+, |m_ij|=64.26)
+    EC LIII V Bipolar Pyramidal -> EC LV Deep Pyramidal  m_ij=430.7 (+, |m_ij|=430.7)
+================================================================================================
+Mode 57    eigenvalue -0.0001214 + 0.0002765i |lambda|=0.000302
+Top contributors:
+   1. EC LIII V Bipolar Pyramidal [EC, E] loading=0.3311
+   2. CA1 Quadrilaminar [CA1, I] loading=0.2768
+   3. CA1 O LM [CA1, I] loading=0.2758
+   4. EC LV Deep Pyramidal [EC, E] loading=0.2174
+   5. CA1 Bistratified [CA1, I] loading=0.2166
+   6. EC LIII Stellate [EC, E] loading=0.2067
+   7. MEC LII III Pyramidal Multiform [MEC, E] loading=0.1904
+Greedy tree flow:
+  root: EC LIII V Bipolar Pyramidal
+  EC LIII V Bipolar Pyramidal -> EC LV Deep Pyramidal  m_ij=430.7 (+, |m_ij|=430.7)
+  EC LIII V Bipolar Pyramidal -> EC LIII Stellate  m_ij=338.6 (+, |m_ij|=338.6)
+  EC LIII V Bipolar Pyramidal -> MEC LII III Pyramidal Multiform  m_ij=296.4 (+, |m_ij|=296.4)
+  root: CA1 Quadrilaminar
+  CA1 Quadrilaminar -> CA1 Bistratified  m_ij=-0.7741 (-, |m_ij|=0.7741)
+    CA1 Bistratified -> CA1 O LM  m_ij=-28.95 (-, |m_ij|=28.95)
+================================================================================================
+Mode 58    eigenvalue 0.0002061 - 0.0001548i |lambda|=0.0002578
+Top contributors:
+   1. CA3 LMR Targeting [CA3, I] loading=0.3638
+   2. CA2 Pyramidal [CA2, E] loading=0.2868
+   3. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2477
+   4. CA3 Axo Axonic [CA3, I] loading=0.2384
+   5. DG HIPP [DG, I] loading=0.2354
+   6. CA3c Pyramidal [CA3, E] loading=0.2072
+   7. CA1 Bistratified [CA1, I] loading=0.1859
+Greedy tree flow:
+  root: CA3 LMR Targeting
+  CA3 LMR Targeting -> CA3 Axo Axonic  m_ij=-282.6 (-, |m_ij|=282.6)
+  CA3 LMR Targeting -> CA3 Mossy Fiber Associated ORDEN  m_ij=-46.75 (-, |m_ij|=46.75)
+  CA3 LMR Targeting -> CA3c Pyramidal  m_ij=-7.545 (-, |m_ij|=7.545)
+    CA3c Pyramidal -> CA1 Bistratified  m_ij=1.944e+05 (+, |m_ij|=1.944e+05)
+    CA3c Pyramidal -> CA2 Pyramidal  m_ij=2.442e+04 (+, |m_ij|=2.442e+04)
+      CA2 Pyramidal -> DG HIPP  m_ij=1702 (+, |m_ij|=1702)
+================================================================================================
+Mode 59    eigenvalue 0.0002061 + 0.0001548i |lambda|=0.0002578
+Top contributors:
+   1. MEC LII III Pyramidal Multiform [MEC, E] loading=0.2534
+   2. DG Hilar Ectopic Granule [DG, E] loading=0.2305
+   3. CA3 Axo Axonic [CA3, I] loading=0.2284
+   4. MEC LV Pyramidal [MEC, E] loading=0.2166
+   5. CA3 Mossy Fiber Associated ORDEN [CA3, I] loading=0.2017
+   6. EC LIII Pyramidal [EC, E] loading=0.1968
+   7. CA3 LMR Targeting [CA3, I] loading=0.1899
+Greedy tree flow:
+  root: MEC LII III Pyramidal Multiform
+  MEC LII III Pyramidal Multiform -> MEC LV Pyramidal  m_ij=548.8 (+, |m_ij|=548.8)
+    MEC LV Pyramidal -> DG Hilar Ectopic Granule  m_ij=3670 (+, |m_ij|=3670)
+      DG Hilar Ectopic Granule -> CA3 Axo Axonic  m_ij=0.6892 (+, |m_ij|=0.6892)
+      DG Hilar Ectopic Granule -> CA3 Mossy Fiber Associated ORDEN  m_ij=0.3842 (+, |m_ij|=0.3842)
+        CA3 Mossy Fiber Associated ORDEN -> CA3 LMR Targeting  m_ij=-2.22 (-, |m_ij|=2.22)
+    MEC LV Pyramidal -> EC LIII Pyramidal  m_ij=89.06 (+, |m_ij|=89.06)
+================================================================================================
+Mode 60    eigenvalue 0.0002365 + 6.689e-20i |lambda|=0.0002365
+Top contributors:
+   1. CA3 Spiny Lucidum [CA3, I] loading=0.2802
+   2. EC LV Deep Pyramidal [EC, E] loading=0.2564
+   3. CA1 Quadrilaminar [CA1, I] loading=0.2519
+   4. CA1 O LMR [CA1, I] loading=0.2324
+   5. DG Basket [DG, I] loading=0.2255
+   6. CA1 Axo Axonic [CA1, I] loading=0.2125
+   7. CA1 Neurogliaform Projecting [CA1, I] loading=0.2074
+Greedy tree flow:
+  root: CA3 Spiny Lucidum
+  CA3 Spiny Lucidum -> DG Basket  m_ij=-27.22 (-, |m_ij|=27.22)
+  CA3 Spiny Lucidum -> CA1 Neurogliaform Projecting  m_ij=-3.966 (-, |m_ij|=3.966)
+    CA1 Neurogliaform Projecting -> CA1 Quadrilaminar  m_ij=-3.066 (-, |m_ij|=3.066)
+      CA1 Quadrilaminar -> CA1 O LMR  m_ij=-0.1437 (-, |m_ij|=0.1437)
+    CA1 Neurogliaform Projecting -> CA1 Axo Axonic  m_ij=-2.385 (-, |m_ij|=2.385)
+  root: EC LV Deep Pyramidal
+================================================================================================
+Mode 61    eigenvalue -3.288e-06 - 0.0001761i |lambda|=0.0001761
+Top contributors:
+   1. CA1 Quadrilaminar [CA1, I] loading=0.5097
+   2. CA1 Oriens Alveus [CA1, I] loading=0.2872
+   3. EC LIII Pyramidal Stellate [EC, E] loading=0.2545
+   4. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2192
+   5. CA3c Pyramidal [CA3, E] loading=0.1990
+   6. CA3 Pyramidal [CA3, E] loading=0.1979
+   7. CA1 Ivy [CA1, I] loading=0.1838
+Greedy tree flow:
+  root: CA1 Quadrilaminar
+  CA1 Quadrilaminar -> CA1 Oriens Alveus  m_ij=-1.685 (-, |m_ij|=1.685)
+    CA1 Oriens Alveus -> CA1 Ivy  m_ij=-21.11 (-, |m_ij|=21.11)
+  root: EC LIII Pyramidal Stellate
+  root: EC LIV VI Deep Multipolar Principal
+  root: CA3c Pyramidal
+  CA3c Pyramidal -> CA3 Pyramidal  m_ij=382.4 (+, |m_ij|=382.4)
+================================================================================================
+Mode 62    eigenvalue -3.288e-06 + 0.0001761i |lambda|=0.0001761
+Top contributors:
+   1. EC LIII Pyramidal Stellate [EC, E] loading=0.4067
+   2. CA3 Pyramidal [CA3, E] loading=0.3230
+   3. EC LIII Pyramidal [EC, E] loading=0.3191
+   4. LEC LIII Complex Pyramidal [LEC, E] loading=0.2543
+   5. EC LII III Pyramidal Tripolar [EC, E] loading=0.2469
+   6. CA1 Ivy [CA1, I] loading=0.2115
+   7. DG HIPP [DG, I] loading=0.2039
+Greedy tree flow:
+  root: EC LIII Pyramidal Stellate
+  EC LIII Pyramidal Stellate -> EC LII III Pyramidal Tripolar  m_ij=254.6 (+, |m_ij|=254.6)
+    EC LII III Pyramidal Tripolar -> EC LIII Pyramidal  m_ij=1662 (+, |m_ij|=1662)
+    EC LII III Pyramidal Tripolar -> LEC LIII Complex Pyramidal  m_ij=1473 (+, |m_ij|=1473)
+  root: CA3 Pyramidal
+  CA3 Pyramidal -> CA1 Ivy  m_ij=3026 (+, |m_ij|=3026)
+  root: DG HIPP
+================================================================================================
+Mode 63    eigenvalue 0.0001472 - 7.756e-05i |lambda|=0.0001664
+Top contributors:
+   1. CA3 Pyramidal [CA3, E] loading=0.4547
+   2. EC LIII Pyramidal Stellate [EC, E] loading=0.2918
+   3. CA3c Pyramidal [CA3, E] loading=0.2837
+   4. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2488
+   5. CA1 Schaffer Collateral Associated [CA1, I] loading=0.2123
+   6. CA1 Oriens Alveus [CA1, I] loading=0.1705
+   7. CA1 SO SO [CA1, I] loading=0.1704
+Greedy tree flow:
+  root: CA3 Pyramidal
+  CA3 Pyramidal -> CA1 SO SO  m_ij=1.802e+05 (+, |m_ij|=1.802e+05)
+  CA3 Pyramidal -> CA1 Oriens Alveus  m_ij=1.939e+04 (+, |m_ij|=1.939e+04)
+  CA3 Pyramidal -> CA3c Pyramidal  m_ij=6774 (+, |m_ij|=6774)
+    CA3c Pyramidal -> CA1 Schaffer Collateral Associated  m_ij=9.102e+04 (+, |m_ij|=9.102e+04)
+  root: EC LIII Pyramidal Stellate
+  root: EC LIV VI Deep Multipolar Principal
+================================================================================================
+Mode 64    eigenvalue 0.0001472 + 7.756e-05i |lambda|=0.0001664
+Top contributors:
+   1. CA3 Pyramidal [CA3, E] loading=0.4778
+   2. CA3c Pyramidal [CA3, E] loading=0.2695
+   3. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2381
+   4. EC LIII Pyramidal Stellate [EC, E] loading=0.2130
+   5. CA1 SO SO [CA1, I] loading=0.2009
+   6. CA1 Schaffer Collateral Associated [CA1, I] loading=0.1976
+   7. CA1 Oriens Alveus [CA1, I] loading=0.1968
+Greedy tree flow:
+  root: CA3 Pyramidal
+  CA3 Pyramidal -> CA1 SO SO  m_ij=1.802e+05 (+, |m_ij|=1.802e+05)
+  CA3 Pyramidal -> CA1 Oriens Alveus  m_ij=1.939e+04 (+, |m_ij|=1.939e+04)
+  CA3 Pyramidal -> CA3c Pyramidal  m_ij=6774 (+, |m_ij|=6774)
+    CA3c Pyramidal -> CA1 Schaffer Collateral Associated  m_ij=9.102e+04 (+, |m_ij|=9.102e+04)
+  root: EC LIV VI Deep Multipolar Principal
+  EC LIV VI Deep Multipolar Principal -> EC LIII Pyramidal Stellate  m_ij=1012 (+, |m_ij|=1012)
+================================================================================================
+Mode 65    eigenvalue -5.246e-05 - 8.854e-05i |lambda|=0.0001029
+Top contributors:
+   1. CA1 SO SO [CA1, I] loading=0.2660
+   2. DG MOPP [DG, I] loading=0.2549
+   3. DG Basket [DG, I] loading=0.2506
+   4. CA1 Schaffer Collateral Associated [CA1, I] loading=0.2487
+   5. EC LIII V Bipolar Pyramidal [EC, E] loading=0.2322
+   6. CA3 Spiny Lucidum [CA3, I] loading=0.2117
+   7. DG Total Molecular Layer [DG, I] loading=0.2053
+Greedy tree flow:
+  root: CA1 SO SO
+  root: DG MOPP
+  DG MOPP -> DG Basket  m_ij=-8.203 (-, |m_ij|=8.203)
+    DG Basket -> DG Total Molecular Layer  m_ij=-403.2 (-, |m_ij|=403.2)
+  root: CA1 Schaffer Collateral Associated
+  root: EC LIII V Bipolar Pyramidal
+  root: CA3 Spiny Lucidum
+================================================================================================
+Mode 66    eigenvalue -5.246e-05 + 8.854e-05i |lambda|=0.0001029
+Top contributors:
+   1. DG Neurogliaform [DG, I] loading=0.3493
+   2. DG MOPP [DG, I] loading=0.2937
+   3. CA2 Pyramidal [CA2, E] loading=0.2847
+   4. CA1 O LM [CA1, I] loading=0.2636
+   5. CA1 Schaffer Collateral Associated [CA1, I] loading=0.2533
+   6. CA1 Recurrent O LM [CA1, I] loading=0.2136
+   7. CA2 SP SR [CA2, I] loading=0.1948
+Greedy tree flow:
+  root: DG Neurogliaform
+  DG Neurogliaform -> DG MOPP  m_ij=-0.175 (-, |m_ij|=0.175)
+  root: CA2 Pyramidal
+  CA2 Pyramidal -> CA1 Schaffer Collateral Associated  m_ij=6373 (+, |m_ij|=6373)
+  CA2 Pyramidal -> CA1 Recurrent O LM  m_ij=5338 (+, |m_ij|=5338)
+  CA2 Pyramidal -> CA1 O LM  m_ij=3394 (+, |m_ij|=3394)
+  CA2 Pyramidal -> CA2 SP SR  m_ij=1733 (+, |m_ij|=1733)
+================================================================================================
+Mode 67    eigenvalue 9.146e-05 + 1.227e-20i |lambda|=9.146e-05
+Top contributors:
+   1. MEC LII Oblique Pyramidal [MEC, E] loading=0.4579
+   2. CA1 Ivy [CA1, I] loading=0.3927
+   3. CA2 SP SR [CA2, I] loading=0.3134
+   4. DG Neurogliaform [DG, I] loading=0.2725
+   5. CA1 O LMR [CA1, I] loading=0.2344
+   6. CA1 Schaffer Collateral Associated [CA1, I] loading=0.1861
+   7. CA3 Horizontal Axo Axonic [CA3, I] loading=0.1859
+Greedy tree flow:
+  root: MEC LII Oblique Pyramidal
+  root: CA1 Ivy
+  CA1 Ivy -> CA1 O LMR  m_ij=-46.13 (-, |m_ij|=46.13)
+    CA1 O LMR -> CA1 Schaffer Collateral Associated  m_ij=-14.32 (-, |m_ij|=14.32)
+  root: CA2 SP SR
+  root: DG Neurogliaform
+  root: CA3 Horizontal Axo Axonic
+================================================================================================
+Mode 68    eigenvalue -7.314e-05 + 1.53e-20i |lambda|=7.314e-05
+Top contributors:
+   1. CA3 Trilaminar [CA3, I] loading=0.3466
+   2. DG Neurogliaform [DG, I] loading=0.3135
+   3. EC LIII Stellate [EC, E] loading=0.2876
+   4. CA1 O LM [CA1, I] loading=0.2550
+   5. CA3 Spiny Lucidum [CA3, I] loading=0.2362
+   6. DG Semilunar Granule [DG, E] loading=0.2154
+   7. CA1 Ivy [CA1, I] loading=0.2151
+Greedy tree flow:
+  root: CA3 Trilaminar
+  CA3 Trilaminar -> CA1 Ivy  m_ij=-46.03 (-, |m_ij|=46.03)
+    CA1 Ivy -> CA1 O LM  m_ij=-26.39 (-, |m_ij|=26.39)
+  CA3 Trilaminar -> CA3 Spiny Lucidum  m_ij=-24.66 (-, |m_ij|=24.66)
+    CA3 Spiny Lucidum -> DG Neurogliaform  m_ij=-1.657 (-, |m_ij|=1.657)
+    CA3 Spiny Lucidum -> DG Semilunar Granule  m_ij=-1.596 (-, |m_ij|=1.596)
+  root: EC LIII Stellate
+================================================================================================
+Mode 69    eigenvalue -4.927e-05 - 3.652e-05i |lambda|=6.133e-05
+Top contributors:
+   1. DG HIPP [DG, I] loading=0.3882
+   2. DG MOPP [DG, I] loading=0.3597
+   3. MEC LII Oblique Pyramidal [MEC, E] loading=0.3078
+   4. CA3 Spiny Lucidum [CA3, I] loading=0.2563
+   5. CA1 Ivy [CA1, I] loading=0.2470
+   6. DG Hilar Ectopic Granule [DG, E] loading=0.2160
+   7. DG Semilunar Granule [DG, E] loading=0.2142
+Greedy tree flow:
+  root: DG HIPP
+  DG HIPP -> DG Hilar Ectopic Granule  m_ij=-103.3 (-, |m_ij|=103.3)
+  DG HIPP -> DG MOPP  m_ij=-73.12 (-, |m_ij|=73.12)
+  DG HIPP -> DG Semilunar Granule  m_ij=-17.73 (-, |m_ij|=17.73)
+    DG Semilunar Granule -> CA3 Spiny Lucidum  m_ij=462.6 (+, |m_ij|=462.6)
+  root: MEC LII Oblique Pyramidal
+  root: CA1 Ivy
+================================================================================================
+Mode 70    eigenvalue -4.927e-05 + 3.652e-05i |lambda|=6.133e-05
+Top contributors:
+   1. DG HIPP [DG, I] loading=0.4184
+   2. MEC LII Oblique Pyramidal [MEC, E] loading=0.3392
+   3. DG MOPP [DG, I] loading=0.3065
+   4. CA1 Ivy [CA1, I] loading=0.2610
+   5. CA3 Spiny Lucidum [CA3, I] loading=0.2324
+   6. DG Hilar Ectopic Granule [DG, E] loading=0.2167
+   7. DG Semilunar Granule [DG, E] loading=0.1911
+Greedy tree flow:
+  root: DG HIPP
+  DG HIPP -> DG Hilar Ectopic Granule  m_ij=-103.3 (-, |m_ij|=103.3)
+  DG HIPP -> DG MOPP  m_ij=-73.12 (-, |m_ij|=73.12)
+  DG HIPP -> DG Semilunar Granule  m_ij=-17.73 (-, |m_ij|=17.73)
+    DG Semilunar Granule -> CA3 Spiny Lucidum  m_ij=462.6 (+, |m_ij|=462.6)
+  root: MEC LII Oblique Pyramidal
+  root: CA1 Ivy
+================================================================================================
+Mode 71    eigenvalue -4.404e-05 + 1.731e-20i |lambda|=4.404e-05
+Top contributors:
+   1. CA2 SP SR [CA2, I] loading=0.4697
+   2. CA1 SO SO [CA1, I] loading=0.2571
+   3. DG Semilunar Granule [DG, E] loading=0.2333
+   4. CA1 Ivy [CA1, I] loading=0.2235
+   5. DG HIPP [DG, I] loading=0.2188
+   6. CA2 Pyramidal [CA2, E] loading=0.2161
+   7. CA1 Radiatum Giant [CA1, E] loading=0.2036
+Greedy tree flow:
+  root: CA2 SP SR
+  CA2 SP SR -> CA2 Pyramidal  m_ij=-1.911 (-, |m_ij|=1.911)
+    CA2 Pyramidal -> CA1 SO SO  m_ij=1.354e+04 (+, |m_ij|=1.354e+04)
+    CA2 Pyramidal -> CA1 Ivy  m_ij=3032 (+, |m_ij|=3032)
+    CA2 Pyramidal -> DG HIPP  m_ij=1702 (+, |m_ij|=1702)
+      DG HIPP -> DG Semilunar Granule  m_ij=-17.73 (-, |m_ij|=17.73)
+    CA2 Pyramidal -> CA1 Radiatum Giant  m_ij=263.1 (+, |m_ij|=263.1)
+================================================================================================
+Mode 72    eigenvalue -3.125e-05 + 1.931e-21i |lambda|=3.125e-05
+Top contributors:
+   1. CA2 SP SR [CA2, I] loading=0.5105
+   2. CA1 Recurrent O LM [CA1, I] loading=0.3328
+   3. DG Semilunar Granule [DG, E] loading=0.3084
+   4. CA3 Trilaminar [CA3, I] loading=0.2705
+   5. CA3 Horizontal Axo Axonic [CA3, I] loading=0.2092
+   6. EC LIII Stellate [EC, E] loading=0.1975
+   7. MEC LV Pyramidal [MEC, E] loading=0.1849
+Greedy tree flow:
+  root: CA2 SP SR
+  root: CA1 Recurrent O LM
+  root: DG Semilunar Granule
+  root: CA3 Trilaminar
+  CA3 Trilaminar -> CA3 Horizontal Axo Axonic  m_ij=-61.47 (-, |m_ij|=61.47)
+  root: EC LIII Stellate
+  root: MEC LV Pyramidal
+================================================================================================
+Mode 73    eigenvalue 1.601e-05 - 1.62e-05i |lambda|=2.278e-05
+Top contributors:
+   1. CA3 Horizontal Axo Axonic [CA3, I] loading=0.4639
+   2. DG Neurogliaform [DG, I] loading=0.3682
+   3. CA1 Radiatum Giant [CA1, E] loading=0.3166
+   4. CA3 Pyramidal [CA3, E] loading=0.2451
+   5. CA2 Pyramidal [CA2, E] loading=0.2148
+   6. CA3 Spiny Lucidum [CA3, I] loading=0.2124
+   7. CA1 Ivy [CA1, I] loading=0.2007
+Greedy tree flow:
+  root: CA3 Horizontal Axo Axonic
+  CA3 Horizontal Axo Axonic -> CA3 Pyramidal  m_ij=-4.472 (-, |m_ij|=4.472)
+    CA3 Pyramidal -> CA2 Pyramidal  m_ij=1.247e+04 (+, |m_ij|=1.247e+04)
+      CA2 Pyramidal -> CA1 Ivy  m_ij=3032 (+, |m_ij|=3032)
+      CA2 Pyramidal -> CA3 Spiny Lucidum  m_ij=150.4 (+, |m_ij|=150.4)
+        CA3 Spiny Lucidum -> DG Neurogliaform  m_ij=-1.657 (-, |m_ij|=1.657)
+    CA3 Pyramidal -> CA1 Radiatum Giant  m_ij=303.7 (+, |m_ij|=303.7)
+================================================================================================
+Mode 74    eigenvalue 1.601e-05 + 1.62e-05i |lambda|=2.278e-05
+Top contributors:
+   1. CA3 Horizontal Axo Axonic [CA3, I] loading=0.5286
+   2. CA2 Pyramidal [CA2, E] loading=0.3032
+   3. CA1 O LMR [CA1, I] loading=0.2970
+   4. DG Neurogliaform [DG, I] loading=0.2155
+   5. CA1 Radiatum Giant [CA1, E] loading=0.2116
+   6. CA1 O LM [CA1, I] loading=0.2080
+   7. CA3 O LM [CA3, I] loading=0.2004
+Greedy tree flow:
+  root: CA3 Horizontal Axo Axonic
+  root: CA2 Pyramidal
+  CA2 Pyramidal -> CA1 O LMR  m_ij=3463 (+, |m_ij|=3463)
+  CA2 Pyramidal -> CA3 O LM  m_ij=3458 (+, |m_ij|=3458)
+  CA2 Pyramidal -> CA1 O LM  m_ij=3394 (+, |m_ij|=3394)
+  CA2 Pyramidal -> CA1 Radiatum Giant  m_ij=263.1 (+, |m_ij|=263.1)
+  root: DG Neurogliaform
+================================================================================================
+Mode 75    eigenvalue 1.707e-05 + 1.428e-21i |lambda|=1.707e-05
+Top contributors:
+   1. CA1 Radiatum Giant [CA1, E] loading=0.4057
+   2. CA1 O LM [CA1, I] loading=0.3712
+   3. DG Neurogliaform [DG, I] loading=0.3353
+   4. CA3 Spiny Lucidum [CA3, I] loading=0.3054
+   5. CA3c Pyramidal [CA3, E] loading=0.2170
+   6. CA3 Pyramidal [CA3, E] loading=0.2163
+   7. EC LIII Stellate [EC, E] loading=0.1833
+Greedy tree flow:
+  root: CA1 Radiatum Giant
+  CA1 Radiatum Giant -> CA1 O LM  m_ij=47.7 (+, |m_ij|=47.7)
+  root: DG Neurogliaform
+  root: CA3 Spiny Lucidum
+  CA3 Spiny Lucidum -> CA3c Pyramidal  m_ij=-3.556 (-, |m_ij|=3.556)
+    CA3c Pyramidal -> CA3 Pyramidal  m_ij=382.4 (+, |m_ij|=382.4)
+  root: EC LIII Stellate
+================================================================================================
+Mode 76    eigenvalue -1.08e-05 + 1.29e-05i |lambda|=1.682e-05
+Top contributors:
+   1. DG Semilunar Granule [DG, E] loading=0.5307
+   2. CA3 Trilaminar [CA3, I] loading=0.3833
+   3. CA1 Oriens Bistratified [CA1, I] loading=0.2829
+   4. MEC LV Pyramidal [MEC, E] loading=0.2754
+   5. DG MOPP [DG, I] loading=0.2330
+   6. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2174
+   7. CA1 Radiatum Giant [CA1, E] loading=0.2154
+Greedy tree flow:
+  root: DG Semilunar Granule
+  root: CA3 Trilaminar
+  CA3 Trilaminar -> CA1 Oriens Bistratified  m_ij=-6.201 (-, |m_ij|=6.201)
+  CA3 Trilaminar -> CA1 Radiatum Giant  m_ij=-0.5739 (-, |m_ij|=0.5739)
+  root: MEC LV Pyramidal
+  MEC LV Pyramidal -> DG MOPP  m_ij=130.3 (+, |m_ij|=130.3)
+  MEC LV Pyramidal -> EC LIV VI Deep Multipolar Principal  m_ij=120.5 (+, |m_ij|=120.5)
+================================================================================================
+Mode 77    eigenvalue -1.08e-05 - 1.29e-05i |lambda|=1.682e-05
+Top contributors:
+   1. CA1 Radiatum Giant [CA1, E] loading=0.4140
+   2. EC LII III Pyramidal Tripolar [EC, E] loading=0.3568
+   3. EC LIII Pyramidal [EC, E] loading=0.3553
+   4. LEC LIII Complex Pyramidal [LEC, E] loading=0.3177
+   5. CA1 Oriens Bistratified [CA1, I] loading=0.2460
+   6. EC LIII Pyramidal Stellate [EC, E] loading=0.2148
+   7. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2144
+Greedy tree flow:
+  root: CA1 Radiatum Giant
+  CA1 Radiatum Giant -> CA1 Oriens Bistratified  m_ij=12.07 (+, |m_ij|=12.07)
+  root: EC LII III Pyramidal Tripolar
+  EC LII III Pyramidal Tripolar -> EC LIII Pyramidal  m_ij=1662 (+, |m_ij|=1662)
+  EC LII III Pyramidal Tripolar -> EC LIII Pyramidal Stellate  m_ij=1646 (+, |m_ij|=1646)
+  EC LII III Pyramidal Tripolar -> LEC LIII Complex Pyramidal  m_ij=1473 (+, |m_ij|=1473)
+    LEC LIII Complex Pyramidal -> EC LIV VI Deep Multipolar Principal  m_ij=182 (+, |m_ij|=182)
+================================================================================================
+Mode 78    eigenvalue 7.246e-06 - 1.478e-21i |lambda|=7.246e-06
+Top contributors:
+   1. CA1 O LMR [CA1, I] loading=0.3833
+   2. CA2 Pyramidal [CA2, E] loading=0.3382
+   3. EC LIII Stellate [EC, E] loading=0.2752
+   4. MEC LII III Pyramidal Multiform [MEC, E] loading=0.2673
+   5. CA1 Recurrent O LM [CA1, I] loading=0.2515
+   6. LEC LIII Complex Pyramidal [LEC, E] loading=0.2120
+   7. CA3 Horizontal Axo Axonic [CA3, I] loading=0.2111
+Greedy tree flow:
+  root: CA1 O LMR
+  root: CA2 Pyramidal
+  CA2 Pyramidal -> CA1 Recurrent O LM  m_ij=5338 (+, |m_ij|=5338)
+  CA2 Pyramidal -> CA3 Horizontal Axo Axonic  m_ij=1237 (+, |m_ij|=1237)
+  root: EC LIII Stellate
+  EC LIII Stellate -> MEC LII III Pyramidal Multiform  m_ij=64.21 (+, |m_ij|=64.21)
+  EC LIII Stellate -> LEC LIII Complex Pyramidal  m_ij=54 (+, |m_ij|=54)
+================================================================================================
+Mode 79    eigenvalue -5.558e-06 + 3.019e-06i |lambda|=6.325e-06
+Top contributors:
+   1. CA1 Recurrent O LM [CA1, I] loading=0.5338
+   2. CA1 O LM [CA1, I] loading=0.3473
+   3. DG Semilunar Granule [DG, E] loading=0.3322
+   4. MEC LII III Pyramidal Multiform [MEC, E] loading=0.3022
+   5. CA1 O LMR [CA1, I] loading=0.2246
+   6. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.2036
+   7. EC LIII Stellate [EC, E] loading=0.1755
+Greedy tree flow:
+  root: CA1 Recurrent O LM
+  CA1 Recurrent O LM -> CA1 O LMR  m_ij=-3.483 (-, |m_ij|=3.483)
+  CA1 Recurrent O LM -> CA1 O LM  m_ij=-2.116 (-, |m_ij|=2.116)
+  root: DG Semilunar Granule
+  root: MEC LII III Pyramidal Multiform
+  MEC LII III Pyramidal Multiform -> EC LIV VI Deep Multipolar Principal  m_ij=131 (+, |m_ij|=131)
+  MEC LII III Pyramidal Multiform -> EC LIII Stellate  m_ij=129 (+, |m_ij|=129)
+================================================================================================
+Mode 80    eigenvalue -5.558e-06 - 3.019e-06i |lambda|=6.325e-06
+Top contributors:
+   1. CA1 Oriens Bistratified [CA1, I] loading=0.4692
+   2. CA3 Trilaminar [CA3, I] loading=0.3659
+   3. CA1 Radiatum Giant [CA1, E] loading=0.3633
+   4. CA2 Pyramidal [CA2, E] loading=0.3180
+   5. CA1 O LM [CA1, I] loading=0.2821
+   6. MEC LII III Pyramidal Multiform [MEC, E] loading=0.2519
+   7. CA1 O LMR [CA1, I] loading=0.1957
+Greedy tree flow:
+  root: CA1 Oriens Bistratified
+  CA1 Oriens Bistratified -> CA1 O LMR  m_ij=-3.981 (-, |m_ij|=3.981)
+    CA1 O LMR -> CA1 Radiatum Giant  m_ij=-1.008 (-, |m_ij|=1.008)
+  CA1 Oriens Bistratified -> CA1 O LM  m_ij=-3.244 (-, |m_ij|=3.244)
+  root: CA3 Trilaminar
+  root: CA2 Pyramidal
+  root: MEC LII III Pyramidal Multiform
+================================================================================================
+Mode 81    eigenvalue 3.274e-06 - 1.423e-21i |lambda|=3.274e-06
+Top contributors:
+   1. CA1 Oriens Bistratified [CA1, I] loading=0.6745
+   2. CA1 O LM [CA1, I] loading=0.3114
+   3. CA3 Trilaminar [CA3, I] loading=0.2759
+   4. MEC LII III Pyramidal Multiform [MEC, E] loading=0.2151
+   5. EC LIV VI Deep Multipolar Principal [EC, E] loading=0.1879
+   6. EC LIII Pyramidal [EC, E] loading=0.1682
+   7. MEC LV Pyramidal [MEC, E] loading=0.1680
+Greedy tree flow:
+  root: CA1 Oriens Bistratified
+  CA1 Oriens Bistratified -> CA1 O LM  m_ij=-3.244 (-, |m_ij|=3.244)
+  root: CA3 Trilaminar
+  root: MEC LII III Pyramidal Multiform
+  MEC LII III Pyramidal Multiform -> MEC LV Pyramidal  m_ij=548.8 (+, |m_ij|=548.8)
+    MEC LV Pyramidal -> EC LIII Pyramidal  m_ij=89.06 (+, |m_ij|=89.06)
+  MEC LII III Pyramidal Multiform -> EC LIV VI Deep Multipolar Principal  m_ij=131 (+, |m_ij|=131)
+================================================================================================
+Mode 82    eigenvalue 1.478e-07 - 7.771e-23i |lambda|=1.478e-07
+Top contributors:
+   1. CA3 Trilaminar [CA3, I] loading=0.4846
+   2. EC LIII Pyramidal [EC, E] loading=0.3337
+   3. CA1 Radiatum Giant [CA1, E] loading=0.3332
+   4. CA1 Oriens Bistratified [CA1, I] loading=0.2695
+   5. CA3 Horizontal Axo Axonic [CA3, I] loading=0.2634
+   6. MEC LII III Pyramidal Multiform [MEC, E] loading=0.2599
+   7. DG MOPP [DG, I] loading=0.2154
+Greedy tree flow:
+  root: CA3 Trilaminar
+  CA3 Trilaminar -> CA3 Horizontal Axo Axonic  m_ij=-61.47 (-, |m_ij|=61.47)
+  CA3 Trilaminar -> CA1 Oriens Bistratified  m_ij=-6.201 (-, |m_ij|=6.201)
+  CA3 Trilaminar -> CA1 Radiatum Giant  m_ij=-0.5739 (-, |m_ij|=0.5739)
+  root: EC LIII Pyramidal
+  EC LIII Pyramidal -> MEC LII III Pyramidal Multiform  m_ij=17.53 (+, |m_ij|=17.53)
+  root: DG MOPP
+================================================================================================
+Mode 83    eigenvalue 8.492e-06 + 1.224e-21i |lambda|=8.492e-06
+Top contributors:
+   1. MEC LV Pyramidal [MEC, E] loading=0.4492
+   2. EC LV Deep Pyramidal [EC, E] loading=0.3978
+   3. MEC LV Multipolar Pyramidal [MEC, E] loading=0.2816
+   4. DG Neurogliaform [DG, I] loading=0.2810
+   5. MEC LII Oblique Pyramidal [MEC, E] loading=0.2798
+   6. DG Semilunar Granule [DG, E] loading=0.2465
+   7. EC LI II Pyramidal Fan [EC, E] loading=0.2341
+Greedy tree flow:
+  root: MEC LV Pyramidal
+  MEC LV Pyramidal -> MEC LV Multipolar Pyramidal  m_ij=662.4 (+, |m_ij|=662.4)
+  MEC LV Pyramidal -> DG Semilunar Granule  m_ij=525.4 (+, |m_ij|=525.4)
+  MEC LV Pyramidal -> MEC LII Oblique Pyramidal  m_ij=388.2 (+, |m_ij|=388.2)
+  MEC LV Pyramidal -> EC LV Deep Pyramidal  m_ij=134.7 (+, |m_ij|=134.7)
+  MEC LV Pyramidal -> DG Neurogliaform  m_ij=43.56 (+, |m_ij|=43.56)
+  MEC LV Pyramidal -> EC LI II Pyramidal Fan  m_ij=17.46 (+, |m_ij|=17.46)
+================================================================================================
+Mode 84    eigenvalue -1.491e-06 - 1.292e-28i |lambda|=1.491e-06
+Top contributors:
+   1. EC LI II Pyramidal Fan [EC, E] loading=0.8722
+   2. MEC LII III Pyramidal Multiform [MEC, E] loading=0.3091
+   3. MEC LIII Superficial Trilayered Interneuron [MEC, I] loading=0.1553
+   4. EC LV Deep Pyramidal [EC, E] loading=0.1333
+   5. MEC LV Pyramidal [MEC, E] loading=0.1290
+   6. EC LIII Pyramidal [EC, E] loading=0.1168
+   7. LEC LIII Complex Pyramidal [LEC, E] loading=0.1134
+Greedy tree flow:
+  root: EC LI II Pyramidal Fan
+  EC LI II Pyramidal Fan -> MEC LIII Superficial Trilayered Interneuron  m_ij=2844 (+, |m_ij|=2844)
+  EC LI II Pyramidal Fan -> MEC LII III Pyramidal Multiform  m_ij=2164 (+, |m_ij|=2164)
+  EC LI II Pyramidal Fan -> LEC LIII Complex Pyramidal  m_ij=1705 (+, |m_ij|=1705)
+  EC LI II Pyramidal Fan -> EC LIII Pyramidal  m_ij=1658 (+, |m_ij|=1658)
+  EC LI II Pyramidal Fan -> MEC LV Pyramidal  m_ij=688.9 (+, |m_ij|=688.9)
+  EC LI II Pyramidal Fan -> EC LV Deep Pyramidal  m_ij=426.2 (+, |m_ij|=426.2)
+
+
+CELL 10
+## Inspect one mode interactively
+
+Change `MODE_TO_INSPECT` and rerun the cells below.
+CELL 11
+MODE_TO_INSPECT = 0
+mode_result = results[MODE_TO_INSPECT]
+print_greedy_tree(mode_result)
+================================================================================================
+Mode 0    eigenvalue 0.95 + 0i |lambda|=0.95
+Top contributors:
+   1. MEC LIII Superficial Multipolar Interneuron [MEC, I] loading=0.6704
+   2. CA1 Trilaminar [CA1, I] loading=0.4928
+   3. CA1 Perforant Path Associated QuadD [CA1, I] loading=0.2874
+   4. CA1 Perforant Path Associated [CA1, I] loading=0.2274
+   5. DG Axo Axonic [DG, I] loading=0.1941
+   6. DG AIPRIM [DG, I] loading=0.1377
+   7. CA1 R Receiving Apical Targeting [CA1, I] loading=0.1298
+Greedy tree flow:
+  root: MEC LIII Superficial Multipolar Interneuron
+  root: CA1 Trilaminar
+  CA1 Trilaminar -> CA1 Perforant Path Associated QuadD  m_ij=-607.6 (-, |m_ij|=607.6)
+  CA1 Trilaminar -> CA1 Perforant Path Associated  m_ij=-120.7 (-, |m_ij|=120.7)
+    CA1 Perforant Path Associated -> DG Axo Axonic  m_ij=-86.94 (-, |m_ij|=86.94)
+    CA1 Perforant Path Associated -> DG AIPRIM  m_ij=-43.27 (-, |m_ij|=43.27)
+  CA1 Trilaminar -> CA1 R Receiving Apical Targeting  m_ij=-116.7 (-, |m_ij|=116.7)
+
+
+CELL 12
+mode_result.contributors
+
+   rank                                    cell_type region ei  loading_real  \
+0     1  MEC LIII Superficial Multipolar Interneuron    MEC  I      0.670392   
+1     2                               CA1 Trilaminar    CA1  I      0.492789   
+2     3          CA1 Perforant Path Associated QuadD    CA1  I      0.287424   
+3     4                CA1 Perforant Path Associated    CA1  I      0.227403   
+4     5                                DG Axo Axonic     DG  I      0.194089   
+5     6                                    DG AIPRIM     DG  I      0.137738   
+6     7             CA1 R Receiving Apical Targeting    CA1  I      0.129840   
+
+   loading_imag  loading_magnitude  energy_fraction  
+0     -0.000009           0.670392         0.449426  
+1     -0.000007           0.492789         0.242841  
+2     -0.000004           0.287424         0.082612  
+3     -0.000003           0.227403         0.051712  
+4     -0.000003           0.194089         0.037671  
+5     -0.000002           0.137738         0.018972  
+6     -0.000002           0.129840         0.016859  
+CELL 13
+mode_result.submatrix
+
+                                             MEC LIII Superficial Multipolar Interneuron  \
+MEC LIII Superficial Multipolar Interneuron                                 -4691.989955   
+CA1 Trilaminar                                                                  0.000000   
+CA1 Perforant Path Associated QuadD                                             0.000000   
+CA1 Perforant Path Associated                                                   0.000000   
+DG Axo Axonic                                                                   0.000000   
+DG AIPRIM                                                                       0.000000   
+CA1 R Receiving Apical Targeting                                                0.000000   
+
+                                             CA1 Trilaminar  \
+MEC LIII Superficial Multipolar Interneuron        0.000000   
+CA1 Trilaminar                                  -274.665238   
+CA1 Perforant Path Associated QuadD                0.000000   
+CA1 Perforant Path Associated                      0.000000   
+DG Axo Axonic                                      0.000000   
+DG AIPRIM                                          0.000000   
+CA1 R Receiving Apical Targeting                   0.000000   
+
+                                             CA1 Perforant Path Associated QuadD  \
+MEC LIII Superficial Multipolar Interneuron                             0.000000   
+CA1 Trilaminar                                                       -607.617548   
+CA1 Perforant Path Associated QuadD                                   -16.143895   
+CA1 Perforant Path Associated                                        -271.380441   
+DG Axo Axonic                                                           0.000000   
+DG AIPRIM                                                               0.000000   
+CA1 R Receiving Apical Targeting                                     -180.665861   
+
+                                             CA1 Perforant Path Associated  \
+MEC LIII Superficial Multipolar Interneuron                       0.000000   
+CA1 Trilaminar                                                 -120.717046   
+CA1 Perforant Path Associated QuadD                             -16.516903   
+CA1 Perforant Path Associated                                  -272.084165   
+DG Axo Axonic                                                     0.000000   
+DG AIPRIM                                                         0.000000   
+CA1 R Receiving Apical Targeting                               -150.093963   
+
+                                             DG Axo Axonic    DG AIPRIM  \
+MEC LIII Superficial Multipolar Interneuron       0.000000     0.000000   
+CA1 Trilaminar                                    0.000000     0.000000   
+CA1 Perforant Path Associated QuadD               0.000000     0.000000   
+CA1 Perforant Path Associated                   -86.942357   -43.268115   
+DG Axo Axonic                                     0.000000     0.000000   
+DG AIPRIM                                     -2091.281900 -2739.629027   
+CA1 R Receiving Apical Targeting                  0.000000     0.000000   
+
+                                             CA1 R Receiving Apical Targeting  
+MEC LIII Superficial Multipolar Interneuron                          0.000000  
+CA1 Trilaminar                                                    -116.666232  
+CA1 Perforant Path Associated QuadD                                  0.000000  
+CA1 Perforant Path Associated                                        0.000000  
+DG Axo Axonic                                                        0.000000  
+DG AIPRIM                                                            0.000000  
+CA1 R Receiving Apical Targeting                                   -83.345715  
+CELL 14
+mode_result.tree_edges
+
+   component                         source  \
+0          2                 CA1 Trilaminar   
+1          2                 CA1 Trilaminar   
+2          2                 CA1 Trilaminar   
+3          2  CA1 Perforant Path Associated   
+4          2  CA1 Perforant Path Associated   
+
+                              receiver        m_ij    abs_m_ij  source_rank  \
+0  CA1 Perforant Path Associated QuadD -607.617548  607.617548            2   
+1        CA1 Perforant Path Associated -120.717046  120.717046            2   
+2     CA1 R Receiving Apical Targeting -116.666232  116.666232            2   
+3                        DG Axo Axonic  -86.942357   86.942357            4   
+4                            DG AIPRIM  -43.268115   43.268115            4   
+
+   receiver_rank  source_loading_magnitude  receiver_loading_magnitude  depth  
+0              3                  0.492789                    0.287424      1  
+1              4                  0.492789                    0.227403      1  
+2              7                  0.492789                    0.129840      1  
+3              5                  0.227403                    0.194089      2  
+4              6                  0.227403                    0.137738      2  
+CELL 15
+mode_result.netlist_edges.head(25)
+
+                            pre_neuron                          post_neuron  \
+0                            DG AIPRIM                        DG Axo Axonic   
+1                       CA1 Trilaminar  CA1 Perforant Path Associated QuadD   
+2        CA1 Perforant Path Associated  CA1 Perforant Path Associated QuadD   
+3     CA1 R Receiving Apical Targeting  CA1 Perforant Path Associated QuadD   
+4     CA1 R Receiving Apical Targeting        CA1 Perforant Path Associated   
+5                       CA1 Trilaminar        CA1 Perforant Path Associated   
+6                       CA1 Trilaminar     CA1 R Receiving Apical Targeting   
+7        CA1 Perforant Path Associated                        DG Axo Axonic   
+8        CA1 Perforant Path Associated                            DG AIPRIM   
+9  CA1 Perforant Path Associated QuadD        CA1 Perforant Path Associated   
+
+  pre_ei post_ei         w_ij  kappa_j         m_ij  
+0      i       i -7725.744949  0.27069 -2091.281900  
+1      i       i -1795.454016  0.33842  -607.617548  
+2      i       i  -801.904263  0.33842  -271.380441  
+3      i       i  -533.851017  0.33842  -180.665861  
+4      i       i  -258.791619  0.57998  -150.093963  
+5      i       i  -208.140015  0.57998  -120.717046  
+6      i       i  -449.823535  0.25936  -116.666232  
+7      i       i  -321.187915  0.27069   -86.942357  
+8      i       i  -173.003261  0.25010   -43.268115  
+9      i       i   -28.478402  0.57998   -16.516903  
+CELL 16
+## Output files
+
+The run above writes CSVs under `outputs/schur_mode_greedy_trees/`:
+
+- one top-contributor table per mode;
+- one top-7 source→receiver submatrix per mode;
+- one filtered netlist edge table per mode;
+- one greedy-tree edge table per mode;
+- one summary table across modes.

@@ -1,0 +1,9 @@
+method,objective,comparable_on_summed_weight,n_seeds,mean_length,median_length,mean_transition_weight,mean_summed_weight,median_summed_weight,max_summed_weight,n_unique_termini,n_no_feasible_incumbent
+beam_path_plus_local,beam-limited max-weight path plus local insertions,True,85,69.29411764705883,60.0,2667025.0117003405,2667025.0117003405,2540176.2287430433,3042598.6282352107,6,0
+branch_and_bound,max-weight simple path (exact if bb_status == complete),True,85,58.01176470588236,57.0,949631.9966957797,949631.9966957797,1103734.171582293,2298117.4039380075,6,0
+dynamic_programming,max-weight simple path (exact only if dp_mode == exact),True,85,44.470588235294116,44.0,2595268.9824935365,2595268.9824935365,2518920.9572389578,3010850.8840009486,6,0
+feedback_arc_ordering,max forward-edge weight over a GLOBAL ORDERING; per-seed path is the exact best forward path and is NOT comparable on summed_weight,False,85,11.776470588235295,13.0,122284.40270504598,122284.40270504598,5659.243905688238,1275161.6236241807,6,0
+greedy_tree_path,max-weight simple path (local heuristic),True,85,47.21176470588235,48.0,893423.7994469414,893423.7994469414,1052764.4834849264,2281309.6117305383,5,0
+maximum_spanning_tree,"undirected high-weight skeleton, then best path in it",True,85,1.7176470588235293,0.0,281955.2483384663,281955.2483384663,0.0,1227832.9871539446,45,0
+maximum_weight_asymmetric_hamiltonian_path,max-weight path visiting every node once,True,77,84.0,84.0,3018377.0607018233,3018377.0607018233,3029066.4750522687,3069383.5215533935,9,8
+milp_subtour_elimination,max-weight simple path (exact if milp_proven_optimal),True,85,81.12941176470588,83.0,2948123.031251169,2948123.031251169,3029069.4680280797,3069386.2879496776,7,0

@@ -1,0 +1,233 @@
+CELL 1 [None]
+# Schur signal propagation: normalized with-self vs no-self
+
+Each state matrix is normalized independently to spectral radius 0.95, then every Schur seed mode is propagated through the complete coupled cascade.
+CELL 2 [None]
+## Notebook role in the analysis sequence
+
+**Role:** Companion to `03_schur_signal.ipynb`.
+
+**Inputs:**
+- `matrices/mij_matrix.csv`
+
+**Outputs:**
+- `outputs/schur_modes/self_comparison/model_summary.csv`
+- `outputs/schur_modes/self_comparison/timestep_summary.csv`
+- `outputs/schur_modes/self_comparison/propagation_by_variant.csv`
+
+**What this notebook adds:**
+- Compares Schur signal propagation with and without self-connections.
+- Uses matched independent spectral-radius normalization to `0.95`.
+- Tests whether propagation strength and non-normality are driven by diagonal or off-diagonal structure.
+
+CELL 3 [1]
+from pathlib import Path
+import matplotlib.pyplot as plt
+from IPython.display import display
+from schur_signal_propagation_script import compare_self_propagation
+
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+OUTPUT_DIR = Path('outputs/schur_modes/self_comparison')
+CELL 4 [None]
+## Run all-mode propagation
+CELL 5 [2]
+comparison = compare_self_propagation(
+    MATRIX_PATH,
+    normalization='spectral_radius',
+    target_spectral_radius=0.95,
+    timesteps=10,
+    top_n=5,
+)
+display(comparison['model_summary'])
+
+     variant    normalization  original_spectral_radius  \
+0  with_self  spectral_radius              26213.130121   
+1    no_self  spectral_radius              14837.865933   
+
+   achieved_spectral_radius  scale_factor  matrix_fro_norm  non_normality  
+0                      0.95      0.000036        77.182134    5869.903453  
+1                      0.95      0.000064       136.346623   18319.829226  
+CELL 6 [None]
+## Aggregate propagation by timestep
+CELL 7 [3]
+timestep_summary = comparison['timestep_summary']
+display(timestep_summary)
+for variant, table in timestep_summary.groupby('variant'):
+    plt.plot(table['timestep'], table['mean'], marker='o', label=variant)
+plt.xlabel('Timestep')
+plt.ylabel('Mean principal-cell signal magnitude')
+plt.grid(alpha=0.25)
+plt.legend()
+plt.show()
+
+      variant  timestep      mean    median       max         sum
+0     no_self         0  0.309045  0.282158  0.921287  131.344319
+1     no_self         1  0.263846  0.112055  2.944963  112.134387
+2     no_self         2  0.170935  0.071961  1.889812   72.647305
+3     no_self         3  0.151818  0.071372  1.646914   64.522853
+4     no_self         4  0.131599  0.054872  2.898600   55.929742
+5     no_self         5  0.127724  0.068587  2.375549   54.282896
+6     no_self         6  0.116393  0.048747  2.676507   49.466889
+7     no_self         7  0.111310  0.053681  2.093570   47.306696
+8     no_self         8  0.104207  0.045644  2.367179   44.287955
+9     no_self         9  0.098230  0.048023  1.942849   41.747853
+10    no_self        10  0.092898  0.040134  2.087275   39.481487
+11  with_self         0  0.301090  0.280054  0.872234  127.963120
+12  with_self         1  0.189050  0.057784  3.324534   80.346333
+13  with_self         2  0.080670  0.043527  1.185356   34.284909
+14  with_self         3  0.056487  0.027126  0.587608   24.006838
+15  with_self         4  0.053868  0.025543  0.620774   22.893781
+16  with_self         5  0.051934  0.024352  0.639271   22.071952
+17  with_self         6  0.049670  0.023256  0.610116   21.109657
+18  with_self         7  0.047450  0.021805  0.585581   20.166368
+19  with_self         8  0.045184  0.020710  0.557889   19.203370
+20  with_self         9  0.042956  0.019671  0.530794   18.256337
+21  with_self        10  0.040820  0.018687  0.504403   17.348306
+
+<Figure size 640x480 with 1 Axes>
+CELL 8 [None]
+## Largest propagated signals
+CELL 9 [4]
+largest = (
+    comparison['propagation']
+    .sort_values('signal_magnitude', ascending=False)
+    .groupby('variant')
+    .head(20)
+)
+display(largest)
+
+        variant  seed_mode          eigenvalue  timestep  loading_rank  \
+3529  with_self         64  0.000147-0.000078j         1             5   
+3362  with_self         61  0.000147+0.000078j         1             3   
+5230    no_self         10  0.190133-0.000000j         1             1   
+6734    no_self         37 -0.014865+0.000000j         4             5   
+3031  with_self         55  0.000412-0.000070j         1             2   
+6169    no_self         27 -0.045370-0.002540j         1             5   
+6744    no_self         37 -0.014865+0.000000j         6             5   
+227   with_self          4 -0.310286-0.000000j         1             3   
+6739    no_self         37 -0.014865+0.000000j         5             5   
+6754    no_self         37 -0.014865+0.000000j         8             5   
+4845    no_self          3  0.065406+0.588207j         1             1   
+3033  with_self         55  0.000412-0.000070j         1             4   
+4848    no_self          3  0.065406+0.588207j         1             4   
+6749    no_self         37 -0.014865+0.000000j         7             5   
+6764    no_self         37 -0.014865+0.000000j        10             5   
+5065    no_self          7 -0.173152-0.254172j         1             1   
+2538  with_self         46 -0.001245-0.000000j         1             4   
+778   with_self         14  0.006818-0.064284j         1             4   
+2814  with_self         51  0.000658+0.000000j         1             5   
+6759    no_self         37 -0.014865+0.000000j         9             5   
+4854    no_self          3  0.065406+0.588207j         2             5   
+8534    no_self         70  0.000285-0.000000j         1             5   
+5400    no_self         13  0.038140-0.137027j         2             1   
+5347    no_self         12 -0.114170+0.128544j         2             3   
+5074    no_self          7 -0.173152-0.254172j         2             5   
+5293    no_self         11 -0.114170-0.128544j         2             4   
+6729    no_self         37 -0.014865+0.000000j         3             5   
+3360  with_self         61  0.000147+0.000078j         1             1   
+5395    no_self         13  0.038140-0.137027j         1             1   
+720   with_self         13  0.006818+0.064284j         1             1   
+3086  with_self         56 -0.000121+0.000277j         1             2   
+3534  with_self         64  0.000147-0.000078j         2             5   
+3367  with_self         61  0.000147+0.000078j         2             3   
+225   with_self          4 -0.310286-0.000000j         1             1   
+3087  with_self         56 -0.000121+0.000277j         1             3   
+2811  with_self         51  0.000658+0.000000j         1             2   
+2536  with_self         46 -0.001245-0.000000j         1             2   
+4620  with_self         84 -0.000001+0.000000j         0             1   
+3364  with_self         61  0.000147+0.000078j         1             5   
+508   with_self          9 -0.042630-0.105922j         2             4   
+
+                                    cell_type  initial_mode_loading  \
+3529                            CA1 SO SO (I)    0.187520+0.072194j   
+3362                    CA1 Oriens Alveus (I)    0.239269-0.209494j   
+5230                        DG Axo Axonic (I)   -0.122496-0.356479j   
+6734                            CA1 OR LM (I)   -0.255824+0.009032j   
+3031                     CA1 Bistratified (I)    0.123324+0.353562j   
+6169                             DG HICAP (I)    0.145720-0.162159j   
+6744                            CA1 OR LM (I)   -0.255824+0.009032j   
+227                             DG AIPRIM (I)    0.297838-0.088147j   
+6739                            CA1 OR LM (I)   -0.255824+0.009032j   
+6754                            CA1 OR LM (I)   -0.255824+0.009032j   
+4845                            DG AIPRIM (I)   -0.440243+0.391252j   
+3033                         CA1 Radiatum (I)   -0.040094-0.268684j   
+4848                        DG Axo Axonic (I)    0.050785-0.240846j   
+6749                            CA1 OR LM (I)   -0.255824+0.009032j   
+6764                            CA1 OR LM (I)   -0.255824+0.009032j   
+5065                        DG Axo Axonic (I)    0.073368-0.378241j   
+2538                           CA1 Basket (I)   -0.008691-0.227506j   
+778   CA1 Perforant Path Associated QuadD (I)    0.175712-0.218434j   
+2814                            CA1 OR LM (I)    0.224752-0.048402j   
+6759                            CA1 OR LM (I)   -0.255824+0.009032j   
+4854  CA1 Perforant Path Associated QuadD (I)   -0.114701+0.158408j   
+8534                       CA1 Axo Axonic (I)    0.059854-0.222920j   
+5400  CA1 Perforant Path Associated QuadD (I)    0.486061-0.149689j   
+5347        CA1 Perforant Path Associated (I)   -0.246712-0.013134j   
+5074        CA1 Perforant Path Associated (I)    0.188821+0.071468j   
+5293  CA1 Perforant Path Associated QuadD (I)    0.005053+0.233790j   
+6729                            CA1 OR LM (I)   -0.255824+0.009032j   
+3360                    CA1 Quadrilaminar (I)   -0.312661+0.365701j   
+5395  CA1 Perforant Path Associated QuadD (I)    0.486061-0.149689j   
+720   CA1 Perforant Path Associated QuadD (I)    0.111189+0.395013j   
+3086                     CA1 Bistratified (I)    0.019979-0.260001j   
+3534                            CA1 SO SO (I)    0.187520+0.072194j   
+3367                    CA1 Oriens Alveus (I)    0.239269-0.209494j   
+225                              DG HICAP (I)   -0.331168+0.098012j   
+3087                         CA1 Radiatum (I)   -0.122679+0.215975j   
+2811                       CA1 Axo Axonic (I)   -0.341999+0.073652j   
+2536                       CA1 Axo Axonic (I)    0.011055+0.289388j   
+4620               EC LI II Pyramidal Fan (E)    0.872234-0.000022j   
+3364                              CA1 Ivy (I)   -0.207685+0.091047j   
+508         CA1 Perforant Path Associated (I)   -0.214141+0.001571j   
+
+      signal_real  signal_imag  signal_magnitude  
+3529    -2.790937     1.806433          3.324534  
+3362    -0.956389     2.866332          3.021678  
+5230     0.957045     2.785116          2.944963  
+6734    -2.896795     0.102272          2.898600  
+3031    -1.811547    -2.242572          2.882852  
+6169    -1.987823     1.943590          2.780105  
+6744    -2.674841     0.094435          2.676507  
+227     -2.450842     0.725346          2.555925  
+6739    -2.374070     0.083817          2.375549  
+6754    -2.365705     0.083521          2.367179  
+4845     1.395525    -1.897310          2.355265  
+3033    -1.391839    -1.746923          2.233597  
+4848     1.265678    -1.694446          2.114967  
+6749    -2.092266     0.073868          2.093570  
+6764    -2.085976     0.073646          2.087275  
+5065     1.156587    -1.704661          2.059991  
+2538     0.075471     1.975540          1.976981  
+778     -1.958090    -0.218695          1.970265  
+2814     1.914668    -0.412338          1.958565  
+6759    -1.941639     0.068550          1.942849  
+4854     1.112253    -1.527837          1.889812  
+8534    -0.477565     1.778631          1.841629  
+5400    -1.823621    -0.187497          1.833235  
+5347     1.755385    -0.460210          1.814710  
+5074     0.755391    -1.581657          1.752785  
+5293     0.818503     1.547341          1.750488  
+6729    -1.645889     0.058108          1.646914  
+3360    -0.499379     1.511131          1.591507  
+5395    -0.870494    -1.324275          1.584760  
+720     -1.215473    -0.125793          1.221965  
+3086     0.399267    -1.142232          1.210003  
+3534    -0.941641     0.719987          1.185356  
+3367     0.077904     1.016737          1.019717  
+225     -0.971437     0.287504          1.013089  
+3087     0.300561    -0.868821          0.919340  
+2811     0.857692    -0.184711          0.877356  
+2536     0.033358     0.873181          0.873818  
+4620     0.872234    -0.000022          0.872234  
+3364    -0.270186     0.826244          0.869298  
+508      0.845686     0.024001          0.846027  
+CELL 10 [None]
+## Save comparison tables
+CELL 11 [5]
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+comparison['model_summary'].to_csv(OUTPUT_DIR / 'model_summary.csv', index=False)
+comparison['timestep_summary'].to_csv(OUTPUT_DIR / 'timestep_summary.csv', index=False)
+comparison['propagation'].to_csv(OUTPUT_DIR / 'propagation_by_variant.csv', index=False)
+print(f'Saved comparison tables to {OUTPUT_DIR.resolve()}')
+Saved comparison tables to C:\Users\ranic\Documents\GitHub\schur_decomp\outputs\schur_modes\self_comparison
+

@@ -1,0 +1,146 @@
+CELL 1
+# Eigenvalue Decomposition
+
+CELL 2
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+
+# ── Load ──────────────────────────────────────────────────────────
+w_ij = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+W    = w_ij.values.astype(float)
+nodes = list(w_ij.index)
+n     = len(nodes)
+
+# ── 1. Full eigendecomposition (complex) ─────────────────────────
+eigenvalues, right_vecs = np.linalg.eig(W)
+left_evals,  left_vecs  = np.linalg.eig(W.T)   # left eigenvectors via W^T
+
+# Sort by descending magnitude
+idx  = np.argsort(np.abs(eigenvalues))[::-1]
+evals_sorted = eigenvalues[idx]
+revecs_sorted = right_vecs[:, idx]
+
+print("=== Spectral Summary ===")
+print(f"Spectral radius (|λ_max|): {np.abs(evals_sorted[0]):.4e}")
+print(f"Leading eigenvalue:        {evals_sorted[0]:.4e}")
+print(f"2nd eigenvalue:            {evals_sorted[1]:.4e}")
+print(f"Spectral gap (|λ1|/|λ2|): {np.abs(evals_sorted[0])/np.abs(evals_sorted[1]):.4f}")
+print(f"\nFraction of eigenvalues with Re(λ) > 0: "
+      f"{(evals_sorted.real > 0).sum()}/{n}")
+print(f"Fraction with Im(λ) ≠ 0 (oscillatory): "
+      f"{(np.abs(evals_sorted.imag) > 1e-6).sum()}/{n}")
+=== Spectral Summary ===
+Spectral radius (|λ_max|): 5.3980e+05
+Leading eigenvalue:        5.3980e+05+0.0000e+00j
+2nd eigenvalue:            2.8990e+05-6.6392e+04j
+Spectral gap (|λ1|/|λ2|): 1.8150
+
+Fraction of eigenvalues with Re(λ) > 0: 34/72
+Fraction with Im(λ) ≠ 0 (oscillatory): 42/72
+
+
+CELL 3
+# ── 2. Log-normalized version ─────────────────────────────────────
+# Preserve sign, log-transform magnitude
+W_sign = np.sign(W)
+W_logmag = np.where(W != 0, np.log1p(np.abs(W)), 0)
+W_log = W_sign * W_logmag
+
+evals_log, _ = np.linalg.eig(W_log)
+idx_log = np.argsort(np.abs(evals_log))[::-1]
+evals_log_sorted = evals_log[idx_log]
+
+print("\n=== Log-normalized Spectral Summary ===")
+print(f"Spectral radius: {np.abs(evals_log_sorted[0]):.4f}")
+print(f"Leading eigenvalue: {evals_log_sorted[0]:.4f}")
+
+=== Log-normalized Spectral Summary ===
+Spectral radius: 114.8253
+Leading eigenvalue: 114.8253+0.0000j
+
+
+CELL 4
+# ── 3. Excitatory/inhibitory submatrix spectra ───────────────────
+W_exc = np.where(W > 0, W, 0)
+W_inh = np.where(W < 0, W, 0)
+
+evals_exc = np.linalg.eig(W_exc)[0]
+evals_inh = np.linalg.eig(W_inh)[0]
+
+print(f"\nExcitatory-only spectral radius: {np.abs(evals_exc).max():.4e}")
+print(f"Inhibitory-only spectral radius: {np.abs(evals_inh).max():.4e}")
+
+Excitatory-only spectral radius: 5.5154e+05
+Inhibitory-only spectral radius: 3.5789e+04
+
+
+CELL 5
+# ── 4. Visualize complex spectrum ─────────────────────────────────
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+for ax, evals, title in zip(axes, 
+                             [evals_sorted, evals_log_sorted],
+                             ['Raw W eigenspectrum', 'Log-normalized W eigenspectrum']):
+    ax.scatter(evals.real, evals.imag, c='steelblue', alpha=0.7, s=40, edgecolors='k', lw=0.3)
+    ax.axhline(0, color='gray', lw=0.8, ls='--')
+    ax.axvline(0, color='red',  lw=0.8, ls='--', label='Stability boundary')
+    ax.set_xlabel('Re(λ)')
+    ax.set_ylabel('Im(λ)')
+    ax.set_title(title)
+    ax.legend()
+
+plt.tight_layout()
+plt.savefig('outputs/eigenspectrum.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1400x500 with 2 Axes>
+CELL 6
+# ── 5. Dominant right eigenvector: which neurons contribute most? ─
+print("\n=== Top 10 neurons in dominant right eigenvector (mode 1) ===")
+dom_vec = np.abs(revecs_sorted[:, 0])
+top10_idx = np.argsort(dom_vec)[::-1][:10]
+for rank, i in enumerate(top10_idx):
+    print(f"  {rank+1:2d}. {nodes[i]:<45} |component| = {dom_vec[i]:.4f}")
+
+=== Top 10 neurons in dominant right eigenvector (mode 1) ===
+   1. EC LI II Multipolar Pyramidal                 |component| = 0.8950
+   2. EC LI II Pyramidal Fan                        |component| = 0.2774
+   3. CA3 Pyramidal                                 |component| = 0.2163
+   4. EC LII III Pyramidal Tripolar                 |component| = 0.1678
+   5. MEC LII Stellate                              |component| = 0.1546
+   6. CA3c Pyramidal                                |component| = 0.1397
+   7. DG Granule                                    |component| = 0.0302
+   8. MEC LV Pyramidal                              |component| = 0.0272
+   9. MEC LIII Complex Pyramidal                    |component| = 0.0229
+  10. CA1 Pyramidal                                 |component| = 0.0219
+
+
+CELL 7
+# ── 6. Participation ratio (how many neurons span each mode) ──────
+# PR = (sum |v_i|^2)^2 / sum |v_i|^4 — ranges from 1 (localized) to n (delocalized)
+pr = lambda v: (np.sum(np.abs(v)**2)**2) / np.sum(np.abs(v)**4)
+prs = [pr(revecs_sorted[:, k]) for k in range(n)]
+
+print(f"\nParticipation ratio of dominant mode: {prs[0]:.1f} / {n} neurons")
+print(f"Mean PR across all modes: {np.mean(prs):.1f}")
+
+fig, ax = plt.subplots(figsize=(8, 4))
+ax.plot(range(n), sorted(prs, reverse=True), 'o-', ms=4)
+ax.set_xlabel('Mode rank')
+ax.set_ylabel('Participation ratio')
+ax.set_title('Mode localization: how many neurons participate in each eigenvector')
+ax.axhline(n, color='gray', ls='--', label=f'Max (all {n} neurons)')
+ax.legend()
+plt.tight_layout()
+plt.savefig('outputs/participation_ratio.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+Participation ratio of dominant mode: 1.5 / 72 neurons
+Mean PR across all modes: 4.4
+
+
+
+<Figure size 800x400 with 1 Axes>
+CELL 8

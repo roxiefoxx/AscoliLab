@@ -1,0 +1,37 @@
+CELL 1 [None]
+# Eigenmode analysis: normalized with-self vs no-self
+
+Both source→receiver matrices are normalized independently to spectral radius 0.95 before the corrected left-action Schur analysis. This isolates structural changes caused by removing the diagonal from simple global-scale changes.
+CELL 2 [None]
+from pathlib import Path
+from IPython.display import display
+from schur_analysis_utils_script import (
+    compare_left_action_self_conditions,
+    load_connectivity_matrix,
+    plot_eigenvalue_spectrum,
+)
+
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+TARGET_SPECTRAL_RADIUS = 0.95
+CELL 3 [None]
+## Run the matched comparison
+CELL 4 [None]
+matrix = load_connectivity_matrix(MATRIX_PATH)
+comparison = compare_left_action_self_conditions(
+    matrix,
+    normalization='spectral_radius',
+    target_spectral_radius=TARGET_SPECTRAL_RADIUS,
+)
+display(comparison['summary'])
+CELL 5 [None]
+## Eigenvalue spectra
+CELL 6 [None]
+for variant, result in comparison['analyses'].items():
+    print(f'\n{variant}')
+    plot_eigenvalue_spectrum(result['eigenvalues'], annotate_top=8)
+CELL 7 [None]
+## Upstream-mode summaries
+CELL 8 [None]
+display(comparison['with_self_modes'].head(20))
+display(comparison['no_self_modes'].head(20))
+print(f"Dominant eigenvector overlap: {comparison['dominant_vector_overlap']:.6f}")

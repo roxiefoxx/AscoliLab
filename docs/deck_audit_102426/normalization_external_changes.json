@@ -1,0 +1,35 @@
+{
+  "notebooks_scanned": 2,
+  "notebooks_updated": 2,
+  "executed": false,
+  "changes": [
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\graph_subnetworks\\GSN_connectome_workflow.ipynb",
+      "changed_code_cells": [
+        2
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "99c4d2aed8ec57c2d64b6211d82aeed0c0a654772c4578f76e9fd2ed49333add",
+      "after_sha256": "6b796953ad6d6b9737bf1c818744e1acc920295df0d7fc6433456925eb509829",
+      "changed_source_cells": [
+        2
+      ]
+    },
+    {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\graph_subnetworks\\triad_ablation_stability.ipynb",
+      "changed_code_cells": [
+        2,
+        15
+      ],
+      "outputs_preserved": true,
+      "execution_counts_preserved": true,
+      "before_sha256": "50794372a7f0184521527ef8c08ffbc252a5f4e5ee1617b5f6c08598f4e3d9fd",
+      "after_sha256": "9eecb92bcd4b86eca0144e23e829c18c5c4624f738579111287113859a03dccc",
+      "changed_source_cells": [
+        2,
+        15
+      ]
+    }
+  ]
+}

@@ -69,8 +69,7 @@ def prepare_schur_model(
     """
     frame = load_mij_matrix(csv_path)
     if not include_self:
-        frame = frame.copy()
-        np.fill_diagonal(frame.values, 0.0)
+        frame = frame.mask(np.eye(len(frame), dtype=bool), 0.0)
     A_raw = frame.to_numpy(dtype=float).T
     rho = spectral_radius(A_raw)
     method = normalization.lower().strip()

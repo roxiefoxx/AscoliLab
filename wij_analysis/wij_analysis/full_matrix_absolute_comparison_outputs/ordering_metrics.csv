@@ -1,0 +1,10 @@
+,0
+n_edges,1570.0
+n_forward_edges,1025.0
+n_feedback_edges,545.0
+forward_weight,93161496.5025346
+feedback_weight,1733868.874422382
+total_weight,94895365.37695697
+total_abs_weight,94895365.37695697
+forward_weight_fraction,0.9817286242849179
+forward_abs_weight_fraction,0.9817286242849179

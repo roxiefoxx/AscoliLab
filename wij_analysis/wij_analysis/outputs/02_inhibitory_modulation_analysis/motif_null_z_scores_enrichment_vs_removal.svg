@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="434" viewBox="0 0 1400 434" role="img" aria-label="Null-standardized motif evidence">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="700" fill="#111111">Null-standardized motif evidence</text>
+<text x="24" y="80" font-size="16" font-weight="700" fill="#111111">Motif enrichment null z score</text>
+<text x="24" y="100" font-size="11" fill="#555555">z score of observed count vs shuffled-weight null</text>
+<line x1="409.0" y1="102" x2="409.0" y2="182" stroke="#333333" stroke-width="1"/>
+<line x1="204.0" y1="106" x2="204.0" y2="182" stroke="#d9d9d9" stroke-width="0.8"/>
+<text x="204.0" y="200" text-anchor="middle" font-size="10" fill="#555555">-56.2</text>
+<line x1="409.0" y1="106" x2="409.0" y2="182" stroke="#d9d9d9" stroke-width="0.8"/>
+<text x="409.0" y="200" text-anchor="middle" font-size="10" fill="#555555">0.000</text>
+<line x1="614.0" y1="106" x2="614.0" y2="182" stroke="#d9d9d9" stroke-width="0.8"/>
+<text x="614.0" y="200" text-anchor="middle" font-size="10" fill="#555555">56.2</text>
+<text x="24" y="134" font-size="11" fill="#222222">E I I E loop</text>
+<rect x="409.0" y="124.0" width="183.0" height="10" fill="#1f4e79"/>
+<text x="596.0" y="132.0" text-anchor="start" font-size="9.5" fill="#333333">50.2</text>
+<rect x="409.0" y="137.0" width="179.8" height="10" fill="#b35c1e"/>
+<text x="592.8" y="145.0" text-anchor="start" font-size="9.5" fill="#333333">49.3</text>
+<text x="24" y="168" font-size="11" fill="#222222">I I E disinhibition</text>
+<rect x="409.0" y="158.0" width="100.8" height="10" fill="#1f4e79"/>
+<text x="513.8" y="166.0" text-anchor="start" font-size="9.5" fill="#333333">27.6</text>
+<rect x="409.0" y="171.0" width="95.1" height="10" fill="#b35c1e"/>
+<text x="508.1" y="179.0" text-anchor="start" font-size="9.5" fill="#333333">26.1</text>
+<rect x="204" y="214" width="12" height="12" fill="#1f4e79"/>
+<text x="222" y="224" font-size="10.5" fill="#333333">with_self</text>
+<rect x="309" y="214" width="12" height="12" fill="#b35c1e"/>
+<text x="327" y="224" font-size="10.5" fill="#333333">no_self</text>
+<text x="650" y="80" font-size="16" font-weight="700" fill="#111111">Motif-removal null z score</text>
+<text x="650" y="100" font-size="11" fill="#555555">z score of observed delta real eigenvalue vs matched random edge removals</text>
+<line x1="1090.0" y1="102" x2="1090.0" y2="352" stroke="#333333" stroke-width="1"/>
+<line x1="830.0" y1="106" x2="830.0" y2="352" stroke="#d9d9d9" stroke-width="0.8"/>
+<text x="830.0" y="370" text-anchor="middle" font-size="10" fill="#555555">-5.20</text>
+<line x1="1090.0" y1="106" x2="1090.0" y2="352" stroke="#d9d9d9" stroke-width="0.8"/>
+<text x="1090.0" y="370" text-anchor="middle" font-size="10" fill="#555555">0.000</text>
+<line x1="1350.0" y1="106" x2="1350.0" y2="352" stroke="#d9d9d9" stroke-width="0.8"/>
+<text x="1350.0" y="370" text-anchor="middle" font-size="10" fill="#555555">5.20</text>
+<text x="650" y="134" font-size="11" fill="#222222">E I I E disinhibition</text>
+<rect x="1090.0" y="124.0" width="232.1" height="10" fill="#1f4e79"/>
+<text x="1326.1" y="132.0" text-anchor="start" font-size="9.5" fill="#333333">4.65</text>
+<rect x="1090.0" y="137.0" width="198.0" height="10" fill="#b35c1e"/>
+<text x="1292.0" y="145.0" text-anchor="start" font-size="9.5" fill="#333333">3.96</text>
+<text x="650" y="168" font-size="11" fill="#222222">E E E chains</text>
+<rect x="966.7" y="158.0" width="123.3" height="10" fill="#1f4e79"/>
+<text x="962.7" y="166.0" text-anchor="end" font-size="9.5" fill="#333333">-2.47</text>
+<rect x="901.0" y="171.0" width="189.0" height="10" fill="#b35c1e"/>
+<text x="897.0" y="179.0" text-anchor="end" font-size="9.5" fill="#333333">-3.78</text>
+<text x="650" y="202" font-size="11" fill="#222222">E to E edges</text>
+<rect x="966.7" y="192.0" width="123.3" height="10" fill="#1f4e79"/>
+<text x="962.7" y="200.0" text-anchor="end" font-size="9.5" fill="#333333">-2.47</text>
+<rect x="901.0" y="205.0" width="189.0" height="10" fill="#b35c1e"/>
+<text x="897.0" y="213.0" text-anchor="end" font-size="9.5" fill="#333333">-3.78</text>
+<text x="650" y="236" font-size="11" fill="#222222">I I I chains</text>
+<rect x="1090.0" y="226.0" width="122.7" height="10" fill="#1f4e79"/>
+<text x="1216.7" y="234.0" text-anchor="start" font-size="9.5" fill="#333333">2.46</text>
+<rect x="1090.0" y="239.0" width="118.4" height="10" fill="#b35c1e"/>
+<text x="1212.4" y="247.0" text-anchor="start" font-size="9.5" fill="#333333">2.37</text>
+<text x="650" y="270" font-size="11" fill="#222222">I to I edges</text>
+<rect x="1090.0" y="260.0" width="122.7" height="10" fill="#1f4e79"/>
+<text x="1216.7" y="268.0" text-anchor="start" font-size="9.5" fill="#333333">2.46</text>
+<rect x="1090.0" y="273.0" width="118.4" height="10" fill="#b35c1e"/>
+<text x="1212.4" y="281.0" text-anchor="start" font-size="9.5" fill="#333333">2.37</text>
+<text x="650" y="304" font-size="11" fill="#222222">E I E feedback</text>
+<rect x="1090.0" y="294.0" width="103.4" height="10" fill="#1f4e79"/>
+<text x="1197.4" y="302.0" text-anchor="start" font-size="9.5" fill="#333333">2.07</text>
+<rect x="1090.0" y="307.0" width="95.0" height="10" fill="#b35c1e"/>
+<text x="1189.0" y="315.0" text-anchor="start" font-size="9.5" fill="#333333">1.90</text>
+<text x="650" y="338" font-size="11" fill="#222222">SELF</text>
+<rect x="1015.5" y="328.0" width="74.5" height="10" fill="#1f4e79"/>
+<text x="1011.5" y="336.0" text-anchor="end" font-size="9.5" fill="#333333">-1.49</text>
+<rect x="830" y="384" width="12" height="12" fill="#1f4e79"/>
+<text x="848" y="394" font-size="10.5" fill="#333333">with_self</text>
+<rect x="935" y="384" width="12" height="12" fill="#b35c1e"/>
+<text x="953" y="394" font-size="10.5" fill="#333333">no_self</text>
+<text x="24" y="412" font-size="11" fill="#555555">Removal null: 250 random nonzero edge sets per variant and edge-count match. Finite enrichment z scores only; zero-variance count nulls omitted.</text>
+</svg>

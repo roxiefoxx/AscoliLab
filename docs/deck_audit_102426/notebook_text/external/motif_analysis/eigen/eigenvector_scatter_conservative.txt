@@ -1,0 +1,295 @@
+CELL 1
+## 5b. Log₁₀ Scatter: Left vs. Right Eigenvector
+
+Replotting on log₁₀ scale to spread the cluster of near-zero components and reveal structure across the full dynamic range.
+CELL 2
+# ── Log10 scatter: Left vs Right eigenvector ──────────────────────
+# Add log10 columns (with floor to avoid -inf)
+floor = 1e-8  # floor before log to handle true zeros
+profiles['log10_right_ev'] = np.log10(np.maximum(profiles['right_ev'], floor))
+profiles['log10_left_ev']  = np.log10(np.maximum(profiles['left_ev'], floor))
+
+fig = go.Figure()
+
+# Diagonal reference (equal share in log space)
+log_min = min(profiles['log10_right_ev'].min(), profiles['log10_left_ev'].min()) - 0.2
+log_max = max(profiles['log10_right_ev'].max(), profiles['log10_left_ev'].max()) + 0.2
+fig.add_trace(go.Scatter(
+    x=[log_min, log_max], y=[log_min, log_max],
+    mode='lines', line=dict(color='gray', dash='dash', width=1),
+    showlegend=False, hoverinfo='skip'
+))
+
+for ei_type in ['E', 'I']:
+    mask = profiles['ei'] == ei_type
+    subset = profiles[mask]
+    
+    # Label outliers: top/bottom decile in either axis, or high |asymmetry|
+    q_lo_r = profiles['log10_right_ev'].quantile(0.10)
+    q_hi_r = profiles['log10_right_ev'].quantile(0.90)
+    q_lo_l = profiles['log10_left_ev'].quantile(0.10)
+    q_hi_l = profiles['log10_left_ev'].quantile(0.90)
+    
+    labels = []
+    for n in subset.index:
+        r = subset.loc[n, 'log10_right_ev']
+        l = subset.loc[n, 'log10_left_ev']
+        if (r > q_hi_r or r < q_lo_r or l > q_hi_l or l < q_lo_l
+            or abs(subset.loc[n, 'hub_asymmetry']) > 4):
+            labels.append(n)
+        else:
+            labels.append('')
+    
+    fig.add_trace(go.Scatter(
+        x=subset['log10_right_ev'],
+        y=subset['log10_left_ev'],
+        mode='markers+text',
+        marker=dict(
+            size=9,
+            color=color_map[ei_type],
+            symbol=[shape_map[r] for r in subset['functional_role']],
+            line=dict(width=0.5, color='white')
+        ),
+        text=labels,
+        textposition='top center',
+        textfont=dict(size=7),
+        name=f"{'Excitatory' if ei_type == 'E' else 'Inhibitory'}",
+        hovertemplate=(
+            '<b>%{customdata[0]}</b><br>'
+            'Subregion: %{customdata[1]}<br>'
+            'Right EV: %{customdata[2]:.4e}<br>'
+            'Left EV: %{customdata[3]:.4e}<br>'
+            'log₁₀(Right): %{x:.2f}<br>'
+            'log₁₀(Left): %{y:.2f}<br>'
+            'Hub asymmetry: %{customdata[4]:+.2f}<br>'
+            'Role: %{customdata[5]}'
+            '<extra></extra>'
+        ),
+        customdata=np.column_stack([
+            subset.index,
+            subset['subregion'],
+            subset['right_ev'],
+            subset['left_ev'],
+            subset['hub_asymmetry'],
+            subset['functional_role']
+        ])
+    ))
+
+fig.update_layout(
+    title='Eigenvector Profiles (log₁₀ scale)',
+    xaxis_title='log₁₀(Right Eigenvector) — convergence',
+    yaxis_title='log₁₀(Left Eigenvector) — entry point',
+    width=900, height=800,
+    template='plotly_white',
+    legend=dict(x=0.02, y=0.98),
+    annotations=[
+        dict(x=0.98, y=0.02, xref='paper', yref='paper',
+             text='Above diagonal → Driver<br>Below diagonal → Receiver',
+             showarrow=False, font=dict(size=10, color='gray'),
+             align='right')
+    ]
+)
+
+fig.show()
+
+
+CELL 3
+## 6b. Conservative Hub Asymmetry: Rank-Based and Z-Score Methods
+
+The raw log₂(left/right) ratio is dominated by nodes whose right-EV is near zero, producing extreme asymmetry scores that reflect numerical floors rather than meaningful biological asymmetry. Two more conservative alternatives:
+
+1. **Rank asymmetry**: `rank(left_EV) − rank(right_EV)`, normalized to [−1, +1]. Purely ordinal — immune to magnitude outliers.
+2. **Z-score asymmetry**: `z(log₁₀ left) − z(log₁₀ right)`. Preserves relative magnitude information in log space, but standardized so both vectors contribute equally.
+
+Both are presented as subregion box plots for comparison.
+CELL 4
+# ── Rank-based asymmetry ──────────────────────────────────────────
+# rank() default: ascending, avg ties. Normalize to [-1, 1] by dividing by n/2 and centering
+n = len(profiles)
+profiles['rank_left']  = profiles['left_ev'].rank(ascending=True)
+profiles['rank_right'] = profiles['right_ev'].rank(ascending=True)
+profiles['rank_asymmetry'] = (profiles['rank_left'] - profiles['rank_right']) / (n / 2)
+
+# ── Z-score asymmetry on log10 components ─────────────────────────
+profiles['z_log_left']  = (profiles['log10_left_ev'] - profiles['log10_left_ev'].mean()) / profiles['log10_left_ev'].std()
+profiles['z_log_right'] = (profiles['log10_right_ev'] - profiles['log10_right_ev'].mean()) / profiles['log10_right_ev'].std()
+profiles['z_asymmetry'] = profiles['z_log_left'] - profiles['z_log_right']
+
+# ── Summary comparison ────────────────────────────────────────────
+print("=== Asymmetry Method Comparison ===")
+compare_methods = profiles[['hub_asymmetry', 'rank_asymmetry', 'z_asymmetry']].describe()
+compare_methods.columns = ['Original (log₂ ratio)', 'Rank-based', 'Z-score (log₁₀)']
+display(compare_methods.style.format('{:.3f}'))
+
+# ── Correlation between methods ───────────────────────────────────
+print("\n=== Spearman Correlations Between Asymmetry Methods ===")
+from scipy.stats import spearmanr
+methods = {'Original': profiles['hub_asymmetry'],
+           'Rank': profiles['rank_asymmetry'],
+           'Z-score': profiles['z_asymmetry']}
+for (n1, m1), (n2, m2) in [(a, b) for i, a in enumerate(methods.items()) 
+                                    for b in list(methods.items())[i+1:]]:
+    rho, p = spearmanr(m1, m2)
+    print(f"  {n1} vs {n2}: ρ = {rho:.3f} (p = {p:.2e})")
+CELL 5
+# ── Side-by-side subregion boxplots: Rank vs Z-score ──────────────
+subregion_order = ['DG', 'CA3c', 'CA3', 'CA2', 'CA1', 'EC', 'MEC', 'LEC']
+subregion_colors = {
+    'DG': '#4CAF50', 'CA3c': '#8BC34A', 'CA3': '#CDDC39', 
+    'CA2': '#FFC107', 'CA1': '#FF9800', 
+    'EC': '#9C27B0', 'MEC': '#673AB7', 'LEC': '#3F51B5'
+}
+
+fig = make_subplots(rows=1, cols=2,
+                    subplot_titles=['Rank Asymmetry (rank_left − rank_right)',
+                                    'Z-Score Asymmetry (z_log₁₀_left − z_log₁₀_right)'],
+                    horizontal_spacing=0.08)
+
+for sr in subregion_order:
+    if sr not in profiles['subregion'].values:
+        continue
+    subset = profiles[profiles['subregion'] == sr]
+    color = subregion_colors.get(sr, 'gray')
+    
+    # Rank asymmetry
+    fig.add_trace(go.Box(
+        y=subset['rank_asymmetry'], name=sr,
+        marker_color=color, boxpoints='all',
+        pointpos=0, jitter=0.3,
+        text=subset.index,
+        hovertemplate='<b>%{text}</b><br>Rank asymmetry: %{y:+.2f}<extra></extra>',
+        legendgroup=sr, showlegend=True
+    ), row=1, col=1)
+    
+    # Z-score asymmetry
+    fig.add_trace(go.Box(
+        y=subset['z_asymmetry'], name=sr,
+        marker_color=color, boxpoints='all',
+        pointpos=0, jitter=0.3,
+        text=subset.index,
+        hovertemplate='<b>%{text}</b><br>Z asymmetry: %{y:+.2f}<extra></extra>',
+        legendgroup=sr, showlegend=False
+    ), row=1, col=2)
+
+# Reference lines
+for col in [1, 2]:
+    fig.add_hline(y=0, line_dash='dash', line_color='gray', line_width=1, row=1, col=col)
+
+fig.update_yaxes(title_text='Rank Asymmetry (normalized)', row=1, col=1)
+fig.update_yaxes(title_text='Z-Score Asymmetry', row=1, col=2)
+
+fig.update_layout(
+    title='Conservative Hub Asymmetry by Subregion',
+    width=1200, height=550,
+    template='plotly_white',
+    annotations=[
+        dict(x=-0.02, y=1.0, xref='paper', yref='paper',
+             text='↑ Driver', font=dict(color='green', size=10), showarrow=False),
+        dict(x=-0.02, y=0.0, xref='paper', yref='paper',
+             text='↓ Receiver', font=dict(color='red', size=10), showarrow=False)
+    ]
+)
+
+fig.show()
+CELL 6
+# ── Tables: top drivers and receivers under conservative metrics ──
+cols_conservative = ['subregion', 'ei', 'left_ev', 'right_ev',
+                     'rank_asymmetry', 'z_asymmetry', 'hub_asymmetry']
+
+print("=" * 95)
+print("TOP 10 DRIVERS — Z-Score Asymmetry")
+print("=" * 95)
+display(profiles.nlargest(10, 'z_asymmetry')[cols_conservative]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}',
+                       'rank_asymmetry': '{:+.3f}', 'z_asymmetry': '{:+.2f}',
+                       'hub_asymmetry': '{:+.2f}'}))
+
+print(f"\n{'=' * 95}")
+print("TOP 10 RECEIVERS — Z-Score Asymmetry")
+print("=" * 95)
+display(profiles.nsmallest(10, 'z_asymmetry')[cols_conservative]
+        .style.format({'left_ev': '{:.4f}', 'right_ev': '{:.4f}',
+                       'rank_asymmetry': '{:+.3f}', 'z_asymmetry': '{:+.2f}',
+                       'hub_asymmetry': '{:+.2f}'}))
+CELL 7
+# ── Updated subregion summary with all three metrics ──────────────
+sr_summary_v2 = profiles.groupby('subregion').agg(
+    n_types=('ei', 'count'),
+    n_E=('ei', lambda x: (x == 'E').sum()),
+    n_I=('ei', lambda x: (x == 'I').sum()),
+    median_rank_asym=('rank_asymmetry', 'median'),
+    mean_rank_asym=('rank_asymmetry', 'mean'),
+    median_z_asym=('z_asymmetry', 'median'),
+    mean_z_asym=('z_asymmetry', 'mean'),
+    median_orig_asym=('hub_asymmetry', 'median'),
+).reindex([sr for sr in subregion_order if sr in profiles['subregion'].values])
+
+# Classify net role from z-score (more conservative)
+sr_summary_v2['net_role_z'] = sr_summary_v2['mean_z_asym'].apply(
+    lambda x: 'Driver' if x > 0.3 else ('Receiver' if x < -0.3 else 'Balanced'))
+
+print("=== Subregion Summary (All Asymmetry Methods) ===")
+display(sr_summary_v2.style.format({
+    'median_rank_asym': '{:+.3f}', 'mean_rank_asym': '{:+.3f}',
+    'median_z_asym': '{:+.2f}', 'mean_z_asym': '{:+.2f}',
+    'median_orig_asym': '{:+.2f}'
+}))
+CELL 8
+# ── Scatter: rank asymmetry vs z-score asymmetry (agreement check) ─
+fig = go.Figure()
+
+for ei_type in ['E', 'I']:
+    mask = profiles['ei'] == ei_type
+    subset = profiles[mask]
+    
+    fig.add_trace(go.Scatter(
+        x=subset['rank_asymmetry'],
+        y=subset['z_asymmetry'],
+        mode='markers+text',
+        marker=dict(size=8, color=color_map[ei_type],
+                    line=dict(width=0.5, color='white')),
+        text=[n if (abs(subset.loc[n, 'rank_asymmetry']) > 0.6 or 
+                    abs(subset.loc[n, 'z_asymmetry']) > 2.0)
+              else '' for n in subset.index],
+        textposition='top center',
+        textfont=dict(size=7),
+        name=f"{'Excitatory' if ei_type == 'E' else 'Inhibitory'}",
+        hovertemplate=(
+            '<b>%{customdata[0]}</b><br>'
+            'Rank asym: %{x:+.3f}<br>'
+            'Z-score asym: %{y:+.2f}<br>'
+            'Original: %{customdata[1]:+.2f}'
+            '<extra></extra>'
+        ),
+        customdata=np.column_stack([subset.index, subset['hub_asymmetry']])
+    ))
+
+fig.add_hline(y=0, line_dash='dot', line_color='gray', line_width=0.5)
+fig.add_vline(x=0, line_dash='dot', line_color='gray', line_width=0.5)
+
+fig.update_layout(
+    title='Agreement Between Conservative Asymmetry Methods',
+    xaxis_title='Rank Asymmetry (ordinal)',
+    yaxis_title='Z-Score Asymmetry (log₁₀-standardized)',
+    width=800, height=650,
+    template='plotly_white'
+)
+
+fig.show()
+
+rho, p = spearmanr(profiles['rank_asymmetry'], profiles['z_asymmetry'])
+print(f"\nSpearman ρ between rank and z-score asymmetry: {rho:.3f} (p = {p:.2e})")
+print("High agreement → both methods identify the same driver/receiver structure.")
+print("Disagreements highlight nodes where magnitude vs. rank give different pictures.")
+CELL 9
+# ── Export updated profiles with conservative metrics ─────────────
+export_cols_v2 = ['subregion', 'ei', 'population',
+                  'right_ev', 'left_ev', 
+                  'log10_right_ev', 'log10_left_ev',
+                  'rank_right', 'rank_left',
+                  'hub_asymmetry', 'rank_asymmetry', 'z_asymmetry',
+                  'functional_role',
+                  'in_degree', 'out_degree', 'in_strength', 'out_strength', 'net_input']
+
+profiles[export_cols_v2].to_csv('output/eigenvector_profiles_72_v2.csv')
+print(f"Exported updated profiles with conservative asymmetry metrics.")

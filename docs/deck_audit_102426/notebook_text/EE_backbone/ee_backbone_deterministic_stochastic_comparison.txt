@@ -1,0 +1,969 @@
+CELL 1 [None]
+# E-to-E backbone deterministic and stochastic comparison
+
+This notebook branches from the original E-to-E method comparison without changing it. It keeps a lean deterministic set and adds stochastic path-finding methods that ask a different question: not only "which path maximizes weight?" but also "which edges and termini repeatedly appear under probabilistic flow?"
+
+The deterministic methods are:
+
+1. `greedy_tree_path`
+2. `maximum_spanning_tree`
+3. `branch_and_bound`
+4. `milp_subtour_elimination`
+5. `feedback_arc_ordering`
+
+The stochastic methods are:
+
+1. `weighted_random_walk_ensemble`
+2. `monte_carlo_tree_search`
+3. `boltzmann_path_sampling`
+
+`feedback_arc_ordering` is deterministic but answers a different question from the other four: it maximizes forward-pointing edge weight over a global vertex ordering rather than selecting a single walk, so it scores every positive edge instead of only the edges of one path (Vahidi 2025, arXiv:2506.13799).
+
+All methods use the same E-to-E graph, positive off-diagonal transition weights, and shared output schema. Diagonal/self entries are ignored. Because the methods do not all optimize `summed_weight`, `method_summary.csv` carries an `objective` column and a `comparable_on_summed_weight` flag; read them before ranking.
+CELL 2 [None]
+## Setup
+
+This notebook uses `matrices/mij_EE_matrix.csv`, the same E-to-E input matrix used by the canonical comparison notebook. Outputs are written to `ee_backbone_stochastic_comparison_outputs/` so the original analysis outputs remain untouched.
+
+`milp_subtour_elimination` requires PuLP/CBC. If PuLP is unavailable in the current kernel, install it or skip the MILP cell until the solver environment is ready.
+CELL 3 [1]
+from pathlib import Path
+
+try:
+    import matplotlib.pyplot as plt
+except ImportError:
+    plt = None
+
+import pandas as pd
+
+from ee_backbone_analysis import (
+    EPS,
+    best_mst_path_from_seed,
+    branch_bound_path,
+    build_milp_benchmark_table,
+    build_wide_comparison,
+    build_tree_adjacency,
+    edges_from_path,
+    greedy_path,
+    maximum_spanning_tree_edges,
+    milp_subtour_elimination_path,
+    path_to_records,
+    prepare_excitatory_matrix_data,
+    summarize_methods,
+    write_setup_outputs,
+)
+from ee_backbone_ordering import (
+    dyad_preserving_null_forward_fraction,
+    feedback_arc_ordering,
+    ordering_edge_table,
+    ordering_path_records,
+    permutation_null_forward_fraction,
+)
+from ee_backbone_stochastic_methods import (
+    boltzmann_path_sampling,
+    combine_frequency_tables,
+    monte_carlo_tree_search_path,
+    weighted_random_walk_path_ensemble,
+)
+
+INPUT_CSV = Path("matrices/mij_EE_matrix.csv")
+OUTDIR = Path("ee_backbone_stochastic_comparison_outputs")
+
+BB_TIME_LIMIT_PER_SEED = 0.25
+BB_NODE_LIMIT_PER_SEED = 50_000
+MILP_TIME_LIMIT_PER_SEED = 30
+
+RANDOM_WALK_N_WALKS = 2_000
+RANDOM_WALK_WEIGHT_POWER = 1.0
+RANDOM_WALK_STOP_PROBABILITY = 0.05
+
+MCTS_ITERATIONS = 1_500
+MCTS_EXPLORATION_WEIGHT = 1.4
+MCTS_ROLLOUT_TEMPERATURE = 0.35
+
+BOLTZMANN_N_SAMPLES = 2_000
+BOLTZMANN_TEMPERATURE = 0.25
+BOLTZMANN_STOP_PROBABILITY = 0.02
+
+ORDERING_RESTARTS = 50
+ORDERING_NULL_DRAWS = 2_000
+# Exact LOP per surrogate; 100 is the standard used across the corrections pass.
+DYAD_NULL_DRAWS = 100
+
+RANDOM_SEED = 2026
+
+CELL 4 [None]
+## Data preparation
+
+This section prepares the shared graph. Every row/column label in `mij_EE_matrix.csv` is treated as an excitatory node. Negative weights, zero weights, and diagonal entries are excluded from candidate transitions so every selected edge represents a positive transition between distinct excitatory neurons.
+CELL 5 [2]
+data = prepare_excitatory_matrix_data(INPUT_CSV, eps=EPS)
+write_setup_outputs(data, OUTDIR)
+
+print(f"E-to-E matrix: {data.full_matrix.shape[0]} x {data.full_matrix.shape[1]}")
+print(f"Excitatory nodes retained: {len(data.excitatory_nodes)}")
+print(f"Positive E-to-E transitions retained: {(data.transition_weights > EPS).sum()}")
+print(f"Positive directed E-to-E transition edges retained: {sum(len(v) for v in data.adjacency.values())}")
+
+E-to-E matrix: 32 x 32
+Excitatory nodes retained: 32
+Positive E-to-E transitions retained: 355
+Positive directed E-to-E transition edges retained: 355
+
+
+CELL 6 [None]
+## Deterministic method 1: Greedy tree/path
+
+The greedy path is the local baseline. Starting from each seed, it repeatedly chooses the largest positive outgoing transition to an unvisited excitatory neuron. It is deterministic, fast, and easy to interpret. Its weakness is also clear: one locally dominant edge can steer the path into a region that prevents a better downstream sequence.
+CELL 7 [3]
+greedy_results = []
+greedy_edges = []
+
+for seed in range(len(data.excitatory_nodes)):
+    path = greedy_path(seed, data)
+    method = "greedy_tree_path"
+    greedy_results.append(path_to_records(seed, method, path, data))
+    greedy_edges.extend(edges_from_path(seed, method, path, data))
+
+greedy_df = pd.DataFrame(greedy_results)
+greedy_df.head()
+
+
+             method                seed  length_edges  n_nodes_visited  \
+0  greedy_tree_path       CA1 Pyramidal            15               16   
+1  greedy_tree_path  CA1 Radiatum Giant            15               16   
+2  greedy_tree_path       CA2 Pyramidal            16               17   
+3  greedy_tree_path         CA3 Granule            15               16   
+4  greedy_tree_path       CA3 Pyramidal            15               16   
+
+   transition_weight_sum  summed_weight                  terminus  \
+0           70463.834562   70463.834562        CA1 Radiatum Giant   
+1           70212.697680   70212.697680             CA3 Pyramidal   
+2           98803.647145   98803.647145        CA1 Radiatum Giant   
+3          118053.762424  118053.762424        CA1 Radiatum Giant   
+4          110967.272953  110967.272953  DG Hilar Ectopic Granule   
+
+                                                path  
+0  CA1 Pyramidal -> MEC LV VI Pyramidal Polymorph...  
+1  CA1 Radiatum Giant -> CA1 Pyramidal -> MEC LV ...  
+2  CA2 Pyramidal -> CA1 Pyramidal -> MEC LV VI Py...  
+3  CA3 Granule -> CA3c Pyramidal -> CA1 Pyramidal...  
+4  CA3 Pyramidal -> CA2 Pyramidal -> CA1 Pyramida...  
+CELL 8 [None]
+## Deterministic method 2: Maximum spanning tree
+
+The maximum spanning tree method first builds an undirected high-weight skeleton by taking the stronger direction for each pair of excitatory neurons. It then extracts the best seed-specific path inside that tree. This method is not a directed path optimum; it is a sparse structural backbone that helps reveal broad corridors of strong pairwise connectivity.
+CELL 9 [4]
+mst_edges = maximum_spanning_tree_edges(data.transition_weights)
+tree_adj = build_tree_adjacency(len(data.excitatory_nodes), mst_edges)
+
+mst_results = []
+mst_path_edges = []
+for seed in range(len(data.excitatory_nodes)):
+    path = best_mst_path_from_seed(seed, tree_adj, data)
+    method = "maximum_spanning_tree"
+    mst_results.append(path_to_records(seed, method, path, data))
+    mst_path_edges.extend(edges_from_path(seed, method, path, data))
+
+mst_df = pd.DataFrame(mst_results)
+mst_df.head()
+
+
+                  method                seed  length_edges  n_nodes_visited  \
+0  maximum_spanning_tree       CA1 Pyramidal             6                7   
+1  maximum_spanning_tree  CA1 Radiatum Giant             3                4   
+2  maximum_spanning_tree       CA2 Pyramidal             3                4   
+3  maximum_spanning_tree         CA3 Granule             7                8   
+4  maximum_spanning_tree       CA3 Pyramidal             4                5   
+
+   transition_weight_sum  summed_weight                         terminus  \
+0           58407.132798   58407.132798                      CA3 Granule   
+1           99174.254566   99174.254566  MEC LV VI Pyramidal Polymorphic   
+2          101386.520981  101386.520981  MEC LV VI Pyramidal Polymorphic   
+3          111573.689757  111573.689757  MEC LV VI Pyramidal Polymorphic   
+4          113853.823042  113853.823042  MEC LV VI Pyramidal Polymorphic   
+
+                                                path  
+0  CA1 Pyramidal -> CA3c Pyramidal -> DG Granule ...  
+1  CA1 Radiatum Giant -> CA3c Pyramidal -> CA1 Py...  
+2  CA2 Pyramidal -> CA3c Pyramidal -> CA1 Pyramid...  
+3  CA3 Granule -> MEC LII Stellate -> EC LI II Mu...  
+4  CA3 Pyramidal -> CA2 Pyramidal -> CA3c Pyramid...  
+CELL 10 [None]
+## Deterministic method 3: Branch-and-bound
+
+Branch-and-bound searches directed simple paths while pruning partial paths whose optimistic upper bound cannot beat the current best solution. When it finishes completely it is exact. With time or node-count guardrails, as used here, it should be read as a strong bounded search rather than a certificate of optimality.
+CELL 11 [5]
+bb_results = []
+bb_edges = []
+
+for seed in range(len(data.excitatory_nodes)):
+    path, score, states, status = branch_bound_path(
+        seed,
+        data,
+        time_limit=BB_TIME_LIMIT_PER_SEED,
+        node_limit=BB_NODE_LIMIT_PER_SEED,
+    )
+    method = "branch_and_bound"
+    bb_results.append(
+        path_to_records(
+            seed,
+            method,
+            path,
+            data,
+            {
+                "bb_states_seen": states,
+                "bb_status": status,
+                "bb_score": score,
+            },
+        )
+    )
+    bb_edges.extend(edges_from_path(seed, method, path, data))
+
+bb_df = pd.DataFrame(bb_results)
+bb_df.head()
+
+
+             method                seed  length_edges  n_nodes_visited  \
+0  branch_and_bound       CA1 Pyramidal            28               29   
+1  branch_and_bound  CA1 Radiatum Giant            29               30   
+2  branch_and_bound       CA2 Pyramidal            28               29   
+3  branch_and_bound         CA3 Granule            30               31   
+4  branch_and_bound       CA3 Pyramidal            27               28   
+
+   transition_weight_sum  summed_weight            terminus  \
+0          141382.369477  141382.369477         CA3 Granule   
+1          141434.895546  141434.895546         CA3 Granule   
+2          125961.920981  125961.920981  CA1 Radiatum Giant   
+3          217874.044016  217874.044016  CA1 Radiatum Giant   
+4          134924.381927  134924.381927            DG Mossy   
+
+                                                path  bb_states_seen  \
+0  CA1 Pyramidal -> MEC LV VI Pyramidal Polymorph...           50000   
+1  CA1 Radiatum Giant -> CA1 Pyramidal -> MEC LV ...           50000   
+2  CA2 Pyramidal -> CA1 Pyramidal -> MEC LV VI Py...           50000   
+3  CA3 Granule -> CA3c Pyramidal -> CA1 Pyramidal...           50000   
+4  CA3 Pyramidal -> CA2 Pyramidal -> CA1 Pyramida...           50000   
+
+    bb_status       bb_score  
+0  node_limit  141382.369477  
+1  node_limit  141434.895546  
+2  node_limit  125961.920981  
+3  node_limit  217874.044016  
+4  node_limit  134924.381927  
+CELL 12 [None]
+## Deterministic method 4: MILP with subtour elimination
+
+The MILP directly models the maximum-weight simple directed path from each seed. Binary edge and node variables decide which transitions and nodes enter the path; order variables eliminate subtours. The solver status needs care: `pulp.LpStatus[problem.status]` reports `Optimal` both when CBC proves optimality and when it stops on the time limit with an incumbent, so `milp_proven_optimal` (read from `problem.sol_status`) is the field to trust. Only seeds where it is True are certified benchmarks.
+CELL 13 [6]
+milp_results = []
+milp_edges = []
+
+try:
+    for seed in range(len(data.excitatory_nodes)):
+        (
+            path,
+            score,
+            status,
+            objective,
+            proven_optimal,
+        ) = milp_subtour_elimination_path(
+            seed,
+            data,
+            time_limit=MILP_TIME_LIMIT_PER_SEED,
+        )
+        method = "milp_subtour_elimination"
+        milp_results.append(
+            path_to_records(
+                seed,
+                method,
+                path,
+                data,
+                {
+                    "milp_status": status,
+                    "milp_score": score,
+                    "milp_objective": objective,
+                    "milp_time_limit_seconds": MILP_TIME_LIMIT_PER_SEED,
+                    "milp_proven_optimal": proven_optimal,
+                },
+            )
+        )
+        milp_edges.extend(edges_from_path(seed, method, path, data))
+except ImportError as exc:
+    print(f"Skipping milp_subtour_elimination because PuLP is unavailable: {exc}")
+
+milp_df = pd.DataFrame(milp_results)
+if not milp_df.empty:
+    n_proven = int(milp_df['milp_proven_optimal'].sum())
+    print(f"MILP: {n_proven} of {len(milp_df)} seeds PROVEN optimal.")
+milp_df.head()
+
+MILP: 30 of 32 seeds PROVEN optimal.
+
+
+
+                     method                seed  length_edges  \
+0  milp_subtour_elimination       CA1 Pyramidal            29   
+1  milp_subtour_elimination  CA1 Radiatum Giant            28   
+2  milp_subtour_elimination       CA2 Pyramidal            28   
+3  milp_subtour_elimination         CA3 Granule            29   
+4  milp_subtour_elimination       CA3 Pyramidal            28   
+
+   n_nodes_visited  transition_weight_sum  summed_weight  \
+0               30          155964.945692  155964.945692   
+1               29          148527.967630  148527.967630   
+2               29          217745.478572  217745.478572   
+3               30          224463.251854  224463.251854   
+4               29          224462.309835  224462.309835   
+
+                   terminus  \
+0               CA3 Granule   
+1               CA3 Granule   
+2  DG Hilar Ectopic Granule   
+3  DG Hilar Ectopic Granule   
+4  DG Hilar Ectopic Granule   
+
+                                                path             milp_status  \
+0  CA1 Pyramidal -> MEC LV VI Pyramidal Polymorph...  Optimal Solution Found   
+1  CA1 Radiatum Giant -> CA1 Pyramidal -> MEC LV ...          Solution Found   
+2  CA2 Pyramidal -> CA3 Pyramidal -> CA3c Pyramid...  Optimal Solution Found   
+3  CA3 Granule -> CA3 Pyramidal -> CA2 Pyramidal ...  Optimal Solution Found   
+4  CA3 Pyramidal -> CA2 Pyramidal -> CA3c Pyramid...  Optimal Solution Found   
+
+      milp_score  milp_objective  milp_time_limit_seconds  milp_proven_optimal  
+0  155964.945692   155964.945692                       30                 True  
+1  148527.967630   148527.967630                       30                False  
+2  217745.478572   217745.478572                       30                 True  
+3  224463.251854   224463.251854                       30                 True  
+4  224462.309835   224462.309835                       30                 True  
+CELL 14 [None]
+## Deterministic method 5: Feedback-arc ordering
+
+The four methods above each select one walk. This one selects an ordering of all 32 excitatory types that maximizes the total weight of forward-pointing edges, i.e. minimizes the weight of the feedback arc set. It therefore scores every positive transition against the ordering rather than only the transitions belonging to one path.
+
+The search follows Vahidi (2025): a weighted Eades-Lin-Smyth greedy construction, gain-aware local refinement by best-position reinsertion, and exact decomposition over strongly connected components (all edges between distinct SCCs can be made forward at once by ordering the condensation topologically, so feedback weight is only ever incurred within an SCC). Randomized restarts are added because refinement converges to a local optimum of the reinsertion neighbourhood.
+
+Once the ordering is fixed the forward-edge subgraph is acyclic, so the per-seed maximum-weight forward path is exact in `O(V + E)`. Those paths are reported for schema compatibility only: they are shorter and lighter than the free-path methods by construction, because a seed placed late in the ordering has few forward options while the MILP may move backward through the ordering freely. Judge this method by its forward-weight fraction against the permutation null, not by `summed_weight`.
+
+Reference: Vahidi, S. (2025). *Feedforward Ordering in Neural Connectomes via Feedback Arc Minimization.* arXiv:2506.13799.
+
+CELL 15 [7]
+ordering = feedback_arc_ordering(data, n_restarts=ORDERING_RESTARTS, random_seed=RANDOM_SEED)
+ordering_null = permutation_null_forward_fraction(
+    data.transition_weights,
+    ordering.metrics["forward_weight_fraction"],
+    n_null=ORDERING_NULL_DRAWS,
+    random_seed=RANDOM_SEED,
+)
+ordering_results, ordering_edges = ordering_path_records(ordering, data)
+ordering_df = pd.DataFrame(ordering_results)
+
+print(f"SCCs: {len(ordering.scc_sizes)}  sizes: {ordering.scc_sizes}")
+print(f"forward-weight fraction: {ordering.metrics['forward_weight_fraction']:.4f}")
+print(f"feedback weight: {ordering.metrics['feedback_weight']:,.1f} "
+      f"across {ordering.metrics['n_feedback_edges']} of {ordering.metrics['n_edges']} edges")
+print(f"permutation null mean: {ordering_null['null_mean_forward_fraction']:.4f} "
+      f"(sd {ordering_null['null_sd_forward_fraction']:.4f}), "
+      f"empirical p = {ordering_null['empirical_p_forward_fraction']:.4g}")
+
+ordering_df.head()
+
+
+# --- Corrections pass 2026-09-17 -------------------------------------------
+# The permutation null above asks only "is this ordering better than a random
+# ordering". The answer is yes for any graph with any feedforward structure at
+# all, so it tests nothing about this connectome. The null below preserves every
+# node's in-degree and out-degree AND the mutual/asymmetric dyad census, and
+# orders each surrogate with the same exact LOP solver used on the observed
+# graph. Report this one.
+#
+# Two failure modes it fixes. A plain directed edge swap destroys roughly 60% of
+# the mutual dyads, and a mutual dyad contributes one backward edge under ANY
+# ordering, so the old surrogate was artificially easy to make feedforward. And
+# a heuristic on the observed side with a heuristic on the null side does not
+# cancel -- the gap to the optimum differs between the two ensembles.
+#
+# `z_vs_null_upper_bound` is the conservative figure: the certified observed
+# optimum against each surrogate's MILP dual bound rather than its incumbent.
+ordering_dyad_null = dyad_preserving_null_forward_fraction(
+    data.transition_weights,
+    ordering.metrics["forward_weight_fraction"],
+    n_null=DYAD_NULL_DRAWS,
+    random_seed=2026,
+)
+
+print()
+print("degree- and dyad-preserving null (exact LOP on both sides)")
+print(f"observed forward-weight fraction: "
+      f"{ordering.metrics['forward_weight_fraction']:.6f}")
+for key, value in ordering_dyad_null.items():
+    print(f"  {key:36s} {value}")
+
+SCCs: 1  sizes: [32]
+forward-weight fraction: 0.9496
+feedback weight: 39,719.2 across 147 of 355 edges
+permutation null mean: 0.4983 (sd 0.1219), empirical p = 0.0004998
+
+
+
+degree- and dyad-preserving null (exact LOP on both sides)
+observed forward-weight fraction: 0.949604
+  null_n                               100
+  null_model                           in/out-degree and dyad-census preserving rewire, exact LOP ordering
+  null_dyad_census_preserved           True
+  null_mean_forward_fraction           0.9441243021655691
+  null_sd_forward_fraction             0.005649301667023637
+  null_max_forward_fraction            0.9552937093103624
+  z_forward_fraction                   0.9699582113579106
+  empirical_p_forward_fraction         0.16831683168316833
+  null_mean_upper_bound                0.9441243021655691
+  null_sd_upper_bound                  0.005649301667023637
+  z_vs_null_upper_bound                0.9699582113579106
+  empirical_p_vs_null_upper_bound      0.16831683168316833
+
+
+CELL 16 [None]
+## Stochastic method 1: Weighted random-walk / diffusion path ensemble
+
+This method samples many simple paths from each seed. At each node, outgoing transitions are chosen with probability proportional to edge weight. This is the closest stochastic complement to connectomics-style diffusion/random-walk communication: rather than selecting only one optimum, it estimates which edges, terminal nodes, and path weights are likely under locally weighted flow.
+
+The reported path is the best sampled path for compatibility with the deterministic table. The more important stochastic diagnostics are the mean sampled score, terminal entropy, number of unique terminals, and edge visit frequencies.
+CELL 17 [8]
+random_walk_results = []
+random_walk_edges = []
+random_walk_edge_frequencies = []
+random_walk_terminal_distributions = []
+
+for seed in range(len(data.excitatory_nodes)):
+    path, diagnostics, edge_frequency, terminal_distribution = weighted_random_walk_path_ensemble(
+        seed,
+        data,
+        n_walks=RANDOM_WALK_N_WALKS,
+        weight_power=RANDOM_WALK_WEIGHT_POWER,
+        stop_probability=RANDOM_WALK_STOP_PROBABILITY,
+        random_seed=RANDOM_SEED,
+    )
+    method = "weighted_random_walk_ensemble"
+    random_walk_results.append(path_to_records(seed, method, path, data, diagnostics))
+    random_walk_edges.extend(edges_from_path(seed, method, path, data))
+    random_walk_edge_frequencies.append(edge_frequency)
+    random_walk_terminal_distributions.append(terminal_distribution)
+
+random_walk_df = pd.DataFrame(random_walk_results)
+random_walk_df.head()
+
+
+                          method                seed  length_edges  \
+0  weighted_random_walk_ensemble       CA1 Pyramidal            22   
+1  weighted_random_walk_ensemble  CA1 Radiatum Giant            24   
+2  weighted_random_walk_ensemble       CA2 Pyramidal            20   
+3  weighted_random_walk_ensemble         CA3 Granule            25   
+4  weighted_random_walk_ensemble       CA3 Pyramidal            21   
+
+   n_nodes_visited  transition_weight_sum  summed_weight            terminus  \
+0               23          134815.916340  134815.916340         CA3 Granule   
+1               25          137057.593377  137057.593377       CA3 Pyramidal   
+2               21          196150.415417  196150.415417         CA3 Granule   
+3               26          206408.986659  206408.986659  CA1 Radiatum Giant   
+4               22          196426.953505  196426.953505         CA3 Granule   
+
+                                                path  best_sample_score  \
+0  CA1 Pyramidal -> MEC LV VI Pyramidal Polymorph...      134815.916340   
+1  CA1 Radiatum Giant -> CA1 Pyramidal -> MEC LV ...      137057.593377   
+2  CA2 Pyramidal -> CA3c Pyramidal -> CA1 Pyramid...      196150.415417   
+3  CA3 Granule -> CA3c Pyramidal -> CA1 Pyramidal...      206408.986659   
+4  CA3 Pyramidal -> CA2 Pyramidal -> DG Mossy -> ...      196426.953505   
+
+   mean_sample_score  median_sample_score  sample_score_std  \
+0       34800.020194         19348.891989      31835.039179   
+1       33758.681592         17380.523214      31901.590441   
+2       67223.957262         65589.654774      48312.425266   
+3       79193.892654         89938.504158      45512.755603   
+4       69980.999363         60962.232019      47054.405309   
+
+   terminal_entropy_bits  top_edge_visit_probability  \
+0               3.577782                      0.2325   
+1               4.090831                      1.0000   
+2               3.860301                      0.4235   
+3               3.917895                      0.6870   
+4               4.066637                      0.3805   
+
+   n_unique_terminals_sampled  n_unique_edges_sampled  n_walks  weight_power  \
+0                          31                     335     2000           1.0   
+1                          31                     335     2000           1.0   
+2                          31                     341     2000           1.0   
+3                          31                     345     2000           1.0   
+4                          30                     333     2000           1.0   
+
+   stop_probability  
+0              0.05  
+1              0.05  
+2              0.05  
+3              0.05  
+4              0.05  
+CELL 18 [None]
+## Stochastic method 2: Monte Carlo tree search
+
+Monte Carlo tree search uses repeated simulations to decide which path prefixes deserve more attention. It balances exploitation of high-scoring prefixes with exploration of under-sampled alternatives using an upper-confidence rule. This is useful when the search tree is too large to exhaustively enumerate but you still want a directed search process rather than independent random samples.
+CELL 19 [9]
+mcts_results = []
+mcts_edges = []
+
+for seed in range(len(data.excitatory_nodes)):
+    path, diagnostics = monte_carlo_tree_search_path(
+        seed,
+        data,
+        iterations=MCTS_ITERATIONS,
+        exploration_weight=MCTS_EXPLORATION_WEIGHT,
+        rollout_temperature=MCTS_ROLLOUT_TEMPERATURE,
+        random_seed=RANDOM_SEED,
+    )
+    method = "monte_carlo_tree_search"
+    mcts_results.append(path_to_records(seed, method, path, data, diagnostics))
+    mcts_edges.extend(edges_from_path(seed, method, path, data))
+
+mcts_df = pd.DataFrame(mcts_results)
+mcts_df.head()
+
+
+                    method                seed  length_edges  n_nodes_visited  \
+0  monte_carlo_tree_search       CA1 Pyramidal            20               21   
+1  monte_carlo_tree_search  CA1 Radiatum Giant            28               29   
+2  monte_carlo_tree_search       CA2 Pyramidal            26               27   
+3  monte_carlo_tree_search         CA3 Granule            25               26   
+4  monte_carlo_tree_search       CA3 Pyramidal            25               26   
+
+   transition_weight_sum  summed_weight                  terminus  \
+0          135092.468787  135092.468787               CA3 Granule   
+1          139525.164025  139525.164025               CA3 Granule   
+2          201723.266442  201723.266442               CA3 Granule   
+3          211418.799598  211418.799598        CA1 Radiatum Giant   
+4          205742.853667  205742.853667  DG Hilar Ectopic Granule   
+
+                                                path  mcts_iterations  \
+0  CA1 Pyramidal -> MEC LV VI Pyramidal Polymorph...             1500   
+1  CA1 Radiatum Giant -> CA1 Pyramidal -> LEC LVI...             1500   
+2  CA2 Pyramidal -> CA3c Pyramidal -> CA1 Pyramid...             1500   
+3  CA3 Granule -> CA3c Pyramidal -> CA1 Pyramidal...             1500   
+4  CA3 Pyramidal -> CA3c Pyramidal -> CA1 Pyramid...             1500   
+
+   mcts_exploration_weight  mcts_rollout_temperature  mcts_states_visited  \
+0                      1.4                      0.35                 1477   
+1                      1.4                      0.35                 1471   
+2                      1.4                      0.35                 1470   
+3                      1.4                      0.35                 1470   
+4                      1.4                      0.35                 1457   
+
+   mcts_best_score  
+0    135092.468787  
+1    139525.164025  
+2    201723.266442  
+3    211418.799598  
+4    205742.853667  
+CELL 20 [None]
+## Stochastic method 3: Boltzmann path sampling
+
+Boltzmann path sampling draws paths from a softmax over outgoing edge weights. The temperature controls how deterministic the walk is. At low temperature, the sampler behaves more like greedy selection; at high temperature, it explores more alternatives. This makes it a useful sensitivity analysis: if the same edges dominate across temperatures or samples, the backbone choice is less likely to be a fragile artifact of one deterministic rule.
+CELL 21 [10]
+boltzmann_results = []
+boltzmann_edges = []
+boltzmann_edge_frequencies = []
+boltzmann_terminal_distributions = []
+
+for seed in range(len(data.excitatory_nodes)):
+    path, diagnostics, edge_frequency, terminal_distribution = boltzmann_path_sampling(
+        seed,
+        data,
+        n_samples=BOLTZMANN_N_SAMPLES,
+        temperature=BOLTZMANN_TEMPERATURE,
+        stop_probability=BOLTZMANN_STOP_PROBABILITY,
+        random_seed=RANDOM_SEED,
+    )
+    method = "boltzmann_path_sampling"
+    boltzmann_results.append(path_to_records(seed, method, path, data, diagnostics))
+    boltzmann_edges.extend(edges_from_path(seed, method, path, data))
+    boltzmann_edge_frequencies.append(edge_frequency)
+    boltzmann_terminal_distributions.append(terminal_distribution)
+
+boltzmann_df = pd.DataFrame(boltzmann_results)
+boltzmann_df.head()
+
+
+                    method                seed  length_edges  n_nodes_visited  \
+0  boltzmann_path_sampling       CA1 Pyramidal            21               22   
+1  boltzmann_path_sampling  CA1 Radiatum Giant            21               22   
+2  boltzmann_path_sampling       CA2 Pyramidal            19               20   
+3  boltzmann_path_sampling         CA3 Granule            21               22   
+4  boltzmann_path_sampling       CA3 Pyramidal            21               22   
+
+   transition_weight_sum  summed_weight                  terminus  \
+0          142391.574665  142391.574665               CA3 Granule   
+1          140081.015059  140081.015059               CA3 Granule   
+2          196634.897037  196634.897037               CA3 Granule   
+3          210108.597014  210108.597014        CA1 Radiatum Giant   
+4          211265.641315  211265.641315  DG Hilar Ectopic Granule   
+
+                                                path  best_sample_score  \
+0  CA1 Pyramidal -> MEC LV VI Pyramidal Polymorph...      142391.574665   
+1  CA1 Radiatum Giant -> CA1 Pyramidal -> MEC LV ...      140081.015059   
+2  CA2 Pyramidal -> CA3c Pyramidal -> CA1 Pyramid...      196634.897037   
+3  CA3 Granule -> CA3c Pyramidal -> CA1 Pyramidal...      210108.597014   
+4  CA3 Pyramidal -> CA2 Pyramidal -> CA3 Granule ...      211265.641315   
+
+   mean_sample_score  median_sample_score  sample_score_std  \
+0       59915.265310         63943.520113      36269.746762   
+1       59832.483204         64118.136351      35888.414735   
+2       84001.110929         92565.832986      46611.297740   
+3      115782.437898        115189.287292      42694.645481   
+4       87458.976804         91145.738677      45648.069351   
+
+   terminal_entropy_bits  top_edge_visit_probability  \
+0               2.569245                      0.6705   
+1               3.219378                      1.0000   
+2               2.490076                      0.6200   
+3               2.522263                      0.9855   
+4               3.278139                      0.5875   
+
+   n_unique_terminals_sampled  n_unique_edges_sampled  n_samples  temperature  \
+0                          31                     337       2000         0.25   
+1                          31                     332       2000         0.25   
+2                          30                     341       2000         0.25   
+3                          31                     342       2000         0.25   
+4                          30                     336       2000         0.25   
+
+   stop_probability  
+0              0.02  
+1              0.02  
+2              0.02  
+3              0.02  
+4              0.02  
+CELL 22 [None]
+## Combine and write outputs
+
+This section combines all deterministic and stochastic best-path records into one comparison table. Separate frequency tables preserve the ensemble information for the random-walk and Boltzmann methods.
+CELL 23 [11]
+OUTDIR.mkdir(exist_ok=True)
+comparison = pd.concat(
+    [
+        greedy_df,
+        mst_df,
+        bb_df,
+        milp_df,
+        ordering_df,
+        random_walk_df,
+        mcts_df,
+        boltzmann_df,
+    ],
+    ignore_index=True,
+)
+edge_table = pd.DataFrame(
+    greedy_edges
+    + mst_path_edges
+    + bb_edges
+    + milp_edges
+    + ordering_edges
+    + random_walk_edges
+    + mcts_edges
+    + boltzmann_edges
+)
+
+wide = build_wide_comparison(comparison)
+method_summary = summarize_methods(comparison)
+milp_benchmark = build_milp_benchmark_table(comparison)
+
+comparison.to_csv(OUTDIR / "method_comparison_long.csv", index=False)
+wide.to_csv(OUTDIR / "method_comparison_wide.csv", index=False)
+edge_table.to_csv(OUTDIR / "all_methods_edges.csv", index=False)
+method_summary.to_csv(OUTDIR / "method_summary.csv", index=False)
+if not milp_benchmark.empty:
+    milp_benchmark.to_csv(OUTDIR / "milp_benchmark_gaps.csv", index=False)
+
+edge_frequency = combine_frequency_tables(
+    random_walk_edge_frequencies + boltzmann_edge_frequencies,
+    "edge_frequency",
+)
+terminal_distribution = combine_frequency_tables(
+    random_walk_terminal_distributions + boltzmann_terminal_distributions,
+    "terminal_distribution",
+)
+
+if not edge_frequency.empty:
+    edge_frequency.to_csv(OUTDIR / "stochastic_edge_frequencies.csv", index=False)
+if not terminal_distribution.empty:
+    terminal_distribution.to_csv(OUTDIR / "stochastic_terminal_distributions.csv", index=False)
+
+ordering.position_table().to_csv(OUTDIR / "backbone_ordering.csv", index=False)
+pd.Series(ordering.metrics).to_csv(OUTDIR / "ordering_metrics.csv")
+pd.Series(ordering_null).to_csv(OUTDIR / "ordering_permutation_null.csv")
+
+print("Wrote comparison outputs to:", OUTDIR)
+method_summary
+
+Wrote comparison outputs to: ee_backbone_stochastic_comparison_outputs
+
+
+
+                          method  \
+0        boltzmann_path_sampling   
+1               branch_and_bound   
+2          feedback_arc_ordering   
+3               greedy_tree_path   
+4          maximum_spanning_tree   
+5       milp_subtour_elimination   
+6        monte_carlo_tree_search   
+7  weighted_random_walk_ensemble   
+
+                                           objective  \
+0                    best of N softmax-sampled paths   
+1  max-weight simple path (exact if bb_status == ...   
+2  max forward-edge weight over a GLOBAL ORDERING...   
+3           max-weight simple path (local heuristic)   
+4  undirected high-weight skeleton, then best pat...   
+5  max-weight simple path (exact if milp_proven_o...   
+6                      best path found by UCT search   
+7        best of N weight-proportional sampled paths   
+
+   comparable_on_summed_weight  n_seeds  mean_length  median_length  \
+0                         True       32     23.25000           23.0   
+1                         True       32     28.68750           29.0   
+2                        False       32      5.43750            4.5   
+3                         True       32     16.68750           16.0   
+4                         True       32      5.46875            6.0   
+5                         True       32     28.43750           28.0   
+6                         True       32     25.50000           25.5   
+7                         True       32     22.68750           23.0   
+
+   mean_transition_weight  mean_summed_weight  median_summed_weight  \
+0           216266.347594       216266.347594         229270.077171   
+1           182881.222583       182881.222583         173585.697193   
+2            54257.146287        54257.146287          52056.947166   
+3           125314.241109       125314.241109         121527.333900   
+4            95745.166277        95745.166277         109051.220211   
+5           228294.300955       228294.300955         241065.042047   
+6           215489.475749       215489.475749         224574.919431   
+7           208659.360710       208659.360710         219175.608573   
+
+   max_summed_weight  n_unique_termini  
+0      236690.444937                 4  
+1      239308.674189                 3  
+2      199781.077902                 4  
+3      195127.342493                 4  
+4      114610.215861                 2  
+5      241901.420168                 4  
+6      233842.278294                 3  
+7      229399.792723                 5  
+CELL 24 [None]
+## Stochastic ensemble diagnostics
+
+The stochastic methods should not be judged only by their best sampled path. The ensemble diagnostics below show whether sampled paths concentrate on a small set of edges and termini or spread across many alternatives. High entropy and many unique termini indicate uncertainty or multiple plausible backbones; low entropy and repeated high-probability edges indicate a more stable stochastic choice.
+CELL 25 [12]
+stochastic_columns = [
+    "method",
+    "seed",
+    "summed_weight",
+    "mean_sample_score",
+    "median_sample_score",
+    "sample_score_std",
+    "terminal_entropy_bits",
+    "top_edge_visit_probability",
+    "n_unique_terminals_sampled",
+    "n_unique_edges_sampled",
+]
+available_columns = [column for column in stochastic_columns if column in comparison.columns]
+stochastic_diagnostics = comparison.loc[
+    comparison["method"].isin(["weighted_random_walk_ensemble", "boltzmann_path_sampling"]),
+    available_columns,
+]
+stochastic_diagnostics.head(20)
+
+
+                            method                                 seed  \
+160  weighted_random_walk_ensemble                        CA1 Pyramidal   
+161  weighted_random_walk_ensemble                   CA1 Radiatum Giant   
+162  weighted_random_walk_ensemble                        CA2 Pyramidal   
+163  weighted_random_walk_ensemble                          CA3 Granule   
+164  weighted_random_walk_ensemble                        CA3 Pyramidal   
+165  weighted_random_walk_ensemble                       CA3c Pyramidal   
+166  weighted_random_walk_ensemble                           DG Granule   
+167  weighted_random_walk_ensemble             DG Hilar Ectopic Granule   
+168  weighted_random_walk_ensemble                             DG Mossy   
+169  weighted_random_walk_ensemble                 DG Semilunar Granule   
+170  weighted_random_walk_ensemble        EC LI II Multipolar Pyramidal   
+171  weighted_random_walk_ensemble               EC LI II Pyramidal Fan   
+172  weighted_random_walk_ensemble        EC LII III Pyramidal Tripolar   
+173  weighted_random_walk_ensemble                    EC LIII Pyramidal   
+174  weighted_random_walk_ensemble           EC LIII Pyramidal Stellate   
+175  weighted_random_walk_ensemble                     EC LIII Stellate   
+176  weighted_random_walk_ensemble          EC LIII V Bipolar Pyramidal   
+177  weighted_random_walk_ensemble  EC LIV VI Deep Multipolar Principal   
+178  weighted_random_walk_ensemble                 EC LV Deep Pyramidal   
+179  weighted_random_walk_ensemble           LEC LIII Complex Pyramidal   
+
+     summed_weight  mean_sample_score  median_sample_score  sample_score_std  \
+160  134815.916340       34800.020194         19348.891989      31835.039179   
+161  137057.593377       33758.681592         17380.523214      31901.590441   
+162  196150.415417       67223.957262         65589.654774      48312.425266   
+163  206408.986659       79193.892654         89938.504158      45512.755603   
+164  196426.953505       69980.999363         60962.232019      47054.405309   
+165  199699.254950       92163.314599         94297.639603      41509.014773   
+166  209438.198483      107081.318946        116971.599684      48145.603606   
+167  182992.316446       59662.269614         49098.164993      45840.612789   
+168  190771.705302       81255.678666         93179.796501      45713.511377   
+169  207652.636716       74453.805693         78371.097360      50032.334420   
+170  222968.894200       68639.733825         46684.471520      51180.079672   
+171  229399.792723       65720.244335         50068.420707      54545.730013   
+172  228194.761611       56478.331557         39340.760554      50969.277389   
+173  224567.343484       45386.760816         27220.536848      46867.250049   
+174  217629.988214       46361.313369         31449.743035      43077.138654   
+175  223904.274626       52699.441787         35601.849770      51253.728221   
+176  222298.639289       48565.616638         31503.729158      49911.711757   
+177  227804.673702       46042.152008         26931.730221      49313.681174   
+178  219952.700923       46659.564217         25495.868124      51107.050368   
+179  226848.880795       48546.970986         32052.372390      48911.225435   
+
+     terminal_entropy_bits  top_edge_visit_probability  \
+160               3.577782                      0.2325   
+161               4.090831                      1.0000   
+162               3.860301                      0.4235   
+163               3.917895                      0.6870   
+164               4.066637                      0.3805   
+165               3.929448                      0.6660   
+166               3.929715                      0.6055   
+167               3.907469                      0.9590   
+168               3.812402                      0.7325   
+169               4.046331                      0.5205   
+170               4.250101                      0.2215   
+171               4.222586                      0.2570   
+172               4.213058                      0.2200   
+173               4.077259                      0.3630   
+174               4.065347                      0.6095   
+175               4.173995                      0.2585   
+176               4.174684                      0.2540   
+177               4.082307                      0.4085   
+178               4.058851                      0.4665   
+179               4.250848                      0.2810   
+
+     n_unique_terminals_sampled  n_unique_edges_sampled  
+160                        31.0                   335.0  
+161                        31.0                   335.0  
+162                        31.0                   341.0  
+163                        31.0                   345.0  
+164                        30.0                   333.0  
+165                        31.0                   338.0  
+166                        31.0                   337.0  
+167                        31.0                   340.0  
+168                        31.0                   338.0  
+169                        31.0                   339.0  
+170                        31.0                   343.0  
+171                        31.0                   344.0  
+172                        31.0                   337.0  
+173                        31.0                   334.0  
+174                        31.0                   333.0  
+175                        31.0                   337.0  
+176                        31.0                   326.0  
+177                        31.0                   335.0  
+178                        31.0                   334.0  
+179                        31.0                   342.0  
+CELL 26 [None]
+## Plot path-weight distributions
+
+The plot gives a compact score comparison across deterministic best paths and stochastic best sampled paths. For stochastic methods, use the ensemble diagnostics above before making claims; a high best sample with high entropy may be less stable than a slightly lower score with concentrated edge visitation.
+CELL 27 [13]
+if plt is None:
+    print("matplotlib is not installed; skipping boxplot.")
+else:
+    # feedback_arc_ordering optimizes a global ordering, not a path weight;
+    # including it here would misrepresent it. See ordering_metrics.csv.
+    plot_df = comparison.loc[
+        comparison["method"] != "feedback_arc_ordering", ["method", "summed_weight"]
+    ].copy()
+    ax = plot_df.boxplot(column="summed_weight", by="method", rot=60)
+    plt.suptitle("")
+    plt.title("Deterministic and stochastic E-to-E backbone path weights")
+    plt.xlabel("Method")
+    plt.ylabel("Path weight")
+    plt.tight_layout()
+    plt.show()
+
+
+<Figure size 640x480 with 1 Axes>
+CELL 28 [None]
+## Suggested significance tests and null models
+
+These are recommended analyses for deciding whether a selected backbone is stronger or more stable than expected by chance. They are not all run by default because each null model answers a slightly different scientific question.
+
+| Approach | What it tests | Suggested statistic |
+| --- | --- | --- |
+| Weight-shuffled fixed topology null | Whether observed edge weights, not just graph topology, drive the selected backbone | Path weight, gap to null mean, empirical p-value |
+| Degree/strength-preserving directed rewiring | Whether the backbone depends on specific source-target pairing beyond degree or strength sequence | Path weight, edge overlap/Jaccard with observed path |
+| Row-wise target shuffle | Whether each sender's outgoing weight distribution is enough to explain the backbone | Terminal distribution, path score, edge recurrence |
+| Sign-preserving full-matrix null | Whether E-to-E positive structure is special relative to the signed full matrix | E-to-E path score and retained edge count |
+| Bootstrap or noise perturbation of weights | Whether selected edges are stable under measurement uncertainty | Edge inclusion frequency and path-rank confidence interval |
+| Stochastic ensemble consensus | Whether deterministic selected edges are also high-probability under random-walk/Boltzmann flow | Edge visitation probability, terminal entropy |
+| Seed-label permutation | Whether high scores are tied to specific biological seed identities | Seed-specific score percentile under relabeling |
+
+For empirical p-values, use `(1 + number of null scores >= observed score) / (1 + number of null samples)` so the p-value is never exactly zero. For many seeds or many edges, control false discoveries with Benjamini-Hochberg FDR. For edge-level claims, report both statistical significance and effect size, such as observed edge frequency minus null edge frequency.
+CELL 29 [14]
+null_model_suggestions = pd.DataFrame([
+    {
+        "null_model": "weight_shuffled_fixed_topology",
+        "preserves": "directed graph topology and edge count",
+        "randomizes": "weights across existing positive E-to-E edges",
+        "primary_readout": "observed path weight percentile versus null",
+    },
+    {
+        "null_model": "degree_strength_preserving_rewire",
+        "preserves": "approximate in/out degree and source/target strength",
+        "randomizes": "specific source-target pairing",
+        "primary_readout": "path weight and edge overlap versus null",
+    },
+    {
+        "null_model": "rowwise_target_shuffle",
+        "preserves": "each source neuron's outgoing weight multiset",
+        "randomizes": "which excitatory targets receive those weights",
+        "primary_readout": "terminal distribution and edge recurrence",
+    },
+    {
+        "null_model": "weight_noise_bootstrap",
+        "preserves": "observed topology and approximate weights",
+        "randomizes": "weights by measurement-noise perturbation",
+        "primary_readout": "edge inclusion confidence and path-rank stability",
+    },
+    {
+        "null_model": "stochastic_ensemble_consensus",
+        "preserves": "observed graph and weights",
+        "randomizes": "path realization under weighted flow",
+        "primary_readout": "edge visit probability and terminal entropy",
+    },
+])
+null_model_suggestions.to_csv(OUTDIR / "null_model_suggestions.csv", index=False)
+null_model_suggestions
+
+
+                          null_model  \
+0     weight_shuffled_fixed_topology   
+1  degree_strength_preserving_rewire   
+2             rowwise_target_shuffle   
+3             weight_noise_bootstrap   
+4      stochastic_ensemble_consensus   
+
+                                           preserves  \
+0             directed graph topology and edge count   
+1  approximate in/out degree and source/target st...   
+2      each source neuron's outgoing weight multiset   
+3          observed topology and approximate weights   
+4                         observed graph and weights   
+
+                                       randomizes  \
+0   weights across existing positive E-to-E edges   
+1                  specific source-target pairing   
+2  which excitatory targets receive those weights   
+3       weights by measurement-noise perturbation   
+4            path realization under weighted flow   
+
+                                     primary_readout  
+0        observed path weight percentile versus null  
+1           path weight and edge overlap versus null  
+2          terminal distribution and edge recurrence  
+3  edge inclusion confidence and path-rank stability  
+4        edge visit probability and terminal entropy  

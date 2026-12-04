@@ -1,0 +1,9 @@
+method,objective,comparable_on_summed_weight,n_seeds,mean_length,median_length,min_summed_weight,mean_summed_weight,median_summed_weight,max_summed_weight,n_unique_termini
+beam_path_plus_local,beam-limited coverage-first minimum path plus local relocation,True,32,4.46875,4.0,43.94435019969866,651.0358591024844,354.66229522134813,1910.3529838154182,6
+branch_and_bound,"coverage-first minimum simple path, limited by time/node guardrails",True,32,29.9375,30.0,13555.897045206164,25990.35706770392,27005.3178307341,31017.52457371247,4
+dynamic_programming,"coverage-first minimum simple path, exact only when node count is small enough",True,32,4.46875,4.0,43.94435019969866,651.0358591024844,354.66229522134813,1910.3529838154182,6
+feedback_arc_ordering,maximum-forward global ordering; per-seed path maximizes coverage then minimizes weight within that DAG,False,32,8.40625,7.5,0.0,15264.027714897307,2594.5855204961395,84334.8434872544,4
+greedy_tree_path,coverage-first path using weakest local outgoing transition,True,32,16.6875,19.5,2020.8481828439078,10592.479481719552,13909.109449118801,22308.119841898115,5
+milp_subtour_elimination,coverage-first minimum simple path MILP,True,32,31.0,31.0,10277.163873470241,13039.674114278994,12647.979746440178,17053.920607737964,3
+minimum_spanning_tree,"low-weight undirected skeleton, then coverage-first directed tree path",True,32,2.28125,2.5,0.0,2304.1160654108003,931.9195626532326,10402.073341309557,9
+minimum_weight_asymmetric_hamiltonian_path,minimum-weight path visiting every node once,True,32,31.0,31.0,10277.163873470241,13040.244948346652,12657.113091522704,17053.920607737964,3

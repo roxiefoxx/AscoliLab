@@ -1,0 +1,34 @@
+{
+  "source_sha256": {
+    "mij_matrix.csv": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+    "mij_netlist.csv": "fdbf6f4293e686758e62847d73485cd2acfb616760b274365bd1a48062433828",
+    "rees_figure7.py": "0852e1ee9742e819fba2d1daef7c34d417d058cd7fb680f076faba9c2a34e490",
+    "motif_participation_ratio.py": "b9ae774491046add02ae388efd1a20fbb57c4ea46ee90d4e641585acc7ae1a40"
+  },
+  "cell_types": 85,
+  "triple_count": 98770,
+  "connected_count": 18572,
+  "network_two_step_abs_weight": 234220239546.9719,
+  "ratio_definition": "sum_{i,k in T; j outside T} |M[i,k]| |M[k,j]| / sum_{i,k,j} |M[i,k]| |M[k,j]|",
+  "matrix_orientation": "M[pre, post]",
+  "self_connections": "excluded from numerator and denominator",
+  "scores_additive_across_triples": false,
+  "rees_to_dhl": {
+    "-C": "003",
+    "-B": "012",
+    "-A": "102",
+    "A": "021U",
+    "B": "021C",
+    "C": "021D",
+    "D": "111D",
+    "E": "030T",
+    "F": "111U",
+    "G": "030C",
+    "H": "120D",
+    "I": "201",
+    "J": "120C",
+    "K": "120U",
+    "L": "210",
+    "M": "300"
+  }
+}

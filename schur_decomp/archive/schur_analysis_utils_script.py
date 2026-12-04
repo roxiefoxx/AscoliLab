@@ -176,9 +176,12 @@ def schur_decomp(input_matrix, labels=None, transpose: bool = True, output: str 
     T, Q = linalg.schur(work_matrix, output=output)
 
     if normalize_signs and np.iscomplexobj(Q):
-        signs = np.sign(Q[np.argmax(np.abs(Q), axis=0), np.arange(Q.shape[1])])
-        signs[signs == 0] = 1
-        Q = Q * signs[np.newaxis, :]
+        pivots = Q[np.argmax(np.abs(Q), axis=0), np.arange(Q.shape[1])]
+        phases = np.ones_like(pivots)
+        np.divide(pivots.conj(), np.abs(pivots), out=phases, where=np.abs(pivots) > 0)
+        # Q_new = Q D requires T_new = D^H T D to preserve M = Q T Q^H.
+        Q = Q * phases[np.newaxis, :]
+        T = phases.conj()[:, np.newaxis] * T * phases[np.newaxis, :]
 
     return {
         "source_matrix": source_matrix,
@@ -298,14 +301,13 @@ def print_unique_schur_modes(unique_modes, T_schur, Q, labels, top_n: int = 5) -
         print(f"Mode {idx + 1}: Type = {mode_type} | Eigenvalue = {val_str}")
         print(f"Dynamics: {dyn_desc}")
 
-        forward_couplings = T_schur[schur_idx, (schur_idx + 1):]
+        forward_couplings = T_schur[:schur_idx, schur_idx]
         if len(forward_couplings) > 0 and np.max(np.abs(forward_couplings)) > 1e-9:
-            strongest_next_offset = np.argmax(np.abs(forward_couplings)) + 1
-            target_mode_idx = schur_idx + strongest_next_offset
-            coupling = T_schur[schur_idx, target_mode_idx]
+            target_mode_idx = int(np.argmax(np.abs(forward_couplings)))
+            coupling = T_schur[target_mode_idx, schur_idx]
             target_cell_name = format_cell_label(labels[np.argmax(np.abs(Q[:, target_mode_idx]))])
             print(
-                f"Largest Schur coupling: Mode {target_mode_idx + 1} | "
+                f"Largest outgoing Schur coupling: Schur {schur_idx + 1} -> Schur {target_mode_idx + 1} | "
                 f"coupling = {format_coupling(coupling)} | "
                 f"behavior: {describe_coupling(coupling)} toward {target_cell_name}"
             )
@@ -600,18 +602,24 @@ def plot_dominant_mode(eigenvalues, Q, labels):
 
 
 def plot_schur_t_heatmap(T_schur):
-    """Visualize Re(T), where columns are sources and rows are receivers."""
+    """Plot Re(T) without transposition: T[i,j] sends j to i (i < j).
+
+    The standard matrix display has index zero at the top. Thus the modal
+    cascade moves toward smaller indices, not downward on this heatmap.
+    Colors are basis-dependent amplitudes, not signed synaptic types or energy.
+    """
     import matplotlib.colors as mcolors
     plt.figure(figsize=(12, 10))
     T_real = np.real(T_schur)
     mask = np.tril(np.ones_like(T_real, dtype=bool), k=-1)
-    max_abs = np.max(np.abs(T_real)) if T_real.size else 1.0
-    sns.heatmap(T_real, mask=mask, cmap="coolwarm", center=0, norm=mcolors.SymLogNorm(linthresh=1e-3, vmin=-max_abs, vmax=max_abs), cbar_kws={"label": "Schur T value"})
-    plt.title("Schur T Matrix: Upper-Triangular Mode Couplings")
-    plt.xlabel("Source Schur mode index j")
-    plt.ylabel("Receiver Schur mode index i")
+    max_abs = max(float(np.max(np.abs(T_real))), 1e-12) if T_real.size else 1.0
+    ax = sns.heatmap(T_real, mask=mask, cmap="coolwarm", center=0, norm=mcolors.SymLogNorm(linthresh=1e-3, vmin=-max_abs, vmax=max_abs), cbar_kws={"label": "Re(T[i, j]): amplitude coupling"})
+    plt.title("Schur Couplings: sender j -> receiver i (i < j off diagonal)\nHigher indices send to lower indices; diagonal entries are self-dynamics")
+    plt.xlabel("Sending Schur coordinate j (zero-based)")
+    plt.ylabel("Receiving Schur coordinate i (zero-based)")
     plt.tight_layout()
     plt.show()
+    return ax
 
 
 def first_schur_station_df(Q, labels, n: int = 5) -> pd.DataFrame:

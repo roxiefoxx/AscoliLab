@@ -1,0 +1,77 @@
+CELL 1 [None]
+# 03 - Motif Dynamics And Stability
+
+## Purpose
+
+This notebook is the functional companion to the census and enrichment notebooks. It preserves the aims of the previous Schur, signed-overlap, and ablation notebooks:
+
+- decompose 3x3 motif subnetworks into local Schur/eigen modes;
+- compare no-self and with-self assumptions;
+- build signed motif-overlap neighborhoods from dominant local modes;
+- keep the ablation-stability arm visible as the long-run test for whether motifs are dynamically load-bearing.
+
+The Schur and signed-overlap sections use the motif-pathway exports from `outputs/motif_pathway_analysis/` when present, otherwise they fall back to `../tarjan_reorder/outputs/motif_pathway_analysis/`.
+CELL 2 [None]
+from IPython.display import display
+
+from motif_workflow import (
+    add_parent_modules_to_path,
+    existing_dynamics_outputs,
+    run_schur_mode_analysis,
+    run_signed_overlap_analysis,
+)
+
+add_parent_modules_to_path()
+
+RUN_SCHUR = True
+RUN_SIGNED_OVERLAP = False  # Set True for the full sparse motif-motif operator run.
+
+available = existing_dynamics_outputs()
+for name, path in available.items():
+    print(f"{name}: {path}")
+CELL 3 [None]
+## Local Schur Modes
+CELL 4 [None]
+if RUN_SCHUR:
+    schur = run_schur_mode_analysis()
+    print(f"Schur outputs: {schur['output_dir'].resolve()}")
+    display(schur["superpattern_summary"])
+    display(schur["ranked_modes_without_self"].head(20))
+    display(schur["enhancement_ablation_without_self"].head(20))
+else:
+    print("Schur analysis skipped by RUN_SCHUR=False.")
+CELL 5 [None]
+## Signed Motif-Overlap Neighborhoods
+
+This section is intentionally controlled by a flag because the signed operator is large. Turning it on preserves the full previous analysis: signed dominant-mode vectors, signed Jaccard motif-motif operator, operator eigendecomposition, and signed normalized Laplacian modes.
+CELL 6 [None]
+if RUN_SIGNED_OVERLAP:
+    overlap = run_signed_overlap_analysis()
+    print(f"Signed-overlap outputs: {overlap['output_dir'].resolve()}")
+    display(overlap["operator_summary"])
+    display(overlap["modes_without_self"].head(20))
+    display(overlap["laplacian_modes_without_self"].head(20))
+else:
+    print("Signed-overlap analysis skipped by RUN_SIGNED_OVERLAP=False.")
+CELL 7 [None]
+## Ablation Stability Arm
+
+The previous `triad_ablation_stability.ipynb` has a distinct aim: remove pattern-carrying connections or pattern-orbit features and measure what breaks. That remains the right long-run stability test, but its helper modules (`gsn_connectome.py` and `triad_ablation.py`) are not present in this folder. Once those helpers are restored, this section should be the place to call the ablation workflow and export:
+
+- structural ablation by signed-log and raw coupling lenses;
+- size/magnitude-matched null comparisons;
+- predictive ablation with ridge regression over colored orbit features;
+- combined structural/predictive ranking.
+
+For now, the Schur enhancement/ablation table above is the lightweight local-dynamics bridge that stays runnable from the available project files.
+CELL 8 [None]
+try:
+    import gsn_connectome  # noqa: F401
+    import triad_ablation  # noqa: F401
+    print("Ablation helper modules are available; port the legacy workflow here when ready.")
+except ModuleNotFoundError as exc:
+    print(f"Ablation helper modules unavailable: {exc.name}")
+CELL 9 [None]
+## Reading The Three Notebooks Together
+
+Use Notebook 01 to establish the dataset and baseline motif vocabulary, Notebook 02 to identify statistically unusual motif/chain structure, and Notebook 03 to ask which of those structures have local modal or stability relevance.

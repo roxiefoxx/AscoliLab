@@ -1,0 +1,603 @@
+CELL 1
+# PCA Visualization of Hippocampal Neuron Types
+
+Three feature spaces:
+- **Electrophysiological** — Izhikevich model parameters
+- **Connectivity** — degree, weighted strength, polarity from w_ij_gaa
+- **Combined** — both merged
+
+**Cells in this notebook:**
+1. Imports & Data Loading
+2. Metadata (E/I labels, subregion, population size)
+3. Build Feature Matrices
+4. PCA Helper Functions (numpy only)
+5. Run PCA on All Three Spaces
+6. Scree Plots
+7. Loadings Bar Charts
+8. Biplots (neuron type labels at PC extremes + feature arrows)
+9. PC Extreme Neuron Type Tables
+10. Interactive 3D Scatter — color by E/I, size by population
+11. Interactive 3D Scatter — color by subregion, Z = TSL position
+12. Export PC scores as CSV
+CELL 2
+## Cell 1 — Imports & Data Loading
+CELL 3
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import matplotlib.colors as mcolors
+import plotly.express as px
+import plotly.graph_objects as go
+from pathlib import Path
+
+# ── Paths — adjust if your matrices folder is elsewhere ──────────
+DATA_DIR = Path('matrices')
+OUT_DIR  = Path('outputs')
+OUT_DIR.mkdir(exist_ok=True)
+
+# ── Load ─────────────────────────────────────────────────────────
+w_ij = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+izh  = pd.read_csv(DATA_DIR / 'izhikevich_72_v3.csv')
+izh['E/I'] = izh['E/I'].str.upper().str.strip()
+izh_idx = izh.set_index('Neuron Type')
+
+nodes = list(w_ij.index)
+n     = len(nodes)
+W     = w_ij.values.astype(float)
+adj   = (W != 0).astype(int)
+
+print(f'Loaded {n} neuron types')
+print(f'Izhikevich file: {len(izh)} rows')
+CELL 4
+## Cell 2 — Metadata: E/I labels, subregion, population size
+CELL 5
+# ── E/I labels ────────────────────────────────────────────────────
+ei_map = {}
+for nd in nodes:
+    if nd in izh_idx.index:
+        ei_map[nd] = izh_idx.loc[nd, 'E/I']
+    else:
+        ei_map[nd] = 'E' if W[nodes.index(nd)].sum() >= 0 else 'I'
+ei_labels = [ei_map[nd] for nd in nodes]
+
+# ── Subregion (spatial proxy along TSL axis) ─────────────────────
+SUBREGION_ORDER = {'DG': 0, 'CA3': 1, 'CA2': 2, 'CA1': 3, 'EC': 4}
+
+def get_subregion(name):
+    for prefix in ['DG', 'CA3', 'CA2', 'CA1', 'MEC', 'LEC', 'EC']:
+        if name.startswith(prefix):
+            return 'EC' if prefix in ('MEC', 'LEC') else prefix
+    return 'CA1'
+
+subregion     = [get_subregion(nd) for nd in nodes]
+subregion_pos = [SUBREGION_ORDER[sr] for sr in subregion]
+
+# ── Population size (for bubble sizing) ──────────────────────────
+pop_size = []
+for nd in nodes:
+    if nd in izh_idx.index and 'Population Size' in izh_idx.columns:
+        ps = izh_idx.loc[nd, 'Population Size']
+        pop_size.append(float(ps) if pd.notna(ps) else 1.0)
+    else:
+        pop_size.append(1.0)
+pop_size     = np.array(pop_size)
+pop_size_log = np.log1p(pop_size)
+
+print('E/I breakdown:')
+print(pd.Series(ei_labels).value_counts())
+print('\nSubregion breakdown:')
+print(pd.Series(subregion).value_counts())
+CELL 6
+## Cell 3 — Build Feature Matrices
+CELL 7
+# ── Connectivity features (from w_ij) ────────────────────────────
+OD_bin     = adj.sum(axis=1).astype(float)
+ID_bin     = adj.sum(axis=0).astype(float)
+TD_bin     = OD_bin + ID_bin
+polarity   = np.where(TD_bin > 0, (ID_bin - OD_bin) / TD_bin, 0.0)
+OD_wt      = np.abs(W).sum(axis=1)
+ID_wt      = np.abs(W).sum(axis=0)
+OD_signed  = W.sum(axis=1)
+avg_out_wt = np.where(OD_bin > 0, OD_wt / OD_bin, 0.0)
+avg_in_wt  = np.where(ID_bin > 0, ID_wt / ID_bin, 0.0)
+
+conn_cols = ['OD_bin','ID_bin','TD_bin','polarity',
+             'OD_wt','ID_wt','OD_signed','avg_out_wt','avg_in_wt']
+
+conn_features = pd.DataFrame({
+    'OD_bin'    : OD_bin,
+    'ID_bin'    : ID_bin,
+    'TD_bin'    : TD_bin,
+    'polarity'  : polarity,
+    'OD_wt'     : np.log1p(OD_wt),
+    'ID_wt'     : np.log1p(ID_wt),
+    'OD_signed' : OD_signed,
+    'avg_out_wt': np.log1p(avg_out_wt),
+    'avg_in_wt' : np.log1p(avg_in_wt),
+}, index=nodes)
+
+# ── Electrophysiological features (from Izhikevich) ──────────────
+izh_feature_cols = [
+    'Izh C','Izh k','Izh Vr','Izh Vt','Izh a','Izh b',
+    'Izh Vpeak','Izh Vmin','Izh d','K',
+    'tau_m','Vthresh','Rin','Vrest','Fast AHP'
+]
+
+izh_feats     = izh_idx.reindex(nodes)[izh_feature_cols].copy()
+izh_feats_imp = izh_feats.apply(lambda col: col.fillna(col.median()))
+
+all_feature_names = izh_feature_cols + conn_cols
+
+print('Connectivity feature matrix:', conn_features.shape)
+print('Electrophys feature matrix: ', izh_feats_imp.shape)
+print(f'NaN after imputation: {izh_feats_imp.isna().sum().sum()}')
+CELL 8
+## Cell 4 — PCA Helper Functions (numpy/scipy only, no sklearn)
+CELL 9
+def standardize(X):
+    """Z-score each column. Epsilon avoids divide-by-zero on constant columns."""
+    return (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-10)
+
+
+def pca_numpy(X_scaled, n_components=5):
+    """
+    PCA via SVD.
+
+    Parameters
+    ----------
+    X_scaled    : (n_samples, n_features) already standardized
+    n_components: number of PCs to return
+
+    Returns
+    -------
+    scores   : (n_samples, n_components)  — coordinates in PC space
+    loadings : (n_components, n_features) — feature contributions per PC
+    evr      : (n_components,)            — fraction of variance explained
+    """
+    X_c = X_scaled - X_scaled.mean(axis=0)
+    U, S, Vt = np.linalg.svd(X_c, full_matrices=False)
+    n_comp   = min(n_components, len(S))
+    evr      = (S**2 / (S**2).sum())[:n_comp]
+    scores   = X_c @ Vt[:n_comp].T
+    loadings = Vt[:n_comp]    # (n_comp, n_features)
+    return scores, loadings, evr
+
+
+def print_pca_summary(name, evr, loadings, feature_names, n_top=3):
+    """Print variance explained and top-loading features per PC."""
+    print(f'\n=== PCA: {name} ===')
+    print(f'Variance explained by PC1-3: {evr[:3].cumsum()[-1]*100:.1f}%')
+    for i, (ev, loading) in enumerate(zip(evr, loadings)):
+        top = np.argsort(np.abs(loading))[::-1][:n_top]
+        top_str = ', '.join(f'{feature_names[j]} ({loading[j]:+.2f})' for j in top)
+        print(f'  PC{i+1} ({ev*100:.1f}%): {top_str}')
+
+
+print('PCA helpers defined.')
+CELL 10
+## Cell 5 — Run PCA on All Three Feature Spaces
+CELL 11
+# Electrophysiological
+X_izh                     = standardize(izh_feats_imp.values.astype(float))
+Z_izh, load_izh, evr_izh  = pca_numpy(X_izh, n_components=5)
+print_pca_summary('Electrophysiological', evr_izh, load_izh, izh_feature_cols)
+
+# Connectivity
+X_conn                      = standardize(conn_features.values.astype(float))
+Z_conn, load_conn, evr_conn = pca_numpy(X_conn, n_components=5)
+print_pca_summary('Connectivity', evr_conn, load_conn, conn_cols)
+
+# Combined
+X_combined                  = np.hstack([X_izh, X_conn])
+Z_comb, load_comb, evr_comb = pca_numpy(X_combined, n_components=5)
+print_pca_summary('Combined', evr_comb, load_comb, all_feature_names)
+CELL 12
+## Cell 6 — Scree Plots
+CELL 13
+fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+
+for ax, evr, title in zip(
+        axes,
+        [evr_izh, evr_conn, evr_comb],
+        ['Electrophysiological', 'Connectivity', 'Combined']):
+
+    pcs    = range(1, len(evr) + 1)
+    cumvar = np.cumsum(evr) * 100
+
+    bars = ax.bar(pcs, evr * 100, color='steelblue', alpha=0.75,
+                  edgecolor='white', label='Individual')
+    ax.plot(pcs, cumvar, 'o-', color='#E74C3C', ms=6, lw=2, label='Cumulative')
+
+    for bar, ev in zip(bars, evr):
+        ax.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.5,
+                f'{ev*100:.1f}%', ha='center', va='bottom', fontsize=8)
+
+    ax.axhline(80, color='gray', ls='--', lw=1, alpha=0.7, label='80% threshold')
+    ax.set_xlabel('Principal Component')
+    ax.set_ylabel('Variance Explained (%)')
+    ax.set_title(f'Scree: {title}', fontweight='bold')
+    ax.set_ylim(0, 110)
+    ax.legend(fontsize=8)
+
+plt.suptitle('PCA Scree Plots', fontsize=13, fontweight='bold')
+plt.tight_layout()
+plt.savefig(OUT_DIR / 'pca_scree_plots.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: pca_scree_plots.png')
+CELL 14
+## Cell 7 — Feature Loadings Bar Charts
+
+Shows the numeric loading of each original feature on PC1 (red), PC2 (blue), PC3 (green).  
+Dotted lines at ±0.3 as a rough "meaningful loading" guide.
+CELL 15
+fig, axes = plt.subplots(1, 3, figsize=(20, 5))
+PC_COLORS = ['#E74C3C', '#3498DB', '#2ECC71']
+
+for ax, load, feat_names, title in [
+        (axes[0], load_izh,  izh_feature_cols, 'Electrophysiological'),
+        (axes[1], load_conn, conn_cols,          'Connectivity'),
+        (axes[2], load_comb, all_feature_names,  'Combined')]:
+
+    x     = np.arange(len(feat_names))
+    width = 0.25
+
+    for k, (color, pc_label) in enumerate(zip(PC_COLORS, ['PC1','PC2','PC3'])):
+        ax.bar(x + k*width, load[k], width,
+               label=pc_label, color=color, alpha=0.80,
+               edgecolor='white', linewidth=0.5)
+
+    ax.axhline(0,    color='black', lw=0.8)
+    ax.axhline( 0.3, color='gray',  lw=0.6, ls=':', alpha=0.6)
+    ax.axhline(-0.3, color='gray',  lw=0.6, ls=':', alpha=0.6)
+    ax.set_xticks(x + width)
+    ax.set_xticklabels(feat_names, rotation=45, ha='right', fontsize=8)
+    ax.set_ylabel('Loading coefficient')
+    ax.set_title(f'Loadings: {title}', fontsize=11, fontweight='bold')
+    ax.set_ylim(-1, 1)
+    ax.legend(fontsize=9)
+    ax.text(len(feat_names) - 0.5, 0.32, '±0.3 guide',
+            fontsize=7, color='gray', ha='right')
+
+plt.suptitle('PCA Feature Loadings  (PC1=red, PC2=blue, PC3=green)',
+             fontsize=13, fontweight='bold')
+plt.tight_layout()
+plt.savefig(OUT_DIR / 'pca_loadings.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: pca_loadings.png')
+CELL 16
+## Cell 8 — Biplots
+
+Each panel shows neuron types as points (color = subregion, shape = E/I) with feature arrows overlaid.  
+Neuron type labels are shown only at the extremes of each PC to avoid clutter.
+
+**Reading the biplot:**
+- Arrow direction → which PC axis that feature drives
+- Arrow length → strength of that feature's contribution
+- Neuron type near an arrow tip → that neuron has a high value on that feature
+- Two features with arrows pointing in the same direction → positively correlated
+CELL 17
+SR_COLOR  = {'DG':'#4CAF50','CA3':'#2196F3','CA2':'#9C27B0',
+             'CA1':'#FF9800','EC':'#F44336'}
+EI_MARKER = {'E': 'o', 'I': '^'}
+
+
+def biplot(ax, scores, loadings, evr, feature_names,
+           pc_x=0, pc_y=1, n_label=4, n_arrows=7,
+           node_labels=None, colors=None, markers=None):
+    """
+    Draw a PCA biplot.
+
+    Parameters
+    ----------
+    scores       : (n_samples, n_components)
+    loadings     : (n_components, n_features)
+    evr          : explained variance ratios
+    feature_names: list of str
+    pc_x, pc_y   : which PCs to put on x and y
+    n_label      : number of neuron type labels at each extreme
+    n_arrows     : number of feature arrows to draw
+    """
+    xs = scores[:, pc_x]
+    ys = scores[:, pc_y]
+    scale = 0.70 * max(np.abs(xs).max(), np.abs(ys).max())
+
+    # ── Points ───────────────────────────────────────────────────
+    _colors  = colors  if colors  is not None else ['steelblue'] * len(xs)
+    _markers = markers if markers is not None else ['o'] * len(xs)
+
+    for mk in set(_markers):
+        idx = [i for i, m in enumerate(_markers) if m == mk]
+        ax.scatter([xs[i] for i in idx], [ys[i] for i in idx],
+                   c=[_colors[i] for i in idx],
+                   marker=mk, s=55, alpha=0.82,
+                   edgecolors='black', linewidths=0.5, zorder=4)
+
+    # ── Labels at PC extremes ────────────────────────────────────
+    if node_labels is not None:
+        labeled = set()
+        for vals in [xs, ys]:
+            for idx in list(np.argsort(vals)[-n_label:]) + list(np.argsort(vals)[:n_label]):
+                if idx in labeled:
+                    continue
+                labeled.add(idx)
+                short = node_labels[idx]
+                short = (short[:20] + '…') if len(short) > 20 else short
+                ax.annotate(short, (xs[idx], ys[idx]),
+                            xytext=(4, 4), textcoords='offset points',
+                            fontsize=6, color='#222222', zorder=5)
+
+    # ── Feature arrows ────────────────────────────────────────────
+    mag      = np.sqrt(loadings[pc_x]**2 + loadings[pc_y]**2)
+    top_feat = np.argsort(mag)[-n_arrows:]
+
+    for fi in top_feat:
+        ax_end = loadings[pc_x, fi] * scale
+        ay_end = loadings[pc_y, fi] * scale
+        ax.annotate('', xy=(ax_end, ay_end), xytext=(0, 0),
+                    arrowprops=dict(arrowstyle='->', color='#C0392B',
+                                   lw=1.4, alpha=0.85))
+        ax.text(ax_end * 1.10, ay_end * 1.10, feature_names[fi],
+                fontsize=7, color='#C0392B', ha='center', va='center',
+                bbox=dict(boxstyle='round,pad=0.1', fc='white', alpha=0.75, ec='none'))
+
+    # ── Decoration ───────────────────────────────────────────────
+    ax.axhline(0, color='gray', lw=0.6, ls='--', alpha=0.5)
+    ax.axvline(0, color='gray', lw=0.6, ls='--', alpha=0.5)
+    ax.set_xlabel(f'PC{pc_x+1} ({evr[pc_x]*100:.1f}%)', fontsize=10)
+    ax.set_ylabel(f'PC{pc_y+1} ({evr[pc_y]*100:.1f}%)', fontsize=10)
+    ax.grid(alpha=0.2)
+
+
+# ── Build color/marker lists for the 72 nodes ────────────────────
+colors_sr  = [SR_COLOR[sr]  for sr in subregion]
+markers_ei = [EI_MARKER[ei] for ei in ei_labels]
+
+# ── 3 spaces x 2 PC pairs ────────────────────────────────────────
+fig, axes = plt.subplots(3, 2, figsize=(16, 18))
+
+SPACE_CONFIGS = [
+    (Z_izh,  load_izh,  evr_izh,  izh_feature_cols, 'Electrophysiological'),
+    (Z_conn, load_conn, evr_conn, conn_cols,          'Connectivity'),
+    (Z_comb, load_comb, evr_comb, all_feature_names,  'Combined'),
+]
+
+for row, (Z, load, evr, feat_names, title) in enumerate(SPACE_CONFIGS):
+    for col, (pc_x, pc_y) in enumerate([(0, 1), (0, 2)]):
+        ax = axes[row, col]
+        biplot(ax, Z, load, evr, feat_names,
+               pc_x=pc_x, pc_y=pc_y,
+               n_label=4, n_arrows=7,
+               node_labels=nodes,
+               colors=colors_sr,
+               markers=markers_ei)
+        ax.set_title(f'{title} — PC{pc_x+1} vs PC{pc_y+1}',
+                     fontsize=10, fontweight='bold')
+
+# ── Shared legend ────────────────────────────────────────────────
+sr_patches = [mpatches.Patch(color=c, label=sr) for sr, c in SR_COLOR.items()]
+ei_handles = [
+    plt.Line2D([0],[0], marker='o', color='gray', ms=8, ls='', label='Excitatory (E)'),
+    plt.Line2D([0],[0], marker='^', color='gray', ms=8, ls='', label='Inhibitory (I)'),
+    plt.Line2D([0],[0], color='#C0392B', lw=1.5,  label='Feature arrow'),
+]
+fig.legend(handles=sr_patches + ei_handles,
+           loc='lower center', ncol=8, fontsize=9,
+           title='Color = Subregion  |  Shape = E/I  |  Arrow = feature loading',
+           bbox_to_anchor=(0.5, -0.01))
+
+plt.suptitle('PCA Biplots — Hippocampal Neuron Types\n'
+             'Points = neuron types  |  Arrows = features driving each PC\n'
+             'Labels shown at PC extremes only',
+             fontsize=12, fontweight='bold', y=1.01)
+plt.tight_layout()
+plt.savefig(OUT_DIR / 'pca_biplots.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: pca_biplots.png')
+CELL 18
+## Cell 9 — PC Extreme Neuron Type Tables
+
+Tabulates the top-5 and bottom-5 neuron types on each PC — the primary biological interpretation tool.
+CELL 19
+def pc_extremes_table(Z, evr, space_name, n_extreme=5):
+    print(f'\n{"="*68}')
+    print(f'  PC Extremes: {space_name}')
+    print(f'{"="*68}')
+    for pc_i in range(min(3, Z.shape[1])):
+        scores = Z[:, pc_i]
+        print(f'\n  PC{pc_i+1}  ({evr[pc_i]*100:.1f}% variance explained)')
+        print(f'  {"-"*58}')
+        print(f'  HIGH (+):')
+        for idx in np.argsort(scores)[-n_extreme:][::-1]:
+            print(f'    {scores[idx]:+6.2f}  [{ei_labels[idx]}]  '
+                  f'{subregion[idx]:<5}  {nodes[idx]}')
+        print(f'  LOW  (-):')
+        for idx in np.argsort(scores)[:n_extreme]:
+            print(f'    {scores[idx]:+6.2f}  [{ei_labels[idx]}]  '
+                  f'{subregion[idx]:<5}  {nodes[idx]}')
+
+
+pc_extremes_table(Z_izh,  evr_izh,  'Electrophysiological')
+pc_extremes_table(Z_conn, evr_conn, 'Connectivity')
+pc_extremes_table(Z_comb, evr_comb, 'Combined')
+CELL 20
+## Cell 10 — Interactive 3D Scatter: E/I × Population
+
+- **Color** = E/I identity (green = excitatory, red = inhibitory)
+- **Symbol** = Subregion
+- **Size** = log(Population Size)
+- **Axes** = PC1, PC2, PC3
+
+Three separate HTML files are saved to `outputs/` for sharing/presentation.
+CELL 21
+EI_COLOR_PLOTLY = {'E': '#27AE60', 'I': '#C0392B'}
+
+for Z_pca, _load, evr, _feat, space_name in [
+        (Z_izh,  load_izh,  evr_izh,  izh_feature_cols, 'Electrophysiological'),
+        (Z_conn, load_conn, evr_conn, conn_cols,          'Connectivity'),
+        (Z_comb, load_comb, evr_comb, all_feature_names,  'Combined')]:
+
+    df = pd.DataFrame({
+        'PC1'         : Z_pca[:, 0],
+        'PC2'         : Z_pca[:, 1],
+        'PC3'         : Z_pca[:, 2],
+        'Neuron_Type' : nodes,
+        'E_I'         : ei_labels,
+        'Subregion'   : subregion,
+        'Pop_Size_log': pop_size_log,
+        'OD'          : OD_bin.astype(int),
+        'ID'          : ID_bin.astype(int),
+        'TD'          : TD_bin.astype(int),
+    })
+
+    fig = px.scatter_3d(
+        df,
+        x='PC1', y='PC2', z='PC3',
+        color='E_I',
+        color_discrete_map=EI_COLOR_PLOTLY,
+        symbol='Subregion',
+        size='Pop_Size_log',
+        size_max=22,
+        hover_name='Neuron_Type',
+        hover_data={
+            'OD': True, 'ID': True, 'TD': True,
+            'E_I': True, 'Subregion': True,
+            'PC1': ':.2f', 'PC2': ':.2f', 'PC3': ':.2f',
+            'Pop_Size_log': False,
+        },
+        title=(f'3D PCA — {space_name}  '
+               f'(PC1={evr[0]*100:.1f}%  '
+               f'PC2={evr[1]*100:.1f}%  '
+               f'PC3={evr[2]*100:.1f}%)\n'
+               f'Color=E/I  |  Symbol=Subregion  |  Size=log(Population)'),
+        labels={
+            'PC1': f'PC1 ({evr[0]*100:.1f}%)',
+            'PC2': f'PC2 ({evr[1]*100:.1f}%)',
+            'PC3': f'PC3 ({evr[2]*100:.1f}%)',
+        },
+    )
+    fig.update_traces(marker=dict(opacity=0.88,
+                                  line=dict(width=1, color='black')))
+    fig.update_layout(
+        legend=dict(title='E/I  |  Subregion', font=dict(size=11)),
+        margin=dict(l=0, r=0, t=80, b=0),
+    )
+
+    fname = OUT_DIR / f'pca_3d_{space_name.lower()}_ei.html'
+    fig.write_html(str(fname))
+    print(f'Saved: {fname}')
+    fig.show()
+CELL 22
+## Cell 11 — Interactive 3D Scatter: Subregion × TSL Spatial Axis
+
+- **Color** = Subregion (anatomical identity)
+- **Symbol** = E/I
+- **Size** = log(Weighted Out-Degree) — synaptic broadcast power
+- **Z axis** = TSL anatomical position (DG=0 → CA3=1 → CA2=2 → CA1=3 → EC=4)
+
+This version lets you see whether the functional PC axes (X, Y) align with or cut across anatomical subregion boundaries.
+CELL 23
+SR_COLOR_PLOTLY = {
+    'DG' : '#4CAF50',
+    'CA3': '#2196F3',
+    'CA2': '#9C27B0',
+    'CA1': '#FF9800',
+    'EC' : '#F44336',
+}
+
+rng = np.random.default_rng(42)   # reproducible jitter
+
+for Z_pca, _load, evr, _feat, space_name in [
+        (Z_izh,  load_izh,  evr_izh,  izh_feature_cols, 'Electrophysiological'),
+        (Z_conn, load_conn, evr_conn, conn_cols,          'Connectivity'),
+        (Z_comb, load_comb, evr_comb, all_feature_names,  'Combined')]:
+
+    # Small jitter on Z so nodes in the same subregion don't perfectly stack
+    tsl_jitter = np.array(subregion_pos, dtype=float) + rng.uniform(-0.15, 0.15, n)
+
+    df = pd.DataFrame({
+        'PC1'        : Z_pca[:, 0],
+        'PC2'        : Z_pca[:, 1],
+        'TSL_jitter' : tsl_jitter,
+        'Neuron_Type': nodes,
+        'E_I'        : ei_labels,
+        'Subregion'  : subregion,
+        'OD_wt_log'  : np.log1p(OD_wt),
+        'OD'         : OD_bin.astype(int),
+        'TD'         : TD_bin.astype(int),
+    })
+
+    fig = px.scatter_3d(
+        df,
+        x='PC1', y='PC2', z='TSL_jitter',
+        color='Subregion',
+        color_discrete_map=SR_COLOR_PLOTLY,
+        symbol='E_I',
+        size='OD_wt_log',
+        size_max=22,
+        hover_name='Neuron_Type',
+        hover_data={
+            'OD': True, 'TD': True, 'E_I': True,
+            'Subregion': True,
+            'PC1': ':.2f', 'PC2': ':.2f',
+            'TSL_jitter': False,
+            'OD_wt_log': False,
+        },
+        title=(f'3D: {space_name} PC1/PC2 + TSL Spatial Axis\n'
+               f'PC1={evr[0]*100:.1f}%  PC2={evr[1]*100:.1f}%  '
+               f'Z=anatomical position (DG→EC)\n'
+               f'Color=Subregion  |  Symbol=E/I  |  Size=log(Weighted OD)'),
+        labels={
+            'PC1'       : f'PC1 ({evr[0]*100:.1f}%)',
+            'PC2'       : f'PC2 ({evr[1]*100:.1f}%)',
+            'TSL_jitter': 'TSL Position (DG→EC)',
+        },
+    )
+    fig.update_layout(
+        scene=dict(
+            zaxis=dict(
+                tickmode='array',
+                tickvals=[0, 1, 2, 3, 4],
+                ticktext=['DG', 'CA3', 'CA2', 'CA1', 'EC'],
+                title='TSL Position',
+            )
+        ),
+        legend=dict(title='Subregion  |  E/I', font=dict(size=11)),
+        margin=dict(l=0, r=0, t=80, b=0),
+    )
+    fig.update_traces(marker=dict(opacity=0.88,
+                                  line=dict(width=1, color='black')))
+
+    fname = OUT_DIR / f'pca_3d_{space_name.lower()}_spatial.html'
+    fig.write_html(str(fname))
+    print(f'Saved: {fname}')
+    fig.show()
+CELL 24
+## Cell 12 — Export PC Scores as CSV
+
+Saves the PC coordinates for downstream use (e.g., annotating triad analyses, clustering, or correlating with synaptic drive scores).
+CELL 25
+for Z_pca, evr, space_name in [
+        (Z_izh,  evr_izh,  'electrophys'),
+        (Z_conn, evr_conn, 'connectivity'),
+        (Z_comb, evr_comb, 'combined')]:
+
+    pc_cols = {f'PC{i+1}_{evr[i]*100:.1f}pct': Z_pca[:, i]
+               for i in range(Z_pca.shape[1])}
+
+    out_df = pd.DataFrame({
+        'neuron_type' : nodes,
+        'E_I'         : ei_labels,
+        'subregion'   : subregion,
+        'TSL_position': subregion_pos,
+        'OD'          : OD_bin.astype(int),
+        'ID'          : ID_bin.astype(int),
+        'TD'          : TD_bin.astype(int),
+        **pc_cols,
+    })
+
+    fname = OUT_DIR / f'pca_scores_{space_name}.csv'
+    out_df.to_csv(fname, index=False)
+    print(f'Saved: {fname}  ({len(out_df)} rows)')
+
+print('\nDone. All outputs written to outputs/')

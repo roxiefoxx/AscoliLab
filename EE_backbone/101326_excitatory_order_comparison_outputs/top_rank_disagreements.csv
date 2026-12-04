@@ -1,0 +1,193 @@
+full_order,ee_backbone,node,full_wij_max_rank,wij_EE_max_rank,rank_delta,abs_rank_delta,wij_EE_min_rank,mij_EE_max_rank,mij_EE_min_rank,full_wij_min_rank,full_mij_max_rank,full_mij_min_rank
+full_wij_max,wij_EE_max,DG Mossy,6.0,28.0,-22.0,22.0,,,,,,
+full_wij_max,wij_EE_max,EC LV Deep Pyramidal,3.0,21.0,-18.0,18.0,,,,,,
+full_wij_max,wij_EE_max,EC LIII Pyramidal,24.0,7.0,17.0,17.0,,,,,,
+full_wij_max,wij_EE_max,CA3 Granule,31.0,17.0,14.0,14.0,,,,,,
+full_wij_max,wij_EE_max,DG Granule,5.0,16.0,-11.0,11.0,,,,,,
+full_wij_max,wij_EE_max,LEC LIII Complex Pyramidal,23.0,12.0,11.0,11.0,,,,,,
+full_wij_max,wij_EE_max,MEC LII Stellate,15.0,4.0,11.0,11.0,,,,,,
+full_wij_max,wij_EE_max,EC LI II Multipolar Pyramidal,12.0,2.0,10.0,10.0,,,,,,
+full_wij_max,wij_EE_max,EC LI II Pyramidal Fan,11.0,1.0,10.0,10.0,,,,,,
+full_wij_max,wij_EE_max,EC LII III Pyramidal Tripolar,13.0,3.0,10.0,10.0,,,,,,
+full_wij_max,wij_EE_max,MEC LV Pyramidal,4.0,14.0,-10.0,10.0,,,,,,
+full_wij_max,wij_EE_max,MEC LII III Pyramidal Multiform,19.0,10.0,9.0,9.0,,,,,,
+full_wij_max,wij_EE_min,MEC LV VI Pyramidal Polymorphic,32.0,,30.0,30.0,2.0,,,,,
+full_wij_max,wij_EE_min,EC LIII Stellate,30.0,,27.0,27.0,3.0,,,,,
+full_wij_max,wij_EE_min,MEC LV Superficial Pyramidal,29.0,,24.0,24.0,5.0,,,,,
+full_wij_max,wij_EE_min,CA3 Granule,31.0,,19.0,19.0,12.0,,,,,
+full_wij_max,wij_EE_min,MEC LII Oblique Pyramidal,28.0,,19.0,19.0,9.0,,,,,
+full_wij_max,wij_EE_min,CA1 Pyramidal,2.0,,-18.0,18.0,20.0,,,,,
+full_wij_max,wij_EE_min,CA3 Pyramidal,7.0,,-17.0,17.0,24.0,,,,,
+full_wij_max,wij_EE_min,EC LI II Pyramidal Fan,11.0,,-17.0,17.0,28.0,,,,,
+full_wij_max,wij_EE_min,LEC LIII Multipolar Principal,22.0,,16.0,16.0,6.0,,,,,
+full_wij_max,wij_EE_min,MEC LIII Complex Pyramidal,26.0,,16.0,16.0,10.0,,,,,
+full_wij_max,wij_EE_min,MEC LV Multipolar Pyramidal,20.0,,16.0,16.0,4.0,,,,,
+full_wij_max,wij_EE_min,EC LI II Multipolar Pyramidal,12.0,,-15.0,15.0,27.0,,,,,
+full_wij_max,mij_EE_max,DG Granule,5.0,,-24.0,24.0,,29.0,,,,
+full_wij_max,mij_EE_max,DG Mossy,6.0,,-24.0,24.0,,30.0,,,,
+full_wij_max,mij_EE_max,SUB CA1 Projecting Pyramidal,10.0,,-16.0,16.0,,26.0,,,,
+full_wij_max,mij_EE_max,DG Semilunar Granule,14.0,,-14.0,14.0,,28.0,,,,
+full_wij_max,mij_EE_max,EC LV Deep Pyramidal,3.0,,-12.0,12.0,,15.0,,,,
+full_wij_max,mij_EE_max,MEC LV Pyramidal,4.0,,-12.0,12.0,,16.0,,,,
+full_wij_max,mij_EE_max,MEC LV Superficial Pyramidal,29.0,,12.0,12.0,,17.0,,,,
+full_wij_max,mij_EE_max,MEC LII Stellate,15.0,,11.0,11.0,,4.0,,,,
+full_wij_max,mij_EE_max,EC LI II Multipolar Pyramidal,12.0,,10.0,10.0,,2.0,,,,
+full_wij_max,mij_EE_max,EC LI II Pyramidal Fan,11.0,,10.0,10.0,,1.0,,,,
+full_wij_max,mij_EE_max,EC LII III Pyramidal Tripolar,13.0,,10.0,10.0,,3.0,,,,
+full_wij_max,mij_EE_max,EC LIII V Bipolar Pyramidal,21.0,,9.0,9.0,,12.0,,,,
+full_wij_max,mij_EE_min,DG Granule,5.0,,-24.0,24.0,,,29.0,,,
+full_wij_max,mij_EE_min,DG Mossy,6.0,,-24.0,24.0,,,30.0,,,
+full_wij_max,mij_EE_min,SUB CA1 Projecting Pyramidal,10.0,,-16.0,16.0,,,26.0,,,
+full_wij_max,mij_EE_min,DG Semilunar Granule,14.0,,-14.0,14.0,,,28.0,,,
+full_wij_max,mij_EE_min,EC LV Deep Pyramidal,3.0,,-12.0,12.0,,,15.0,,,
+full_wij_max,mij_EE_min,MEC LV Pyramidal,4.0,,-12.0,12.0,,,16.0,,,
+full_wij_max,mij_EE_min,MEC LV Superficial Pyramidal,29.0,,12.0,12.0,,,17.0,,,
+full_wij_max,mij_EE_min,MEC LII Stellate,15.0,,11.0,11.0,,,4.0,,,
+full_wij_max,mij_EE_min,EC LI II Multipolar Pyramidal,12.0,,10.0,10.0,,,2.0,,,
+full_wij_max,mij_EE_min,EC LI II Pyramidal Fan,11.0,,10.0,10.0,,,1.0,,,
+full_wij_max,mij_EE_min,EC LII III Pyramidal Tripolar,13.0,,10.0,10.0,,,3.0,,,
+full_wij_max,mij_EE_min,EC LIII V Bipolar Pyramidal,21.0,,9.0,9.0,,,12.0,,,
+full_wij_min,wij_EE_max,EC LI II Multipolar Pyramidal,,2.0,28.0,28.0,,,,30.0,,
+full_wij_min,wij_EE_max,CA3 Pyramidal,,5.0,27.0,27.0,,,,32.0,,
+full_wij_min,wij_EE_max,MEC LII Stellate,,4.0,24.0,24.0,,,,28.0,,
+full_wij_min,wij_EE_max,MEC LV VI Pyramidal Polymorphic,,27.0,-24.0,24.0,,,,3.0,,
+full_wij_min,wij_EE_max,CA3c Pyramidal,,6.0,23.0,23.0,,,,29.0,,
+full_wij_min,wij_EE_max,EC LIII Stellate,,26.0,-22.0,22.0,,,,4.0,,
+full_wij_min,wij_EE_max,EC LI II Pyramidal Fan,,1.0,20.0,20.0,,,,21.0,,
+full_wij_min,wij_EE_max,EC LII III Pyramidal Tripolar,,3.0,20.0,20.0,,,,23.0,,
+full_wij_min,wij_EE_max,MEC LV Multipolar Pyramidal,,25.0,-17.0,17.0,,,,8.0,,
+full_wij_min,wij_EE_max,CA1 Pyramidal,,9.0,15.0,15.0,,,,24.0,,
+full_wij_min,wij_EE_max,CA3 Granule,,17.0,-15.0,15.0,,,,2.0,,
+full_wij_min,wij_EE_max,DG Granule,,16.0,15.0,15.0,,,,31.0,,
+full_wij_min,wij_EE_min,DG Granule,,,18.0,18.0,13.0,,,31.0,,
+full_wij_min,wij_EE_min,DG Mossy,,,16.0,16.0,1.0,,,17.0,,
+full_wij_min,wij_EE_min,CA1 Radiatum Giant,,,-15.0,15.0,21.0,,,6.0,,
+full_wij_min,wij_EE_min,MEC LV Pyramidal,,,11.0,11.0,15.0,,,26.0,,
+full_wij_min,wij_EE_min,CA3 Granule,,,-10.0,10.0,12.0,,,2.0,,
+full_wij_min,wij_EE_min,CA3 Pyramidal,,,8.0,8.0,24.0,,,32.0,,
+full_wij_min,wij_EE_min,EC LI II Pyramidal Fan,,,-7.0,7.0,28.0,,,21.0,,
+full_wij_min,wij_EE_min,CA3c Pyramidal,,,6.0,6.0,23.0,,,29.0,,
+full_wij_min,wij_EE_min,EC LIII Pyramidal,,,-6.0,6.0,22.0,,,16.0,,
+full_wij_min,wij_EE_min,LEC LIII Multipolar Principal,,,6.0,6.0,6.0,,,12.0,,
+full_wij_min,wij_EE_min,DG Semilunar Granule,,,5.0,5.0,14.0,,,19.0,,
+full_wij_min,wij_EE_min,EC LV Deep Pyramidal,,,5.0,5.0,8.0,,,13.0,,
+full_wij_min,mij_EE_max,CA3 Granule,,,-30.0,30.0,,32.0,,2.0,,
+full_wij_min,mij_EE_max,DG Hilar Ectopic Granule,,,-30.0,30.0,,31.0,,1.0,,
+full_wij_min,mij_EE_max,EC LI II Multipolar Pyramidal,,,28.0,28.0,,2.0,,30.0,,
+full_wij_min,mij_EE_max,CA3 Pyramidal,,,26.0,26.0,,6.0,,32.0,,
+full_wij_min,mij_EE_max,MEC LII Stellate,,,24.0,24.0,,4.0,,28.0,,
+full_wij_min,mij_EE_max,MEC LV VI Pyramidal Polymorphic,,,-24.0,24.0,,27.0,,3.0,,
+full_wij_min,mij_EE_max,CA3c Pyramidal,,,22.0,22.0,,7.0,,29.0,,
+full_wij_min,mij_EE_max,EC LI II Pyramidal Fan,,,20.0,20.0,,1.0,,21.0,,
+full_wij_min,mij_EE_max,EC LII III Pyramidal Tripolar,,,20.0,20.0,,3.0,,23.0,,
+full_wij_min,mij_EE_max,EC LIII Pyramidal Stellate,,,20.0,20.0,,5.0,,25.0,,
+full_wij_min,mij_EE_max,EC LIII Stellate,,,-20.0,20.0,,24.0,,4.0,,
+full_wij_min,mij_EE_max,CA2 Pyramidal,,,19.0,19.0,,8.0,,27.0,,
+full_wij_min,mij_EE_min,CA3 Granule,,,-30.0,30.0,,,32.0,2.0,,
+full_wij_min,mij_EE_min,DG Hilar Ectopic Granule,,,-30.0,30.0,,,31.0,1.0,,
+full_wij_min,mij_EE_min,EC LI II Multipolar Pyramidal,,,28.0,28.0,,,2.0,30.0,,
+full_wij_min,mij_EE_min,CA3 Pyramidal,,,26.0,26.0,,,6.0,32.0,,
+full_wij_min,mij_EE_min,MEC LII Stellate,,,24.0,24.0,,,4.0,28.0,,
+full_wij_min,mij_EE_min,MEC LV VI Pyramidal Polymorphic,,,-24.0,24.0,,,27.0,3.0,,
+full_wij_min,mij_EE_min,CA3c Pyramidal,,,22.0,22.0,,,7.0,29.0,,
+full_wij_min,mij_EE_min,EC LI II Pyramidal Fan,,,20.0,20.0,,,1.0,21.0,,
+full_wij_min,mij_EE_min,EC LII III Pyramidal Tripolar,,,20.0,20.0,,,3.0,23.0,,
+full_wij_min,mij_EE_min,EC LIII Pyramidal Stellate,,,20.0,20.0,,,5.0,25.0,,
+full_wij_min,mij_EE_min,EC LIII Stellate,,,-20.0,20.0,,,24.0,4.0,,
+full_wij_min,mij_EE_min,CA2 Pyramidal,,,19.0,19.0,,,8.0,27.0,,
+full_mij_max,wij_EE_max,CA1 Radiatum Giant,,8.0,19.0,19.0,,,,,27.0,
+full_mij_max,wij_EE_max,EC LIII Pyramidal,,7.0,16.0,16.0,,,,,23.0,
+full_mij_max,wij_EE_max,CA3 Granule,,17.0,15.0,15.0,,,,,32.0,
+full_mij_max,wij_EE_max,DG Mossy,,28.0,-15.0,15.0,,,,,13.0,
+full_mij_max,wij_EE_max,EC LII III Pyramidal Tripolar,,3.0,11.0,11.0,,,,,14.0,
+full_mij_max,wij_EE_max,DG Granule,,16.0,-10.0,10.0,,,,,6.0,
+full_mij_max,wij_EE_max,EC LV Deep Pyramidal,,21.0,10.0,10.0,,,,,31.0,
+full_mij_max,wij_EE_max,LEC LIII Complex Pyramidal,,12.0,10.0,10.0,,,,,22.0,
+full_mij_max,wij_EE_max,MEC LV VI Pyramidal Polymorphic,,27.0,-10.0,10.0,,,,,17.0,
+full_mij_max,wij_EE_max,MEC LII Oblique Pyramidal,,20.0,9.0,9.0,,,,,29.0,
+full_mij_max,wij_EE_max,EC LI II Pyramidal Fan,,1.0,8.0,8.0,,,,,9.0,
+full_mij_max,wij_EE_max,EC LIII V Bipolar Pyramidal,,13.0,7.0,7.0,,,,,20.0,
+full_mij_max,wij_EE_min,EC LIII Stellate,,,25.0,25.0,3.0,,,,28.0,
+full_mij_max,wij_EE_min,MEC LII Stellate,,,-24.0,24.0,25.0,,,,1.0,
+full_mij_max,wij_EE_min,EC LV Deep Pyramidal,,,23.0,23.0,8.0,,,,31.0,
+full_mij_max,wij_EE_min,CA3 Pyramidal,,,-22.0,22.0,24.0,,,,2.0,
+full_mij_max,wij_EE_min,MEC LV Multipolar Pyramidal,,,22.0,22.0,4.0,,,,26.0,
+full_mij_max,wij_EE_min,CA3 Granule,,,20.0,20.0,12.0,,,,32.0,
+full_mij_max,wij_EE_min,EC LI II Multipolar Pyramidal,,,-20.0,20.0,27.0,,,,7.0,
+full_mij_max,wij_EE_min,MEC LII Oblique Pyramidal,,,20.0,20.0,9.0,,,,29.0,
+full_mij_max,wij_EE_min,MEC LV Superficial Pyramidal,,,20.0,20.0,5.0,,,,25.0,
+full_mij_max,wij_EE_min,EC LI II Pyramidal Fan,,,-19.0,19.0,28.0,,,,9.0,
+full_mij_max,wij_EE_min,CA3c Pyramidal,,,-18.0,18.0,23.0,,,,5.0,
+full_mij_max,wij_EE_min,CA1 Pyramidal,,,-17.0,17.0,20.0,,,,3.0,
+full_mij_max,mij_EE_max,DG Granule,,,-23.0,23.0,,29.0,,,6.0,
+full_mij_max,mij_EE_max,SUB CA1 Projecting Pyramidal,,,-22.0,22.0,,26.0,,,4.0,
+full_mij_max,mij_EE_max,CA1 Radiatum Giant,,,18.0,18.0,,9.0,,,27.0,
+full_mij_max,mij_EE_max,DG Mossy,,,-17.0,17.0,,30.0,,,13.0,
+full_mij_max,mij_EE_max,DG Semilunar Granule,,,-17.0,17.0,,28.0,,,11.0,
+full_mij_max,mij_EE_max,EC LV Deep Pyramidal,,,16.0,16.0,,15.0,,,31.0,
+full_mij_max,mij_EE_max,EC LII III Pyramidal Tripolar,,,11.0,11.0,,3.0,,,14.0,
+full_mij_max,mij_EE_max,MEC LV VI Pyramidal Polymorphic,,,-10.0,10.0,,27.0,,,17.0,
+full_mij_max,mij_EE_max,EC LI II Pyramidal Fan,,,8.0,8.0,,1.0,,,9.0,
+full_mij_max,mij_EE_max,EC LIII V Bipolar Pyramidal,,,8.0,8.0,,12.0,,,20.0,
+full_mij_max,mij_EE_max,LEC LIII Complex Pyramidal,,,8.0,8.0,,14.0,,,22.0,
+full_mij_max,mij_EE_max,MEC LII Oblique Pyramidal,,,8.0,8.0,,21.0,,,29.0,
+full_mij_max,mij_EE_min,DG Granule,,,-23.0,23.0,,,29.0,,6.0,
+full_mij_max,mij_EE_min,SUB CA1 Projecting Pyramidal,,,-22.0,22.0,,,26.0,,4.0,
+full_mij_max,mij_EE_min,CA1 Radiatum Giant,,,18.0,18.0,,,9.0,,27.0,
+full_mij_max,mij_EE_min,DG Mossy,,,-17.0,17.0,,,30.0,,13.0,
+full_mij_max,mij_EE_min,DG Semilunar Granule,,,-17.0,17.0,,,28.0,,11.0,
+full_mij_max,mij_EE_min,EC LV Deep Pyramidal,,,16.0,16.0,,,15.0,,31.0,
+full_mij_max,mij_EE_min,EC LII III Pyramidal Tripolar,,,11.0,11.0,,,3.0,,14.0,
+full_mij_max,mij_EE_min,MEC LV VI Pyramidal Polymorphic,,,-10.0,10.0,,,27.0,,17.0,
+full_mij_max,mij_EE_min,EC LI II Pyramidal Fan,,,8.0,8.0,,,1.0,,9.0,
+full_mij_max,mij_EE_min,EC LIII V Bipolar Pyramidal,,,8.0,8.0,,,12.0,,20.0,
+full_mij_max,mij_EE_min,LEC LIII Complex Pyramidal,,,8.0,8.0,,,14.0,,22.0,
+full_mij_max,mij_EE_min,MEC LII Oblique Pyramidal,,,8.0,8.0,,,21.0,,29.0,
+full_mij_min,wij_EE_max,EC LI II Multipolar Pyramidal,,2.0,29.0,29.0,,,,,,31.0
+full_mij_min,wij_EE_max,EC LI II Pyramidal Fan,,1.0,28.0,28.0,,,,,,29.0
+full_mij_min,wij_EE_max,MEC LV VI Pyramidal Polymorphic,,27.0,-24.0,24.0,,,,,,3.0
+full_mij_min,wij_EE_max,CA3 Pyramidal,,5.0,23.0,23.0,,,,,,28.0
+full_mij_min,wij_EE_max,EC LII III Pyramidal Tripolar,,3.0,22.0,22.0,,,,,,25.0
+full_mij_min,wij_EE_max,EC LIII Stellate,,26.0,-19.0,19.0,,,,,,7.0
+full_mij_min,wij_EE_max,LEC LVI Multipolar Pyramidal,,22.0,-18.0,18.0,,,,,,4.0
+full_mij_min,wij_EE_max,MEC LII Stellate,,4.0,18.0,18.0,,,,,,22.0
+full_mij_min,wij_EE_max,CA3c Pyramidal,,6.0,17.0,17.0,,,,,,23.0
+full_mij_min,wij_EE_max,DG Granule,,16.0,16.0,16.0,,,,,,32.0
+full_mij_min,wij_EE_max,CA3 Granule,,17.0,-15.0,15.0,,,,,,2.0
+full_mij_min,wij_EE_max,EC LV Deep Pyramidal,,21.0,-15.0,15.0,,,,,,6.0
+full_mij_min,wij_EE_min,DG Granule,,,19.0,19.0,13.0,,,,,32.0
+full_mij_min,wij_EE_min,DG Mossy,,,15.0,15.0,1.0,,,,,16.0
+full_mij_min,wij_EE_min,MEC LV Pyramidal,,,12.0,12.0,15.0,,,,,27.0
+full_mij_min,wij_EE_min,CA1 Radiatum Giant,,,-11.0,11.0,21.0,,,,,10.0
+full_mij_min,wij_EE_min,CA3 Granule,,,-10.0,10.0,12.0,,,,,2.0
+full_mij_min,wij_EE_min,MEC LIII Complex Pyramidal,,,9.0,9.0,10.0,,,,,19.0
+full_mij_min,wij_EE_min,LEC LIII Complex Pyramidal,,,-8.0,8.0,17.0,,,,,9.0
+full_mij_min,wij_EE_min,MEC LV Multipolar Pyramidal,,,7.0,7.0,4.0,,,,,11.0
+full_mij_min,wij_EE_min,MEC LV Superficial Pyramidal,,,7.0,7.0,5.0,,,,,12.0
+full_mij_min,wij_EE_min,EC LIV VI Deep Multipolar Principal,,,6.0,6.0,18.0,,,,,24.0
+full_mij_min,wij_EE_min,CA3 Pyramidal,,,4.0,4.0,24.0,,,,,28.0
+full_mij_min,wij_EE_min,DG Semilunar Granule,,,4.0,4.0,14.0,,,,,18.0
+full_mij_min,mij_EE_max,CA3 Granule,,,-30.0,30.0,,32.0,,,,2.0
+full_mij_min,mij_EE_max,DG Hilar Ectopic Granule,,,-30.0,30.0,,31.0,,,,1.0
+full_mij_min,mij_EE_max,EC LI II Multipolar Pyramidal,,,29.0,29.0,,2.0,,,,31.0
+full_mij_min,mij_EE_max,EC LI II Pyramidal Fan,,,28.0,28.0,,1.0,,,,29.0
+full_mij_min,mij_EE_max,EC LIII Pyramidal Stellate,,,25.0,25.0,,5.0,,,,30.0
+full_mij_min,mij_EE_max,MEC LV VI Pyramidal Polymorphic,,,-24.0,24.0,,27.0,,,,3.0
+full_mij_min,mij_EE_max,CA3 Pyramidal,,,22.0,22.0,,6.0,,,,28.0
+full_mij_min,mij_EE_max,EC LII III Pyramidal Tripolar,,,22.0,22.0,,3.0,,,,25.0
+full_mij_min,mij_EE_max,CA2 Pyramidal,,,18.0,18.0,,8.0,,,,26.0
+full_mij_min,mij_EE_max,LEC LVI Multipolar Pyramidal,,,-18.0,18.0,,22.0,,,,4.0
+full_mij_min,mij_EE_max,MEC LII Stellate,,,18.0,18.0,,4.0,,,,22.0
+full_mij_min,mij_EE_max,EC LIII Stellate,,,-17.0,17.0,,24.0,,,,7.0
+full_mij_min,mij_EE_min,CA3 Granule,,,-30.0,30.0,,,32.0,,,2.0
+full_mij_min,mij_EE_min,DG Hilar Ectopic Granule,,,-30.0,30.0,,,31.0,,,1.0
+full_mij_min,mij_EE_min,EC LI II Multipolar Pyramidal,,,29.0,29.0,,,2.0,,,31.0
+full_mij_min,mij_EE_min,EC LI II Pyramidal Fan,,,28.0,28.0,,,1.0,,,29.0
+full_mij_min,mij_EE_min,EC LIII Pyramidal Stellate,,,25.0,25.0,,,5.0,,,30.0
+full_mij_min,mij_EE_min,MEC LV VI Pyramidal Polymorphic,,,-24.0,24.0,,,27.0,,,3.0
+full_mij_min,mij_EE_min,CA3 Pyramidal,,,22.0,22.0,,,6.0,,,28.0
+full_mij_min,mij_EE_min,EC LII III Pyramidal Tripolar,,,22.0,22.0,,,3.0,,,25.0
+full_mij_min,mij_EE_min,CA2 Pyramidal,,,18.0,18.0,,,8.0,,,26.0
+full_mij_min,mij_EE_min,LEC LVI Multipolar Pyramidal,,,-18.0,18.0,,,22.0,,,4.0
+full_mij_min,mij_EE_min,MEC LII Stellate,,,18.0,18.0,,,4.0,,,22.0
+full_mij_min,mij_EE_min,EC LIII Stellate,,,-17.0,17.0,,,24.0,,,7.0

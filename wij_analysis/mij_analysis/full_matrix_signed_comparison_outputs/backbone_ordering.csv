@@ -1,0 +1,86 @@
+position,node,node_index
+0,EC LI II Pyramidal Fan,64
+1,EC LI II Multipolar Pyramidal,83
+2,EC LII III Pyramidal Tripolar,80
+3,MEC LII Stellate,63
+4,EC LIII Pyramidal Stellate,82
+5,CA3 Pyramidal,14
+6,CA3c Pyramidal,16
+7,CA2 Pyramidal,28
+8,CA1 Radiatum Giant,48
+9,CA1 Pyramidal,33
+10,EC LIV VI Deep Multipolar Principal,81
+11,EC LIII V Bipolar Pyramidal,84
+12,MEC LII III Pyramidal Multiform,67
+13,MEC LV Pyramidal,62
+14,DG Semilunar Granule,1
+15,DG Granule,0
+16,DG Mossy,2
+17,DG Hilar Ectopic Granule,13
+18,DG Axo Axonic,8
+19,CA3 Granule,15
+20,CA3 Horizontal Axo Axonic,27
+21,CA3 Axo Axonic,22
+22,CA3 Lucidum ORAX,19
+23,DG HIPROM,10
+24,DG HICAP,7
+25,DG Neurogliaform,5
+26,DG MOLAX,4
+27,DG Basket,12
+28,LEC LIII Complex Pyramidal,66
+29,DG AIPRIM,11
+30,CA1 Horizontal Axo Axonic,46
+31,CA3 Mossy Fiber Associated ORDEN,23
+32,CA3 Basket,25
+33,EC LV Deep Pyramidal,71
+34,LEC LVI Multipolar Pyramidal,79
+35,LEC LIII Multipolar Principal,74
+36,MEC LV Superficial Pyramidal,72
+37,MEC LV Multipolar Pyramidal,75
+38,MEC LIII Bipolar Complex Pyramidal,73
+39,MEC LIII Complex Pyramidal,65
+40,MEC LII Oblique Pyramidal,70
+41,EC LIII Stellate,69
+42,EC LIII Pyramidal,68
+43,SUB CA1 Projecting Pyramidal,61
+44,CA1 Axo Axonic,45
+45,CA1 Perforant Path Associated QuadD,53
+46,CA1 Quadrilaminar,34
+47,CA1 Radial Trilaminar,39
+48,CA1 LMR,35
+49,CA1 Neurogliaform Projecting,37
+50,DG MOPP,6
+51,MEC LV VI Pyramidal Polymorphic,78
+52,MEC LIII Superficial Multipolar Interneuron,77
+53,MEC LIII Superficial Trilayered Interneuron,76
+54,CA3 Basket CCK+,26
+55,DG Total Molecular Layer,3
+56,DG HIPP,9
+57,CA3 Mossy Fiber Associated,24
+58,CA3 LMR Targeting,17
+59,CA3 O LM,18
+60,CA3 Spiny Lucidum,20
+61,CA1 OR LM,51
+62,CA1 Horizontal Basket,47
+63,CA1 Basket,54
+64,CA1 Oriens Alveus,49
+65,CA1 Perforant Path Associated,36
+66,CA1 Neurogliaform,38
+67,CA1 O LM,52
+68,CA1 R Receiving Apical Targeting,50
+69,CA1 Radiatum,42
+70,CA1 O LMR,59
+71,CA1 Trilaminar,44
+72,CA1 Recurrent O LM,60
+73,CA1 SO SO,43
+74,CA1 Bistratified,56
+75,CA1 Ivy,57
+76,CA1 Basket CCK+,55
+77,CA2 Bistratified,29
+78,CA2 SP SR,32
+79,CA2 Basket,30
+80,CA2 Wide Arbor Basket,31
+81,CA1 Back Projection,41
+82,CA1 Schaffer Collateral Associated,40
+83,CA1 Oriens Bistratified,58
+84,CA3 Trilaminar,21

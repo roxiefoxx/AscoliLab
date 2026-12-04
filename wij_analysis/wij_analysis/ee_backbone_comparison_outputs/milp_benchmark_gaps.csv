@@ -1,0 +1,193 @@
+seed,method,method_summed_weight,milp_summed_weight,weight_gap_to_milp_incumbent,milp_proven_optimal,gap_is_certified,method_length_edges,milp_length_edges,method_terminus,milp_terminus,milp_status
+CA1 Pyramidal,branch_and_bound,6131324.232342651,6393027.7689676555,261703.53662500437,True,True,24,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA1 Pyramidal,dynamic_programming,2695400.8162306,6393027.7689676555,3697626.9527370557,True,True,4,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA1 Pyramidal,feedback_arc_ordering,339149.2733622319,6393027.7689676555,6053878.495605424,True,True,4,28,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+CA1 Pyramidal,greedy_tree_path,4519151.766185962,6393027.7689676555,1873876.0027816938,True,True,14,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA1 Pyramidal,maximum_spanning_tree,3211240.319122118,6393027.7689676555,3181787.4498455375,True,True,4,28,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+CA1 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,4106764.839692443,6393027.7689676555,2286262.9292752123,True,True,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA1 Radiatum Giant,branch_and_bound,5000582.364216789,5137034.566063497,136452.20184670854,False,False,25,27,CA3 Granule,CA3 Granule,Solution Found
+CA1 Radiatum Giant,dynamic_programming,2138829.0834263237,5137034.566063497,2998205.4826371735,False,False,5,27,CA2 Pyramidal,CA3 Granule,Solution Found
+CA1 Radiatum Giant,feedback_arc_ordering,0.0,5137034.566063497,5137034.566063497,False,False,0,27,CA1 Radiatum Giant,CA3 Granule,Solution Found
+CA1 Radiatum Giant,greedy_tree_path,4100795.1783553576,5137034.566063497,1036239.3877081396,False,False,17,27,CA3 Granule,CA3 Granule,Solution Found
+CA1 Radiatum Giant,maximum_spanning_tree,3729458.014411652,5137034.566063497,1407576.5516518452,False,False,5,27,EC LII III Pyramidal Tripolar,CA3 Granule,Solution Found
+CA1 Radiatum Giant,maximum_weight_asymmetric_hamiltonian_path,4104044.153924725,5137034.566063497,1032990.4121387722,False,False,31,27,SUB CA1 Projecting Pyramidal,CA3 Granule,Solution Found
+CA2 Pyramidal,branch_and_bound,5739553.459725716,6630895.470658764,891342.0109330481,False,False,24,26,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+CA2 Pyramidal,dynamic_programming,4993841.852558677,6630895.470658764,1637053.6181000872,False,False,5,26,DG Mossy,DG Hilar Ectopic Granule,Solution Found
+CA2 Pyramidal,feedback_arc_ordering,529598.952854808,6630895.470658764,6101296.517803956,False,False,5,26,EC LIII Stellate,DG Hilar Ectopic Granule,Solution Found
+CA2 Pyramidal,greedy_tree_path,4709601.445678538,6630895.470658764,1921294.0249802265,False,False,15,26,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+CA2 Pyramidal,maximum_spanning_tree,3858679.183511548,6630895.470658764,2772216.287147216,False,False,5,26,EC LII III Pyramidal Tripolar,DG Hilar Ectopic Granule,Solution Found
+CA2 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,5441828.602875862,6630895.470658764,1189066.867782902,False,False,31,26,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+CA3 Granule,branch_and_bound,6905151.157804743,7133621.467705561,228470.30990081746,True,True,28,29,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA3 Granule,dynamic_programming,5260391.116118701,7133621.467705561,1873230.3515868597,True,True,6,29,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+CA3 Granule,feedback_arc_ordering,0.0,7133621.467705561,7133621.467705561,True,True,0,29,CA3 Granule,CA1 Radiatum Giant,Optimal Solution Found
+CA3 Granule,greedy_tree_path,6237657.628446838,7133621.467705561,895963.839258723,True,True,17,29,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA3 Granule,maximum_spanning_tree,4270219.720146716,7133621.467705561,2863401.747558845,True,True,7,29,EC LII III Pyramidal Tripolar,CA1 Radiatum Giant,Optimal Solution Found
+CA3 Granule,maximum_weight_asymmetric_hamiltonian_path,6248874.7312921,7133621.467705561,884746.7364134612,True,True,31,29,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA3 Pyramidal,branch_and_bound,6225788.1038048975,7118957.233868735,893169.1300638374,False,False,27,27,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+CA3 Pyramidal,dynamic_programming,5260314.52921762,7118957.233868735,1858642.7046511145,False,False,5,27,DG Mossy,DG Hilar Ectopic Granule,Solution Found
+CA3 Pyramidal,feedback_arc_ordering,3681817.6376540055,7118957.233868735,3437139.5962147294,False,False,6,27,EC LIII Stellate,DG Hilar Ectopic Granule,Solution Found
+CA3 Pyramidal,greedy_tree_path,5558294.574446991,7118957.233868735,1560662.6594217438,False,False,16,27,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+CA3 Pyramidal,maximum_spanning_tree,4707372.312280002,7118957.233868735,2411584.921588733,False,False,6,27,EC LII III Pyramidal Tripolar,DG Hilar Ectopic Granule,Solution Found
+CA3 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,4108571.8843785296,7118957.233868735,3010385.3494902053,False,False,31,27,DG Hilar Ectopic Granule,DG Hilar Ectopic Granule,Solution Found
+CA3c Pyramidal,branch_and_bound,6905017.932846686,7133488.242747504,228470.3099008184,True,True,27,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA3c Pyramidal,dynamic_programming,5030651.0361595685,7133488.242747504,2102837.206587936,True,True,5,28,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+CA3c Pyramidal,feedback_arc_ordering,3286123.7918951665,7133488.242747504,3847364.4508523378,True,True,5,28,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+CA3c Pyramidal,greedy_tree_path,6237524.40348878,7133488.242747504,895963.8392587239,True,True,16,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+CA3c Pyramidal,maximum_spanning_tree,3729458.014411652,7133488.242747504,3404030.2283358523,True,True,4,28,EC LII III Pyramidal Tripolar,CA1 Radiatum Giant,Optimal Solution Found
+CA3c Pyramidal,maximum_weight_asymmetric_hamiltonian_path,2142726.170110025,7133488.242747504,4990762.07263748,True,True,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Granule,branch_and_bound,6796406.535092076,7191799.472543095,395392.93745101895,True,True,27,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Granule,dynamic_programming,4974733.414555433,7191799.472543095,2217066.057987662,True,True,5,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+DG Granule,feedback_arc_ordering,1632063.9686751617,7191799.472543095,5559735.5038679335,True,True,2,27,DG Hilar Ectopic Granule,CA1 Radiatum Giant,Optimal Solution Found
+DG Granule,greedy_tree_path,6159377.090453386,7191799.472543095,1032422.3820897089,True,True,17,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Granule,maximum_spanning_tree,4087456.121938578,7191799.472543095,3104343.3506045174,True,True,6,27,EC LII III Pyramidal Tripolar,CA1 Radiatum Giant,Optimal Solution Found
+DG Granule,maximum_weight_asymmetric_hamiltonian_path,6819419.919959144,7191799.472543095,372379.5525839515,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Hilar Ectopic Granule,branch_and_bound,4282635.747658982,6957977.172617854,2675341.4249588717,True,True,27,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Hilar Ectopic Granule,dynamic_programming,5260315.610806118,6957977.172617854,1697661.5618117359,True,True,6,28,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+DG Hilar Ectopic Granule,feedback_arc_ordering,0.0,6957977.172617854,6957977.172617854,True,True,0,28,DG Hilar Ectopic Granule,CA1 Radiatum Giant,Optimal Solution Found
+DG Hilar Ectopic Granule,greedy_tree_path,3256237.336046721,6957977.172617854,3701739.8365711328,True,True,16,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Hilar Ectopic Granule,maximum_spanning_tree,4087456.121938578,6957977.172617854,2870521.0506792758,True,True,7,28,EC LII III Pyramidal Tripolar,CA1 Radiatum Giant,Optimal Solution Found
+DG Hilar Ectopic Granule,maximum_weight_asymmetric_hamiltonian_path,5120198.17611614,6957977.172617854,1837778.996501714,True,True,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Mossy,branch_and_bound,5272643.427040478,6462586.212111526,1189942.785071048,True,True,27,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Mossy,dynamic_programming,4935742.6641156655,6462586.212111526,1526843.5479958607,True,True,6,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+DG Mossy,feedback_arc_ordering,83487.7625175405,6462586.212111526,6379098.449593985,True,True,1,27,DG Hilar Ectopic Granule,CA1 Radiatum Giant,Optimal Solution Found
+DG Mossy,greedy_tree_path,4069034.1413351167,6462586.212111526,2393552.0707764095,True,True,15,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Mossy,maximum_spanning_tree,4109151.1768121556,6462586.212111526,2353435.0352993705,True,True,7,27,EC LII III Pyramidal Tripolar,CA1 Radiatum Giant,Optimal Solution Found
+DG Mossy,maximum_weight_asymmetric_hamiltonian_path,6090206.659527575,6462586.212111526,372379.5525839515,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+DG Semilunar Granule,branch_and_bound,4036092.333793099,7106327.723970518,3070235.3901774194,True,True,19,27,CA1 Radiatum Giant,DG Mossy,Optimal Solution Found
+DG Semilunar Granule,dynamic_programming,5265535.568129516,7106327.723970518,1840792.1558410022,True,True,6,27,DG Mossy,DG Mossy,Optimal Solution Found
+DG Semilunar Granule,feedback_arc_ordering,1643003.4465358367,7106327.723970518,5463324.277434682,True,True,3,27,DG Hilar Ectopic Granule,DG Mossy,Optimal Solution Found
+DG Semilunar Granule,greedy_tree_path,1089695.742075106,7106327.723970518,6016631.981895412,True,True,15,27,MEC LV VI Pyramidal Polymorphic,DG Mossy,Optimal Solution Found
+DG Semilunar Granule,maximum_spanning_tree,4268190.365325506,7106327.723970518,2838137.3586450126,True,True,8,27,EC LII III Pyramidal Tripolar,DG Mossy,Optimal Solution Found
+DG Semilunar Granule,maximum_weight_asymmetric_hamiltonian_path,6720482.325463717,7106327.723970518,385845.3985068016,True,True,31,27,CA1 Radiatum Giant,DG Mossy,Optimal Solution Found
+EC LI II Multipolar Pyramidal,branch_and_bound,6983352.394154345,7295543.873099369,312191.4789450243,True,True,26,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Multipolar Pyramidal,dynamic_programming,3903276.1038438072,7295543.873099369,3392267.7692555618,True,True,4,28,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Multipolar Pyramidal,feedback_arc_ordering,4527925.955073608,7295543.873099369,2767617.918025761,True,True,9,28,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Multipolar Pyramidal,greedy_tree_path,6717470.047989491,7295543.873099369,578073.8251098776,True,True,19,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Multipolar Pyramidal,maximum_spanning_tree,3533181.3028096636,7295543.873099369,3762362.5702897054,True,True,6,28,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,6922095.680294333,7295543.873099369,373448.192805036,True,True,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Pyramidal Fan,branch_and_bound,6811892.018861098,7393701.574865877,581809.5560047785,True,True,27,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Pyramidal Fan,dynamic_programming,4086972.4213134935,7393701.574865877,3306729.153552383,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Pyramidal Fan,feedback_arc_ordering,4664984.596064943,7393701.574865877,2728716.978800934,True,True,10,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Pyramidal Fan,greedy_tree_path,6310214.066047761,7393701.574865877,1083487.508818116,True,True,18,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Pyramidal Fan,maximum_spanning_tree,4238293.097532953,7393701.574865877,3155408.4773329236,True,True,7,27,EC LII III Pyramidal Tripolar,CA1 Radiatum Giant,Optimal Solution Found
+EC LI II Pyramidal Fan,maximum_weight_asymmetric_hamiltonian_path,7019384.940475993,7393701.574865877,374316.63438988384,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LII III Pyramidal Tripolar,branch_and_bound,6167141.80117121,7349221.352535272,1182079.5513640624,True,True,28,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LII III Pyramidal Tripolar,dynamic_programming,3999042.3317321204,7349221.352535272,3350179.0208031517,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LII III Pyramidal Tripolar,feedback_arc_ordering,4032739.8835505056,7349221.352535272,3316481.4689847664,True,True,8,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LII III Pyramidal Tripolar,greedy_tree_path,5067480.162772132,7349221.352535272,2281741.18976314,True,True,17,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LII III Pyramidal Tripolar,maximum_spanning_tree,3610517.9811598025,7349221.352535272,3738703.3713754695,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LII III Pyramidal Tripolar,maximum_weight_asymmetric_hamiltonian_path,6977585.083869017,7349221.352535272,371636.2686662553,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal,branch_and_bound,6176778.5941728065,7387194.693166882,1210416.0989940753,True,True,26,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal,dynamic_programming,3267239.1949958503,7387194.693166882,4119955.4981710315,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal,feedback_arc_ordering,352912.3781776215,7387194.693166882,7034282.31498926,True,True,5,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal,greedy_tree_path,4532914.871001352,7387194.693166882,2854279.82216553,True,True,15,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal,maximum_spanning_tree,3533181.3028096636,7387194.693166882,3854013.390357218,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7015125.291939597,7387194.693166882,372069.40122728515,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal Stellate,branch_and_bound,6344134.55128259,7384320.741808696,1040186.1905261055,True,True,25,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal Stellate,dynamic_programming,3119538.304695306,7384320.741808696,4264782.437113389,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal Stellate,feedback_arc_ordering,523365.9381002604,7384320.741808696,6860954.803708435,True,True,5,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal Stellate,greedy_tree_path,4703368.430923991,7384320.741808696,2680952.310884705,True,True,15,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal Stellate,maximum_spanning_tree,3533181.3028096636,7384320.741808696,3851139.438999032,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Pyramidal Stellate,maximum_weight_asymmetric_hamiltonian_path,7000348.275698175,7384320.741808696,383972.466110521,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Stellate,branch_and_bound,6210303.545592733,7387430.21938482,1177126.6737920875,True,True,26,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Stellate,dynamic_programming,3116366.436529956,7387430.21938482,4271063.782854864,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Stellate,feedback_arc_ordering,0.0,7387430.21938482,7387430.21938482,True,True,0,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Stellate,greedy_tree_path,525159.5272806489,7387430.21938482,6862270.692104171,True,True,9,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Stellate,maximum_spanning_tree,3533181.3028096636,7387430.21938482,3854248.9165751566,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII Stellate,maximum_weight_asymmetric_hamiltonian_path,7015360.818157534,7387430.21938482,372069.4012272861,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII V Bipolar Pyramidal,branch_and_bound,6340062.6004542615,7382210.67684271,1042148.0763884485,True,True,25,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII V Bipolar Pyramidal,dynamic_programming,3276871.609624909,7382210.67684271,4105339.067217801,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII V Bipolar Pyramidal,feedback_arc_ordering,45692.08377056588,7382210.67684271,7336518.593072144,True,True,4,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII V Bipolar Pyramidal,greedy_tree_path,4699296.480095662,7382210.67684271,2682914.196747048,True,True,15,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII V Bipolar Pyramidal,maximum_spanning_tree,3211240.319122118,7382210.67684271,4170970.357720592,True,True,5,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LIII V Bipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7007385.209083268,7382210.67684271,374825.4677594416,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LIV VI Deep Multipolar Principal,branch_and_bound,6757671.606822228,7379519.749818138,621848.1429959098,True,True,24,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+EC LIV VI Deep Multipolar Principal,dynamic_programming,3288301.398890838,7379519.749818138,4091218.3509273,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LIV VI Deep Multipolar Principal,feedback_arc_ordering,98564.47289452028,7379519.749818138,7280955.276923617,True,True,5,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LIV VI Deep Multipolar Principal,greedy_tree_path,5145499.140665539,7379519.749818138,2234020.6091525992,True,True,14,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+EC LIV VI Deep Multipolar Principal,maximum_spanning_tree,3211240.319122118,7379519.749818138,4168279.43069602,True,True,5,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LIV VI Deep Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,6978119.499114427,7379519.749818138,401400.25070371106,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+EC LV Deep Pyramidal,branch_and_bound,6753932.247453612,7357014.057296497,603081.8098428845,True,True,24,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+EC LV Deep Pyramidal,dynamic_programming,3274449.4930309514,7357014.057296497,4082564.5642655455,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+EC LV Deep Pyramidal,feedback_arc_ordering,26237.05097221882,7357014.057296497,7330777.006324278,True,True,3,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+EC LV Deep Pyramidal,greedy_tree_path,5141759.781296922,7357014.057296497,2215254.275999575,True,True,14,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+EC LV Deep Pyramidal,maximum_spanning_tree,3211240.319122118,7357014.057296497,4145773.738174379,True,True,5,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+EC LV Deep Pyramidal,maximum_weight_asymmetric_hamiltonian_path,6984944.656069211,7357014.057296497,372069.4012272861,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Complex Pyramidal,branch_and_bound,6208298.001541035,7385792.384920651,1177494.3833796158,True,True,25,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Complex Pyramidal,dynamic_programming,3204268.808506294,7385792.384920651,4181523.576414357,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Complex Pyramidal,feedback_arc_ordering,62143.72366219392,7385792.384920651,7323648.661258457,True,True,5,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Complex Pyramidal,greedy_tree_path,523153.98322895146,7385792.384920651,6862638.401691699,True,True,8,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Complex Pyramidal,maximum_spanning_tree,3537668.0208966457,7385792.384920651,3848124.3640240054,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7011475.750530768,7385792.384920651,374316.6343898829,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Multipolar Principal,branch_and_bound,6208028.685448107,7382159.435300296,1174130.7498521889,True,True,25,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Multipolar Principal,dynamic_programming,3204711.8003568486,7382159.435300296,4177447.6349434475,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Multipolar Principal,feedback_arc_ordering,4257.262441353492,7382159.435300296,7377902.172858942,True,True,1,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Multipolar Principal,greedy_tree_path,522884.6671360242,7382159.435300296,6859274.7681642715,True,True,8,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Multipolar Principal,maximum_spanning_tree,3543075.8704481814,7382159.435300296,3839083.5648521148,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+LEC LIII Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,7005447.375638981,7382159.435300296,376712.0596613148,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+LEC LVI Multipolar Pyramidal,branch_and_bound,6854850.193349413,7379243.703398257,524393.5100488439,True,True,27,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+LEC LVI Multipolar Pyramidal,dynamic_programming,3116008.996814901,7379243.703398257,4263234.706583356,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+LEC LVI Multipolar Pyramidal,feedback_arc_ordering,10988.096043106241,7379243.703398257,7368255.60735515,True,True,2,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+LEC LVI Multipolar Pyramidal,greedy_tree_path,127361.56358872654,7379243.703398257,7251882.13980953,True,True,6,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+LEC LVI Multipolar Pyramidal,maximum_spanning_tree,3211240.319122118,7379243.703398257,4168003.3842761386,True,True,5,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+LEC LVI Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7007174.302170971,7379243.703398257,372069.40122728515,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII III Pyramidal Multiform,branch_and_bound,7237768.078373888,7385426.304725625,147658.22635173704,True,True,27,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII III Pyramidal Multiform,dynamic_programming,3664749.3533338597,7385426.304725625,3720676.951391765,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII III Pyramidal Multiform,feedback_arc_ordering,1871253.4519933257,7385426.304725625,5514172.852732299,True,True,4,27,DG Hilar Ectopic Granule,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII III Pyramidal Multiform,greedy_tree_path,5281792.799287413,7385426.304725625,2103633.5054382114,True,True,16,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII III Pyramidal Multiform,maximum_spanning_tree,3535085.6410812447,7385426.304725625,3850340.66364438,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII III Pyramidal Multiform,maximum_weight_asymmetric_hamiltonian_path,7011109.670335741,7385426.304725625,374316.63438988384,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII Oblique Pyramidal,branch_and_bound,6129016.632483717,7389899.4957479015,1260882.8632641844,True,True,28,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII Oblique Pyramidal,dynamic_programming,3115373.7709189444,7389899.4957479015,4274525.724828957,True,True,4,28,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII Oblique Pyramidal,feedback_arc_ordering,524308.9155647551,7389899.4957479015,6865590.5801831465,True,True,6,28,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII Oblique Pyramidal,greedy_tree_path,5137847.493195968,7389899.4957479015,2252052.0025519338,True,True,18,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII Oblique Pyramidal,maximum_spanning_tree,3533181.3028096636,7389899.4957479015,3856718.192938238,True,True,7,28,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII Oblique Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7016904.854496848,7389899.4957479015,372994.64125105366,True,True,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LII Stellate,branch_and_bound,6130212.143731181,7368808.410858074,1238596.2671268936,False,False,27,27,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+MEC LII Stellate,dynamic_programming,4243885.483614321,7368808.410858074,3124922.9272437533,False,False,4,27,CA1 Pyramidal,DG Hilar Ectopic Granule,Solution Found
+MEC LII Stellate,feedback_arc_ordering,4000814.3048670418,7368808.410858074,3367994.1059910324,False,False,7,27,EC LIII Stellate,DG Hilar Ectopic Granule,Solution Found
+MEC LII Stellate,greedy_tree_path,5121141.982313706,7368808.410858074,2247666.4285443686,False,False,16,27,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+MEC LII Stellate,maximum_spanning_tree,4270219.720146716,7368808.410858074,3098588.6907113586,False,False,6,27,EC LII III Pyramidal Tripolar,DG Hilar Ectopic Granule,Solution Found
+MEC LII Stellate,maximum_weight_asymmetric_hamiltonian_path,7011615.641457431,7368808.410858074,357192.7694006432,False,False,31,27,CA1 Radiatum Giant,DG Hilar Ectopic Granule,Solution Found
+MEC LIII Bipolar Complex Pyramidal,branch_and_bound,6128336.5172233125,7385870.989929705,1257534.4727063924,True,True,27,25,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Bipolar Complex Pyramidal,dynamic_programming,3664353.75907969,7385870.989929705,3721517.230850015,True,True,4,25,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Bipolar Complex Pyramidal,feedback_arc_ordering,36623.57410670071,7385870.989929705,7349247.415823004,True,True,5,25,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Bipolar Complex Pyramidal,greedy_tree_path,5142089.537364777,7385870.989929705,2243781.4525649277,True,True,18,25,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Bipolar Complex Pyramidal,maximum_spanning_tree,3535214.3259093985,7385870.989929705,3850656.6640203064,True,True,7,25,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Bipolar Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7013142.433947881,7385870.989929705,372728.5559818242,True,True,31,25,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Complex Pyramidal,branch_and_bound,6124255.107188737,7377585.064385269,1253329.9571965318,True,True,27,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Complex Pyramidal,dynamic_programming,3673609.0170920915,7377585.064385269,3703976.0472931773,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Complex Pyramidal,feedback_arc_ordering,27620.00464291031,7377585.064385269,7349965.0597423585,True,True,4,27,EC LIII Stellate,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Complex Pyramidal,greedy_tree_path,5133085.967900987,7377585.064385269,2244499.096484282,True,True,17,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Complex Pyramidal,maximum_spanning_tree,3543307.004313693,7377585.064385269,3834278.060071576,True,True,7,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+MEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7010153.006436223,7377585.064385269,367432.0579490457,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Multipolar Pyramidal,branch_and_bound,6966579.425462386,7378479.736032655,411900.3105702698,True,True,25,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Multipolar Pyramidal,dynamic_programming,3271889.079881575,7378479.736032655,4106590.6561510805,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Multipolar Pyramidal,feedback_arc_ordering,4790.628658015199,7378479.736032655,7373689.10737464,True,True,1,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Multipolar Pyramidal,greedy_tree_path,5247883.839198392,7378479.736032655,2130595.8968342636,True,True,15,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Multipolar Pyramidal,maximum_spanning_tree,3211240.319122118,7378479.736032655,4167239.4169105375,True,True,5,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7002174.321778122,7378479.736032655,376305.4142545331,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Pyramidal,branch_and_bound,6994675.383079907,7384236.738031849,389561.35495194234,True,True,27,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Pyramidal,dynamic_programming,4150536.8998227166,7384236.738031849,3233699.8382091327,True,True,4,28,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Pyramidal,feedback_arc_ordering,1846465.4227787599,7384236.738031849,5537771.315253089,True,True,3,28,DG Hilar Ectopic Granule,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Pyramidal,greedy_tree_path,5811248.466480774,7384236.738031849,1572988.2715510754,True,True,17,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Pyramidal,maximum_spanning_tree,4301857.576042176,7384236.738031849,3082379.161989673,True,True,7,28,EC LII III Pyramidal Tripolar,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Pyramidal,maximum_weight_asymmetric_hamiltonian_path,6994509.595817807,7384236.738031849,389727.14221404213,True,True,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Superficial Pyramidal,branch_and_bound,6969167.243736778,7386573.6089549735,417406.36521819513,True,True,25,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Superficial Pyramidal,dynamic_programming,3663016.643118602,7386573.6089549735,3723556.9658363713,True,True,4,27,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Superficial Pyramidal,feedback_arc_ordering,14660.14745878704,7386573.6089549735,7371913.461496186,True,True,2,27,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Superficial Pyramidal,greedy_tree_path,5250471.657472785,7386573.6089549735,2136101.951482189,True,True,15,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Superficial Pyramidal,maximum_spanning_tree,3211240.319122118,7386573.6089549735,4175333.2898328556,True,True,5,27,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV Superficial Pyramidal,maximum_weight_asymmetric_hamiltonian_path,7011171.394906395,7386573.6089549735,375402.2140485784,True,True,31,27,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV VI Pyramidal Polymorphic,branch_and_bound,6786391.956508217,7383386.771470697,596994.8149624793,True,True,26,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV VI Pyramidal Polymorphic,dynamic_programming,3292168.420543397,7383386.771470697,4091218.3509273,True,True,5,28,CA1 Pyramidal,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV VI Pyramidal Polymorphic,feedback_arc_ordering,0.0,7383386.771470697,7383386.771470697,True,True,0,28,MEC LV VI Pyramidal Polymorphic,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV VI Pyramidal Polymorphic,greedy_tree_path,5145625.836149616,7383386.771470697,2237760.9353210805,True,True,16,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV VI Pyramidal Polymorphic,maximum_spanning_tree,3211240.319122118,7383386.771470697,4172146.4523485787,True,True,5,28,DG Mossy,CA1 Radiatum Giant,Optimal Solution Found
+MEC LV VI Pyramidal Polymorphic,maximum_weight_asymmetric_hamiltonian_path,7009927.631301881,7383386.771470697,373459.14016881585,True,True,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Optimal Solution Found
+SUB CA1 Projecting Pyramidal,branch_and_bound,5005111.176259092,6393085.7222907,1387974.5460316082,False,False,26,28,CA3 Granule,CA1 Radiatum Giant,Solution Found
+SUB CA1 Projecting Pyramidal,dynamic_programming,2699056.876939733,6393085.7222907,3694028.8453509673,False,False,5,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Solution Found
+SUB CA1 Projecting Pyramidal,feedback_arc_ordering,4528.8120423031205,6393085.7222907,6388556.910248397,False,False,1,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Solution Found
+SUB CA1 Projecting Pyramidal,greedy_tree_path,4105323.990397661,6393085.7222907,2287761.7318930393,False,False,18,28,CA3 Granule,CA1 Radiatum Giant,Solution Found
+SUB CA1 Projecting Pyramidal,maximum_spanning_tree,3214896.379831251,6393085.7222907,3178189.342459449,False,False,5,28,DG Mossy,CA1 Radiatum Giant,Solution Found
+SUB CA1 Projecting Pyramidal,maximum_weight_asymmetric_hamiltonian_path,6228842.046661814,6393085.7222907,164243.67562888656,False,False,31,28,CA1 Radiatum Giant,CA1 Radiatum Giant,Solution Found

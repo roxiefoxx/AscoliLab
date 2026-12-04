@@ -1,0 +1,577 @@
+CELL 1
+# Netlist File Comparison
+Compares three netlist files:
+- `netlist.csv` — full Hippocampome 122-node netlist (Rees et al. 2016)
+- `netlist_72_v7.csv` — 72-node subset with TPM synaptic parameters
+- `wij_netlist.csv` — 72-node subset with computed synaptic weights
+
+Checks: column names, node sets (pre- and postsynaptic), missing nodes across files.
+CELL 2
+import pandas as pd
+import numpy as np
+import os
+
+# ── File paths ────────────────────────────────────────────────────
+# Update DATA_DIR to point to your matrices folder if needed
+DATA_DIR = 'matrices'
+
+FILES = {
+    'netlist'      : os.path.join(DATA_DIR, 'netlist.csv'),
+    'netlist_72_v7': os.path.join(DATA_DIR, 'netlist_72_v7.csv'),
+    'wij_netlist'  : os.path.join(DATA_DIR, 'wij_netlist.csv'),
+}
+
+# ── Load files, skip gracefully if missing ────────────────────────
+dfs = {}
+for name, path in FILES.items():
+    if os.path.exists(path):
+        dfs[name] = pd.read_csv(path)
+        print(f'Loaded  {name:<15} — {len(dfs[name]):>5} rows, {len(dfs[name].columns)} columns')
+    else:
+        print(f'MISSING {name:<15} — {path}')
+
+print(f'\nFiles loaded: {list(dfs.keys())}')
+Loaded  netlist         —  3121 rows, 2 columns
+Loaded  netlist_72_v7   —  1128 rows, 10 columns
+Loaded  wij_netlist     —  1151 rows, 3 columns
+
+Files loaded: ['netlist', 'netlist_72_v7', 'wij_netlist']
+
+
+CELL 3
+## 1. Column Names
+CELL 4
+print('=== COLUMN NAMES PER FILE ===\n')
+for name, df in dfs.items():
+    print(f'{name}:')
+    for i, col in enumerate(df.columns):
+        print(f'  [{i}] {col}')
+    print()
+=== COLUMN NAMES PER FILE ===
+
+netlist:
+  [0] from
+  [1] to
+
+netlist_72_v7:
+  [0] Presynaptic Neuron Type
+  [1] Postsynaptic Neuron Type
+  [2] TPM g
+  [3] TPM tau_d
+  [4] TPM tau_r
+  [5] TPM tau_f
+  [6] TPM U
+  [7] Connection Probability
+  [8] Synaptic Delay
+  [9] CARLsim_default
+
+wij_netlist:
+  [0] Presynaptic Neuron Type
+  [1] Postsynaptic Neuron Type
+  [2] weight
+
+
+
+CELL 5
+# ── Column comparison: which columns are shared or unique ─────────
+print('=== COLUMN SET COMPARISONS ===\n')
+
+col_sets = {name: set(df.columns.str.strip().str.lower()) for name, df in dfs.items()}
+names = list(col_sets.keys())
+
+# Columns shared across ALL loaded files
+if len(col_sets) > 1:
+    shared_all = set.intersection(*col_sets.values())
+    print(f'Columns shared across ALL files ({len(shared_all)}):')
+    for c in sorted(shared_all):
+        print(f'  {c}')
+    print()
+
+# Columns unique to each file
+for name, cols in col_sets.items():
+    others = set.union(*[v for k, v in col_sets.items() if k != name])
+    unique = cols - others
+    print(f'Columns unique to {name} ({len(unique)}):')
+    if unique:
+        for c in sorted(unique):
+            print(f'  {c}')
+    else:
+        print('  (none)')
+    print()
+
+# Pairwise column overlap
+if len(names) >= 2:
+    print('=== PAIRWISE COLUMN OVERLAP ===')
+    for i in range(len(names)):
+        for j in range(i+1, len(names)):
+            a, b = names[i], names[j]
+            shared = col_sets[a] & col_sets[b]
+            print(f'  {a} ∩ {b}: {len(shared)} shared — {sorted(shared)}')
+=== COLUMN SET COMPARISONS ===
+
+Columns shared across ALL files (0):
+
+Columns unique to netlist (2):
+  from
+  to
+
+Columns unique to netlist_72_v7 (8):
+  carlsim_default
+  connection probability
+  synaptic delay
+  tpm g
+  tpm tau_d
+  tpm tau_f
+  tpm tau_r
+  tpm u
+
+Columns unique to wij_netlist (1):
+  weight
+
+=== PAIRWISE COLUMN OVERLAP ===
+  netlist ∩ netlist_72_v7: 0 shared — []
+  netlist ∩ wij_netlist: 0 shared — []
+  netlist_72_v7 ∩ wij_netlist: 2 shared — ['postsynaptic neuron type', 'presynaptic neuron type']
+
+
+CELL 6
+## 2. Identify Pre- and Postsynaptic Node Columns
+Each file uses different column names for neuron identity.
+CELL 7
+# ── Map each file to its pre/post column names ────────────────────
+# Adjust these if your column names differ
+PRE_COL = {
+    'netlist'      : 'from',   # assumed — update if different
+    'netlist_72_v7': 'Presynaptic Neuron Type',
+    'wij_netlist'  : 'Presynaptic Neuron Type',
+}
+
+POST_COL = {
+    'netlist'      : 'to',  # assumed — update if different
+    'netlist_72_v7': 'Postsynaptic Neuron Type',
+    'wij_netlist'  : 'Postsynaptic Neuron Type',
+}
+
+# ── Extract node sets for each file ──────────────────────────────
+node_sets = {}
+pre_sets  = {}
+post_sets = {}
+
+for name, df in dfs.items():
+    pre_col  = PRE_COL[name]
+    post_col = POST_COL[name]
+
+    if pre_col not in df.columns:
+        print(f'WARNING: {name} missing expected pre column "{pre_col}"')
+        print(f'  Available columns: {list(df.columns)}')
+        continue
+    if post_col not in df.columns:
+        print(f'WARNING: {name} missing expected post column "{post_col}"')
+        continue
+
+    pre  = set(df[pre_col].str.strip().unique())
+    post = set(df[post_col].str.strip().unique())
+    both = pre | post
+
+    pre_sets[name]  = pre
+    post_sets[name] = post
+    node_sets[name] = both
+
+    print(f'{name}:')
+    print(f'  Unique presynaptic types:  {len(pre)}')
+    print(f'  Unique postsynaptic types: {len(post)}')
+    print(f'  Union (all nodes):         {len(both)}')
+    print(f'  Only in pre, not post:     {len(pre - post)}')
+    print(f'  Only in post, not pre:     {len(post - pre)}')
+    print()
+netlist:
+  Unique presynaptic types:  122
+  Unique postsynaptic types: 123
+  Union (all nodes):         123
+  Only in pre, not post:     0
+  Only in post, not pre:     1
+
+netlist_72_v7:
+  Unique presynaptic types:  71
+  Unique postsynaptic types: 71
+  Union (all nodes):         71
+  Only in pre, not post:     0
+  Only in post, not pre:     0
+
+wij_netlist:
+  Unique presynaptic types:  72
+  Unique postsynaptic types: 72
+  Union (all nodes):         72
+  Only in pre, not post:     0
+  Only in post, not pre:     0
+
+
+
+CELL 8
+## 3. Node Set Comparisons Across Files
+CELL 9
+names = list(node_sets.keys())
+
+# ── Nodes shared across ALL loaded files ──────────────────────────
+if len(node_sets) > 1:
+    shared_all = set.intersection(*node_sets.values())
+    print(f'=== NODES SHARED ACROSS ALL FILES: {len(shared_all)} ===')
+    for n in sorted(shared_all):
+        print(f'  {n}')
+    print()
+=== NODES SHARED ACROSS ALL FILES: 70 ===
+  CA1 Basket
+  CA1 Basket CCK+
+  CA1 Horizontal Axo Axonic
+  CA1 Horizontal Basket
+  CA1 Ivy
+  CA1 LMR
+  CA1 Neurogliaform
+  CA1 Neurogliaform Projecting
+  CA1 O LMR
+  CA1 OR LM
+  CA1 Oriens Bistratified
+  CA1 Oriens/Alveus
+  CA1 Perforant Path Associated
+  CA1 Perforant Path Associated QuadD
+  CA1 Pyramidal
+  CA1 R Receiving Apical Targeting
+  CA1 Radial Trilaminar
+  CA1 Radiatum
+  CA1 Radiatum Giant
+  CA1 Recurrent O LM
+  CA1 SO SO
+  CA1 Schaffer Collateral Associated
+  CA1 Trilaminar
+  CA2 Basket
+  CA2 Bistratified
+  CA2 SP SR
+  CA2 Wide Arbor Basket
+  CA3 Axo Axonic
+  CA3 Basket
+  CA3 Granule
+  CA3 LMR Targeting
+  CA3 Lucidum ORAX
+  CA3 Mossy Fiber Associated ORDEN
+  CA3 Pyramidal
+  CA3 Spiny Lucidum
+  CA3 Trilaminar
+  CA3c Pyramidal
+  DG AIPRIM
+  DG Axo Axonic
+  DG Basket
+  DG Granule
+  DG HICAP
+  DG HIPP
+  DG HIPROM
+  DG MOLAX
+  DG MOPP
+  DG Mossy
+  DG Neurogliaform
+  DG Semilunar Granule
+  DG Total Molecular Layer
+  EC LI II Multipolar Pyramidal
+  EC LI II Pyramidal Fan
+  EC LII III Pyramidal Tripolar
+  EC LIII Pyramidal
+  EC LIII Stellate
+  EC LIII V Bipolar Pyramidal
+  EC LIV VI Deep Multipolar Principal
+  EC LV Deep Pyramidal
+  LEC LIII Complex Pyramidal
+  LEC LIII Multipolar Principal
+  LEC LVI Multipolar Pyramidal
+  MEC LII III Pyramidal Multiform
+  MEC LII Oblique Pyramidal
+  MEC LII Stellate
+  MEC LIII Bipolar Complex Pyramidal
+  MEC LIII Complex Pyramidal
+  MEC LIII Superficial Trilayered Interneuron
+  MEC LV Pyramidal
+  MEC LV Superficial Pyramidal
+  MEC LV VI Pyramidal Polymorphic
+
+
+
+CELL 10
+# ── Nodes unique to each file (not in any other) ──────────────────
+print('=== NODES UNIQUE TO EACH FILE (not in any other) ===\n')
+for name, nodes in node_sets.items():
+    others = set.union(*[v for k, v in node_sets.items() if k != name])
+    unique = nodes - others
+    print(f'{name} — {len(unique)} unique nodes:')
+    if unique:
+        for n in sorted(unique):
+            print(f'  {n}')
+    else:
+        print('  (none)')
+    print()
+=== NODES UNIQUE TO EACH FILE (not in any other) ===
+
+netlist — 50 unique nodes:
+  CA1 Back Projection
+  CA1 Bistratified
+  CA1 Hippocampo subicular Projecting ENK+
+  CA1 Interneuron Specific LM R
+  CA1 Interneuron Specific LMO O
+  CA1 Interneuron Specific LMR R
+  CA1 Interneuron Specific O R
+  CA1 Interneuron Specific O Targeting QuadD
+  CA1 Interneuron Specific R O
+  CA1 Interneuron Specific RO O
+  CA1 LMR Projecting
+  CA1 O LM
+  CA1 Oriens Bistratified Projecting
+  CA1 Quadrilaminar
+  CA2 Pyramidal
+  CA3 Basket CCK+
+  CA3 Bistratified
+  CA3 Giant
+  CA3 Horizontal Axo Axonic
+  CA3 Interneuron Specific Oriens
+  CA3 Interneuron Specific Quad
+  CA3 Ivy
+  CA3 O LM
+  CA3 QuadD LM
+  CA3 R LM
+  CA3 Radiatum
+  CA3 SO SO
+  Cajal Retzius
+  DG Basket CCK+
+  DG DG AIPRIM
+  Hilar Ectopic Granule
+  LEC LIII Multipolar Interneuron
+  LII Axo Axonic
+  LII Basket Multipolar Interneuron
+  LIII Pyramidal Looking Interneuron
+  LIII Pyramidal Stellate
+  LIV V Pyramidal Horizontal
+  Lucidum LAX
+  Lucidum Radiatum
+  MEC LII Basket
+  MEC LIII Multipolar Interneuron
+  MEC LIII Superficial Multipolar Interneuron
+  MOCAP
+  Mossy Fiber Associated
+  Mossy MOLDEN
+  Outer Molecular Layer
+  SUB Axo Axonic
+  SUB CA1 Projecting Pyramidal
+  SUB EC Projecting Pyramidal
+  Schaffer Collateral Receiving R Targeting
+
+netlist_72_v7 — 0 unique nodes:
+  (none)
+
+wij_netlist — 0 unique nodes:
+  (none)
+
+
+
+CELL 11
+# ── Pairwise: nodes in A but missing from B, and vice versa ───────
+print('=== PAIRWISE NODE DIFFERENCES ===\n')
+for i in range(len(names)):
+    for j in range(i+1, len(names)):
+        a, b = names[i], names[j]
+        in_a_not_b = node_sets[a] - node_sets[b]
+        in_b_not_a = node_sets[b] - node_sets[a]
+        shared     = node_sets[a] & node_sets[b]
+
+        print(f'--- {a}  vs  {b} ---')
+        print(f'  Shared nodes:            {len(shared)}')
+        print(f'  In {a}, missing from {b}: {len(in_a_not_b)}')
+        for n in sorted(in_a_not_b):
+            print(f'    - {n}')
+        print(f'  In {b}, missing from {a}: {len(in_b_not_a)}')
+        for n in sorted(in_b_not_a):
+            print(f'    - {n}')
+        print()
+=== PAIRWISE NODE DIFFERENCES ===
+
+--- netlist  vs  netlist_72_v7 ---
+  Shared nodes:            71
+  In netlist, missing from netlist_72_v7: 52
+    - CA1 Axo Axonic
+    - CA1 Back Projection
+    - CA1 Bistratified
+    - CA1 Hippocampo subicular Projecting ENK+
+    - CA1 Interneuron Specific LM R
+    - CA1 Interneuron Specific LMO O
+    - CA1 Interneuron Specific LMR R
+    - CA1 Interneuron Specific O R
+    - CA1 Interneuron Specific O Targeting QuadD
+    - CA1 Interneuron Specific R O
+    - CA1 Interneuron Specific RO O
+    - CA1 LMR Projecting
+    - CA1 O LM
+    - CA1 Oriens Bistratified Projecting
+    - CA1 Quadrilaminar
+    - CA2 Pyramidal
+    - CA3 Basket CCK+
+    - CA3 Bistratified
+    - CA3 Giant
+    - CA3 Horizontal Axo Axonic
+    - CA3 Interneuron Specific Oriens
+    - CA3 Interneuron Specific Quad
+    - CA3 Ivy
+    - CA3 O LM
+    - CA3 QuadD LM
+    - CA3 R LM
+    - CA3 Radiatum
+    - CA3 SO SO
+    - Cajal Retzius
+    - DG Basket CCK+
+    - DG DG AIPRIM
+    - Hilar Ectopic Granule
+    - LEC LIII Multipolar Interneuron
+    - LII Axo Axonic
+    - LII Basket Multipolar Interneuron
+    - LIII Pyramidal Looking Interneuron
+    - LIII Pyramidal Stellate
+    - LIV V Pyramidal Horizontal
+    - Lucidum LAX
+    - Lucidum Radiatum
+    - MEC LII Basket
+    - MEC LIII Multipolar Interneuron
+    - MEC LIII Superficial Multipolar Interneuron
+    - MEC LV Multipolar Pyramidal
+    - MOCAP
+    - Mossy Fiber Associated
+    - Mossy MOLDEN
+    - Outer Molecular Layer
+    - SUB Axo Axonic
+    - SUB CA1 Projecting Pyramidal
+    - SUB EC Projecting Pyramidal
+    - Schaffer Collateral Receiving R Targeting
+  In netlist_72_v7, missing from netlist: 0
+
+--- netlist  vs  wij_netlist ---
+  Shared nodes:            72
+  In netlist, missing from wij_netlist: 51
+    - CA1 Back Projection
+    - CA1 Bistratified
+    - CA1 Hippocampo subicular Projecting ENK+
+    - CA1 Interneuron Specific LM R
+    - CA1 Interneuron Specific LMO O
+    - CA1 Interneuron Specific LMR R
+    - CA1 Interneuron Specific O R
+    - CA1 Interneuron Specific O Targeting QuadD
+    - CA1 Interneuron Specific R O
+    - CA1 Interneuron Specific RO O
+    - CA1 LMR Projecting
+    - CA1 O LM
+    - CA1 Oriens Bistratified Projecting
+    - CA1 Quadrilaminar
+    - CA2 Pyramidal
+    - CA3 Basket CCK+
+    - CA3 Bistratified
+    - CA3 Giant
+    - CA3 Horizontal Axo Axonic
+    - CA3 Interneuron Specific Oriens
+    - CA3 Interneuron Specific Quad
+    - CA3 Ivy
+    - CA3 O LM
+    - CA3 QuadD LM
+    - CA3 R LM
+    - CA3 Radiatum
+    - CA3 SO SO
+    - Cajal Retzius
+    - DG Basket CCK+
+    - DG DG AIPRIM
+    - Hilar Ectopic Granule
+    - LEC LIII Multipolar Interneuron
+    - LII Axo Axonic
+    - LII Basket Multipolar Interneuron
+    - LIII Pyramidal Looking Interneuron
+    - LIII Pyramidal Stellate
+    - LIV V Pyramidal Horizontal
+    - Lucidum LAX
+    - Lucidum Radiatum
+    - MEC LII Basket
+    - MEC LIII Multipolar Interneuron
+    - MEC LIII Multipolar Principal
+    - MEC LIII Superficial Multipolar Interneuron
+    - MOCAP
+    - Mossy Fiber Associated
+    - Mossy MOLDEN
+    - Outer Molecular Layer
+    - SUB Axo Axonic
+    - SUB CA1 Projecting Pyramidal
+    - SUB EC Projecting Pyramidal
+    - Schaffer Collateral Receiving R Targeting
+  In wij_netlist, missing from netlist: 0
+
+--- netlist_72_v7  vs  wij_netlist ---
+  Shared nodes:            70
+  In netlist_72_v7, missing from wij_netlist: 1
+    - MEC LIII Multipolar Principal
+  In wij_netlist, missing from netlist_72_v7: 2
+    - CA1 Axo Axonic
+    - MEC LV Multipolar Pyramidal
+
+
+
+CELL 12
+## 4. Edge Count Comparison
+CELL 13
+print('=== EDGE COUNTS ===')
+for name, df in dfs.items():
+    n_nodes = len(node_sets.get(name, []))
+    n_edges = len(df)
+    possible = n_nodes * (n_nodes - 1) if n_nodes > 0 else 0
+    density  = n_edges / possible if possible > 0 else 0
+    print(f'{name}:')
+    print(f'  Nodes:            {n_nodes}')
+    print(f'  Edges (rows):     {n_edges}')
+    print(f'  Possible edges:   {possible}  (n*(n-1), excl. self-connections)')
+    print(f'  Density:          {density:.4f}  ({density*100:.2f}%)')
+    print()
+=== EDGE COUNTS ===
+netlist:
+  Nodes:            123
+  Edges (rows):     3121
+  Possible edges:   15006  (n*(n-1), excl. self-connections)
+  Density:          0.2080  (20.80%)
+
+netlist_72_v7:
+  Nodes:            71
+  Edges (rows):     1128
+  Possible edges:   4970  (n*(n-1), excl. self-connections)
+  Density:          0.2270  (22.70%)
+
+wij_netlist:
+  Nodes:            72
+  Edges (rows):     1151
+  Possible edges:   5112  (n*(n-1), excl. self-connections)
+  Density:          0.2252  (22.52%)
+
+
+
+CELL 14
+## 5. Summary Table
+CELL 15
+summary_rows = []
+for name, df in dfs.items():
+    n_nodes  = len(node_sets.get(name, []))
+    n_edges  = len(df)
+    possible = n_nodes * (n_nodes - 1) if n_nodes > 0 else 0
+    density  = n_edges / possible if possible > 0 else 0
+    n_cols   = len(df.columns)
+    summary_rows.append({
+        'File'           : name,
+        'Nodes'          : n_nodes,
+        'Edges'          : n_edges,
+        'Possible edges' : possible,
+        'Density (%)'    : round(density * 100, 2),
+        'Columns'        : n_cols,
+    })
+
+summary = pd.DataFrame(summary_rows).set_index('File')
+print(summary.to_string())
+               Nodes  Edges  Possible edges  Density (%)  Columns
+File                                                             
+netlist          123   3121           15006        20.80        2
+netlist_72_v7     71   1128            4970        22.70       10
+wij_netlist       72   1151            5112        22.52        3
+

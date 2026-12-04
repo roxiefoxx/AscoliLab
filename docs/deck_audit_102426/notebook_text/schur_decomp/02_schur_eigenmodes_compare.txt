@@ -1,0 +1,204 @@
+CELL 1 [None]
+# Eigenmode analysis: normalized with-self vs no-self
+
+Both source→receiver matrices are normalized independently to spectral radius 0.95 before the corrected left-action Schur analysis. This isolates structural changes caused by removing the diagonal from simple global-scale changes.
+CELL 2 [None]
+## Notebook role in the analysis sequence
+
+**Role:** Companion to `01_schur_eigenmodes.ipynb`.
+
+**Inputs:**
+- `matrices/mij_matrix.csv`
+
+**Outputs:**
+- No required downstream files; this is a sensitivity check for the foundational modal structure.
+
+**What this notebook adds:**
+- Repeats the corrected Schur/eigenmode analysis after removing self-connections.
+- Normalizes with-self and no-self variants independently to spectral radius `0.95`.
+- Quantifies whether the dominant mode and upstream Schur structure are preserved without diagonal entries.
+
+CELL 3 [1]
+from pathlib import Path
+from IPython.display import display
+from schur_analysis_utils_script import (
+    compare_left_action_self_conditions,
+    load_connectivity_matrix,
+    plot_eigenvalue_spectrum,
+)
+
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+TARGET_SPECTRAL_RADIUS = 0.95
+CELL 4 [None]
+## Run the matched comparison
+CELL 5 [2]
+matrix = load_connectivity_matrix(MATRIX_PATH)
+comparison = compare_left_action_self_conditions(
+    matrix,
+    normalization='spectral_radius',
+    target_spectral_radius=TARGET_SPECTRAL_RADIUS,
+)
+display(comparison['summary'])
+Loaded connectivity matrix of shape: (85, 85)
+
+
+
+
+CELL 6 [None]
+## Eigenvalue spectra
+CELL 7 [None]
+for variant, result in comparison['analyses'].items():
+    print(f'\n{variant}')
+    plot_eigenvalue_spectrum(result['eigenvalues'], annotate_top=8)
+
+with_self
+
+
+
+<Figure size 1200x1000 with 1 Axes>
+
+no_self
+
+
+
+<Figure size 1200x1000 with 1 Axes>
+CELL 8 [None]
+## Upstream-mode summaries
+CELL 9 [None]
+display(comparison['with_self_modes'].head(20))
+display(comparison['no_self_modes'].head(20))
+print(f"Dominant eigenvector overlap: {comparison['dominant_vector_overlap']:.6f}")
+
+    Cascade step  Schur index          Type             lambda      |lambda|  \
+0              1           85          Real            -0.0000  1.491211e-06   
+1              2           84          Real             0.0000  8.492493e-06   
+2              3           83          Real             0.0000  1.477658e-07   
+3              4           82          Real             0.0000  3.274481e-06   
+4              5           81          Real  -0.0000 + 0.0000i  6.324881e-06   
+5              6           80          Real  -0.0000 - 0.0000i  6.324881e-06   
+6              7           79          Real             0.0000  7.246394e-06   
+7              8           78  Complex Pair  -0.0000 + 0.0000i  1.681992e-05   
+8              9           76          Real             0.0000  1.707280e-05   
+9             10           75  Complex Pair   0.0000 - 0.0000i  2.277927e-05   
+10            11           73          Real            -0.0000  3.124665e-05   
+11            12           72          Real            -0.0000  4.404087e-05   
+12            13           71  Complex Pair  -0.0000 - 0.0000i  6.132555e-05   
+13            14           69          Real            -0.0001  7.313617e-05   
+14            15           68          Real             0.0001  9.146070e-05   
+15            16           67  Complex Pair  -0.0001 - 0.0001i  1.029172e-04   
+16            17           65  Complex Pair   0.0001 - 0.0001i  1.663935e-04   
+17            18           63  Complex Pair  -0.0000 - 0.0002i  1.761411e-04   
+18            19           61          Real             0.0002  2.364886e-04   
+19            20           60  Complex Pair   0.0002 - 0.0002i  2.577809e-04   
+
+            Top left-vector/action cell                 Top Schur-state cell  \
+0            EC LI II Pyramidal Fan (E)           EC LI II Pyramidal Fan (E)   
+1            EC LI II Pyramidal Fan (E)                 MEC LV Pyramidal (E)   
+2            EC LI II Pyramidal Fan (E)                   CA3 Trilaminar (I)   
+3            EC LI II Pyramidal Fan (E)          CA1 Oriens Bistratified (I)   
+4            EC LI II Pyramidal Fan (E)          CA1 Oriens Bistratified (I)   
+5            EC LI II Pyramidal Fan (E)               CA1 Recurrent O LM (I)   
+6            EC LI II Pyramidal Fan (E)                        CA1 O LMR (I)   
+7            EC LI II Pyramidal Fan (E)               CA1 Radiatum Giant (I)   
+8            EC LI II Pyramidal Fan (E)               CA1 Radiatum Giant (I)   
+9            EC LI II Pyramidal Fan (E)        CA3 Horizontal Axo Axonic (I)   
+10  MEC LII III Pyramidal Multiform (E)                        CA2 SP SR (I)   
+11  MEC LII III Pyramidal Multiform (E)                        CA2 SP SR (I)   
+12           EC LI II Pyramidal Fan (E)                          DG HIPP (I)   
+13           EC LI II Pyramidal Fan (E)                   CA3 Trilaminar (I)   
+14           EC LI II Pyramidal Fan (E)        MEC LII Oblique Pyramidal (E)   
+15           EC LI II Pyramidal Fan (E)                 DG Neurogliaform (I)   
+16  MEC LII III Pyramidal Multiform (E)                    CA3 Pyramidal (E)   
+17           EC LI II Pyramidal Fan (E)       EC LIII Pyramidal Stellate (E)   
+18  MEC LII III Pyramidal Multiform (E)                CA3 Spiny Lucidum (I)   
+19           EC LI II Pyramidal Fan (E)  MEC LII III Pyramidal Multiform (E)   
+
+    Incoming count  Outgoing count  
+0                0              84  
+1                1              83  
+2                2              81  
+3                2              77  
+4                3              79  
+5                4              79  
+6                5              77  
+7                6              77  
+8                7              74  
+9               10              73  
+10              10              72  
+11              12              71  
+12              14              70  
+13              16              68  
+14              17              67  
+15              18              66  
+16              20              64  
+17              22              62  
+18              24              59  
+19              25              59  
+
+    Cascade step  Schur index          Type             lambda  |lambda|  \
+0              1           85          Real   0.0000 - 0.0000i  0.000048   
+1              2           84          Real   0.0000 + 0.0000i  0.000048   
+2              3           83          Real             0.0001  0.000077   
+3              4           82          Real            -0.0000  0.000002   
+4              5           81          Real   0.0001 + 0.0000i  0.000119   
+5              6           80          Real   0.0001 - 0.0000i  0.000119   
+6              7           79  Complex Pair  -0.0000 - 0.0000i  0.000033   
+7              8           77          Real            -0.0001  0.000090   
+8              9           76  Complex Pair   0.0001 - 0.0001i  0.000117   
+9             10           74          Real             0.0002  0.000226   
+10            11           73  Complex Pair   0.0002 + 0.0001i  0.000212   
+11            12           71          Real             0.0003  0.000285   
+12            13           70          Real            -0.0001  0.000114   
+13            14           69  Complex Pair   0.0001 - 0.0003i  0.000364   
+14            15           67          Real             0.0005  0.000513   
+15            16           66  Complex Pair  -0.0003 - 0.0003i  0.000392   
+16            17           64          Real             0.0006  0.000614   
+17            18           63  Complex Pair   0.0007 - 0.0006i  0.000943   
+18            19           61          Real             0.0010  0.001025   
+19            20           60  Complex Pair  -0.0012 + 0.0004i  0.001252   
+
+   Top left-vector/action cell                 Top Schur-state cell  \
+0   EC LI II Pyramidal Fan (E)           EC LI II Pyramidal Fan (E)   
+1   EC LI II Pyramidal Fan (E)          CA1 Oriens Bistratified (I)   
+2   EC LI II Pyramidal Fan (E)                        CA2 SP SR (I)   
+3   EC LI II Pyramidal Fan (E)                   CA3 Trilaminar (I)   
+4   EC LI II Pyramidal Fan (E)               CA1 Radiatum Giant (I)   
+5   EC LI II Pyramidal Fan (E)                    CA3 Pyramidal (E)   
+6   EC LI II Pyramidal Fan (E)          CA1 Oriens Bistratified (I)   
+7       CA1 Radiatum Giant (I)                 MEC LV Pyramidal (E)   
+8   EC LI II Pyramidal Fan (E)                          DG HIPP (I)   
+9   EC LI II Pyramidal Fan (E)  MEC LII III Pyramidal Multiform (E)   
+10  EC LI II Pyramidal Fan (E)                 DG Neurogliaform (I)   
+11  EC LI II Pyramidal Fan (E)                CA3 Spiny Lucidum (I)   
+12  EC LI II Pyramidal Fan (E)                        CA1 O LMR (I)   
+13  EC LI II Pyramidal Fan (E)                   CA3c Pyramidal (E)   
+14  EC LI II Pyramidal Fan (E)                CA3 Spiny Lucidum (I)   
+15  EC LI II Pyramidal Fan (E)                         CA1 O LM (I)   
+16  EC LI II Pyramidal Fan (E)  MEC LII III Pyramidal Multiform (E)   
+17  EC LI II Pyramidal Fan (E)                    CA1 Pyramidal (E)   
+18  EC LI II Pyramidal Fan (E)                    CA1 Pyramidal (E)   
+19  EC LI II Pyramidal Fan (E)       EC LIII Pyramidal Stellate (E)   
+
+    Incoming count  Outgoing count  
+0                0              83  
+1                0              83  
+2                2              81  
+3                3              81  
+4                4              80  
+5                5              79  
+6                6              78  
+7                8              76  
+8                9              75  
+9               10              72  
+10              12              72  
+11              14              70  
+12              14              68  
+13              16              68  
+14              18              66  
+15              19              65  
+16              20              63  
+17              22              62  
+18              24              60  
+19              25              59  
+Dominant eigenvector overlap: 0.901180
+

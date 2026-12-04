@@ -1,0 +1,1086 @@
+CELL 1
+# Layer 1: First-Order Inhibitory Modulation of the Excitatory Scaffold
+**Ascoli Framework — Inhibition as a Modulator of Excitatory Information Flow**
+
+This notebook implements Layer 1 at the **neuron-type level** and then
+repeats the full Layer 0 analysis suite on the modulated scaffold to
+compare how inhibition reshapes information flow.
+
+**Analysis pipeline:**
+1. Reconstruct Layer 0 scaffold (self-contained)
+2. Compute corrected inhibitory activation (mean × √n)
+3. Apply modulation → produce W_L1
+4. Repeat ALL Layer 0 analyses on W_L1:
+   - Hub neurons, greedy paths, strongest edges
+   - Region flow matrix + heatmap
+   - Region graph with TSC overlay
+   - Greedy tree from canonical entry point
+   - Markov chain stationary distribution + convergence
+   - PageRank comparison
+   - Log-Dijkstra optimal paths
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import matplotlib.gridspec as gridspec
+import matplotlib.patheffects as pe
+import matplotlib.cm as cm
+import matplotlib.colors as mcolors
+from matplotlib.lines import Line2D
+import warnings
+warnings.filterwarnings('ignore')
+
+WEIGHT_MATRIX = 'matrices/w_ij_gaa.csv'
+NEURON_PARAMS = 'matrices/izhikevich_72_v3.csv'
+OUTPUT_DIR    = 'outputs/scaffolds/'
+
+import os
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+print('Libraries loaded.')
+Libraries loaded.
+
+
+CELL 3
+## 1. Load Data & Reconstruct Layer 0 Scaffold
+CELL 4
+W = pd.read_csv(WEIGHT_MATRIX, index_col=0)
+W.index   = W.index.astype(str).str.strip()
+W.columns = W.columns.astype(str).str.strip()
+
+ei_df = pd.read_csv(NEURON_PARAMS)
+ei_df['Neuron Type'] = ei_df['Neuron Type'].str.strip()
+ei_df['E/I']         = ei_df['E/I'].str.upper().str.strip()
+
+ei_map  = ei_df.set_index('Neuron Type')['E/I'].to_dict()
+pop_map = ei_df.set_index('Neuron Type')['Population Size'].to_dict()
+
+w_nodes    = list(W.index)
+excitatory = [n for n in ei_df[ei_df['E/I'] == 'E']['Neuron Type'] if n in w_nodes]
+inhibitory = [n for n in ei_df[ei_df['E/I'] == 'I']['Neuron Type'] if n in w_nodes]
+
+W_exc = W.loc[excitatory, excitatory].copy().clip(lower=0)
+
+def region(name):
+    for r in ['DG','CA3c','CA3','CA2','CA1','MEC','LEC','EC']:
+        if name.startswith(r): return r
+    return 'Other'
+
+def region_coarse(name):
+    r = region(name)
+    return 'CA3' if r == 'CA3c' else r
+
+region_colors = {
+    'DG': '#E67E22', 'CA3': '#2ECC71', 'CA2': '#1ABC9C',
+    'CA1': '#3498DB', 'MEC': '#9B59B6', 'LEC': '#E91E63',
+    'EC': '#95A5A6', 'Other': '#7F8C8D',
+}
+
+print(f'Full weight matrix    : {W.shape[0]}x{W.shape[1]}')
+print(f'Excitatory types (E)  : {len(excitatory)}')
+print(f'Inhibitory types (I)  : {len(inhibitory)}')
+print(f'Layer 0 scaffold (ExE): {W_exc.shape}')
+print(f'Layer 0 total weight  : {W_exc.values.sum():.4e}')
+Full weight matrix    : 72x72
+Excitatory types (E)  : 27
+Inhibitory types (I)  : 44
+Layer 0 scaffold (ExE): (27, 27)
+Layer 0 total weight  : 1.9341e+07
+
+
+CELL 5
+## 2. Compute Inhibitory Activation (Corrected: mean x sqrt_n)
+CELL 6
+activation = {}
+activation_detail = {}
+
+for j in inhibitory:
+    if j not in W.columns:
+        activation[j] = 0.0
+        continue
+    col = W[j]
+
+    exc_w = [col[e] for e in excitatory if e in col.index and col[e] > 0]
+    inh_w = [col[i] for i in inhibitory if i in col.index and col[i] < 0 and i != j]
+
+    n_e, n_i = len(exc_w), len(inh_w)
+    exc_drive = np.mean(exc_w) * np.sqrt(n_e) if n_e > 0 else 0.0
+    inh_drive = np.mean(np.abs(inh_w)) * np.sqrt(n_i) if n_i > 0 else 0.0
+
+    activation[j] = max(0.0, exc_drive - inh_drive)
+    activation_detail[j] = {'n_exc': n_e, 'exc_drive': exc_drive,
+                            'n_inh': n_i, 'inh_drive': inh_drive}
+
+act_series = pd.Series(activation).sort_values(ascending=False)
+n_silent = (act_series == 0).sum()
+print(f'Active inhibitory neurons : {len(act_series) - n_silent} / {len(act_series)}')
+print(f'Silent (clipped to 0)     : {n_silent}')
+print(f'Activation range          : {act_series[act_series>0].min():.2f} - {act_series.max():.2f}')
+print()
+print('Top 10 most-driven:')
+for n, a in act_series.head(10).items():
+    print(f'  {n:<42} {a:>10.2f}  [{region_coarse(n)}]')
+Active inhibitory neurons : 44 / 44
+Silent (clipped to 0)     : 0
+Activation range          : 29508.14 - 1792184.78
+
+Top 10 most-driven:
+  CA1 OR LM                                  1792184.78  [CA1]
+  CA1 Perforant Path Associated QuadD        1593999.62  [CA1]
+  CA1 R Receiving Apical Targeting           1579638.94  [CA1]
+  CA1 Basket CCK+                            1418832.64  [CA1]
+  CA1 Recurrent O LM                         1264598.02  [CA1]
+  CA1 Trilaminar                             1219069.45  [CA1]
+  CA2 Basket                                 1138993.18  [CA2]
+  CA1 Basket                                 1094238.38  [CA1]
+  CA1 Axo Axonic                             1075612.87  [CA1]
+  CA1 Radiatum                               1017504.88  [CA1]
+
+
+CELL 7
+## 3. Compute Modulation Factors & Apply to Scaffold
+CELL 8
+exc_input = {}
+inh_suppression = {}
+mod_factor = {}
+
+for k in excitatory:
+    if k not in W.columns:
+        exc_input[k] = 0.0; inh_suppression[k] = 0.0; mod_factor[k] = 1.0
+        continue
+    col = W[k]
+    e_in = sum(col[e] for e in excitatory if e in col.index and col[e] > 0)
+    i_sup = sum(activation[j] * abs(col[j])
+               for j in inhibitory
+               if j in col.index and col[j] < 0 and activation[j] > 0)
+
+    exc_input[k] = e_in
+    inh_suppression[k] = i_sup
+    mod_factor[k] = e_in / (e_in + i_sup) if (e_in + i_sup) > 0 else 1.0
+
+# Apply multiplicative modulation
+W_L1 = W_exc.copy()
+for k in excitatory:
+    if mod_factor[k] < 1.0:
+        W_L1[k] = W_exc[k] * mod_factor[k]
+
+total_L0 = W_exc.values.sum()
+total_L1 = W_L1.values.sum()
+
+print('=== Modulation Summary ===')
+print(f'Layer 0 total weight : {total_L0:.4e}')
+print(f'Layer 1 total weight : {total_L1:.4e}')
+print(f'Weight remaining     : {total_L1 / total_L0 * 100:.1f}%')
+print()
+
+mod_df = pd.DataFrame({
+    'neuron': excitatory,
+    'region': [region_coarse(n) for n in excitatory],
+    'exc_input': [exc_input[n] for n in excitatory],
+    'inh_suppression': [inh_suppression[n] for n in excitatory],
+    'mod_factor': [mod_factor[n] for n in excitatory],
+    'suppression_pct': [(1 - mod_factor[n]) * 100 for n in excitatory],
+}).sort_values('mod_factor')
+
+print('Most inhibited:')
+for _, r in mod_df.head(10).iterrows():
+    print(f'  {r["neuron"]:<42} mod={r["mod_factor"]:.4f}  supp={r["suppression_pct"]:.1f}%  [{r["region"]}]')
+print()
+print('Least inhibited:')
+for _, r in mod_df.tail(5).iterrows():
+    print(f'  {r["neuron"]:<42} mod={r["mod_factor"]:.4f}  supp={r["suppression_pct"]:.1f}%  [{r["region"]}]')
+=== Modulation Summary ===
+Layer 0 total weight : 1.9341e+07
+Layer 1 total weight : 2.3025e+06
+Weight remaining     : 11.9%
+
+Most inhibited:
+  DG Granule                                 mod=0.0000  supp=100.0%  [DG]
+  CA1 Radiatum Giant                         mod=0.0000  supp=100.0%  [CA1]
+  CA3 Pyramidal                              mod=0.0000  supp=100.0%  [CA3]
+  CA3c Pyramidal                             mod=0.0001  supp=100.0%  [CA3]
+  DG Semilunar Granule                       mod=0.0001  supp=100.0%  [DG]
+  CA1 Pyramidal                              mod=0.0002  supp=100.0%  [CA1]
+  DG Mossy                                   mod=0.0003  supp=100.0%  [DG]
+  MEC LII Stellate                           mod=0.0010  supp=99.9%  [MEC]
+  CA3 Granule                                mod=0.0010  supp=99.9%  [CA3]
+  MEC LII Oblique Pyramidal                  mod=0.0011  supp=99.9%  [MEC]
+
+Least inhibited:
+  LEC LIII Multipolar Principal              mod=1.0000  supp=0.0%  [LEC]
+  LEC LIII Complex Pyramidal                 mod=1.0000  supp=0.0%  [LEC]
+  EC LIV VI Deep Multipolar Principal        mod=1.0000  supp=0.0%  [EC]
+  LEC LVI Multipolar Pyramidal               mod=1.0000  supp=0.0%  [LEC]
+  MEC LV VI Pyramidal Polymorphic            mod=1.0000  supp=0.0%  [MEC]
+
+
+CELL 9
+---
+# Repeat Layer 0 Analyses on the Modulated Scaffold
+
+Everything below mirrors the Layer 0 notebook but operates on `W_L1`.
+CELL 10
+## 4. Build Layer 0 & Layer 1 Graphs
+CELL 11
+def build_digraph(W_matrix, nodes):
+    G = nx.DiGraph()
+    G.add_nodes_from(nodes)
+    for pre in nodes:
+        for post in nodes:
+            if pre == post: continue
+            w = W_matrix.loc[pre, post]
+            if w > 0:
+                G.add_edge(pre, post, weight=w)
+    return G
+
+G_L0 = build_digraph(W_exc, excitatory)
+G_L1 = build_digraph(W_L1, excitatory)
+
+print(f'Layer 0 graph: {G_L0.number_of_nodes()} nodes, {G_L0.number_of_edges()} edges')
+print(f'Layer 1 graph: {G_L1.number_of_nodes()} nodes, {G_L1.number_of_edges()} edges')
+print(f'Edges lost to zeroing: {G_L0.number_of_edges() - G_L1.number_of_edges()}')
+Layer 0 graph: 27 nodes, 268 edges
+Layer 1 graph: 27 nodes, 268 edges
+Edges lost to zeroing: 0
+
+
+CELL 12
+## 5. Hub Neurons: Weighted Out-Degree (L0 vs L1)
+CELL 13
+def hub_table(G):
+    out_s = {n: sum(d['weight'] for _,_,d in G.out_edges(n, data=True)) for n in G.nodes()}
+    in_s  = {n: sum(d['weight'] for _,_,d in G.in_edges(n, data=True))  for n in G.nodes()}
+    df = pd.DataFrame({'out_str': out_s, 'in_str': in_s,
+                        'out_deg': dict(G.out_degree()),
+                        'in_deg':  dict(G.in_degree())})
+    df['region'] = df.index.map(region_coarse)
+    return df.sort_values('out_str', ascending=False)
+
+hub_L0 = hub_table(G_L0)
+hub_L1 = hub_table(G_L1)
+
+hub_compare = pd.DataFrame({
+    'region': hub_L0['region'],
+    'L0_out': hub_L0['out_str'],
+    'L1_out': hub_L1['out_str'],
+    'L0_in':  hub_L0['in_str'],
+    'L1_in':  hub_L1['in_str'],
+    'mod_factor': pd.Series(mod_factor),
+})
+hub_compare['out_pct'] = hub_compare['L1_out'] / hub_compare['L0_out'].replace(0, np.nan) * 100
+hub_compare['in_pct']  = hub_compare['L1_in']  / hub_compare['L0_in'].replace(0, np.nan) * 100
+hub_compare = hub_compare.sort_values('L0_out', ascending=False)
+
+print('=== Hub Neurons: Layer 0 vs Layer 1 ===')
+print(hub_compare[['region','L0_out','L1_out','out_pct','L0_in','L1_in','in_pct','mod_factor']]
+      .head(15).to_string(float_format='%.2e'))
+=== Hub Neurons: Layer 0 vs Layer 1 ===
+                                    region   L0_out   L1_out  out_pct    L0_in    L1_in   in_pct  mod_factor
+CA3c Pyramidal                         CA3 5.49e+06 5.78e+02 1.05e-02 5.13e+05 2.93e+01 5.71e-03    5.71e-05
+EC LI II Multipolar Pyramidal           EC 3.88e+06 5.85e+05 1.51e+01 2.73e+05 4.61e+02 1.69e-01    1.69e-03
+CA1 Pyramidal                          CA1 1.76e+06 8.87e+05 5.03e+01 3.52e+06 5.31e+02 1.51e-02    1.51e-04
+DG Granule                              DG 1.67e+06 4.58e+02 2.74e-02 5.61e+05 1.93e+01 3.44e-03    3.44e-05
+CA3 Pyramidal                          CA3 9.84e+05 1.31e+02 1.33e-02 3.28e+05 1.62e+01 4.94e-03    4.94e-05
+MEC LII Stellate                       MEC 9.37e+05 6.19e+04 6.61e+00 3.51e+05 3.49e+02 9.95e-02    9.95e-04
+EC LI II Pyramidal Fan                  EC 8.45e+05 6.09e+04 7.20e+00 1.67e+05 3.17e+02 1.90e-01    1.90e-03
+EC LII III Pyramidal Tripolar           EC 5.38e+05 4.66e+04 8.67e+00 5.77e+05 5.14e+03 8.90e-01    8.90e-03
+EC LIII Pyramidal                       EC 5.15e+05 9.22e+04 1.79e+01 6.09e+05 4.07e+03 6.68e-01    6.68e-03
+MEC LV Pyramidal                       MEC 3.52e+05 2.20e+04 6.25e+00 4.68e+05 7.71e+02 1.65e-01    1.65e-03
+EC LIV VI Deep Multipolar Principal     EC 3.45e+05 1.67e+05 4.85e+01 3.93e+05 3.93e+05 1.00e+02    1.00e+00
+DG Semilunar Granule                    DG 2.05e+05 5.31e+01 2.58e-02 4.00e+05 2.40e+01 6.00e-03    6.00e-05
+EC LIII V Bipolar Pyramidal             EC 1.75e+05 9.14e+04 5.21e+01 8.59e+05 9.54e+03 1.11e+00    1.11e-02
+MEC LII III Pyramidal Multiform        MEC 1.21e+05 2.63e+04 2.17e+01 5.41e+05 9.95e+02 1.84e-01    1.84e-03
+LEC LIII Complex Pyramidal             LEC 7.52e+04 2.81e+04 3.73e+01 5.11e+05 5.11e+05 1.00e+02    1.00e+00
+
+
+CELL 14
+## 6. Greedy Dominant Paths (L0 vs L1)
+CELL 15
+def greedy_path(G, start, max_steps=10):
+    path = [start]
+    visited = {start}
+    current = start
+    for _ in range(max_steps):
+        edges = [(v, d['weight']) for _, v, d in G.out_edges(current, data=True)
+                 if v not in visited]
+        if not edges: break
+        nxt = max(edges, key=lambda x: x[1])[0]
+        path.append(nxt)
+        visited.add(nxt)
+        current = nxt
+    return path
+
+key_starts = ['MEC LII Stellate', 'DG Granule', 'DG Mossy',
+              'CA3 Pyramidal', 'CA3c Pyramidal', 'CA1 Pyramidal']
+
+print('=== Greedy Dominant Paths: Layer 0 vs Layer 1 ===')
+print('(-> same step | X path diverged)\n')
+
+for s in key_starts:
+    if s not in excitatory: continue
+    p0 = greedy_path(G_L0, s)
+    p1 = greedy_path(G_L1, s)
+    changed = p0 != p1
+    print(f'Start: {s}  {"<-- PATH CHANGED" if changed else "(unchanged)"}')
+    max_len = max(len(p0), len(p1))
+    for i in range(max_len):
+        n0 = p0[i] if i < len(p0) else '(end)'
+        n1 = p1[i] if i < len(p1) else '(end)'
+        w0 = f'{G_L0[p0[i]][p0[i+1]]["weight"]:.2e}' if i < len(p0)-1 else ''
+        w1 = f'{G_L1[p1[i]][p1[i+1]]["weight"]:.2e}' if i < len(p1)-1 else ''
+        marker = '->' if n0 == n1 else ' X'
+        print(f'  {marker} L0: {n0:<35} [{w0:>9}]   L1: {n1:<35} [{w1:>9}]')
+    print()
+=== Greedy Dominant Paths: Layer 0 vs Layer 1 ===
+(-> same step | X path diverged)
+
+Start: MEC LII Stellate  <-- PATH CHANGED
+  -> L0: MEC LII Stellate                    [ 2.73e+05]   L1: MEC LII Stellate                    [ 4.86e+04]
+   X L0: CA3 Pyramidal                       [ 3.96e+05]   L1: MEC LV VI Pyramidal Polymorphic     [ 3.87e+03]
+   X L0: CA3c Pyramidal                      [ 2.95e+06]   L1: EC LIV VI Deep Multipolar Principal [ 5.63e+04]
+   X L0: CA1 Pyramidal                       [ 3.47e+05]   L1: LEC LVI Multipolar Pyramidal        [ 6.73e+03]
+   X L0: EC LV Deep Pyramidal                [ 1.52e+04]   L1: LEC LIII Multipolar Principal       [ 1.20e+04]
+   X L0: LEC LVI Multipolar Pyramidal        [ 6.73e+03]   L1: LEC LIII Complex Pyramidal          [ 1.83e+02]
+   X L0: LEC LIII Multipolar Principal       [ 1.20e+04]   L1: EC LIII V Bipolar Pyramidal         [ 1.39e+02]
+   X L0: LEC LIII Complex Pyramidal          [ 1.65e+04]   L1: EC LV Deep Pyramidal                [ 1.28e+01]
+   X L0: EC LIII V Bipolar Pyramidal         [ 2.28e+04]   L1: MEC LV Pyramidal                    [ 3.37e+01]
+   X L0: EC LIV VI Deep Multipolar Principal [ 3.99e+04]   L1: MEC LV Superficial Pyramidal        [ 6.44e+00]
+   X L0: MEC LV VI Pyramidal Polymorphic     [         ]   L1: EC LII III Pyramidal Tripolar       [         ]
+
+Start: DG Granule  <-- PATH CHANGED
+  -> L0: DG Granule                          [ 1.55e+06]   L1: DG Granule                          [ 4.51e+02]
+  -> L0: DG Mossy                            [ 1.26e+04]   L1: DG Mossy                            [ 7.58e-01]
+  -> L0: DG Semilunar Granule                [ 1.15e+04]   L1: DG Semilunar Granule                [ 6.59e-01]
+  -> L0: CA3c Pyramidal                      [ 2.95e+06]   L1: CA3c Pyramidal                      [ 4.45e+02]
+  -> L0: CA1 Pyramidal                       [ 3.47e+05]   L1: CA1 Pyramidal                       [ 2.82e+05]
+   X L0: EC LV Deep Pyramidal                [ 1.52e+04]   L1: LEC LVI Multipolar Pyramidal        [ 6.73e+03]
+   X L0: LEC LVI Multipolar Pyramidal        [ 6.73e+03]   L1: LEC LIII Multipolar Principal       [ 1.20e+04]
+   X L0: LEC LIII Multipolar Principal       [ 1.20e+04]   L1: LEC LIII Complex Pyramidal          [ 8.11e+03]
+   X L0: LEC LIII Complex Pyramidal          [ 1.65e+04]   L1: EC LIV VI Deep Multipolar Principal [ 3.99e+04]
+   X L0: EC LIII V Bipolar Pyramidal         [ 2.28e+04]   L1: MEC LV VI Pyramidal Polymorphic     [ 2.52e+01]
+   X L0: EC LIV VI Deep Multipolar Principal [         ]   L1: EC LV Deep Pyramidal                [         ]
+
+Start: DG Mossy  <-- PATH CHANGED
+  -> L0: DG Mossy                            [ 2.17e+04]   L1: DG Mossy                            [ 7.58e-01]
+   X L0: DG Granule                          [ 1.05e+05]   L1: DG Semilunar Granule                [ 6.59e-01]
+  -> L0: CA3c Pyramidal                      [ 2.95e+06]   L1: CA3c Pyramidal                      [ 4.45e+02]
+  -> L0: CA1 Pyramidal                       [ 3.47e+05]   L1: CA1 Pyramidal                       [ 2.82e+05]
+   X L0: EC LV Deep Pyramidal                [ 1.52e+04]   L1: LEC LVI Multipolar Pyramidal        [ 6.73e+03]
+   X L0: LEC LVI Multipolar Pyramidal        [ 6.73e+03]   L1: LEC LIII Multipolar Principal       [ 1.20e+04]
+   X L0: LEC LIII Multipolar Principal       [ 1.20e+04]   L1: LEC LIII Complex Pyramidal          [ 8.11e+03]
+   X L0: LEC LIII Complex Pyramidal          [ 1.65e+04]   L1: EC LIV VI Deep Multipolar Principal [ 3.99e+04]
+   X L0: EC LIII V Bipolar Pyramidal         [ 2.28e+04]   L1: MEC LV VI Pyramidal Polymorphic     [ 2.52e+01]
+   X L0: EC LIV VI Deep Multipolar Principal [ 3.99e+04]   L1: EC LV Deep Pyramidal                [ 1.02e+02]
+   X L0: MEC LV VI Pyramidal Polymorphic     [         ]   L1: EC LIII V Bipolar Pyramidal         [         ]
+
+Start: CA3 Pyramidal  <-- PATH CHANGED
+  -> L0: CA3 Pyramidal                       [ 3.96e+05]   L1: CA3 Pyramidal                       [ 5.75e+01]
+   X L0: CA3c Pyramidal                      [ 2.95e+06]   L1: CA1 Pyramidal                       [ 2.82e+05]
+   X L0: CA1 Pyramidal                       [ 3.47e+05]   L1: LEC LVI Multipolar Pyramidal        [ 6.73e+03]
+   X L0: EC LV Deep Pyramidal                [ 1.52e+04]   L1: LEC LIII Multipolar Principal       [ 1.20e+04]
+   X L0: LEC LVI Multipolar Pyramidal        [ 6.73e+03]   L1: LEC LIII Complex Pyramidal          [ 8.11e+03]
+   X L0: LEC LIII Multipolar Principal       [ 1.20e+04]   L1: EC LIV VI Deep Multipolar Principal [ 3.99e+04]
+   X L0: LEC LIII Complex Pyramidal          [ 1.65e+04]   L1: MEC LV VI Pyramidal Polymorphic     [ 2.52e+01]
+   X L0: EC LIII V Bipolar Pyramidal         [ 2.28e+04]   L1: EC LV Deep Pyramidal                [ 1.02e+02]
+   X L0: EC LIV VI Deep Multipolar Principal [ 3.99e+04]   L1: EC LIII V Bipolar Pyramidal         [ 5.20e+01]
+   X L0: MEC LV VI Pyramidal Polymorphic     [         ]   L1: EC LII III Pyramidal Tripolar       [ 2.30e+02]
+   X L0: (end)                               [         ]   L1: EC LIII Pyramidal                   [         ]
+
+Start: CA3c Pyramidal  <-- PATH CHANGED
+  -> L0: CA3c Pyramidal                      [ 2.95e+06]   L1: CA3c Pyramidal                      [ 4.45e+02]
+  -> L0: CA1 Pyramidal                       [ 3.47e+05]   L1: CA1 Pyramidal                       [ 2.82e+05]
+   X L0: EC LV Deep Pyramidal                [ 1.52e+04]   L1: LEC LVI Multipolar Pyramidal        [ 6.73e+03]
+   X L0: LEC LVI Multipolar Pyramidal        [ 6.73e+03]   L1: LEC LIII Multipolar Principal       [ 1.20e+04]
+   X L0: LEC LIII Multipolar Principal       [ 1.20e+04]   L1: LEC LIII Complex Pyramidal          [ 8.11e+03]
+   X L0: LEC LIII Complex Pyramidal          [ 1.65e+04]   L1: EC LIV VI Deep Multipolar Principal [ 3.99e+04]
+   X L0: EC LIII V Bipolar Pyramidal         [ 2.28e+04]   L1: MEC LV VI Pyramidal Polymorphic     [ 2.52e+01]
+   X L0: EC LIV VI Deep Multipolar Principal [ 3.99e+04]   L1: EC LV Deep Pyramidal                [ 1.02e+02]
+   X L0: MEC LV VI Pyramidal Polymorphic     [         ]   L1: EC LIII V Bipolar Pyramidal         [ 5.20e+01]
+   X L0: (end)                               [         ]   L1: EC LII III Pyramidal Tripolar       [ 2.30e+02]
+   X L0: (end)                               [         ]   L1: EC LIII Pyramidal                   [         ]
+
+Start: CA1 Pyramidal  <-- PATH CHANGED
+  -> L0: CA1 Pyramidal                       [ 3.47e+05]   L1: CA1 Pyramidal                       [ 2.82e+05]
+   X L0: EC LV Deep Pyramidal                [ 1.52e+04]   L1: LEC LVI Multipolar Pyramidal        [ 6.73e+03]
+   X L0: LEC LVI Multipolar Pyramidal        [ 6.73e+03]   L1: LEC LIII Multipolar Principal       [ 1.20e+04]
+   X L0: LEC LIII Multipolar Principal       [ 1.20e+04]   L1: LEC LIII Complex Pyramidal          [ 8.11e+03]
+   X L0: LEC LIII Complex Pyramidal          [ 1.65e+04]   L1: EC LIV VI Deep Multipolar Principal [ 3.99e+04]
+   X L0: EC LIII V Bipolar Pyramidal         [ 2.28e+04]   L1: MEC LV VI Pyramidal Polymorphic     [ 2.52e+01]
+   X L0: EC LIV VI Deep Multipolar Principal [ 3.99e+04]   L1: EC LV Deep Pyramidal                [ 1.02e+02]
+   X L0: MEC LV VI Pyramidal Polymorphic     [         ]   L1: EC LIII V Bipolar Pyramidal         [ 5.20e+01]
+   X L0: (end)                               [         ]   L1: EC LII III Pyramidal Tripolar       [ 2.30e+02]
+   X L0: (end)                               [         ]   L1: EC LIII Pyramidal                   [ 1.74e+01]
+   X L0: (end)                               [         ]   L1: MEC LV Superficial Pyramidal        [         ]
+
+
+
+CELL 16
+## 7. Strongest Edges (L0 vs L1)
+CELL 17
+def edge_table(G):
+    rows = [(u, v, d['weight']) for u, v, d in G.edges(data=True)]
+    df = pd.DataFrame(rows, columns=['pre','post','weight'])
+    df['pre_region']  = df['pre'].map(region_coarse)
+    df['post_region'] = df['post'].map(region_coarse)
+    return df.sort_values('weight', ascending=False).reset_index(drop=True)
+
+edges_L0 = edge_table(G_L0)
+edges_L1 = edge_table(G_L1)
+
+edges_cmp = edges_L0[['pre','post','weight']].rename(columns={'weight':'L0_weight'})
+edges_cmp = edges_cmp.merge(
+    edges_L1[['pre','post','weight']].rename(columns={'weight':'L1_weight'}),
+    on=['pre','post'], how='left')
+edges_cmp['pct_remaining'] = edges_cmp['L1_weight'] / edges_cmp['L0_weight'] * 100
+edges_cmp = edges_cmp.sort_values('L0_weight', ascending=False).reset_index(drop=True)
+
+print('Top 20 strongest edges - Layer 0 vs Layer 1:')
+print(edges_cmp.head(20).to_string(float_format='%.2e'))
+Top 20 strongest edges - Layer 0 vs Layer 1:
+                              pre                                 post  L0_weight  L1_weight  pct_remaining
+0                  CA3c Pyramidal                        CA1 Pyramidal   2.95e+06   4.45e+02       1.51e-02
+1                  CA3c Pyramidal                   CA1 Radiatum Giant   2.22e+06   1.06e+02       4.75e-03
+2                      DG Granule                             DG Mossy   1.55e+06   4.51e+02       2.91e-02
+3   EC LI II Multipolar Pyramidal                    EC LIII Pyramidal   4.98e+05   3.33e+03       6.68e-01
+4   EC LI II Multipolar Pyramidal        EC LII III Pyramidal Tripolar   4.95e+05   4.41e+03       8.90e-01
+5                   CA3 Pyramidal                       CA3c Pyramidal   3.96e+05   2.26e+01       5.71e-03
+6   EC LI II Multipolar Pyramidal      MEC LII III Pyramidal Multiform   3.92e+05   7.22e+02       1.84e-01
+7                   CA3 Pyramidal                        CA1 Pyramidal   3.81e+05   5.75e+01       1.51e-02
+8   EC LI II Multipolar Pyramidal           LEC LIII Complex Pyramidal   3.69e+05   3.69e+05       1.00e+02
+9                   CA1 Pyramidal                 EC LV Deep Pyramidal   3.47e+05   2.48e+03       7.13e-01
+10  EC LI II Multipolar Pyramidal          EC LIII V Bipolar Pyramidal   3.22e+05   3.57e+03       1.11e+00
+11  EC LI II Multipolar Pyramidal   MEC LIII Bipolar Complex Pyramidal   3.21e+05   1.01e+03       3.15e-01
+12                  CA1 Pyramidal          EC LIII V Bipolar Pyramidal   3.09e+05   3.43e+03       1.11e+00
+13  EC LI II Multipolar Pyramidal                     EC LIII Stellate   3.07e+05   1.21e+03       3.95e-01
+14                  CA1 Pyramidal         LEC LVI Multipolar Pyramidal   2.82e+05   2.82e+05       1.00e+02
+15                  CA1 Pyramidal  EC LIV VI Deep Multipolar Principal   2.81e+05   2.81e+05       1.00e+02
+16               MEC LII Stellate                        CA3 Pyramidal   2.73e+05   1.35e+01       4.94e-03
+17  EC LI II Multipolar Pyramidal                     MEC LII Stellate   2.42e+05   2.40e+02       9.95e-02
+18                  CA1 Pyramidal      MEC LV VI Pyramidal Polymorphic   2.35e+05   2.35e+05       1.00e+02
+19               MEC LII Stellate                          CA3 Granule   2.26e+05   2.32e+02       1.03e-01
+
+
+CELL 18
+## 8. Region-Level Flow Matrix (L0 vs L1)
+CELL 19
+regions = ['DG', 'CA3', 'CA2', 'CA1', 'MEC', 'LEC', 'EC']
+
+def build_region_flow(W_matrix):
+    flow = pd.DataFrame(0.0, index=regions, columns=regions)
+    for pre in excitatory:
+        r_pre = region_coarse(pre)
+        if r_pre not in regions: continue
+        for post in excitatory:
+            r_post = region_coarse(post)
+            if r_post not in regions: continue
+            w = W_matrix.loc[pre, post]
+            if w > 0:
+                flow.loc[r_pre, r_post] += w
+    return flow
+
+flow_L0 = build_region_flow(W_exc)
+flow_L1 = build_region_flow(W_L1)
+
+print('Layer 0 region flow:')
+print(flow_L0.map(lambda x: f'{x:.2e}').to_string())
+print()
+print('Layer 1 region flow:')
+print(flow_L1.map(lambda x: f'{x:.2e}').to_string())
+Layer 0 region flow:
+           DG       CA3       CA2       CA1       MEC       LEC        EC
+DG   1.84e+06  1.41e+05  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00
+CA3  2.81e+05  7.78e+05  0.00e+00  5.71e+06  0.00e+00  0.00e+00  0.00e+00
+CA2  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00
+CA1  0.00e+00  0.00e+00  0.00e+00  9.80e+04  4.60e+05  3.65e+05  9.38e+05
+MEC  2.75e+05  4.99e+05  0.00e+00  0.00e+00  6.28e+05  0.00e+00  2.27e+05
+LEC  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00  7.52e+04  1.21e+05
+EC   3.93e+05  0.00e+00  0.00e+00  3.35e+05  2.05e+06  9.33e+05  3.19e+06
+
+Layer 1 region flow:
+           DG       CA3       CA2       CA1       MEC       LEC        EC
+DG   5.23e+02  7.87e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00
+CA3  2.05e+01  8.75e+01  0.00e+00  6.16e+02  0.00e+00  0.00e+00  0.00e+00
+CA2  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00
+CA1  0.00e+00  0.00e+00  0.00e+00  1.48e+01  2.35e+05  3.65e+05  2.87e+05
+MEC  1.23e+01  2.46e+02  0.00e+00  0.00e+00  1.08e+05  0.00e+00  3.12e+04
+LEC  0.00e+00  0.00e+00  0.00e+00  0.00e+00  0.00e+00  7.52e+04  1.93e+04
+EC   1.84e+01  0.00e+00  0.00e+00  3.57e+01  7.73e+04  9.33e+05  1.70e+05
+
+
+CELL 20
+## 9. Region Flow Heatmaps (Side-by-Side)
+CELL 21
+fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(16, 6))
+vmax_shared = np.log10(flow_L0.values.max() + 1)
+
+for ax, flow, title in [(ax0, flow_L0, 'Layer 0'), (ax1, flow_L1, 'Layer 1')]:
+    log_flow = np.log10(flow + 1)
+    im = ax.imshow(log_flow.values, cmap='YlOrRd', aspect='auto',
+                   vmin=0, vmax=vmax_shared)
+    ax.set_xticks(range(len(regions)))
+    ax.set_yticks(range(len(regions)))
+    ax.set_xticklabels(regions, rotation=45, ha='right', fontsize=10)
+    ax.set_yticklabels(regions, fontsize=10)
+    ax.set_xlabel('Postsynaptic Region')
+    ax.set_ylabel('Presynaptic Region')
+    ax.set_title(f'{title}: Region Flow', fontsize=12, fontweight='bold')
+    for i in range(len(regions)):
+        for j in range(len(regions)):
+            val = flow.values[i, j]
+            if val > 0:
+                ax.text(j, i, f'{val:.1e}', ha='center', va='center', fontsize=6,
+                        color='black' if log_flow.values[i,j] < 4 else 'white')
+
+plt.colorbar(im, ax=[ax0, ax1], label='log10(weight + 1)', shrink=0.8)
+plt.suptitle('Region-Level Excitatory Flow: Layer 0 vs Layer 1',
+             fontsize=13, fontweight='bold')
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR + 'layer1_region_heatmap.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1600x600 with 3 Axes>
+CELL 22
+## 10. Validation: Inter-Region Flow Rankings (L0 vs L1)
+CELL 23
+tsc_set = {('EC','DG'), ('EC','CA3'), ('DG','CA3'),
+           ('CA3','CA1'), ('CA2','CA1'), ('CA1','EC'),
+           ('MEC','DG'), ('MEC','CA3'), ('LEC','DG')}
+
+records = []
+for src in regions:
+    for dst in regions:
+        if src == dst: continue
+        l0 = flow_L0.loc[src, dst]
+        l1 = flow_L1.loc[src, dst]
+        if l0 > 0:
+            records.append({'from': src, 'to': dst, 'L0': l0, 'L1': l1,
+                            'pct': l1/l0*100, 'TSC': (src,dst) in tsc_set})
+
+rank_df = pd.DataFrame(records).sort_values('L0', ascending=False).reset_index(drop=True)
+rank_df.index += 1
+
+print('Inter-region flow rankings (L0 vs L1):')
+print(rank_df.to_string(float_format='%.2e'))
+Inter-region flow rankings (L0 vs L1):
+   from   to       L0       L1      pct    TSC
+1   CA3  CA1 5.71e+06 6.16e+02 1.08e-02   True
+2    EC  MEC 2.05e+06 7.73e+04 3.77e+00  False
+3   CA1   EC 9.38e+05 2.87e+05 3.06e+01   True
+4    EC  LEC 9.33e+05 9.33e+05 1.00e+02  False
+5   MEC  CA3 4.99e+05 2.46e+02 4.93e-02   True
+6   CA1  MEC 4.60e+05 2.35e+05 5.12e+01  False
+7    EC   DG 3.93e+05 1.84e+01 4.69e-03   True
+8   CA1  LEC 3.65e+05 3.65e+05 1.00e+02  False
+9    EC  CA1 3.35e+05 3.57e+01 1.07e-02  False
+10  CA3   DG 2.81e+05 2.05e+01 7.29e-03  False
+11  MEC   DG 2.75e+05 1.23e+01 4.45e-03   True
+12  MEC   EC 2.27e+05 3.12e+04 1.38e+01  False
+13   DG  CA3 1.41e+05 7.87e+00 5.58e-03   True
+14  LEC   EC 1.21e+05 1.93e+04 1.60e+01  False
+
+
+CELL 24
+## 11. Region Graph Visualization (Layer 1)
+CELL 25
+G_reg = nx.DiGraph()
+for r_pre in regions:
+    for r_post in regions:
+        w = flow_L1.loc[r_pre, r_post]
+        if w > 0 and r_pre != r_post:
+            G_reg.add_edge(r_pre, r_post, weight=w)
+
+pos_reg = {
+    'EC': (0.5,1.0), 'MEC': (0.1,0.85), 'LEC': (0.9,0.85),
+    'DG': (0.5,0.65), 'CA3': (0.2,0.35), 'CA2': (0.5,0.2), 'CA1': (0.8,0.35),
+}
+
+tsc_edges = [('EC','DG'),('EC','CA3'),('DG','CA3'),('CA3','CA1'),
+             ('CA2','CA1'),('CA1','EC'),('MEC','DG'),('MEC','CA3'),('LEC','DG')]
+
+all_reg_edges = list(G_reg.edges())
+all_reg_w = {(u,v): G_reg[u][v]['weight'] for u,v in all_reg_edges}
+w_min_r = min(all_reg_w.values()); w_max_r = max(all_reg_w.values())
+w_range_r = w_max_r - w_min_r if w_max_r > w_min_r else 1.0
+
+POWER = 0.5; ARC_RAD = 0.15
+cmap_edge = cm.YlOrRd
+
+def get_norm_r(e):
+    return ((all_reg_w[e] - w_min_r) / w_range_r) ** POWER
+
+fig, ax = plt.subplots(figsize=(10, 8))
+ax.set_facecolor('#F8F9FA')
+
+for u, v in all_reg_edges:
+    is_tsc = (u,v) in tsc_edges
+    nv = get_norm_r((u,v))
+    color = cmap_edge(0.2 + 0.75*nv)
+    width = 0.5 + nv * 13.5
+    nx.draw_networkx_edges(G_reg, pos_reg, edgelist=[(u,v)], ax=ax,
+        width=width, edge_color=[color],
+        style='solid' if is_tsc else 'dashed',
+        arrows=True, arrowsize=15+10*nv,
+        connectionstyle=f'arc3,rad={ARC_RAD}', alpha=0.9 if is_tsc else 0.7)
+
+pop_sizes = {r: sum(pop_map.get(n,0) for n in excitatory if region_coarse(n)==r) for r in regions}
+max_pop = max(pop_sizes.values()) if pop_sizes else 1
+node_sizes = [800+2200*(pop_sizes.get(r,0)/max_pop) for r in G_reg.nodes()]
+nx.draw_networkx_nodes(G_reg, pos_reg, ax=ax, node_size=node_sizes,
+    node_color='#2E86AB', alpha=0.9, edgecolors='white', linewidths=1.5)
+node_labels = {r: f'{r}\n{pop_sizes.get(r,0):,}' for r in G_reg.nodes()}
+nx.draw_networkx_labels(G_reg, pos_reg, labels=node_labels, ax=ax,
+    font_size=10, font_color='white', font_weight='bold')
+
+def bezier_mid(u, v, t=0.5, offset=0.04):
+    x0,y0 = pos_reg[u]; x1,y1 = pos_reg[v]
+    dx,dy = x1-x0, y1-y0; L = np.sqrt(dx**2+dy**2)
+    if L==0: return x0,y0
+    px,py = -dy/L, dx/L
+    cx=(x0+x1)/2+ARC_RAD*L*px; cy=(y0+y1)/2+ARC_RAD*L*py
+    bx=(1-t)**2*x0+2*(1-t)*t*cx+t**2*x1
+    by=(1-t)**2*y0+2*(1-t)*t*cy+t**2*y1
+    return bx+px*offset, by+py*offset
+
+for u,v in all_reg_edges:
+    lx,ly = bezier_mid(u,v)
+    nv = get_norm_r((u,v))
+    ax.text(lx,ly, f'{all_reg_w[(u,v)]:.1e}', fontsize=7, fontweight='bold',
+        color=cmap_edge(0.3+0.65*nv), ha='center', va='center',
+        bbox=dict(boxstyle='round,pad=0.12', facecolor='white',
+                  edgecolor='#DDDDDD', alpha=0.85, linewidth=0.4))
+
+sm = cm.ScalarMappable(cmap=cmap_edge,
+    norm=mcolors.PowerNorm(POWER, vmin=w_min_r, vmax=w_max_r))
+sm.set_array([])
+plt.colorbar(sm, ax=ax, shrink=0.6, pad=0.02, label='Synaptic weight')
+legend_el = [Line2D([0],[0],color='gray',lw=2,ls='solid',label='TSC (solid)'),
+             Line2D([0],[0],color='gray',lw=2,ls='dashed',label='Other (dashed)')]
+ax.legend(handles=legend_el, loc='lower left', fontsize=9)
+ax.set_title('Layer 1: Region-Level Flow (after inhibitory modulation)\n'
+             'Color & width proportional to weight  |  Solid = TSC', fontsize=13, fontweight='bold')
+ax.axis('off')
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR + 'layer1_region_graph.png', dpi=200, bbox_inches='tight')
+plt.show()
+
+<Figure size 1000x800 with 2 Axes>
+CELL 26
+## 12. Greedy Information Flow Tree (L0 vs L1)
+CELL 27
+CANONICAL_START = 'MEC LII Stellate'
+
+def build_greedy_tree(G, start, max_depth=15):
+    tree_edges = []
+    visited = {start}
+    queue = [(start, 0)]
+    while queue:
+        node, depth = queue.pop(0)
+        if depth >= max_depth: continue
+        candidates = [(v, d['weight']) for _, v, d in G.out_edges(node, data=True)
+                      if v not in visited]
+        if not candidates: continue
+        best_child, best_weight = max(candidates, key=lambda x: x[1])
+        tree_edges.append((node, best_child, best_weight, depth + 1))
+        visited.add(best_child)
+        queue.append((best_child, depth + 1))
+    return tree_edges
+
+tree_L0 = build_greedy_tree(G_L0, CANONICAL_START)
+tree_L1 = build_greedy_tree(G_L1, CANONICAL_START)
+
+depth_L0 = {CANONICAL_START: 0}
+for p, c, w, d in tree_L0: depth_L0[c] = d
+depth_L1 = {CANONICAL_START: 0}
+for p, c, w, d in tree_L1: depth_L1[c] = d
+
+print(f'Layer 0 tree: {len(depth_L0)} nodes, max depth {max(depth_L0.values())}')
+print(f'Layer 1 tree: {len(depth_L1)} nodes, max depth {max(depth_L1.values())}')
+print()
+print(f'{"Layer 0 greedy tree:":<55} Layer 1 greedy tree:')
+print('-'*110)
+max_e = max(len(tree_L0), len(tree_L1))
+for i in range(max_e):
+    s0 = f'{"  "*tree_L0[i][3]}{tree_L0[i][0][:25]} ->[{tree_L0[i][2]:.1e}]-> {tree_L0[i][1][:25]}' if i < len(tree_L0) else ''
+    s1 = f'{"  "*tree_L1[i][3]}{tree_L1[i][0][:25]} ->[{tree_L1[i][2]:.1e}]-> {tree_L1[i][1][:25]}' if i < len(tree_L1) else ''
+    print(f'{s0:<55} {s1}')
+Layer 0 tree: 11 nodes, max depth 10
+Layer 1 tree: 13 nodes, max depth 12
+
+Layer 0 greedy tree:                                    Layer 1 greedy tree:
+--------------------------------------------------------------------------------------------------------------
+  MEC LII Stellate ->[2.7e+05]-> CA3 Pyramidal            MEC LII Stellate ->[4.9e+04]-> MEC LV VI Pyramidal Polym
+    CA3 Pyramidal ->[4.0e+05]-> CA3c Pyramidal              MEC LV VI Pyramidal Polym ->[3.9e+03]-> EC LIV VI Deep Multipolar
+      CA3c Pyramidal ->[2.9e+06]-> CA1 Pyramidal              EC LIV VI Deep Multipolar ->[5.6e+04]-> LEC LVI Multipolar Pyrami
+        CA1 Pyramidal ->[3.5e+05]-> EC LV Deep Pyramidal         LEC LVI Multipolar Pyrami ->[6.7e+03]-> LEC LIII Multipolar Princ
+          EC LV Deep Pyramidal ->[1.5e+04]-> LEC LVI Multipolar Pyrami           LEC LIII Multipolar Princ ->[1.2e+04]-> LEC LIII Complex Pyramida
+            LEC LVI Multipolar Pyrami ->[6.7e+03]-> LEC LIII Multipolar Princ             LEC LIII Complex Pyramida ->[1.8e+02]-> EC LIII V Bipolar Pyramid
+              LEC LIII Multipolar Princ ->[1.2e+04]-> LEC LIII Complex Pyramida               EC LIII V Bipolar Pyramid ->[1.4e+02]-> EC LV Deep Pyramidal
+                LEC LIII Complex Pyramida ->[1.6e+04]-> EC LIII V Bipolar Pyramid                 EC LV Deep Pyramidal ->[1.3e+01]-> MEC LV Pyramidal
+                  EC LIII V Bipolar Pyramid ->[2.3e+04]-> EC LIV VI Deep Multipolar                   MEC LV Pyramidal ->[3.4e+01]-> MEC LV Superficial Pyrami
+                    EC LIV VI Deep Multipolar ->[4.0e+04]-> MEC LV VI Pyramidal Polym                     MEC LV Superficial Pyrami ->[6.4e+00]-> EC LII III Pyramidal Trip
+                                                                              EC LII III Pyramidal Trip ->[2.3e+02]-> EC LIII Pyramidal
+                                                                                EC LIII Pyramidal ->[2.9e+01]-> CA1 Pyramidal
+
+
+CELL 28
+## 13. Greedy Tree Visualization (Layer 1)
+CELL 29
+tree_edges_viz = tree_L1
+depth_map = depth_L1
+all_nodes = list(depth_map.keys())
+max_depth = max(depth_map.values())
+
+depth_groups = {}
+for node, d in depth_map.items():
+    depth_groups.setdefault(d, []).append(node)
+
+node_pos = {}
+X_SPREAD, Y_STEP = 2.6, 1.9
+for depth, nodes in depth_groups.items():
+    n = len(nodes)
+    xs = [0.0] if n == 1 else [(-1)**i * ((i+1)//2) * X_SPREAD for i in range(n)]
+    for node, x in zip(nodes, xs):
+        node_pos[node] = (x, -depth * Y_STEP)
+
+x_vals = [p[0] for p in node_pos.values()]
+y_vals = [p[1] for p in node_pos.values()]
+fig_w = max(12, (max(x_vals)-min(x_vals)) + 5)
+fig_h = max(10, (max_depth+1) * 1.7)
+
+fig, ax = plt.subplots(figsize=(fig_w, fig_h))
+ax.set_facecolor('#F4F6F9')
+NODE_W, NODE_H = 1.85, 0.30
+
+for parent, child, weight, depth in tree_edges_viz:
+    x0,y0 = node_pos[parent]; x1,y1 = node_pos[child]
+    rad = 0.15 if x1 != x0 else 0.0
+    ax.annotate('', xy=(x1, y1+NODE_H+0.05), xytext=(x0, y0-NODE_H-0.05),
+        arrowprops=dict(arrowstyle='->', color='#666666', lw=1.4,
+                        connectionstyle=f'arc3,rad={rad}'), zorder=2)
+    mx = (x0+x1)/2 + (0.15 if x1>=x0 else -0.15)
+    my = (y0+y1)/2
+    ax.text(mx, my, f'{weight:.1e}', fontsize=6.2, color='#444444',
+        ha='center', va='center', style='italic', zorder=3,
+        bbox=dict(boxstyle='round,pad=0.12', fc='white', ec='none', alpha=0.75))
+
+for node in all_nodes:
+    x, y = node_pos[node]
+    color = region_colors.get(region_coarse(node), '#7F8C8D')
+    box = mpatches.FancyBboxPatch((x-NODE_W, y-NODE_H), NODE_W*2, NODE_H*2,
+        boxstyle='round,pad=0.06', facecolor=color,
+        edgecolor='white', linewidth=1.8, alpha=0.93, zorder=4)
+    ax.add_patch(box)
+    label = node if len(node) <= 28 else node[:26] + '...'
+    ax.text(x, y, label, ha='center', va='center', fontsize=7.5,
+        color='white', fontweight='bold', zorder=5)
+    d = depth_map[node]
+    ax.text(x+NODE_W-0.08, y+NODE_H-0.03, f'D{d}',
+        fontsize=5.8, color='white', ha='right', va='top', zorder=6,
+        bbox=dict(boxstyle='round,pad=0.1', fc='#222222', ec='none', alpha=0.55))
+
+ax.set_title(f'Layer 1 Greedy Information Flow Tree  |  Root: {CANONICAL_START}\n'
+    f'Each branch follows highest-weight outgoing edge (after inhibitory modulation)',
+    fontsize=12, fontweight='bold')
+patches = [mpatches.Patch(color=c, label=r) for r, c in region_colors.items() if r != 'Other']
+ax.legend(handles=patches, loc='lower center', ncol=7, fontsize=8)
+ax.axis('off')
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR + 'layer1_greedy_tree.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1200x2210 with 1 Axes>
+CELL 30
+## 14. Log-Dijkstra Optimal Paths (L0 vs L1)
+
+**Fix:** Since all weights >> 1, `-log(w)` is negative, breaking Dijkstra.
+Use `log(w_max) - log(w)` = `log(w_max / w)` which is always >= 0.
+CELL 31
+def log_dijkstra_path(G, source, target):
+    """Maximum-product path via Dijkstra on log-transformed costs."""
+    if source not in G or target not in G:
+        return None, 0.0
+
+    # log(w_max/w) = log(w_max) - log(w) >= 0 for all w <= w_max
+    w_max = max(d['weight'] for _,_,d in G.edges(data=True))
+    log_wmax = np.log(w_max)
+
+    G_log = nx.DiGraph()
+    for u, v, d in G.edges(data=True):
+        w = d['weight']
+        if w > 0:
+            G_log.add_edge(u, v, weight=log_wmax - np.log(w))
+
+    try:
+        path = nx.dijkstra_path(G_log, source, target, weight='weight')
+        product = 1.0
+        for i in range(len(path)-1):
+            product *= G[path[i]][path[i+1]]['weight']
+        return path, product
+    except (nx.NetworkXNoPath, nx.NodeNotFound):
+        return None, 0.0
+
+ec_n  = [n for n in excitatory if region_coarse(n) == 'EC']
+dg_n  = [n for n in excitatory if region_coarse(n) == 'DG']
+ca3_n = [n for n in excitatory if region_coarse(n) == 'CA3']
+ca1_n = [n for n in excitatory if region_coarse(n) == 'CA1']
+
+test_pairs = []
+if ec_n and ca1_n:  test_pairs.append(('EC->CA1', ec_n[0], ca1_n[0]))
+if dg_n and ca1_n:  test_pairs.append(('DG->CA1', dg_n[0], ca1_n[0]))
+if ec_n and ca3_n:  test_pairs.append(('EC->CA3', ec_n[0], ca3_n[0]))
+
+print('=== Log-Dijkstra Optimal Paths: Layer 0 vs Layer 1 ===')
+for label, src, tgt in test_pairs:
+    p0, prod0 = log_dijkstra_path(G_L0, src, tgt)
+    p1, prod1 = log_dijkstra_path(G_L1, src, tgt)
+    print(f'\n--- {label} ---')
+    if p0:
+        print(f'  L0: {" -> ".join(region_coarse(n) for n in p0)}  (product: {prod0:.2e})')
+        print(f'      {" -> ".join(p0)}')
+    if p1:
+        print(f'  L1: {" -> ".join(region_coarse(n) for n in p1)}  (product: {prod1:.2e})')
+        print(f'      {" -> ".join(p1)}')
+    if p0 and p1:
+        print(f'  -> {"PATH CHANGED" if p0 != p1 else "Path unchanged"}')
+=== Log-Dijkstra Optimal Paths: Layer 0 vs Layer 1 ===
+
+--- EC->CA1 ---
+  L0: EC -> EC -> CA1  (product: 9.53e+10)
+      EC LI II Multipolar Pyramidal -> EC LIII Pyramidal -> CA1 Pyramidal
+  L1: EC -> EC -> CA1  (product: 9.61e+04)
+      EC LI II Multipolar Pyramidal -> EC LIII Pyramidal -> CA1 Pyramidal
+  -> Path unchanged
+
+--- DG->CA1 ---
+  L0: DG -> CA3 -> CA1  (product: 3.10e+11)
+      DG Granule -> CA3c Pyramidal -> CA1 Pyramidal
+  L1: DG -> CA3 -> CA1  (product: 2.68e+03)
+      DG Granule -> CA3c Pyramidal -> CA1 Pyramidal
+  -> Path unchanged
+
+--- EC->CA3 ---
+  L0: EC -> MEC -> CA3  (product: 5.45e+10)
+      EC LI II Multipolar Pyramidal -> MEC LII Stellate -> CA3 Granule
+  L1: EC -> MEC -> CA3  (product: 5.58e+04)
+      EC LI II Multipolar Pyramidal -> MEC LII Stellate -> CA3 Granule
+  -> Path unchanged
+
+
+CELL 32
+## 15. PageRank Comparison
+CELL 33
+pr_L0 = nx.pagerank(G_L0, weight='weight')
+pr_L1 = nx.pagerank(G_L1, weight='weight')
+
+pr_df = pd.DataFrame({
+    'neuron': excitatory,
+    'region': [region_coarse(n) for n in excitatory],
+    'pr_L0': [pr_L0.get(n,0) for n in excitatory],
+    'pr_L1': [pr_L1.get(n,0) for n in excitatory],
+    'mod_factor': [mod_factor[n] for n in excitatory],
+})
+pr_df['rank_L0'] = pr_df['pr_L0'].rank(ascending=False).astype(int)
+pr_df['rank_L1'] = pr_df['pr_L1'].rank(ascending=False).astype(int)
+pr_df['rank_change'] = pr_df['rank_L0'] - pr_df['rank_L1']
+pr_df = pr_df.sort_values('rank_L1')
+
+print('=== PageRank: Layer 0 vs Layer 1 ===')
+print(pr_df.to_string(index=False, float_format='%.4f'))
+=== PageRank: Layer 0 vs Layer 1 ===
+                             neuron region  pr_L0  pr_L1  mod_factor  rank_L0  rank_L1  rank_change
+EC LIV VI Deep Multipolar Principal     EC 0.0651 0.2085      1.0000        3        1            2
+      LEC LIII Multipolar Principal    LEC 0.0447 0.1944      1.0000        8        2            6
+         LEC LIII Complex Pyramidal    LEC 0.0314 0.1808      1.0000       14        3           11
+       LEC LVI Multipolar Pyramidal    LEC 0.0403 0.0922      1.0000        9        4            5
+    MEC LV VI Pyramidal Polymorphic    MEC 0.0374 0.0701      1.0000       12        5            7
+                           DG Mossy     DG 0.1161 0.0524      0.0003        1        6           -5
+               DG Semilunar Granule     DG 0.0547 0.0281      0.0001        6        7           -1
+                         DG Granule     DG 0.0892 0.0279      0.0000        2        8           -6
+                      CA1 Pyramidal    CA1 0.0468 0.0229      0.0002        7        9           -2
+                     CA3c Pyramidal    CA3 0.0234 0.0118      0.0001       16       10            6
+        EC LIII V Bipolar Pyramidal     EC 0.0601 0.0093      0.0111        5       11           -6
+                      CA3 Pyramidal    CA3 0.0152 0.0080      0.0000       24       12           12
+                        CA3 Granule    CA3 0.0098 0.0079      0.0010       26       13           13
+                 CA1 Radiatum Giant    CA1 0.0213 0.0078      0.0000       20       14            6
+               EC LV Deep Pyramidal     EC 0.0626 0.0075      0.0071        4       15          -11
+      EC LII III Pyramidal Tripolar     EC 0.0220 0.0067      0.0089       19       16            3
+                  EC LIII Pyramidal     EC 0.0234 0.0064      0.0067       17       17            0
+                   EC LIII Stellate     EC 0.0170 0.0059      0.0040       23       18            5
+      EC LI II Multipolar Pyramidal     EC 0.0251 0.0059      0.0017       15       19           -4
+       MEC LV Superficial Pyramidal    MEC 0.0385 0.0058      0.0016       11       20           -9
+         MEC LIII Complex Pyramidal    MEC 0.0355 0.0058      0.0011       13       21           -8
+    MEC LII III Pyramidal Multiform    MEC 0.0225 0.0057      0.0018       18       22           -4
+                   MEC LV Pyramidal    MEC 0.0399 0.0057      0.0016       10       23          -13
+ MEC LIII Bipolar Complex Pyramidal    MEC 0.0181 0.0057      0.0032       21       24           -3
+                   MEC LII Stellate    MEC 0.0180 0.0056      0.0010       22       25           -3
+             EC LI II Pyramidal Fan     EC 0.0096 0.0056      0.0019       27       26            1
+          MEC LII Oblique Pyramidal    MEC 0.0123 0.0056      0.0011       25       27           -2
+
+
+CELL 34
+## 16. Markov Chain Stationary Distribution (L0 vs L1)
+CELL 35
+def markov_stationary(W_matrix, node_list):
+    W_arr = W_matrix.values.copy()
+    row_sums = W_arr.sum(axis=1, keepdims=True)
+    absorbing = (row_sums.flatten() == 0)
+    row_sums_safe = np.where(row_sums == 0, 1, row_sums)
+    P = W_arr / row_sums_safe
+    for i in range(len(node_list)):
+        if absorbing[i]: P[i, i] = 1.0
+    eigenvalues, eigenvectors = np.linalg.eig(P.T)
+    idx = np.argmin(np.abs(eigenvalues - 1.0))
+    pi_raw = np.real(eigenvectors[:, idx])
+    pi = np.abs(pi_raw) / np.abs(pi_raw).sum()
+    return P, pi, pd.Series(pi, index=node_list).sort_values(ascending=False)
+
+P_L0, pi_L0, stat_L0 = markov_stationary(W_exc, excitatory)
+P_L1, pi_L1, stat_L1 = markov_stationary(W_L1, excitatory)
+
+stat_compare = pd.DataFrame({
+    'pi_L0': stat_L0, 'pi_L1': stat_L1,
+    'region': pd.Series({n: region_coarse(n) for n in excitatory}),
+})
+stat_compare['rank_L0'] = stat_compare['pi_L0'].rank(ascending=False).astype(int)
+stat_compare['rank_L1'] = stat_compare['pi_L1'].rank(ascending=False).astype(int)
+stat_compare['rank_change'] = stat_compare['rank_L0'] - stat_compare['rank_L1']
+stat_compare = stat_compare.sort_values('pi_L1', ascending=False)
+
+print('=== Markov Stationary Distribution: L0 vs L1 ===')
+print(stat_compare.to_string(float_format='%.6f'))
+=== Markov Stationary Distribution: L0 vs L1 ===
+                                       pi_L0    pi_L1 region  rank_L0  rank_L1  rank_change
+LEC LIII Multipolar Principal       0.023057 0.254306    LEC        8        1            7
+LEC LIII Complex Pyramidal          0.015341 0.229741    LEC       13        2           11
+MEC LV VI Pyramidal Polymorphic     0.059556 0.214372    MEC        4        3            1
+EC LIV VI Deep Multipolar Principal 0.037561 0.212101     EC        5        4            1
+LEC LVI Multipolar Pyramidal        0.021665 0.083356    LEC       10        5            5
+EC LIII V Bipolar Pyramidal         0.030095 0.002735     EC        7        6            1
+EC LV Deep Pyramidal                0.036498 0.001386     EC        6        7           -1
+EC LII III Pyramidal Tripolar       0.007710 0.000759     EC       19        8           11
+EC LIII Pyramidal                   0.007790 0.000567     EC       18        9            9
+EC LIII Stellate                    0.005297 0.000252     EC       22       10           12
+EC LI II Multipolar Pyramidal       0.008897 0.000192     EC       16       11            5
+DG Mossy                            0.445515 0.000088     DG        1       12          -11
+MEC LV Superficial Pyramidal        0.016328 0.000043    MEC       12       13           -1
+EC LI II Pyramidal Fan              0.001746 0.000040     EC       26       14           12
+MEC LV Pyramidal                    0.016651 0.000032    MEC       11       15           -4
+MEC LIII Complex Pyramidal          0.013904 0.000016    MEC       14       16           -2
+DG Semilunar Granule                0.068053 0.000004     DG        3       17          -14
+DG Granule                          0.113722 0.000003     DG        2       18          -16
+MEC LIII Bipolar Complex Pyramidal  0.005191 0.000002    MEC       23       19            4
+MEC LII III Pyramidal Multiform     0.006827 0.000002    MEC       20       20            0
+MEC LII Stellate                    0.004674 0.000001    MEC       24       21            3
+MEC LII Oblique Pyramidal           0.002509 0.000001    MEC       25       22            3
+CA1 Pyramidal                       0.021677 0.000000    CA1        9       23          -14
+CA3c Pyramidal                      0.013709 0.000000    CA3       15       24           -9
+CA1 Radiatum Giant                  0.008487 0.000000    CA1       17       25           -8
+CA3 Pyramidal                       0.006197 0.000000    CA3       21       26           -5
+CA3 Granule                         0.001345 0.000000    CA3       27       27            0
+
+
+CELL 36
+## 17. Markov Visualization
+CELL 37
+fig, axes = plt.subplots(2, 2, figsize=(18, 14))
+
+# Panel 1: Stationary pi bar chart (L0 vs L1)
+ax = axes[0,0]
+df_plot = stat_compare.sort_values('pi_L0', ascending=True)
+y = range(len(df_plot))
+ax.barh(y, df_plot['pi_L0'], height=0.4, alpha=0.6, color='steelblue', label='Layer 0')
+ax.barh([i+0.4 for i in y], df_plot['pi_L1'], height=0.4, alpha=0.8, color='coral', label='Layer 1')
+ax.set_yticks([i+0.2 for i in y])
+ax.set_yticklabels(df_plot.index, fontsize=6)
+ax.set_xlabel('Stationary pi')
+ax.set_title('Markov Stationary Distribution\nLayer 0 vs Layer 1', fontweight='bold')
+ax.legend(fontsize=8); ax.grid(axis='x', alpha=0.3)
+
+# Panel 2: Scatter pi_L0 vs pi_L1
+ax = axes[0,1]
+sc_colors = [region_colors.get(region_coarse(n),'gray') for n in stat_compare.index]
+ax.scatter(stat_compare['pi_L0'], stat_compare['pi_L1'],
+    c=sc_colors, s=80, alpha=0.85, edgecolors='white', linewidths=0.8)
+lim = max(stat_compare['pi_L0'].max(), stat_compare['pi_L1'].max()) * 1.1
+ax.plot([0,lim],[0,lim], '--', color='#AAAAAA', lw=1)
+for n in stat_compare.index:
+    if stat_compare.loc[n,'pi_L0'] > 0.04 or stat_compare.loc[n,'pi_L1'] > 0.04:
+        ax.annotate(n.split(' ',1)[-1][:18],
+            (stat_compare.loc[n,'pi_L0'], stat_compare.loc[n,'pi_L1']),
+            fontsize=6, xytext=(3,3), textcoords='offset points')
+ax.set_xlabel('Layer 0 pi'); ax.set_ylabel('Layer 1 pi')
+ax.set_title('Stationary pi: L0 vs L1', fontweight='bold'); ax.grid(alpha=0.3)
+
+# Panel 3: Power iteration convergence
+ax = axes[1,0]
+v = np.ones(len(excitatory)) / len(excitatory)
+history = [v.copy()]
+for _ in range(60):
+    v = v @ P_L1
+    history.append(v.copy())
+history = np.array(history)
+convergence = [np.abs(history[t] - pi_L1).sum() for t in range(61)]
+converged_at = next((i for i,c in enumerate(convergence) if c < 1e-6), None)
+ax.plot(convergence, color='#E74C3C', lw=2)
+if converged_at:
+    ax.axvline(converged_at, color='#2ECC71', lw=1.5, ls='--',
+        label=f'Converged at step {converged_at}')
+    ax.legend(fontsize=9)
+ax.set_xlabel('Iteration'); ax.set_ylabel('L1 distance from stationary pi')
+ax.set_title('Layer 1: Power Iteration Convergence', fontweight='bold')
+ax.set_yscale('log'); ax.grid(alpha=0.3)
+
+# Panel 4: Top 8 node trajectories
+ax = axes[1,1]
+top8 = stat_L1.head(8).index.tolist()
+for node in top8:
+    idx_n = excitatory.index(node)
+    col = region_colors.get(region_coarse(node), '#7F8C8D')
+    ax.plot(history[:, idx_n], color=col, lw=1.8,
+        label=node.split(' ',1)[-1][:22], alpha=0.9)
+    ax.axhline(pi_L1[idx_n], color=col, lw=0.7, ls='--', alpha=0.45)
+ax.set_xlabel('Iteration'); ax.set_ylabel('Activity (probability mass)')
+ax.set_title('Layer 1: Top 8 Node Activities\n(dashed = stationary pi)', fontweight='bold')
+ax.legend(fontsize=7, ncol=2); ax.grid(alpha=0.3)
+
+patches = [mpatches.Patch(color=c, label=r) for r,c in region_colors.items() if r != 'Other']
+fig.legend(handles=patches, title='Region', loc='lower center', ncol=7,
+    fontsize=8, bbox_to_anchor=(0.5,-0.02))
+plt.suptitle('Layer 1 - Markov Chain Analysis', fontsize=14, fontweight='bold')
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR + 'layer1_markov.png', dpi=150, bbox_inches='tight')
+plt.show()
+print(f'Power iteration converged at step: {converged_at}')
+
+<Figure size 1800x1400 with 4 Axes>
+Power iteration converged at step: None
+
+
+CELL 38
+## 18. Save All Outputs
+CELL 39
+mod_df.to_csv(OUTPUT_DIR + 'layer1_modulation_factors.csv', index=False)
+print(f'Saved: layer1_modulation_factors.csv ({len(mod_df)} rows)')
+
+act_save = pd.DataFrame({'neuron': inhibitory,
+    'region': [region_coarse(n) for n in inhibitory],
+    'activation': [activation[n] for n in inhibitory]})
+act_save.to_csv(OUTPUT_DIR + 'layer1_inhibitory_activations.csv', index=False)
+print(f'Saved: layer1_inhibitory_activations.csv ({len(act_save)} rows)')
+
+hub_compare.to_csv(OUTPUT_DIR + 'layer1_hub_comparison.csv')
+edges_cmp.to_csv(OUTPUT_DIR + 'layer1_edge_comparison.csv', index=False)
+pr_df.to_csv(OUTPUT_DIR + 'layer1_pagerank_comparison.csv', index=False)
+stat_compare.to_csv(OUTPUT_DIR + 'layer1_markov_comparison.csv')
+rank_df.to_csv(OUTPUT_DIR + 'layer1_region_flow_rankings.csv', index=False)
+W_L1.to_csv(OUTPUT_DIR + 'W_L1_multiplicative.csv')
+print(f'Saved all output CSVs to {OUTPUT_DIR}')
+print('\nDone. Layer 1 analysis complete.')
+Saved: layer1_modulation_factors.csv (27 rows)
+Saved: layer1_inhibitory_activations.csv (44 rows)
+Saved all output CSVs to outputs/scaffolds/
+
+Done. Layer 1 analysis complete.
+

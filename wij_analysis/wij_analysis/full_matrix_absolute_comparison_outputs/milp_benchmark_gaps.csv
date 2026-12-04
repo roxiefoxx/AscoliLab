@@ -1,0 +1,596 @@
+seed,method,method_summed_weight,milp_summed_weight,weight_gap_to_milp_incumbent,milp_proven_optimal,gap_is_certified,method_length_edges,milp_length_edges,method_terminus,milp_terminus,milp_status
+CA1 Axo Axonic,beam_path_plus_local,7517886.756114496,9141821.856751904,1623935.100637408,False,False,56,78,CA1 Radiatum,CA1 Radiatum,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Axo Axonic,branch_and_bound,5653311.121840346,9141821.856751904,3488510.734911558,False,False,60,78,DG Axo Axonic,CA1 Radiatum,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Axo Axonic,dynamic_programming,7355635.6600852655,9141821.856751904,1786186.1966666384,False,False,36,78,CA1 Radiatum,CA1 Radiatum,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Axo Axonic,feedback_arc_ordering,0.0,9141821.856751904,9141821.856751904,False,False,0,78,CA1 Axo Axonic,CA1 Radiatum,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Axo Axonic,greedy_tree_path,3621030.7929043435,9141821.856751904,5520791.06384756,False,False,48,78,DG Axo Axonic,CA1 Radiatum,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Axo Axonic,maximum_spanning_tree,0.0,9141821.856751904,9141821.856751904,False,False,0,78,CA1 Axo Axonic,CA1 Radiatum,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,9125332.882541126,9141821.856751904,16488.97421077825,False,False,84,78,CA1 Horizontal Axo Axonic,CA1 Radiatum,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Back Projection,beam_path_plus_local,8917406.818214042,9145039.725856774,227632.90764273144,True,True,78,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Back Projection,branch_and_bound,6777445.172063157,9145039.725856774,2367594.5537936166,True,True,58,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Back Projection,dynamic_programming,7785917.531305821,9145039.725856774,1359122.1945509529,True,True,38,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Back Projection,feedback_arc_ordering,132551.8859350871,9145039.725856774,9012487.839921687,True,True,18,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Back Projection,greedy_tree_path,4619448.973192808,9145039.725856774,4525590.752663965,True,True,40,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Back Projection,maximum_spanning_tree,4247352.485653398,9145039.725856774,4897687.240203376,True,True,5,77,EC LV Deep Pyramidal,CA1 Axo Axonic,Optimal solution certified
+CA1 Back Projection,maximum_weight_asymmetric_hamiltonian_path,9125880.56606985,9145039.725856774,19159.159786922857,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket,beam_path_plus_local,7519915.1668396825,9144948.67593578,1625033.5090960981,True,True,56,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket,branch_and_bound,5653760.763711575,9144948.67593578,3491187.912224205,True,True,59,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket,dynamic_programming,7357664.070810451,9144948.67593578,1787284.6051253295,True,True,36,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket,feedback_arc_ordering,13882.606091837111,9144948.67593578,9131066.069843944,True,True,20,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket,greedy_tree_path,2524814.5392850055,9144948.67593578,6620134.136650775,True,True,34,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket,maximum_spanning_tree,0.0,9144948.67593578,9144948.67593578,True,True,0,77,CA1 Basket,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket,maximum_weight_asymmetric_hamiltonian_path,9125332.875702737,9144948.67593578,19615.80023304373,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket CCK+,beam_path_plus_local,7520143.554031221,9144722.725086423,1624579.1710552014,True,True,56,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket CCK+,branch_and_bound,6617229.074705769,9144722.725086423,2527493.6503806533,True,True,58,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket CCK+,dynamic_programming,7352401.271902104,9144722.725086423,1792321.4531843187,True,True,35,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket CCK+,feedback_arc_ordering,21891.39304869912,9144722.725086423,9122831.332037723,True,True,21,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket CCK+,greedy_tree_path,2533309.795032988,9144722.725086423,6611412.930053435,True,True,40,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket CCK+,maximum_spanning_tree,0.0,9144722.725086423,9144722.725086423,True,True,0,77,CA1 Basket CCK+,CA1 Axo Axonic,Optimal solution certified
+CA1 Basket CCK+,maximum_weight_asymmetric_hamiltonian_path,9125103.409471456,9144722.725086423,19619.315614966676,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Bistratified,beam_path_plus_local,8855189.094187498,9144941.080880161,289751.9866926633,True,True,76,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Bistratified,branch_and_bound,5777895.0358818425,9144941.080880161,3367046.044998319,True,True,60,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Bistratified,dynamic_programming,7717623.930261252,9144941.080880161,1427317.150618909,True,True,31,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Bistratified,feedback_arc_ordering,5504.45648618291,9144941.080880161,9139436.62439398,True,True,18,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Bistratified,greedy_tree_path,2526292.960756947,9144941.080880161,6618648.120123215,True,True,36,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Bistratified,maximum_spanning_tree,0.0,9144941.080880161,9144941.080880161,True,True,0,77,CA1 Bistratified,CA1 Axo Axonic,Optimal solution certified
+CA1 Bistratified,maximum_weight_asymmetric_hamiltonian_path,9125335.38287665,9144941.080880161,19605.698003511876,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Horizontal Axo Axonic,beam_path_plus_local,7517878.940822261,9134015.091589421,1616136.1507671596,False,False,57,81,CA1 Axo Axonic,CA1 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Axo Axonic,branch_and_bound,5653470.310773472,9134015.091589421,3480544.7808159487,False,False,60,81,CA1 Axo Axonic,CA1 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Axo Axonic,dynamic_programming,7355627.84479303,9134015.091589421,1778387.246796391,False,False,37,81,CA1 Axo Axonic,CA1 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Axo Axonic,feedback_arc_ordering,0.0,9134015.091589421,9134015.091589421,False,False,0,81,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Axo Axonic,greedy_tree_path,2527715.8105589706,9134015.091589421,6606299.28103045,False,False,39,81,CA1 Axo Axonic,CA1 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Axo Axonic,maximum_spanning_tree,0.0,9134015.091589421,9134015.091589421,False,False,0,81,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,9125799.631737335,9134015.091589421,8215.45985208638,False,False,84,81,CA1 Axo Axonic,CA1 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,beam_path_plus_local,7515921.338888232,9144503.78913408,1628582.450245848,True,True,56,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Horizontal Basket,branch_and_bound,5639052.646314365,9144503.78913408,3505451.1428197147,True,True,58,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Horizontal Basket,dynamic_programming,7353670.242859001,9144503.78913408,1790833.5462750783,True,True,36,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Horizontal Basket,feedback_arc_ordering,9253.434077040785,9144503.78913408,9135250.355057038,True,True,19,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Horizontal Basket,greedy_tree_path,2531561.4554409073,9144503.78913408,6612942.333693173,True,True,38,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Horizontal Basket,maximum_spanning_tree,0.0,9144503.78913408,9144503.78913408,True,True,0,77,CA1 Horizontal Basket,CA1 Axo Axonic,Optimal solution certified
+CA1 Horizontal Basket,maximum_weight_asymmetric_hamiltonian_path,9125406.851732675,9144503.78913408,19096.937401404604,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Ivy,beam_path_plus_local,8854087.484669194,9144606.946781198,290519.46211200394,True,True,76,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Ivy,branch_and_bound,5636624.382263251,9144606.946781198,3507982.564517947,True,True,58,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Ivy,dynamic_programming,7717713.03368321,9144606.946781198,1426893.9130979879,True,True,31,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Ivy,feedback_arc_ordering,3214.643767391319,9144606.946781198,9141392.303013807,True,True,16,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Ivy,greedy_tree_path,2529133.1913897926,9144606.946781198,6615473.755391405,True,True,38,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Ivy,maximum_spanning_tree,0.0,9144606.946781198,9144606.946781198,True,True,0,77,CA1 Ivy,CA1 Axo Axonic,Optimal solution certified
+CA1 Ivy,maximum_weight_asymmetric_hamiltonian_path,9124636.649236238,9144606.946781198,19970.297544959933,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 LMR,beam_path_plus_local,8212654.497421179,9144718.711931251,932064.214510072,True,True,78,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 LMR,branch_and_bound,5795450.416967717,9144718.711931251,3349268.294963534,True,True,61,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 LMR,dynamic_programming,7365504.692551909,9144718.711931251,1779214.019379342,True,True,44,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 LMR,feedback_arc_ordering,489.8462595170121,9144718.711931251,9144228.865671733,True,True,7,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 LMR,greedy_tree_path,2526182.7957508997,9144718.711931251,6618535.916180352,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 LMR,maximum_spanning_tree,0.0,9144718.711931251,9144718.711931251,True,True,0,77,CA1 LMR,CA1 Axo Axonic,Optimal solution certified
+CA1 LMR,maximum_weight_asymmetric_hamiltonian_path,9125118.066307694,9144718.711931251,19600.64562355727,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Neurogliaform,beam_path_plus_local,8212843.090972576,9073616.642143345,860773.5511707682,True,True,78,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+CA1 Neurogliaform,branch_and_bound,5795629.56242109,9073616.642143345,3277987.0797222545,True,True,61,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+CA1 Neurogliaform,dynamic_programming,7366391.798254803,9073616.642143345,1707224.8438885417,True,True,44,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+CA1 Neurogliaform,feedback_arc_ordering,23743.83868048275,9073616.642143345,9049872.803462861,True,True,23,77,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+CA1 Neurogliaform,greedy_tree_path,2526361.9412042727,9073616.642143345,6547254.700939072,True,True,37,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+CA1 Neurogliaform,maximum_spanning_tree,0.0,9073616.642143345,9073616.642143345,True,True,0,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+CA1 Neurogliaform,maximum_weight_asymmetric_hamiltonian_path,9050050.851014558,9073616.642143345,23565.79112878628,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+CA1 Neurogliaform Projecting,beam_path_plus_local,8671898.968345586,9144422.429276513,472523.4609309267,True,True,75,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Neurogliaform Projecting,branch_and_bound,5795431.6445064405,9144422.429276513,3348990.7847700724,True,True,61,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Neurogliaform Projecting,dynamic_programming,7507330.101554388,9144422.429276513,1637092.3277221248,True,True,30,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Neurogliaform Projecting,feedback_arc_ordering,409.91710510517123,9144422.429276513,9144012.512171408,True,True,6,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Neurogliaform Projecting,greedy_tree_path,2526164.0232896223,9144422.429276513,6618258.40598689,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Neurogliaform Projecting,maximum_spanning_tree,0.0,9144422.429276513,9144422.429276513,True,True,0,77,CA1 Neurogliaform Projecting,CA1 Axo Axonic,Optimal solution certified
+CA1 Neurogliaform Projecting,maximum_weight_asymmetric_hamiltonian_path,9124813.468180774,9144422.429276513,19608.961095739156,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LM,beam_path_plus_local,8213044.973361552,9145056.030856067,932011.0574945156,True,True,78,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LM,branch_and_bound,5795877.917424931,9145056.030856067,3349178.113431136,True,True,62,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LM,dynamic_programming,7365871.03631599,9145056.030856067,1779184.9945400776,True,True,44,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LM,feedback_arc_ordering,857.8314676058444,9145056.030856067,9144198.199388461,True,True,8,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LM,greedy_tree_path,2526610.296208114,9145056.030856067,6618445.734647954,True,True,38,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LM,maximum_spanning_tree,0.0,9145056.030856067,9145056.030856067,True,True,0,77,CA1 O LM,CA1 Axo Axonic,Optimal solution certified
+CA1 O LM,maximum_weight_asymmetric_hamiltonian_path,9125896.915249925,9145056.030856067,19159.115606142208,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LMR,beam_path_plus_local,8212804.2256217655,9144960.337367777,932156.1117460113,True,True,78,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LMR,branch_and_bound,5778544.535555469,9144960.337367777,3366415.801812308,True,True,62,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LMR,dynamic_programming,7651160.564369958,9144960.337367777,1493799.772997819,True,True,45,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LMR,feedback_arc_ordering,2003.319623189742,9144960.337367777,9142957.017744588,True,True,14,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LMR,greedy_tree_path,2526755.5293841898,9144960.337367777,6618204.807983587,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 O LMR,maximum_spanning_tree,0.0,9144960.337367777,9144960.337367777,True,True,0,77,CA1 O LMR,CA1 Axo Axonic,Optimal solution certified
+CA1 O LMR,maximum_weight_asymmetric_hamiltonian_path,9125811.323991166,9144960.337367777,19149.013376610354,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 OR LM,beam_path_plus_local,8268096.868512588,9107114.682755973,839017.8142433856,True,True,78,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 OR LM,branch_and_bound,6567635.631717067,9107114.682755973,2539479.051038906,True,True,59,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 OR LM,dynamic_programming,7692985.758052276,9107114.682755973,1414128.9247036967,True,True,48,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 OR LM,feedback_arc_ordering,1428.9983017299098,9107114.682755973,9105685.684454244,True,True,11,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 OR LM,greedy_tree_path,2526554.18081478,9107114.682755973,6580560.501941193,True,True,38,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 OR LM,maximum_spanning_tree,0.0,9107114.682755973,9107114.682755973,True,True,0,76,CA1 OR LM,CA1 Axo Axonic,Optimal solution certified
+CA1 OR LM,maximum_weight_asymmetric_hamiltonian_path,9087792.320844183,9107114.682755973,19322.361911790445,True,True,84,76,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Alveus,beam_path_plus_local,8859341.075537518,9144932.776725804,285591.70118828677,True,True,75,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Alveus,branch_and_bound,6729676.121538879,9144932.776725804,2415256.655186925,True,True,58,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Alveus,dynamic_programming,7717288.5825356925,9144932.776725804,1427644.194190112,True,True,31,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Alveus,feedback_arc_ordering,1231.6864335043995,9144932.776725804,9143701.0902923,True,True,10,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Alveus,greedy_tree_path,2530795.086274672,9144932.776725804,6614137.690451132,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Alveus,maximum_spanning_tree,0.0,9144932.776725804,9144932.776725804,True,True,0,77,CA1 Oriens Alveus,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Alveus,maximum_weight_asymmetric_hamiltonian_path,9125322.871110592,9144932.776725804,19609.905615212396,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Bistratified,beam_path_plus_local,8917302.14803181,9145077.117877947,227774.96984613687,True,True,78,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Bistratified,branch_and_bound,5777917.988429324,9145077.117877947,3367159.1294486234,True,True,61,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Bistratified,dynamic_programming,7785812.861123588,9145077.117877947,1359264.2567543592,True,True,38,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Bistratified,feedback_arc_ordering,2062.686088923513,9145077.117877947,9143014.431789024,True,True,15,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Bistratified,greedy_tree_path,2526315.913304428,9145077.117877947,6618761.2045735195,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Bistratified,maximum_spanning_tree,0.0,9145077.117877947,9145077.117877947,True,True,0,77,CA1 Oriens Bistratified,CA1 Axo Axonic,Optimal solution certified
+CA1 Oriens Bistratified,maximum_weight_asymmetric_hamiltonian_path,9125922.144206397,9145077.117877947,19154.97367154993,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated,beam_path_plus_local,8553861.600591952,9144955.403026644,591093.8024346922,True,True,77,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated,branch_and_bound,6495122.353863389,9144955.403026644,2649833.049163255,True,True,44,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated,dynamic_programming,7422748.279911457,9144955.403026644,1722207.1231151875,True,True,44,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated,feedback_arc_ordering,426850.99413942976,9144955.403026644,8718104.408887215,True,True,22,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated,greedy_tree_path,2599650.017815967,9144955.403026644,6545305.385210677,True,True,30,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated,maximum_spanning_tree,0.0,9144955.403026644,9144955.403026644,True,True,0,77,CA1 Perforant Path Associated,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated,maximum_weight_asymmetric_hamiltonian_path,9125339.6027936,9144955.403026644,19615.80023304373,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated QuadD,beam_path_plus_local,8671111.254985016,9139761.27376579,468650.0187807735,True,True,75,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated QuadD,branch_and_bound,5777470.988114519,9139761.27376579,3362290.2856512703,True,True,60,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated QuadD,dynamic_programming,7507402.011284852,9139761.27376579,1632359.262480937,True,True,31,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated QuadD,feedback_arc_ordering,51.03280482231361,9139761.27376579,9139710.240960967,True,True,2,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated QuadD,greedy_tree_path,2525868.912989623,9139761.27376579,6613892.360776166,True,True,36,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated QuadD,maximum_spanning_tree,0.0,9139761.27376579,9139761.27376579,True,True,0,77,CA1 Perforant Path Associated QuadD,CA1 Axo Axonic,Optimal solution certified
+CA1 Perforant Path Associated QuadD,maximum_weight_asymmetric_hamiltonian_path,9120145.473532744,9139761.27376579,19615.800233045593,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Pyramidal,beam_path_plus_local,7517766.392685137,9142886.132102238,1625119.7394171013,True,True,56,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Pyramidal,branch_and_bound,5652330.478188198,9142886.132102238,3490555.65391404,True,True,59,76,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Pyramidal,dynamic_programming,7355515.296655906,9142886.132102238,1787370.8354463317,True,True,36,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Pyramidal,feedback_arc_ordering,426165.47087667574,9142886.132102238,8716720.661225563,True,True,21,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Pyramidal,greedy_tree_path,2522110.083835316,9142886.132102238,6620776.048266922,True,True,34,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Pyramidal,maximum_spanning_tree,312912.2223900131,9142886.132102238,8829973.909712225,True,True,1,76,EC LV Deep Pyramidal,CA1 Axo Axonic,Optimal solution certified
+CA1 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9123545.038380662,9142886.132102238,19341.093721576035,True,True,84,76,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Quadrilaminar,beam_path_plus_local,8858792.811787851,9144574.34395661,285781.53216875903,True,True,75,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Quadrilaminar,branch_and_bound,5635511.158838882,9144574.34395661,3509063.185117728,True,True,58,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Quadrilaminar,dynamic_programming,7716974.295569094,9144574.34395661,1427600.0483875163,True,True,31,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Quadrilaminar,feedback_arc_ordering,9.5034092972544,9144574.34395661,9144564.840547312,True,True,1,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Quadrilaminar,greedy_tree_path,2527422.204716301,9144574.34395661,6617152.13924031,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Quadrilaminar,maximum_spanning_tree,0.0,9144574.34395661,9144574.34395661,True,True,0,77,CA1 Quadrilaminar,CA1 Axo Axonic,Optimal solution certified
+CA1 Quadrilaminar,maximum_weight_asymmetric_hamiltonian_path,9124955.642496632,9144574.34395661,19618.701459977776,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 R Receiving Apical Targeting,beam_path_plus_local,8267688.332584706,9107103.384950927,839415.0523662204,True,True,78,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 R Receiving Apical Targeting,branch_and_bound,5635470.833089167,9107103.384950927,3471632.5518617593,True,True,58,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 R Receiving Apical Targeting,dynamic_programming,7407076.644256826,9107103.384950927,1700026.740694101,True,True,47,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 R Receiving Apical Targeting,feedback_arc_ordering,1687.190049428286,9107103.384950927,9105416.194901498,True,True,13,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 R Receiving Apical Targeting,greedy_tree_path,2526402.7640062473,9107103.384950927,6580700.620944679,True,True,37,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 R Receiving Apical Targeting,maximum_spanning_tree,0.0,9107103.384950927,9107103.384950927,True,True,0,76,CA1 R Receiving Apical Targeting,CA1 Axo Axonic,Optimal solution certified
+CA1 R Receiving Apical Targeting,maximum_weight_asymmetric_hamiltonian_path,9087768.185847184,9107103.384950927,19335.199103742838,True,True,84,76,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radial Trilaminar,beam_path_plus_local,8854419.577990742,9143831.286175154,289411.70818441175,True,True,76,76,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radial Trilaminar,branch_and_bound,5637676.374217516,9143831.286175154,3506154.9119576383,True,True,58,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radial Trilaminar,dynamic_programming,7717040.426820711,9143831.286175154,1426790.859354443,True,True,31,76,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radial Trilaminar,feedback_arc_ordering,281.47551525255363,9143831.286175154,9143549.810659902,True,True,3,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radial Trilaminar,greedy_tree_path,2530185.1833440578,9143831.286175154,6613646.102831096,True,True,38,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radial Trilaminar,maximum_spanning_tree,0.0,9143831.286175154,9143831.286175154,True,True,0,76,CA1 Radial Trilaminar,CA1 Axo Axonic,Optimal solution certified
+CA1 Radial Trilaminar,maximum_weight_asymmetric_hamiltonian_path,9123902.819717284,9143831.286175154,19928.466457869858,True,True,84,76,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum,beam_path_plus_local,8824160.826236464,9144950.297346074,320789.47110961005,True,True,77,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum,branch_and_bound,5777598.622995895,9144950.297346074,3367351.674350179,True,True,61,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum,dynamic_programming,8016742.318083435,9144950.297346074,1128207.9792626388,True,True,49,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum,feedback_arc_ordering,1481.518154536561,9144950.297346074,9143468.779191537,True,True,12,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum,greedy_tree_path,2525996.5478709997,9144950.297346074,6618953.749475075,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum,maximum_spanning_tree,0.0,9144950.297346074,9144950.297346074,True,True,0,77,CA1 Radiatum,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum,maximum_weight_asymmetric_hamiltonian_path,9125342.135727959,9144950.297346074,19608.16161811538,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum Giant,beam_path_plus_local,8914785.952683117,9143461.25038403,228675.29770091362,True,True,78,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum Giant,branch_and_bound,5653336.430974777,9143461.25038403,3490124.819409254,True,True,59,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum Giant,dynamic_programming,7782987.851327092,9143461.25038403,1360473.3990569385,True,True,37,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum Giant,feedback_arc_ordering,4325.394290046806,9143461.25038403,9139135.856093984,True,True,17,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum Giant,greedy_tree_path,2527581.930760274,9143461.25038403,6615879.319623757,True,True,38,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum Giant,maximum_spanning_tree,0.0,9143461.25038403,9143461.25038403,True,True,0,76,CA1 Radiatum Giant,CA1 Axo Axonic,Optimal solution certified
+CA1 Radiatum Giant,maximum_weight_asymmetric_hamiltonian_path,9123512.566747785,9143461.25038403,19948.68363624625,True,True,84,76,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Recurrent O LM,beam_path_plus_local,8751485.647710254,9093498.460990492,342012.81328023784,True,True,77,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Recurrent O LM,branch_and_bound,5636445.195230579,9093498.460990492,3457053.2657599133,True,True,60,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Recurrent O LM,dynamic_programming,7698716.490205021,9093498.460990492,1394781.9707854716,True,True,48,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Recurrent O LM,feedback_arc_ordering,901.7461246805594,9093498.460990492,9092596.714865811,True,True,9,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Recurrent O LM,greedy_tree_path,2528733.177861261,9093498.460990492,6564765.283129231,True,True,38,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Recurrent O LM,maximum_spanning_tree,0.0,9093498.460990492,9093498.460990492,True,True,0,77,CA1 Recurrent O LM,CA1 Axo Axonic,Optimal solution certified
+CA1 Recurrent O LM,maximum_weight_asymmetric_hamiltonian_path,9074359.10008149,9093498.460990492,19139.3609090019,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 SO SO,beam_path_plus_local,8917146.722591197,9144964.201215101,227817.4786239043,True,True,78,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 SO SO,branch_and_bound,5639725.327641287,9144964.201215101,3505238.8735738145,True,True,59,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 SO SO,dynamic_programming,7785657.435682976,9144964.201215101,1359306.7655321257,True,True,38,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 SO SO,feedback_arc_ordering,2436.8729507293474,9144964.201215101,9142527.328264372,True,True,15,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 SO SO,greedy_tree_path,2532234.136767829,9144964.201215101,6612730.064447273,True,True,39,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 SO SO,maximum_spanning_tree,0.0,9144964.201215101,9144964.201215101,True,True,0,77,CA1 SO SO,CA1 Axo Axonic,Optimal solution certified
+CA1 SO SO,maximum_weight_asymmetric_hamiltonian_path,9125833.98336058,9144964.201215101,19130.21785452217,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Schaffer Collateral Associated,beam_path_plus_local,8854968.97050043,9144887.40979198,289918.43929154985,True,True,75,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Schaffer Collateral Associated,branch_and_bound,5636349.86574857,9144887.40979198,3508537.5440434096,True,True,58,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Schaffer Collateral Associated,dynamic_programming,7717541.211101017,9144887.40979198,1427346.198690963,True,True,31,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Schaffer Collateral Associated,feedback_arc_ordering,23406.839804691674,9144887.40979198,9121480.569987288,True,True,22,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Schaffer Collateral Associated,greedy_tree_path,2528260.9116259897,9144887.40979198,6616626.49816599,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Schaffer Collateral Associated,maximum_spanning_tree,0.0,9144887.40979198,9144887.40979198,True,True,0,77,CA1 Schaffer Collateral Associated,CA1 Axo Axonic,Optimal solution certified
+CA1 Schaffer Collateral Associated,maximum_weight_asymmetric_hamiltonian_path,9125284.749963595,9144887.40979198,19602.65982838534,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Trilaminar,beam_path_plus_local,8736242.09664284,9144063.761690293,407821.66504745185,True,True,76,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Trilaminar,branch_and_bound,5636386.778812155,9144063.761690293,3507676.9828781374,True,True,60,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Trilaminar,dynamic_programming,7510578.897519751,9144063.761690293,1633484.864170541,True,True,50,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Trilaminar,feedback_arc_ordering,135852.97490743766,9144063.761690293,9008210.786782855,True,True,20,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Trilaminar,greedy_tree_path,2527664.367005523,9144063.761690293,6616399.394684769,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA1 Trilaminar,maximum_spanning_tree,0.0,9144063.761690293,9144063.761690293,True,True,0,77,CA1 Trilaminar,CA1 Axo Axonic,Optimal solution certified
+CA1 Trilaminar,maximum_weight_asymmetric_hamiltonian_path,9124920.484936267,9144063.761690293,19143.27675402537,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Basket,beam_path_plus_local,8685386.235553311,9147342.965569828,461956.7300165165,True,True,77,76,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Basket,branch_and_bound,5220616.679653909,9147342.965569828,3926726.2859159186,True,True,48,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Basket,dynamic_programming,7645946.917797293,9147342.965569828,1501396.0477725351,True,True,53,76,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Basket,feedback_arc_ordering,32393.709887791683,9147342.965569828,9114949.255682036,True,True,24,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Basket,greedy_tree_path,2807284.10943967,9147342.965569828,6340058.856130158,True,True,40,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Basket,maximum_spanning_tree,0.0,9147342.965569828,9147342.965569828,True,True,0,76,CA2 Basket,CA1 Axo Axonic,Optimal solution certified
+CA2 Basket,maximum_weight_asymmetric_hamiltonian_path,9137570.492422642,9147342.965569828,9772.47314718552,True,True,84,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Bistratified,beam_path_plus_local,8752273.365878992,9143076.35075981,390802.98488081805,True,True,76,76,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Bistratified,branch_and_bound,5216350.064843892,9143076.35075981,3926726.2859159177,True,True,48,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Bistratified,dynamic_programming,7583707.229195455,9143076.35075981,1559369.1215643547,True,True,31,76,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Bistratified,feedback_arc_ordering,23411.644212183946,9143076.35075981,9119664.706547625,True,True,23,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Bistratified,greedy_tree_path,2803017.4946296527,9143076.35075981,6340058.856130157,True,True,40,76,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Bistratified,maximum_spanning_tree,0.0,9143076.35075981,9143076.35075981,True,True,0,76,CA2 Bistratified,CA1 Axo Axonic,Optimal solution certified
+CA2 Bistratified,maximum_weight_asymmetric_hamiltonian_path,9133235.879785351,9143076.35075981,9840.470974458382,True,True,84,76,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Pyramidal,beam_path_plus_local,8808655.354572902,9144654.336501729,335998.98192882724,True,True,76,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+CA2 Pyramidal,branch_and_bound,5364215.519910824,9144654.336501729,3780438.816590905,True,True,58,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+CA2 Pyramidal,dynamic_programming,7711441.913662237,9144654.336501729,1433212.4228394916,True,True,34,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+CA2 Pyramidal,feedback_arc_ordering,616615.1503692516,9144654.336501729,8528039.186132478,True,True,22,77,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+CA2 Pyramidal,greedy_tree_path,2797695.368583217,9144654.336501729,6346958.9679185115,True,True,38,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+CA2 Pyramidal,maximum_spanning_tree,3389107.910022844,9144654.336501729,5755546.426478885,True,True,3,77,EC LV Deep Pyramidal,CA2 SP SR,Optimal solution certified
+CA2 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9123527.508993777,9144654.336501729,21126.82750795223,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+CA2 SP SR,beam_path_plus_local,8685542.907777628,9147499.637794144,461956.7300165165,True,True,78,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 SP SR,branch_and_bound,5216728.329432416,9147499.637794144,3930771.3083617287,True,True,49,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 SP SR,dynamic_programming,7641456.136983292,9147499.637794144,1506043.5008108523,True,True,53,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 SP SR,feedback_arc_ordering,23789.908800708105,9147499.637794144,9123709.728993436,True,True,24,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 SP SR,greedy_tree_path,2803395.759218177,9147499.637794144,6344103.878575968,True,True,41,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 SP SR,maximum_spanning_tree,0.0,9147499.637794144,9147499.637794144,True,True,0,77,CA2 SP SR,CA1 Axo Axonic,Optimal solution certified
+CA2 SP SR,maximum_weight_asymmetric_hamiltonian_path,9137886.51893383,9147499.637794144,9613.118860313669,True,True,84,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Wide Arbor Basket,beam_path_plus_local,8738070.569835547,9145068.991874583,406998.4220390357,True,True,76,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Wide Arbor Basket,branch_and_bound,6645562.5859264685,9145068.991874583,2499506.4059481146,True,True,49,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Wide Arbor Basket,dynamic_programming,7513408.922244636,9145068.991874583,1631660.0696299467,True,True,50,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Wide Arbor Basket,feedback_arc_ordering,432953.5756891861,9145068.991874583,8712115.416185398,True,True,22,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Wide Arbor Basket,greedy_tree_path,4620555.208146811,9145068.991874583,4524513.783727772,True,True,40,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA2 Wide Arbor Basket,maximum_spanning_tree,3848873.7284059506,9145068.991874583,5296195.2634686325,True,True,4,77,CA1 Recurrent O LM,CA1 Axo Axonic,Optimal solution certified
+CA2 Wide Arbor Basket,maximum_weight_asymmetric_hamiltonian_path,9125923.946877366,9145068.991874583,19145.044997217134,True,True,84,77,CA1 Horizontal Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Axo Axonic,beam_path_plus_local,8895636.733061679,9116182.027159635,220545.29409795627,False,False,78,80,CA1 Axo Axonic,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Axo Axonic,branch_and_bound,6634955.075744741,9116182.027159635,2481226.9514148943,False,False,49,80,CA1 Axo Axonic,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Axo Axonic,dynamic_programming,7839219.894625572,9116182.027159635,1276962.1325340634,False,False,50,80,CA1 Axo Axonic,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Axo Axonic,feedback_arc_ordering,0.0,9116182.027159635,9116182.027159635,False,False,0,80,CA3 Axo Axonic,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Axo Axonic,greedy_tree_path,4609947.697965084,9116182.027159635,4506234.329194551,False,False,40,80,CA1 Axo Axonic,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Axo Axonic,maximum_spanning_tree,4237851.210425673,9116182.027159635,4878330.816733962,False,False,5,80,EC LV Deep Pyramidal,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,9136296.179867804,9116182.027159635,-20114.152708169073,False,False,84,80,CA3 Horizontal Axo Axonic,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,beam_path_plus_local,8897636.996762805,9142560.21557821,244923.21881540492,True,True,77,77,CA1 Axo Axonic,CA3 Axo Axonic,Optimal solution certified
+CA3 Basket,branch_and_bound,6635582.050007482,9142560.21557821,2506978.1655707275,True,True,48,77,CA1 Axo Axonic,CA3 Axo Axonic,Optimal solution certified
+CA3 Basket,dynamic_programming,7839601.963759105,9142560.21557821,1302958.251819105,True,True,49,77,CA1 Axo Axonic,CA3 Axo Axonic,Optimal solution certified
+CA3 Basket,feedback_arc_ordering,98347.11837585912,9142560.21557821,9044213.097202351,True,True,11,77,CA3 Axo Axonic,CA3 Axo Axonic,Optimal solution certified
+CA3 Basket,greedy_tree_path,4623591.830391698,9142560.21557821,4518968.385186512,True,True,40,77,CA1 Axo Axonic,CA3 Axo Axonic,Optimal solution certified
+CA3 Basket,maximum_spanning_tree,4251495.342852288,9142560.21557821,4891064.872725922,True,True,5,77,EC LV Deep Pyramidal,CA3 Axo Axonic,Optimal solution certified
+CA3 Basket,maximum_weight_asymmetric_hamiltonian_path,9134177.024834938,9142560.21557821,8383.190743271261,True,True,84,77,CA3 Axo Axonic,CA3 Axo Axonic,Optimal solution certified
+CA3 Basket CCK+,beam_path_plus_local,8895576.609260615,9144771.054081041,249194.4448204264,True,True,77,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Basket CCK+,branch_and_bound,6669871.71169051,9144771.054081041,2474899.3423905317,True,True,49,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Basket CCK+,dynamic_programming,7841036.281909953,9144771.054081041,1303734.7721710885,True,True,48,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Basket CCK+,feedback_arc_ordering,122482.59799817101,9144771.054081041,9022288.456082871,True,True,12,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Basket CCK+,greedy_tree_path,4644864.333910853,9144771.054081041,4499906.720170189,True,True,40,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Basket CCK+,maximum_spanning_tree,4272767.846371442,9144771.054081041,4872003.207709599,True,True,5,78,EC LV Deep Pyramidal,DG Axo Axonic,Optimal solution certified
+CA3 Basket CCK+,maximum_weight_asymmetric_hamiltonian_path,9136374.166906616,9144771.054081041,8396.887174425647,True,True,84,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Granule,beam_path_plus_local,8895733.138356974,9145157.327942248,249424.18958527409,True,True,78,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Granule,branch_and_bound,6890318.465950278,9145157.327942248,2254838.861991971,True,True,53,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Granule,dynamic_programming,7839316.299920867,9145157.327942248,1305841.0280213812,True,True,50,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Granule,feedback_arc_ordering,122994.31148279963,9145157.327942248,9022163.016459448,True,True,15,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Granule,greedy_tree_path,5509419.556303811,9145157.327942248,3635737.771638437,True,True,40,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Granule,maximum_spanning_tree,0.0,9145157.327942248,9145157.327942248,True,True,0,78,CA3 Granule,DG Axo Axonic,Optimal solution certified
+CA3 Granule,maximum_weight_asymmetric_hamiltonian_path,9136760.401507208,9145157.327942248,8396.92643504031,True,True,84,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Horizontal Axo Axonic,beam_path_plus_local,8895901.130763216,9137045.299555862,241144.16879264638,False,False,78,79,CA1 Axo Axonic,CA3 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Horizontal Axo Axonic,branch_and_bound,6635268.448815706,9137045.299555862,2501776.850740156,False,False,49,79,CA1 Axo Axonic,CA3 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Horizontal Axo Axonic,dynamic_programming,7839484.292327108,9137045.299555862,1297561.0072287545,False,False,50,79,CA1 Axo Axonic,CA3 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Horizontal Axo Axonic,feedback_arc_ordering,0.0,9137045.299555862,9137045.299555862,False,False,0,79,CA3 Horizontal Axo Axonic,CA3 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Horizontal Axo Axonic,greedy_tree_path,4610261.071036049,9137045.299555862,4526784.228519813,False,False,40,79,CA1 Axo Axonic,CA3 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Horizontal Axo Axonic,maximum_spanning_tree,4238164.5834966395,9137045.299555862,4898880.716059223,False,False,5,79,EC LV Deep Pyramidal,CA3 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Horizontal Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,9136964.108833898,9137045.299555862,81.19072196446359,False,False,84,79,CA3 Axo Axonic,CA3 Axo Axonic,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 LMR Targeting,beam_path_plus_local,8894580.941005064,9143872.719830204,249291.77882513963,True,True,78,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 LMR Targeting,branch_and_bound,6641238.63302248,9143872.719830204,2502634.086807724,True,True,49,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 LMR Targeting,dynamic_programming,7839623.763332822,9143872.719830204,1304248.9564973814,True,True,50,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 LMR Targeting,feedback_arc_ordering,125856.42715995804,9143872.719830204,9018016.292670246,True,True,16,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 LMR Targeting,greedy_tree_path,4616231.255242823,9143872.719830204,4527641.464587381,True,True,40,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 LMR Targeting,maximum_spanning_tree,0.0,9143872.719830204,9143872.719830204,True,True,0,78,CA3 LMR Targeting,DG Axo Axonic,Optimal solution certified
+CA3 LMR Targeting,maximum_weight_asymmetric_hamiltonian_path,9135475.793395163,9143872.719830204,8396.92643504031,True,True,84,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Lucidum ORAX,beam_path_plus_local,8927230.83585308,9145077.063906912,217846.22805383243,True,True,77,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Lucidum ORAX,branch_and_bound,6634914.649963981,9145077.063906912,2510162.413942931,True,True,49,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Lucidum ORAX,dynamic_programming,7822827.309771294,9145077.063906912,1322249.754135618,True,True,36,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Lucidum ORAX,feedback_arc_ordering,4.95162840942,9145077.063906912,9145072.112278502,True,True,1,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Lucidum ORAX,greedy_tree_path,4609907.2721843235,9145077.063906912,4535169.791722588,True,True,40,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Lucidum ORAX,maximum_spanning_tree,4237810.784644914,9145077.063906912,4907266.279261998,True,True,5,77,EC LV Deep Pyramidal,DG Axo Axonic,Optimal solution certified
+CA3 Lucidum ORAX,maximum_weight_asymmetric_hamiltonian_path,9136549.040717691,9145077.063906912,8528.023189220577,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated,beam_path_plus_local,8895471.800473562,9145062.009980595,249590.20950703323,True,True,77,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated,branch_and_bound,4934483.116953806,9145062.009980595,4210578.893026789,True,True,61,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated,dynamic_programming,7839609.802271988,9145062.009980595,1305452.2077086065,True,True,50,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated,feedback_arc_ordering,122931.88516478032,9145062.009980595,9022130.124815814,True,True,14,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated,greedy_tree_path,1122371.5562226344,9145062.009980595,8022690.45375796,True,True,9,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated,maximum_spanning_tree,0.0,9145062.009980595,9145062.009980595,True,True,0,77,CA3 Mossy Fiber Associated,CA1 Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated,maximum_weight_asymmetric_hamiltonian_path,9136542.809054947,9145062.009980595,8519.200925648212,True,True,84,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,beam_path_plus_local,8928957.72250817,9144091.33364641,215133.6111382395,True,True,77,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,branch_and_bound,6890334.474775775,9144091.33364641,2253756.858870634,True,True,53,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,dynamic_programming,7822121.278210116,9144091.33364641,1321970.0554362936,True,True,33,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,feedback_arc_ordering,88850.76485382674,9144091.33364641,9055240.568792582,True,True,10,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,greedy_tree_path,5509435.565129309,9144091.33364641,3634655.7685171003,True,True,40,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,maximum_spanning_tree,4237946.003353698,9144091.33364641,4906145.330292711,True,True,5,77,EC LV Deep Pyramidal,DG Axo Axonic,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,maximum_weight_asymmetric_hamiltonian_path,9135587.170580344,9144091.33364641,8504.163066064939,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 O LM,beam_path_plus_local,8897428.648806565,9145154.503484955,247725.85467839055,True,True,78,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 O LM,branch_and_bound,6642861.544592365,9145154.503484955,2502292.9588925904,True,True,49,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 O LM,dynamic_programming,7840392.9933517855,9145154.503484955,1304761.5101331696,True,True,50,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 O LM,feedback_arc_ordering,130270.95663073883,9145154.503484955,9014883.546854217,True,True,17,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 O LM,greedy_tree_path,4617854.166812708,9145154.503484955,4527300.336672247,True,True,40,78,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 O LM,maximum_spanning_tree,4245757.679273298,9145154.503484955,4899396.824211657,True,True,5,78,EC LV Deep Pyramidal,DG Axo Axonic,Optimal solution certified
+CA3 O LM,maximum_weight_asymmetric_hamiltonian_path,9136963.525716517,9145154.503484955,8190.977768437937,True,True,84,78,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Pyramidal,beam_path_plus_local,8873320.215523817,9132062.552170334,258742.33664651774,True,True,78,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Pyramidal,branch_and_bound,6634904.904110365,9132062.552170334,2497157.64805997,True,True,48,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Pyramidal,dynamic_programming,7898684.326394976,9132062.552170334,1233378.2257753583,True,True,46,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Pyramidal,feedback_arc_ordering,3768833.8351684487,9132062.552170334,5363228.717001885,True,True,23,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Pyramidal,greedy_tree_path,4609897.526330708,9132062.552170334,4522165.025839627,True,True,39,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Pyramidal,maximum_spanning_tree,4237801.038791298,9132062.552170334,4894261.513379036,True,True,4,77,EC LV Deep Pyramidal,DG Axo Axonic,Optimal solution certified
+CA3 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9123563.353975542,9132062.552170334,8499.198194792494,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Spiny Lucidum,beam_path_plus_local,8895555.439653609,9145076.656632511,249521.216978902,True,True,77,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Spiny Lucidum,branch_and_bound,4989275.268039811,9145076.656632511,4155801.3885926995,True,True,59,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Spiny Lucidum,dynamic_programming,7839390.798772771,9145076.656632511,1305685.85785974,True,True,50,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Spiny Lucidum,feedback_arc_ordering,122633.95505996053,9145076.656632511,9022442.70157255,True,True,13,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Spiny Lucidum,greedy_tree_path,1707092.9160758485,9145076.656632511,7437983.740556663,True,True,29,77,MEC LV VI Pyramidal Polymorphic,DG Axo Axonic,Optimal solution certified
+CA3 Spiny Lucidum,maximum_spanning_tree,1548952.002624401,9145076.656632511,7596124.65400811,True,True,2,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+CA3 Spiny Lucidum,maximum_weight_asymmetric_hamiltonian_path,9136561.292479027,9145076.656632511,8515.364153483883,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3 Trilaminar,beam_path_plus_local,8930094.453397987,9145145.093781473,215050.6403834857,True,True,77,78,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Trilaminar,branch_and_bound,6892570.629716699,9145145.093781473,2252574.464064774,True,True,54,78,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Trilaminar,dynamic_programming,7829079.722669823,9145145.093781473,1316065.37111165,True,True,39,78,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Trilaminar,feedback_arc_ordering,433124.6118819608,9145145.093781473,8712020.481899513,True,True,23,78,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Trilaminar,greedy_tree_path,5511671.720070233,9145145.093781473,3633473.3737112405,True,True,41,78,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3 Trilaminar,maximum_spanning_tree,4239937.511855432,9145145.093781473,4905207.581926041,True,True,5,78,EC LV Deep Pyramidal,CA1 Axo Axonic,Optimal solution certified
+CA3 Trilaminar,maximum_weight_asymmetric_hamiltonian_path,9136958.124634486,9145145.093781473,8186.969146987423,True,True,84,78,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+CA3c Pyramidal,beam_path_plus_local,8895599.913398918,9141255.265310576,245655.35191165842,True,True,77,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3c Pyramidal,branch_and_bound,6890185.24099222,9141255.265310576,2251070.024318356,True,True,52,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3c Pyramidal,dynamic_programming,7839183.07496281,9141255.265310576,1302072.1903477665,True,True,49,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3c Pyramidal,feedback_arc_ordering,3373139.9894096097,9141255.265310576,5768115.2759009665,True,True,22,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3c Pyramidal,greedy_tree_path,5509286.331345754,9141255.265310576,3631968.9339648224,True,True,39,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+CA3c Pyramidal,maximum_spanning_tree,3840451.1097669927,9141255.265310576,5300804.155543583,True,True,3,77,CA1 Recurrent O LM,DG Axo Axonic,Optimal solution certified
+CA3c Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9123620.766855026,9141255.265310576,17634.49845555052,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG AIPRIM,beam_path_plus_local,8753220.797011182,9144960.884930464,391740.0879192818,True,True,76,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG AIPRIM,branch_and_bound,4989465.722992329,9144960.884930464,4155495.1619381346,True,True,61,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG AIPRIM,dynamic_programming,7551900.131853386,9144960.884930464,1593060.7530770777,True,True,24,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG AIPRIM,feedback_arc_ordering,25496.90935018883,9144960.884930464,9119463.975580275,True,True,8,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG AIPRIM,greedy_tree_path,1698527.8815225253,9144960.884930464,7446433.003407938,True,True,27,77,DG Basket,DG Axo Axonic,Optimal solution certified
+DG AIPRIM,maximum_spanning_tree,1553774.913729861,9144960.884930464,7591185.971200602,True,True,2,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+DG AIPRIM,maximum_weight_asymmetric_hamiltonian_path,9134324.360255472,9144960.884930464,10636.524674991146,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Axo Axonic,beam_path_plus_local,8800538.912804531,9144928.03700635,344389.1242018193,True,True,75,78,DG Neurogliaform,CA1 Axo Axonic,Optimal solution certified
+DG Axo Axonic,branch_and_bound,4934280.782818089,9144928.03700635,4210647.254188261,True,True,62,78,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Axo Axonic,dynamic_programming,7600224.826662317,9144928.03700635,1544703.2103440333,True,True,24,78,DG Neurogliaform,CA1 Axo Axonic,Optimal solution certified
+DG Axo Axonic,feedback_arc_ordering,323.6421293656201,9144928.03700635,9144604.394876985,True,True,4,78,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Axo Axonic,greedy_tree_path,1665013.1616012726,9144928.03700635,7479914.875405078,True,True,38,78,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Axo Axonic,maximum_spanning_tree,1548866.5589233125,9144928.03700635,7596061.478083038,True,True,2,78,DG Mossy,CA1 Axo Axonic,Optimal solution certified
+DG Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,9134288.635780182,9144928.03700635,10639.401226168498,True,True,84,78,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Basket,beam_path_plus_local,8305182.344950473,9144959.003965463,839776.6590149906,True,True,77,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Basket,branch_and_bound,4866820.207915326,9144959.003965463,4278138.796050138,True,True,58,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Basket,dynamic_programming,7454682.039729462,9144959.003965463,1690276.9642360015,True,True,34,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Basket,feedback_arc_ordering,16575.60309126681,9144959.003965463,9128383.400874197,True,True,7,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Basket,greedy_tree_path,1134613.0782563393,9144959.003965463,8010345.925709125,True,True,10,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Basket,maximum_spanning_tree,1553893.7096659443,9144959.003965463,7591065.294299519,True,True,2,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+DG Basket,maximum_weight_asymmetric_hamiltonian_path,9134309.82025473,9144959.003965463,10649.183710733429,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Granule,beam_path_plus_local,8305477.281242068,9144646.506504234,839169.225262166,True,True,77,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Granule,branch_and_bound,5587330.235174871,9144646.506504234,3557316.271329363,True,True,58,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Granule,dynamic_programming,7453434.0263170395,9144646.506504234,1691212.4801871944,True,True,30,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Granule,feedback_arc_ordering,1637382.4611418897,9144646.506504234,7507264.045362344,True,True,10,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Granule,greedy_tree_path,2421905.905447939,9144646.506504234,6722740.6010562945,True,True,27,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Granule,maximum_spanning_tree,1548576.2061576212,9144646.506504234,7596070.300346613,True,True,1,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+DG Granule,maximum_weight_asymmetric_hamiltonian_path,9123367.233752092,9144646.506504234,21279.27275214158,True,True,84,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG HICAP,beam_path_plus_local,8632696.299802234,9144581.006681167,511884.7068789322,True,True,76,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG HICAP,branch_and_bound,4918367.6034893645,9144581.006681167,4226213.403191802,True,True,62,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG HICAP,dynamic_programming,7527139.744038476,9144581.006681167,1617441.262642691,True,True,48,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG HICAP,feedback_arc_ordering,390.9710122886672,9144581.006681167,9144190.035668878,True,True,5,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG HICAP,greedy_tree_path,1649099.9822725477,9144581.006681167,7495481.024408619,True,True,38,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG HICAP,maximum_spanning_tree,1548702.1663020933,9144581.006681167,7595878.840379073,True,True,2,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+DG HICAP,maximum_weight_asymmetric_hamiltonian_path,9133944.482006175,9144581.006681167,10636.524674991146,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG HIPP,beam_path_plus_local,8633676.618180161,9144942.775798189,511266.1576180272,True,True,76,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPP,branch_and_bound,5793131.748047496,9144942.775798189,3351811.0277506923,True,True,61,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPP,dynamic_programming,7527079.001554001,9144942.775798189,1617863.7742441874,True,True,46,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPP,feedback_arc_ordering,13268.154902792301,9144942.775798189,9131674.620895397,True,True,6,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPP,greedy_tree_path,2502494.8051650315,9144942.775798189,6642447.970633157,True,True,27,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPP,maximum_spanning_tree,1553096.1718399692,9144942.775798189,7591846.603958219,True,True,2,77,DG Mossy,CA1 Axo Axonic,Optimal solution certified
+DG HIPP,maximum_weight_asymmetric_hamiltonian_path,9136410.620987844,9144942.775798189,8532.1548103448,True,True,84,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPROM,beam_path_plus_local,8650975.240496248,9074791.907149153,423816.6666529048,True,True,77,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPROM,branch_and_bound,4918169.197952247,9074791.907149153,4156622.7091969056,True,True,61,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPROM,dynamic_programming,7539000.516503755,9074791.907149153,1535791.3906453978,True,True,47,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPROM,feedback_arc_ordering,7.565299062156,9074791.907149153,9074784.34185009,True,True,2,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG HIPROM,greedy_tree_path,1627955.3553266544,9074791.907149153,7446836.551822498,True,True,27,77,DG HICAP,CA1 Axo Axonic,Optimal solution certified
+DG HIPROM,maximum_spanning_tree,1548583.4040476005,9074791.907149153,7526208.503101552,True,True,2,77,DG Mossy,CA1 Axo Axonic,Optimal solution certified
+DG HIPROM,maximum_weight_asymmetric_hamiltonian_path,9064147.668762779,9074791.907149153,10644.238386373967,True,True,84,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,beam_path_plus_local,8926016.114442024,9126810.979555134,200794.86511310935,True,True,76,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,branch_and_bound,4933093.886893098,9126810.979555134,4193717.0926620355,True,True,61,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,dynamic_programming,7818130.713505673,9126810.979555134,1308680.2660494605,True,True,31,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,feedback_arc_ordering,44.305430426846,9126810.979555134,9126766.674124707,True,True,3,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,greedy_tree_path,1120678.6220784804,9126810.979555134,8006132.3574766535,True,True,8,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,maximum_spanning_tree,0.0,9126810.979555134,9126810.979555134,True,True,0,77,DG Hilar Ectopic Granule,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,maximum_weight_asymmetric_hamiltonian_path,9114133.233926555,9126810.979555134,12677.745628578588,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG MOLAX,beam_path_plus_local,8629706.85648437,9142174.512742832,512467.656258462,True,True,76,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG MOLAX,branch_and_bound,5585909.821543126,9142174.512742832,3556264.691199706,True,True,61,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG MOLAX,dynamic_programming,7523996.707817888,9142174.512742832,1618177.8049249444,True,True,46,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG MOLAX,feedback_arc_ordering,3399.6822854362463,9142174.512742832,9138774.830457397,True,True,4,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG MOLAX,greedy_tree_path,1773494.556728507,9142174.512742832,7368679.956014326,True,True,8,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG MOLAX,maximum_spanning_tree,1552025.998410174,9142174.512742832,7590148.514332659,True,True,2,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+DG MOLAX,maximum_weight_asymmetric_hamiltonian_path,9131527.300095147,9142174.512742832,10647.212647685781,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG MOPP,beam_path_plus_local,8631236.085817454,9144621.662958868,513385.57714141347,True,True,76,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG MOPP,branch_and_bound,5794124.831393148,9144621.662958868,3350496.83156572,True,True,61,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG MOPP,dynamic_programming,7525532.2878728,9144621.662958868,1619089.3750860682,True,True,47,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG MOPP,feedback_arc_ordering,594.6567486577262,9144621.662958868,9144027.00621021,True,True,7,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG MOPP,greedy_tree_path,2524857.2101763305,9144621.662958868,6619764.452782538,True,True,37,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG MOPP,maximum_spanning_tree,0.0,9144621.662958868,9144621.662958868,True,True,0,77,DG MOPP,CA1 Axo Axonic,Optimal solution certified
+DG MOPP,maximum_weight_asymmetric_hamiltonian_path,9132910.023911664,9144621.662958868,11711.639047203586,True,True,84,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Mossy,beam_path_plus_local,8248417.719212515,8567376.753343552,318959.0341310371,True,True,77,78,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Mossy,branch_and_bound,4933973.146417645,8567376.753343552,3633403.6069259075,True,True,61,78,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Mossy,dynamic_programming,7398245.875293632,8567376.753343552,1169130.8780499203,True,True,35,78,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Mossy,feedback_arc_ordering,88806.25498426883,8567376.753343552,8478570.498359283,True,True,9,78,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Mossy,greedy_tree_path,1121557.8816030275,8567376.753343552,7445818.871740525,True,True,8,78,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Mossy,maximum_spanning_tree,1030180.5461006511,8567376.753343552,7537196.207242901,True,True,3,78,DG Semilunar Granule,CA1 Axo Axonic,Optimal solution certified
+DG Mossy,maximum_weight_asymmetric_hamiltonian_path,8556737.35211739,8567376.753343552,10639.40122616291,True,True,84,78,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Neurogliaform,beam_path_plus_local,8632665.249051882,9144932.309101107,512267.06004922464,True,True,76,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Neurogliaform,branch_and_bound,6407614.903842948,9144932.309101107,2737317.405258158,True,True,45,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Neurogliaform,dynamic_programming,7527089.028356378,9144932.309101107,1617843.2807447286,True,True,48,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Neurogliaform,feedback_arc_ordering,442.05327560431164,9144932.309101107,9144490.255825503,True,True,7,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Neurogliaform,greedy_tree_path,2511623.203586533,9144932.309101107,6633309.105514573,True,True,29,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Neurogliaform,maximum_spanning_tree,0.0,9144932.309101107,9144932.309101107,True,True,0,77,DG Neurogliaform,CA1 Axo Axonic,Optimal solution certified
+DG Neurogliaform,maximum_weight_asymmetric_hamiltonian_path,9134269.132759994,9144932.309101107,10663.176341112703,True,True,84,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+DG Semilunar Granule,beam_path_plus_local,8681815.338159012,9144930.973662507,463115.6355034951,True,True,77,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Semilunar Granule,branch_and_bound,4989175.439858128,9144930.973662507,4155755.5338043785,True,True,59,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Semilunar Granule,dynamic_programming,7626544.059733578,9144930.973662507,1518386.9139289288,True,True,47,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Semilunar Granule,feedback_arc_ordering,1648321.9390025646,9144930.973662507,7496609.034659943,True,True,11,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Semilunar Granule,greedy_tree_path,1706695.0355505731,9144930.973662507,7438235.938111934,True,True,28,77,MEC LV VI Pyramidal Polymorphic,DG Axo Axonic,Optimal solution certified
+DG Semilunar Granule,maximum_spanning_tree,1794252.2072486717,9144930.973662507,7350678.766413835,True,True,3,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+DG Semilunar Granule,maximum_weight_asymmetric_hamiltonian_path,9133275.836296137,9144930.973662507,11655.137366369367,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Total Molecular Layer,beam_path_plus_local,8627993.266485622,9144544.47414504,516551.20765941776,True,True,76,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Total Molecular Layer,branch_and_bound,4861400.621638091,9144544.47414504,4283143.852506949,True,True,57,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Total Molecular Layer,dynamic_programming,7521863.3197767185,9144544.47414504,1622681.1543683214,True,True,46,77,CA1 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Total Molecular Layer,feedback_arc_ordering,10852.200900097496,9144544.47414504,9133692.273244942,True,True,5,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Total Molecular Layer,greedy_tree_path,1129193.4919791054,9144544.47414504,8015350.9821659345,True,True,9,77,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Total Molecular Layer,maximum_spanning_tree,1552664.6768374965,9144544.47414504,7591879.797307543,True,True,2,77,DG Mossy,DG Axo Axonic,Optimal solution certified
+DG Total Molecular Layer,maximum_weight_asymmetric_hamiltonian_path,9134311.19234454,9144544.47414504,10233.281800499186,True,True,84,77,CA3 Axo Axonic,DG Axo Axonic,Optimal solution certified
+EC LI II Multipolar Pyramidal,beam_path_plus_local,9007411.007495241,9401845.04416032,394434.03666507825,True,True,74,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Multipolar Pyramidal,branch_and_bound,5527799.0815039305,9401845.04416032,3874045.962656389,True,True,64,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Multipolar Pyramidal,dynamic_programming,8239441.444338719,9401845.04416032,1162403.5998216001,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Multipolar Pyramidal,feedback_arc_ordering,4614942.152588054,9401845.04416032,4786902.891572266,True,True,26,77,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Multipolar Pyramidal,greedy_tree_path,2258531.4602871127,9401845.04416032,7143313.583873207,True,True,40,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Multipolar Pyramidal,maximum_spanning_tree,824450.10812573,9401845.04416032,8577394.93603459,True,True,2,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+EC LI II Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9378604.547214136,9401845.04416032,23240.496946183965,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LI II Pyramidal Fan,beam_path_plus_local,8639592.586892322,9493641.285051677,854048.6981593557,True,True,76,78,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Pyramidal Fan,branch_and_bound,5170690.117241605,9493641.285051677,4322951.167810072,True,True,63,78,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Pyramidal Fan,dynamic_programming,7670267.46001313,9493641.285051677,1823373.8250385476,True,True,47,78,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Pyramidal Fan,feedback_arc_ordering,4752000.793579388,9493641.285051677,4741640.491472289,True,True,27,78,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Pyramidal Fan,greedy_tree_path,1901422.4960247884,9493641.285051677,7592218.789026889,True,True,39,78,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LI II Pyramidal Fan,maximum_spanning_tree,1785275.8933468284,9493641.285051677,7708365.391704849,True,True,3,78,DG Mossy,CA2 SP SR,Optimal solution certified
+EC LI II Pyramidal Fan,maximum_weight_asymmetric_hamiltonian_path,9472918.647313634,9493641.285051677,20722.637738043442,True,True,84,78,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LII III Pyramidal Tripolar,beam_path_plus_local,8643121.300853303,9453962.897828884,810841.5969755817,True,True,76,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LII III Pyramidal Tripolar,branch_and_bound,5032613.009980827,9453962.897828884,4421349.887848058,True,True,63,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LII III Pyramidal Tripolar,dynamic_programming,7584351.580202835,9453962.897828884,1869611.3176260497,True,True,47,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LII III Pyramidal Tripolar,feedback_arc_ordering,4119756.081064949,9453962.897828884,5334206.816763936,True,True,25,76,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LII III Pyramidal Tripolar,greedy_tree_path,1763345.3887640098,9453962.897828884,7690617.509064875,True,True,39,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LII III Pyramidal Tripolar,maximum_spanning_tree,901786.786475869,9453962.897828884,8552176.111353016,True,True,3,76,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+EC LII III Pyramidal Tripolar,maximum_weight_asymmetric_hamiltonian_path,9431011.665383901,9453962.897828884,22951.232444982976,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal,beam_path_plus_local,8463235.365093289,9492316.017614283,1029080.6525209937,True,True,77,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal,branch_and_bound,5827212.966120523,9492316.017614283,3665103.0514937593,True,True,62,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal,dynamic_programming,7876931.978395791,9492316.017614283,1615384.0392184919,True,True,33,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal,feedback_arc_ordering,439928.57569206535,9492316.017614283,9052387.441922218,True,True,22,76,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal,greedy_tree_path,2557945.344903706,9492316.017614283,6934370.672710577,True,True,38,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal,maximum_spanning_tree,0.0,9492316.017614283,9492316.017614283,True,True,0,76,EC LIII Pyramidal,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9468891.061395966,9492316.017614283,23424.95621831715,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal Stellate,beam_path_plus_local,8907628.657422876,9488400.864403618,580772.2069807425,True,True,77,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal Stellate,branch_and_bound,6219533.597912538,9488400.864403618,3268867.2664910806,True,True,62,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal Stellate,dynamic_programming,8354020.799039343,9488400.864403618,1134380.0653642751,True,True,51,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal Stellate,feedback_arc_ordering,610382.1356147042,9488400.864403618,8878018.728788914,True,True,22,76,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal Stellate,greedy_tree_path,2950265.97669572,9488400.864403618,6538134.887707898,True,True,38,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal Stellate,maximum_spanning_tree,423904.0354914476,9488400.864403618,9064496.82891217,True,True,1,76,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+EC LIII Pyramidal Stellate,maximum_weight_asymmetric_hamiltonian_path,9464999.181373429,9488400.864403618,23401.683030189946,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LIII Stellate,beam_path_plus_local,8296756.778968769,9492608.158485848,1195851.3795170793,True,True,77,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Stellate,branch_and_bound,5532869.913633295,9492608.158485848,3959738.244852553,True,True,43,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Stellate,dynamic_programming,7517539.058895044,9492608.158485848,1975069.0995908044,True,True,32,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII Stellate,feedback_arc_ordering,1977.428928448512,9492608.158485848,9490630.7295574,True,True,1,77,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+EC LIII Stellate,greedy_tree_path,768954.2034290605,9492608.158485848,8723653.955056788,True,True,15,77,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+EC LIII Stellate,maximum_spanning_tree,0.0,9492608.158485848,9492608.158485848,True,True,0,77,EC LIII Stellate,CA2 SP SR,Optimal solution certified
+EC LIII Stellate,maximum_weight_asymmetric_hamiltonian_path,9469342.494238697,9492608.158485848,23265.664247151464,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LIII V Bipolar Pyramidal,beam_path_plus_local,8486662.771879464,9487727.886746438,1001065.1148669738,True,True,76,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII V Bipolar Pyramidal,branch_and_bound,6215461.647084209,9487727.886746438,3272266.239662229,True,True,62,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII V Bipolar Pyramidal,dynamic_programming,7595427.9627453005,9487727.886746438,1892299.9240011377,True,True,36,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII V Bipolar Pyramidal,feedback_arc_ordering,47669.51269901439,9487727.886746438,9440058.374047425,True,True,5,76,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+EC LIII V Bipolar Pyramidal,greedy_tree_path,2946194.025867392,9487727.886746438,6541533.860879047,True,True,38,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIII V Bipolar Pyramidal,maximum_spanning_tree,0.0,9487727.886746438,9487727.886746438,True,True,0,76,EC LIII V Bipolar Pyramidal,CA2 SP SR,Optimal solution certified
+EC LIII V Bipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9464355.825317549,9487727.886746438,23372.061428889632,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,beam_path_plus_local,8488104.659208478,9485036.959721867,996932.3005133886,True,True,77,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,branch_and_bound,5687404.845431898,9485036.959721867,3797632.114289969,True,True,61,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,dynamic_programming,7349631.092413391,9485036.959721867,2135405.867308476,True,True,35,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,feedback_arc_ordering,186325.84217422904,9485036.959721867,9298711.117547639,True,True,20,76,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,greedy_tree_path,2403323.092768009,9485036.959721867,7081713.866953858,True,True,27,76,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,maximum_spanning_tree,0.0,9485036.959721867,9485036.959721867,True,True,0,76,EC LIV VI Deep Multipolar Principal,CA2 SP SR,Optimal solution certified
+EC LIV VI Deep Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,9434615.487889327,9485036.959721867,50421.471832539886,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+EC LV Deep Pyramidal,beam_path_plus_local,8428186.916762704,9462135.381743897,1033948.4649811927,True,True,77,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LV Deep Pyramidal,branch_and_bound,5683665.486063281,9462135.381743897,3778469.8956806157,True,True,61,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LV Deep Pyramidal,dynamic_programming,7597120.104425219,9462135.381743897,1865015.2773186779,True,True,32,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+EC LV Deep Pyramidal,feedback_arc_ordering,28214.479900667335,9462135.381743897,9433920.90184323,True,True,4,76,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+EC LV Deep Pyramidal,greedy_tree_path,2399583.733399392,9462135.381743897,7062551.648344505,True,True,27,76,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+EC LV Deep Pyramidal,maximum_spanning_tree,0.0,9462135.381743897,9462135.381743897,True,True,0,76,EC LV Deep Pyramidal,CA2 SP SR,Optimal solution certified
+EC LV Deep Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9438740.047126884,9462135.381743897,23395.33461701311,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+LEC LIII Complex Pyramidal,beam_path_plus_local,8304095.458213707,9489387.823147696,1185292.364933988,True,True,75,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LIII Complex Pyramidal,branch_and_bound,5530864.369581598,9489387.823147696,3958523.4535660977,True,True,42,76,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LIII Complex Pyramidal,dynamic_programming,7605441.430871382,9489387.823147696,1883946.3922763132,True,True,32,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LIII Complex Pyramidal,feedback_arc_ordering,64121.152590642436,9489387.823147696,9425266.670557054,True,True,6,76,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+LEC LIII Complex Pyramidal,greedy_tree_path,766948.659377363,9489387.823147696,8722439.163770333,True,True,14,76,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+LEC LIII Complex Pyramidal,maximum_spanning_tree,828936.8262127122,9489387.823147696,8660450.996934984,True,True,3,76,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+LEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9466015.761718806,9489387.823147696,23372.061428889632,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+LEC LIII Multipolar Principal,beam_path_plus_local,8297564.522187725,9481687.482133336,1184122.9599456117,True,True,75,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LIII Multipolar Principal,branch_and_bound,5530595.053488671,9481687.482133336,3951092.4286446655,True,True,42,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LIII Multipolar Principal,dynamic_programming,7605884.422721936,9481687.482133336,1875803.0594114,True,True,32,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LIII Multipolar Principal,feedback_arc_ordering,6234.691369802004,9481687.482133336,9475452.790763535,True,True,2,77,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+LEC LIII Multipolar Principal,greedy_tree_path,766679.3432844358,9481687.482133336,8715008.1388489,True,True,14,77,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+LEC LIII Multipolar Principal,maximum_spanning_tree,834344.675764248,9481687.482133336,8647342.806369089,True,True,3,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+LEC LIII Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,9459207.35451549,9481687.482133336,22480.127617847174,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+LEC LVI Multipolar Pyramidal,beam_path_plus_local,8288696.350507236,9484365.027845656,1195668.6773384204,True,True,77,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LVI Multipolar Pyramidal,branch_and_bound,5670297.540513916,9484365.027845656,3814067.4873317406,True,True,59,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LVI Multipolar Pyramidal,dynamic_programming,7517181.619179989,9484365.027845656,1967183.4086656673,True,True,32,76,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+LEC LVI Multipolar Pyramidal,feedback_arc_ordering,12965.524971554752,9484365.027845656,9471399.502874102,True,True,3,76,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+LEC LVI Multipolar Pyramidal,greedy_tree_path,127361.56358872654,9484365.027845656,9357003.46425693,True,True,6,76,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+LEC LVI Multipolar Pyramidal,maximum_spanning_tree,0.0,9484365.027845656,9484365.027845656,True,True,0,76,LEC LVI Multipolar Pyramidal,CA2 SP SR,Optimal solution certified
+LEC LVI Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9460969.693228643,9484365.027845656,23395.33461701311,True,True,84,76,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LII III Pyramidal Multiform,beam_path_plus_local,9093825.275478357,9492251.600777209,398426.32529885136,True,True,74,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII III Pyramidal Multiform,branch_and_bound,5827438.830222253,9492251.600777209,3664812.770554956,True,True,62,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII III Pyramidal Multiform,dynamic_programming,8000914.693828772,9492251.600777209,1491336.906948437,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII III Pyramidal Multiform,feedback_arc_ordering,1876571.9444600537,9492251.600777209,7615679.656317155,True,True,12,77,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII III Pyramidal Multiform,greedy_tree_path,2558139.548104782,9492251.600777209,6934112.052672427,True,True,36,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII III Pyramidal Multiform,maximum_spanning_tree,826354.4463973113,9492251.600777209,8665897.154379897,True,True,3,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+MEC LII III Pyramidal Multiform,maximum_weight_asymmetric_hamiltonian_path,9468685.809648426,9492251.600777209,23565.791128782555,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LII Oblique Pyramidal,beam_path_plus_local,8296864.73105217,9493059.42209058,1196194.691038411,True,True,78,78,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Oblique Pyramidal,branch_and_bound,5792461.567428254,9493059.42209058,3700597.854662327,True,True,61,78,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Oblique Pyramidal,dynamic_programming,7516546.393284032,9493059.42209058,1976513.0288065486,True,True,32,78,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Oblique Pyramidal,feedback_arc_ordering,611325.1130791989,9493059.42209058,8881734.309011381,True,True,23,78,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Oblique Pyramidal,greedy_tree_path,3225941.4161006464,9493059.42209058,6267118.005989934,True,True,41,78,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Oblique Pyramidal,maximum_spanning_tree,0.0,9493059.42209058,9493059.42209058,True,True,0,78,MEC LII Oblique Pyramidal,CA2 SP SR,Optimal solution certified
+MEC LII Oblique Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9472336.784352537,9493059.42209058,20722.637738043442,True,True,84,78,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LII Stellate,beam_path_plus_local,9097225.429975031,9489559.43600876,392334.00603372976,True,True,76,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Stellate,branch_and_bound,5775756.0565459905,9489559.43600876,3713803.37946277,True,True,59,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Stellate,dynamic_programming,7997830.371999722,9489559.43600876,1491729.0640090387,True,True,30,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Stellate,feedback_arc_ordering,4087830.502381485,9489559.43600876,5401728.933627276,True,True,24,77,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Stellate,greedy_tree_path,3209235.9052183838,9489559.43600876,6280323.530790377,True,True,39,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LII Stellate,maximum_spanning_tree,3800648.4466580115,9489559.43600876,5688910.989350749,True,True,4,77,EC LV Deep Pyramidal,CA2 SP SR,Optimal solution certified
+MEC LII Stellate,maximum_weight_asymmetric_hamiltonian_path,9466421.3373026,9489559.43600876,23138.098706161603,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,beam_path_plus_local,9092018.11109699,9491900.835785914,399882.72468892485,True,True,75,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,branch_and_bound,5796703.611597063,9491900.835785914,3695197.224188851,True,True,61,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,dynamic_programming,8000519.099574602,9491900.835785914,1491381.736211312,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,feedback_arc_ordering,38601.003035149224,9491900.835785914,9453299.832750766,True,True,6,77,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,greedy_tree_path,3230183.460269456,9491900.835785914,6261717.375516458,True,True,41,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,maximum_spanning_tree,826483.1312254649,9491900.835785914,8665417.70456045,True,True,3,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9468712.093754213,9491900.835785914,23188.74203170091,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LIII Complex Pyramidal,beam_path_plus_local,9089583.67179508,9486133.553047149,396549.881252069,True,True,74,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Complex Pyramidal,branch_and_bound,5787700.042133273,9486133.553047149,3698433.510913876,True,True,60,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Complex Pyramidal,dynamic_programming,8009774.357587003,9486133.553047149,1476359.1954601454,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Complex Pyramidal,feedback_arc_ordering,29597.433571358823,9486133.553047149,9456536.11947579,True,True,5,77,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+MEC LIII Complex Pyramidal,greedy_tree_path,3221179.8908056654,9486133.553047149,6264953.662241483,True,True,40,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Complex Pyramidal,maximum_spanning_tree,834575.8096297595,9486133.553047149,8651557.74341739,True,True,3,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+MEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9464471.873897964,9486133.553047149,21661.679149184376,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,beam_path_plus_local,9091614.281007642,9489927.342635896,398313.06162825413,True,True,74,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,branch_and_bound,5800906.401446999,9489927.342635896,3689020.941188897,True,True,62,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,dynamic_programming,7998903.134157844,9489927.342635896,1491024.2084780522,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,feedback_arc_ordering,0.0,9489927.342635896,9489927.342635896,True,True,0,77,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,greedy_tree_path,3234386.2501193923,9489927.342635896,6255541.092516504,True,True,42,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,maximum_spanning_tree,825221.9314678309,9489927.342635896,8664705.411168065,True,True,3,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,maximum_weight_asymmetric_hamiltonian_path,9466683.16524371,9489927.342635896,23244.177392186597,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,beam_path_plus_local,9094702.244650394,9492645.434747534,397943.19009714015,True,True,75,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,branch_and_bound,5803746.97431078,9492645.434747534,3688898.460436754,True,True,63,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,dynamic_programming,8000155.295513251,9492645.434747534,1492490.139234283,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,feedback_arc_ordering,2840.5728637809607,9492645.434747534,9489804.861883752,True,True,1,77,MEC LIII Superficial Multipolar Interneuron,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,greedy_tree_path,3237226.8229831727,9492645.434747534,6255418.611764361,True,True,43,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,maximum_spanning_tree,826822.6068661544,9492645.434747534,8665822.827881379,True,True,3,77,CA1 Neurogliaform,CA2 SP SR,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,maximum_weight_asymmetric_hamiltonian_path,9469062.01118917,9492645.434747534,23583.42355836369,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LV Multipolar Pyramidal,beam_path_plus_local,8455306.096906671,9476624.722949611,1021318.6260429397,True,True,77,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Multipolar Pyramidal,branch_and_bound,5793529.87013323,9476624.722949611,3683094.8528163806,True,True,61,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Multipolar Pyramidal,dynamic_programming,7594559.6912758425,9476624.722949611,1882065.0316737685,True,True,32,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Multipolar Pyramidal,feedback_arc_ordering,4790.628658015199,9476624.722949611,9471834.094291596,True,True,1,77,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+MEC LV Multipolar Pyramidal,greedy_tree_path,2524230.5880157603,9476624.722949611,6952394.134933851,True,True,35,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Multipolar Pyramidal,maximum_spanning_tree,0.0,9476624.722949611,9476624.722949611,True,True,0,77,MEC LV Multipolar Pyramidal,CA2 SP SR,Optimal solution certified
+MEC LV Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9455521.168629782,9476624.722949611,21103.55431982875,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LV Pyramidal,beam_path_plus_local,8463358.835781071,9487922.273830963,1024563.438049892,True,True,77,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Pyramidal,branch_and_bound,5785599.083162701,9487922.273830963,3702323.1906682625,True,True,58,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Pyramidal,dynamic_programming,7589333.469449817,9487922.273830963,1898588.804381146,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Pyramidal,feedback_arc_ordering,1851783.9152454878,9487922.273830963,7636138.358585475,True,True,11,77,CA3 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Pyramidal,greedy_tree_path,3216221.782814565,9487922.273830963,6271700.491016398,True,True,38,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Pyramidal,maximum_spanning_tree,1762977.6602612194,9487922.273830963,7724944.613569744,True,True,2,77,DG Mossy,CA2 SP SR,Optimal solution certified
+MEC LV Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9466818.719511136,9487922.273830963,21103.554319826886,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LV Superficial Pyramidal,beam_path_plus_local,9096548.23801297,9486334.249969358,389786.01195638813,True,True,76,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Superficial Pyramidal,branch_and_bound,5796117.688407624,9486334.249969358,3690216.5615617335,True,True,61,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Superficial Pyramidal,dynamic_programming,7999181.983613514,9486334.249969358,1487152.2663558433,True,True,31,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Superficial Pyramidal,feedback_arc_ordering,14660.14745878704,9486334.249969358,9471674.102510571,True,True,2,77,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+MEC LV Superficial Pyramidal,greedy_tree_path,2526818.406290153,9486334.249969358,6959515.843679205,True,True,35,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV Superficial Pyramidal,maximum_spanning_tree,0.0,9486334.249969358,9486334.249969358,True,True,0,77,MEC LV Superficial Pyramidal,CA2 SP SR,Optimal solution certified
+MEC LV Superficial Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9464966.785964068,9486334.249969358,21367.4640052896,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+MEC LV VI Pyramidal Polymorphic,beam_path_plus_local,8434743.56432925,9488903.981374426,1054160.417045176,True,True,78,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV VI Pyramidal Polymorphic,branch_and_bound,5691271.867084457,9488903.981374426,3797632.114289969,True,True,62,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV VI Pyramidal Polymorphic,dynamic_programming,7901861.203943338,9488903.981374426,1587042.7774310876,True,True,34,77,DG Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV VI Pyramidal Polymorphic,feedback_arc_ordering,0.0,9488903.981374426,9488903.981374426,True,True,0,77,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+MEC LV VI Pyramidal Polymorphic,greedy_tree_path,2421972.584966985,9488903.981374426,7066931.39640744,True,True,36,77,CA1 Axo Axonic,CA2 SP SR,Optimal solution certified
+MEC LV VI Pyramidal Polymorphic,maximum_spanning_tree,0.0,9488903.981374426,9488903.981374426,True,True,0,77,MEC LV VI Pyramidal Polymorphic,CA2 SP SR,Optimal solution certified
+MEC LV VI Pyramidal Polymorphic,maximum_weight_asymmetric_hamiltonian_path,9466430.417240482,9488903.981374426,22473.56413394399,True,True,84,77,CA2 SP SR,CA2 SP SR,Optimal solution certified
+SUB CA1 Projecting Pyramidal,beam_path_plus_local,8733527.761350613,9057431.582472103,323903.82112148963,True,True,76,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+SUB CA1 Projecting Pyramidal,branch_and_bound,6407329.356911755,9057431.582472103,2650102.2255603475,True,True,44,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+SUB CA1 Projecting Pyramidal,dynamic_programming,7508866.113759703,9057431.582472103,1548565.4687123997,True,True,50,77,CA1 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+SUB CA1 Projecting Pyramidal,feedback_arc_ordering,135014.1934404651,9057431.582472103,8922417.389031637,True,True,19,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+SUB CA1 Projecting Pyramidal,greedy_tree_path,2511409.3688509674,9057431.582472103,6546022.213621136,True,True,29,77,DG Axo Axonic,CA1 Axo Axonic,Optimal solution certified
+SUB CA1 Projecting Pyramidal,maximum_spanning_tree,316568.2830991463,9057431.582472103,8740863.299372956,True,True,2,77,EC LV Deep Pyramidal,CA1 Axo Axonic,Optimal solution certified
+SUB CA1 Projecting Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9046384.795759112,9057431.582472103,11046.786712991074,True,True,84,77,CA3 Axo Axonic,CA1 Axo Axonic,Optimal solution certified

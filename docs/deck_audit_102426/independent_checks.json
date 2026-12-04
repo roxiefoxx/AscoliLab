@@ -1,0 +1,488 @@
+{
+  "shape": [
+    85,
+    85
+  ],
+  "E": 32,
+  "I": 53,
+  "offdiagonal_edges": 1570,
+  "density": 0.21988795518207283,
+  "diagonal": 71,
+  "raw_rho": 26213.130120909333,
+  "finite": true,
+  "unique_labels": true,
+  "aligned_labels": true,
+  "with_self": {
+    "raw_rho": 26213.130120909333,
+    "norm2": 60.87005202701643,
+    "henrici": 77.17257680142795,
+    "henrici_fraction": 0.9998761695600971,
+    "eigvec_condition": 99205.98713318162,
+    "boundary_z1": 0.002730964861086469,
+    "EI_IE_norm_ratio": 911.8125563211134,
+    "block_removal": {
+      "0.85": {
+        "EE": {
+          "max_real": 0.06318070310719973,
+          "rho": 0.31195639538841885
+        },
+        "EI": {
+          "max_real": 0.8856390292873819,
+          "rho": 0.8856390292873819
+        },
+        "IE": {
+          "max_real": 0.885639029287377,
+          "rho": 0.885639029287377
+        },
+        "II": {
+          "max_real": 0.8436472161745758,
+          "rho": 0.8436472161745758
+        },
+        "effective_at_z1_rho": 0.8546400908832348,
+        "effective_at_zrho_rho": 0.8500000000000008
+      },
+      "0.95": {
+        "EE": {
+          "max_real": 0.07061372700216474,
+          "rho": 0.34865714778705637
+        },
+        "EI": {
+          "max_real": 0.9898318562623644,
+          "rho": 0.9898318562623644
+        },
+        "IE": {
+          "max_real": 0.9898318562623651,
+          "rho": 0.9898318562623651
+        },
+        "II": {
+          "max_real": 0.9428998298421737,
+          "rho": 0.9428998298421737
+        },
+        "effective_at_z1_rho": 0.9517023940564456,
+        "effective_at_zrho_rho": 0.9500000000000007
+      },
+      "1.0": {
+        "EE": {
+          "max_real": 0.07433023894964685,
+          "rho": 0.36700752398637515
+        },
+        "EI": {
+          "max_real": 1.0419282697498606,
+          "rho": 1.0419282697498606
+        },
+        "IE": {
+          "max_real": 1.0419282697498604,
+          "rho": 1.0419282697498604
+        },
+        "II": {
+          "max_real": 0.9925261366759706,
+          "rho": 0.9925261366759706
+        },
+        "effective_at_z1_rho": 1.0000000000000016,
+        "effective_at_zrho_rho": 1.0000000000000016
+      }
+    },
+    "dominant_right_top": {
+      "MEC LIII Superficial Multipolar Interneuron": 0.6703921342896653,
+      "CA1 Trilaminar": 0.49278939898922763,
+      "CA1 Perforant Path Associated QuadD": 0.2874237014831178,
+      "CA1 Perforant Path Associated": 0.22740329525720931,
+      "DG Axo Axonic": 0.19408939618807564,
+      "DG AIPRIM": 0.1377384266777152,
+      "CA1 R Receiving Apical Targeting": 0.12984046288751966
+    },
+    "median_I_output_share": 0.7062729296466168,
+    "DG_I_output_share": 0.9158798202215133
+  },
+  "no_self": {
+    "raw_rho": 14837.865933421022,
+    "norm2": 107.5346797564445,
+    "henrici": 136.33414602941656,
+    "henrici_fraction": 0.9999084925273223,
+    "eigvec_condition": 29057.273464443366,
+    "boundary_z1": 0.0008363981215946086,
+    "EI_IE_norm_ratio": 911.8125563211133,
+    "block_removal": {
+      "0.85": {
+        "EE": {
+          "max_real": 0.09940808078571099,
+          "rho": 0.5488483823255136
+        },
+        "EI": {
+          "max_real": 0.9958967689458842,
+          "rho": 0.9958967689458842
+        },
+        "IE": {
+          "max_real": 0.995896768945885,
+          "rho": 0.995896768945885
+        },
+        "II": {
+          "max_real": 0.8376913123225923,
+          "rho": 0.8376913123225923
+        },
+        "effective_at_z1_rho": 0.8699324669973307,
+        "effective_at_zrho_rho": 0.8499999999999999
+      },
+      "0.95": {
+        "EE": {
+          "max_real": 0.1111031491134417,
+          "rho": 0.6134187802461609
+        },
+        "EI": {
+          "max_real": 1.1130610947042243,
+          "rho": 1.1130610947042243
+        },
+        "IE": {
+          "max_real": 1.1130610947042232,
+          "rho": 1.1130610947042232
+        },
+        "II": {
+          "max_real": 0.9362432314193677,
+          "rho": 0.9362432314193677
+        },
+        "effective_at_z1_rho": 0.9573592767263235,
+        "effective_at_zrho_rho": 0.9499999999999991
+      },
+      "1.0": {
+        "EE": {
+          "max_real": 0.11695068327730725,
+          "rho": 0.6457039792064855
+        },
+        "EI": {
+          "max_real": 1.1716432575833866,
+          "rho": 1.1716432575833866
+        },
+        "IE": {
+          "max_real": 1.1716432575833942,
+          "rho": 1.1716432575833942
+        },
+        "II": {
+          "max_real": 0.9855191909677563,
+          "rho": 0.9855191909677563
+        },
+        "effective_at_z1_rho": 0.9999999999999983,
+        "effective_at_zrho_rho": 0.9999999999999983
+      }
+    },
+    "dominant_right_top": {
+      "CA1 Trilaminar": 0.6001957168070258,
+      "CA1 Perforant Path Associated QuadD": 0.39524302377382725,
+      "CA1 Perforant Path Associated": 0.31484701342148275,
+      "MEC LIII Superficial Multipolar Interneuron": 0.3103918321661191,
+      "DG AIPRIM": 0.22785189104837855,
+      "DG Axo Axonic": 0.21967143789552235,
+      "CA1 R Receiving Apical Targeting": 0.2189878334333429
+    },
+    "median_I_output_share": 0.7137648297388159,
+    "DG_I_output_share": 0.9158798202215133
+  },
+  "dominant_overlap": 0.9011798634076851,
+  "DG_AIPRIM_CA3_ratio": 954.804354644572,
+  "AIPRIM_most_negative_target": "DG AIPRIM",
+  "connected_cross_type_triads": 18572,
+  "within_type_multisets": 1941,
+  "chain_sum_weights": {
+    "IEI": 137519166.4712031,
+    "IEE": 6050202.637696405,
+    "IIE": 406267.70956345316,
+    "III": 2431141.3050595624,
+    "EIE": 33985826.27149264,
+    "EII": 161373212.80921498,
+    "EEE": 15077297.842424981,
+    "EEI": 87640775.41582589
+  },
+  "EII_weighted_share": 0.3630575061816251,
+  "strength_degeneracy_relative_error": 2.6911548506771368e-15,
+  "netlist_rows": 1641,
+  "netlist_duplicate_pairs": 0,
+  "netlist_max_matrix_error": 3.637978807091713e-12,
+  "discrete_kreiss_real_axis_lower_bound": 18.5936169659095,
+  "dominant_left_top": {
+    "EC LI II Multipolar Pyramidal": 0.9347410454113197,
+    "EC LI II Pyramidal Fan": 0.2977945871445229,
+    "EC LII III Pyramidal Tripolar": 0.17841541425897678,
+    "MEC LII Stellate": 0.05278988371253415,
+    "CA3c Pyramidal": 0.030123466763033437,
+    "MEC LIII Complex Pyramidal": 0.024182916457073194,
+    "LEC LIII Multipolar Principal": 0.022556830157150168
+  },
+  "collapsed_orbit_signatures": {
+    "distinct_signatures": 81,
+    "orbit_columns": 30,
+    "tied_groups": [
+      [
+        "CA1 Basket",
+        "CA1 Basket CCK+"
+      ],
+      [
+        "CA1 Bistratified",
+        "CA1 Ivy"
+      ],
+      [
+        "CA3 Basket",
+        "CA3 Basket CCK+"
+      ],
+      [
+        "MEC LIII Superficial Multipolar Interneuron",
+        "MEC LIII Superficial Trilayered Interneuron"
+      ]
+    ]
+  },
+  "unrolled_orbit_signatures": {
+    "distinct_signatures": 81,
+    "orbit_columns": 30,
+    "tied_groups": [
+      [
+        "CA1 Basket",
+        "CA1 Basket CCK+"
+      ],
+      [
+        "CA1 Bistratified",
+        "CA1 Ivy"
+      ],
+      [
+        "CA3 Basket",
+        "CA3 Basket CCK+"
+      ],
+      [
+        "MEC LIII Superficial Multipolar Interneuron",
+        "MEC LIII Superficial Trilayered Interneuron"
+      ]
+    ]
+  },
+  "jacobian_nonreal_eigenvalues": 54,
+  "jacobian_surrogate_discards_max_imaginary_part": 0.30992162460234246,
+  "seed_path_checks": [
+    {
+      "folder": "ee_backbone_comparison_outputs",
+      "method": "greedy_tree_path",
+      "nodes": 16,
+      "unique": 16,
+      "all_edges_exist": true,
+      "recomputed_sum": 163171.34384923204,
+      "saved_sum": 163171.34384923204,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "ee_backbone_comparison_outputs",
+      "method": "maximum_spanning_tree",
+      "nodes": 5,
+      "unique": 5,
+      "all_edges_exist": true,
+      "recomputed_sum": 107708.62026478983,
+      "saved_sum": 107708.62026478985,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "ee_backbone_comparison_outputs",
+      "method": "branch_and_bound",
+      "nodes": 31,
+      "unique": 31,
+      "all_edges_exist": true,
+      "recomputed_sum": 239308.67418935106,
+      "saved_sum": 239308.67418935103,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "ee_backbone_comparison_outputs",
+      "method": "dynamic_programming",
+      "nodes": 5,
+      "unique": 5,
+      "all_edges_exist": true,
+      "recomputed_sum": 117456.23332964274,
+      "saved_sum": 117456.23332964274,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "ee_backbone_comparison_outputs",
+      "method": "milp_subtour_elimination",
+      "nodes": 29,
+      "unique": 29,
+      "all_edges_exist": true,
+      "recomputed_sum": 241901.4201681698,
+      "saved_sum": 241901.4201681698,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "ee_backbone_comparison_outputs",
+      "method": "maximum_weight_asymmetric_hamiltonian_path",
+      "nodes": 32,
+      "unique": 32,
+      "all_edges_exist": true,
+      "recomputed_sum": 223058.6184528637,
+      "saved_sum": 223058.6184528637,
+      "solver_status": "Optimal Solution Found",
+      "proven_optimal": "True"
+    },
+    {
+      "folder": "ee_backbone_comparison_outputs",
+      "method": "feedback_arc_ordering",
+      "nodes": 15,
+      "unique": 15,
+      "all_edges_exist": true,
+      "recomputed_sum": 199781.07790173023,
+      "saved_sum": 199781.07790173023,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "ee_backbone_min_weight_comparison_outputs",
+      "method": "greedy_tree_path",
+      "nodes": 22,
+      "unique": 22,
+      "all_edges_exist": true,
+      "recomputed_sum": 15425.69918542601,
+      "saved_sum": 15425.69918542601,
+      "solver_status": "",
+      "proven_optimal": ""
+    },
+    {
+      "folder": "ee_backbone_min_weight_comparison_outputs",
+      "method": "minimum_spanning_tree",
+      "nodes": 4,
+      "unique": 4,
+      "all_edges_exist": true,
+      "recomputed_sum": 3493.875125108285,
+      "saved_sum": 3493.875125108285,
+      "solver_status": "",
+      "proven_optimal": ""
+    },
+    {
+      "folder": "ee_backbone_min_weight_comparison_outputs",
+      "method": "branch_and_bound",
+      "nodes": 31,
+      "unique": 31,
+      "all_edges_exist": true,
+      "recomputed_sum": 25493.650845291817,
+      "saved_sum": 25493.650845291817,
+      "solver_status": "",
+      "proven_optimal": ""
+    },
+    {
+      "folder": "ee_backbone_min_weight_comparison_outputs",
+      "method": "dynamic_programming",
+      "nodes": 32,
+      "unique": 32,
+      "all_edges_exist": true,
+      "recomputed_sum": 16800.579166796557,
+      "saved_sum": 16800.579166796557,
+      "solver_status": "",
+      "proven_optimal": ""
+    },
+    {
+      "folder": "ee_backbone_min_weight_comparison_outputs",
+      "method": "beam_path_plus_local",
+      "nodes": 32,
+      "unique": 32,
+      "all_edges_exist": true,
+      "recomputed_sum": 16800.579166796557,
+      "saved_sum": 16800.579166796557,
+      "solver_status": "",
+      "proven_optimal": ""
+    },
+    {
+      "folder": "ee_backbone_min_weight_comparison_outputs",
+      "method": "feedback_arc_ordering",
+      "nodes": 22,
+      "unique": 22,
+      "all_edges_exist": true,
+      "recomputed_sum": 84334.8434872544,
+      "saved_sum": 84334.8434872544,
+      "solver_status": "",
+      "proven_optimal": ""
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "greedy_tree_path",
+      "nodes": 33,
+      "unique": 33,
+      "all_edges_exist": true,
+      "recomputed_sum": 221723.09970076798,
+      "saved_sum": 221723.099700768,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "maximum_spanning_tree",
+      "nodes": 4,
+      "unique": 4,
+      "all_edges_exist": true,
+      "recomputed_sum": 288230.14797079156,
+      "saved_sum": 288230.1479707916,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "branch_and_bound",
+      "nodes": 46,
+      "unique": 46,
+      "all_edges_exist": true,
+      "recomputed_sum": 1109642.5668545733,
+      "saved_sum": 1109642.566854573,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "dynamic_programming",
+      "nodes": 23,
+      "unique": 23,
+      "all_edges_exist": true,
+      "recomputed_sum": 2896557.55314523,
+      "saved_sum": 2896557.55314523,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "beam_path_plus_local",
+      "nodes": 55,
+      "unique": 55,
+      "all_edges_exist": true,
+      "recomputed_sum": 2947692.3621339477,
+      "saved_sum": 2947692.362133948,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "milp_subtour_elimination",
+      "nodes": 1,
+      "unique": 1,
+      "all_edges_exist": true,
+      "recomputed_sum": 0.0,
+      "saved_sum": 0.0,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "maximum_weight_asymmetric_hamiltonian_path",
+      "nodes": 85,
+      "unique": 85,
+      "all_edges_exist": true,
+      "recomputed_sum": 3051213.6737161456,
+      "saved_sum": 3051213.6737161456,
+      "solver_status": "Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)",
+      "proven_optimal": "False"
+    },
+    {
+      "folder": "full_matrix_signed_comparison_outputs",
+      "method": "feedback_arc_ordering",
+      "nodes": 6,
+      "unique": 6,
+      "all_edges_exist": true,
+      "recomputed_sum": 1270842.5299766192,
+      "saved_sum": 1270842.5299766192,
+      "solver_status": "nan",
+      "proven_optimal": "nan"
+    }
+  ]
+}

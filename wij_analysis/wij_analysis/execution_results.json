@@ -1,0 +1,52 @@
+[
+  {
+    "notebook": "00-1_ee_backbone_method_comparison.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "00-2_ee_backbone_min_weight_method_comparison.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "02-1_inhibitory_modulation_analysis.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "02-2_inhibitory_modulation.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "02-3_inhibitory_compare.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "03-1_connectome_qc_and_motif_census.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "03-2_motif_enrichment_and_chain_signatures.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "04-1_schur_eigenmodes.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "04-2_schur_signal.ipynb",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "notebook": "04-3_jacobian_construction.ipynb",
+    "status": "PASS",
+    "detail": ""
+  }
+]

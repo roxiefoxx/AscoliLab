@@ -1,0 +1,669 @@
+CELL 1
+# Layer 0: Excitatory Scaffold
+**Ascoli Framework — Zero-Order Information Flow**
+
+This notebook implements the first step of the Ascoli excitatory scaffold framework:
+- Extract the excitatory-only subnetwork from `w_ij_gaa.csv`
+- Trace dominant information flow paths by synaptic weight
+- Validate against the known hippocampal trisynaptic circuit: EC → DG → CA3 → CA1 → EC
+
+**Note:** `w_ij[i,j]` = weight of synapse **from** row i **to** column j (pre → post).
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import warnings
+warnings.filterwarnings('ignore')
+
+# ── Paths ──────────────────────────────────────────────────────────────────
+WEIGHT_MATRIX = 'w_ij_gaa.csv'
+NEURON_PARAMS  = 'izhikevich_72_v3.csv'
+CELL 3
+## 1. Load Data
+CELL 4
+# Full 72×72 signed weight matrix (rows = pre, cols = post)
+W = pd.read_csv(WEIGHT_MATRIX, index_col=0)
+
+# Neuron metadata with E/I classification
+ei_df = pd.read_csv(NEURON_PARAMS)
+
+# Separate excitatory and inhibitory neuron lists
+excitatory_all = ei_df[ei_df['E/I'] == 'e']['Neuron Type'].tolist()
+inhibitory_all = ei_df[ei_df['E/I'] == 'i']['Neuron Type'].tolist()
+
+# Only keep neurons present in the weight matrix
+w_nodes = list(W.index)
+excitatory = [n for n in excitatory_all if n in w_nodes]
+inhibitory  = [n for n in inhibitory_all  if n in w_nodes]
+
+missing = [n for n in excitatory_all if n not in w_nodes]
+
+print(f'Weight matrix: {W.shape[0]}×{W.shape[1]} neurons')
+print(f'Excitatory neurons in W: {len(excitatory)}  (missing from W: {missing})')
+print(f'Inhibitory neurons in W: {len(inhibitory)}')
+CELL 5
+## 2. Build the Excitatory Scaffold
+
+**Step 1:** Keep only excitatory → excitatory connections (rows AND columns are excitatory neurons).  
+**Step 2:** Keep only positive weights (confirm sign = excitatory; any negative in this submatrix would be anomalous).  
+Self-connections (diagonal) are retained for now but flagged.
+CELL 6
+# Excitatory-only submatrix
+W_exc = W.loc[excitatory, excitatory].copy()
+
+# Check for any negative values in this submatrix (should not exist, but let's verify)
+neg_mask = W_exc < 0
+n_neg = neg_mask.sum().sum()
+print(f'Negative weights in E-only submatrix: {n_neg}  (expected: 0)')
+if n_neg > 0:
+    print('  → Anomalous negative entries found — zeroing them out')
+    W_exc = W_exc.clip(lower=0)
+
+# Count self-connections
+self_conn = np.diag(W_exc.values)
+n_self = (self_conn > 0).sum()
+print(f'Self-connections (diagonal > 0): {n_self}/{len(excitatory)}')
+
+# Edge statistics (excluding diagonal)
+W_noself = W_exc.copy()
+W_noself_arr = W_noself.values.copy()
+np.fill_diagonal(W_noself_arr, 0)
+W_noself = pd.DataFrame(W_noself_arr, index=W_exc.index, columns=W_exc.columns)
+n_edges = (W_noself > 0).sum().sum()
+n_possible = len(excitatory) * (len(excitatory) - 1)
+density = n_edges / n_possible * 100
+
+print(f'\nExcitatory scaffold (no self-connections):')
+print(f'  Nodes  : {len(excitatory)}')
+print(f'  Edges  : {n_edges} / {n_possible} possible ({density:.1f}% density)')
+print(f'  Weight range: {W_noself[W_noself>0].min().min():.2e} — {W_noself.max().max():.2e}')
+CELL 7
+## 3. Build NetworkX Graph
+CELL 8
+G_exc = nx.DiGraph()
+G_exc.add_nodes_from(excitatory)
+
+# Add edges — weight = raw synaptic weight
+for pre in excitatory:
+    for post in excitatory:
+        if pre == post:
+            continue  # skip self-connections for path analysis
+        w = W_exc.loc[pre, post]
+        if w > 0:
+            G_exc.add_edge(pre, post, weight=w)
+
+print(f'Graph: {G_exc.number_of_nodes()} nodes, {G_exc.number_of_edges()} edges')
+print(f'Weakly connected components: {nx.number_weakly_connected_components(G_exc)}')
+print(f'Strongly connected components: {nx.number_strongly_connected_components(G_exc)}')
+CELL 9
+## 4. Top Hub Neurons by Weighted Out-Degree
+
+In the excitatory scaffold, the most influential neurons are those that send the **strongest total synaptic drive** to downstream targets.
+CELL 10
+# Weighted out-degree = sum of outgoing weights
+out_strength = {n: sum(d['weight'] for _, _, d in G_exc.out_edges(n, data=True))
+                for n in G_exc.nodes()}
+in_strength  = {n: sum(d['weight'] for _, _, d in G_exc.in_edges(n, data=True))
+                for n in G_exc.nodes()}
+
+hub_df = pd.DataFrame({
+    'out_strength': out_strength,
+    'in_strength':  in_strength,
+    'out_degree':   dict(G_exc.out_degree()),
+    'in_degree':    dict(G_exc.in_degree()),
+}).sort_values('out_strength', ascending=False)
+
+# Add region label
+def region(name):
+    for r in ['DG','CA3','CA2','CA1','MEC','LEC','EC']:
+        if name.startswith(r):
+            return r
+    return 'Other'
+
+hub_df['region'] = hub_df.index.map(region)
+
+print('Top 15 excitatory neurons by total outgoing synaptic weight:')
+print(hub_df[['region','out_strength','in_strength','out_degree','in_degree']]
+      .head(15).to_string())
+CELL 11
+## 5. Dominant Information Path: Greedy Weight-Following
+
+Starting from each excitatory neuron, trace where information goes by always following the **highest-weight outgoing edge** (greedy). This is the zero-order signal propagation model.
+CELL 12
+def greedy_path(G, start, max_steps=10):
+    """Follow highest-weight edge at each step. Stop at dead end or cycle."""
+    path = [start]
+    visited = {start}
+    current = start
+    for _ in range(max_steps):
+        edges = [(v, d['weight']) for _, v, d in G.out_edges(current, data=True)
+                 if v not in visited]
+        if not edges:
+            break
+        nxt = max(edges, key=lambda x: x[1])[0]
+        path.append(nxt)
+        visited.add(nxt)
+        current = nxt
+    return path
+
+# Run from all excitatory nodes and collect paths
+paths = {n: greedy_path(G_exc, n) for n in excitatory}
+
+# Show paths starting from each region's likely entry points
+key_starts = [
+    'MEC LII Stellate',      # perforant path origin
+    'DG Granule',            # mossy fiber origin
+    'DG Mossy',              # mossy cell
+    'CA3 Pyramidal',         # Schaffer collateral origin
+    'CA3c Pyramidal',
+    'CA1 Pyramidal',         # output to EC
+]
+
+print('Greedy dominant paths (highest weight edge at each step):')
+print('='*70)
+for s in key_starts:
+    if s in paths:
+        p = paths[s]
+        print(f'\nStart: {s}')
+        for i, node in enumerate(p):
+            if i < len(p)-1:
+                w = G_exc[node][p[i+1]]['weight']
+                print(f'  {node}  →[{w:.2e}]')
+            else:
+                print(f'  {node}  (terminus)')
+CELL 13
+## 6. Strongest Edges in the Scaffold
+
+Rank all excitatory→excitatory edges by weight to see what dominates.
+CELL 14
+edge_list = [(u, v, d['weight']) for u, v, d in G_exc.edges(data=True)]
+edge_df = pd.DataFrame(edge_list, columns=['pre', 'post', 'weight'])
+edge_df['pre_region']  = edge_df['pre'].map(region)
+edge_df['post_region'] = edge_df['post'].map(region)
+edge_df = edge_df.sort_values('weight', ascending=False).reset_index(drop=True)
+
+print('Top 20 strongest excitatory→excitatory connections:')
+print(edge_df[['pre','post','weight','pre_region','post_region']].head(20).to_string())
+CELL 15
+## 7. Region-Level Aggregated Flow Matrix
+
+Collapse individual neuron types to their anatomical regions to see inter-region excitatory flow at a glance.
+CELL 16
+regions = ['DG', 'CA3', 'CA2', 'CA1', 'MEC', 'LEC', 'EC']
+
+# Sum weights from region A → region B
+region_flow = pd.DataFrame(0.0, index=regions, columns=regions)
+for pre, post, w in edge_list:
+    r_pre  = region(pre)
+    r_post = region(post)
+    if r_pre in regions and r_post in regions:
+        region_flow.loc[r_pre, r_post] += w
+
+print('Region-level aggregated excitatory flow (sum of weights, pre→post):')
+# applymap was renamed to map in pandas 2.1
+fmt = region_flow.map if hasattr(region_flow, 'map') and pd.__version__ >= '2.1' else region_flow.applymap
+print(fmt(lambda x: f'{x:.2e}').to_string())
+CELL 17
+## 8. Visualize: Region Flow Heatmap
+CELL 18
+fig, ax = plt.subplots(figsize=(8, 6))
+
+# Log-scale for visualization (add 1 to avoid log(0))
+log_flow = np.log10(region_flow + 1)
+
+im = ax.imshow(log_flow.values, cmap='YlOrRd', aspect='auto')
+plt.colorbar(im, ax=ax, label='log₁₀(total synaptic weight + 1)')
+
+ax.set_xticks(range(len(regions)))
+ax.set_yticks(range(len(regions)))
+ax.set_xticklabels(regions, rotation=45, ha='right', fontsize=11)
+ax.set_yticklabels(regions, fontsize=11)
+ax.set_xlabel('Postsynaptic Region', fontsize=12)
+ax.set_ylabel('Presynaptic Region', fontsize=12)
+ax.set_title('Layer 0: Excitatory Scaffold — Region Flow Heatmap', fontsize=13, fontweight='bold')
+
+# Annotate cells with raw order-of-magnitude
+for i in range(len(regions)):
+    for j in range(len(regions)):
+        val = region_flow.values[i, j]
+        if val > 0:
+            txt = f'{val:.1e}'
+            ax.text(j, i, txt, ha='center', va='center', fontsize=7,
+                    color='black' if log_flow.values[i,j] < 4 else 'white')
+
+plt.tight_layout()
+plt.savefig('layer0_region_heatmap.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: layer0_region_heatmap.png')
+CELL 19
+## 9. Visualize: Trisynaptic Circuit Path
+
+Highlight the canonical EC→DG→CA3→CA1→EC loop using the strongest inter-region edges.
+CELL 20
+# Build region-level graph with summed weights
+G_region = nx.DiGraph()
+for r_pre in regions:
+    for r_post in regions:
+        w = region_flow.loc[r_pre, r_post]
+        if w > 0 and r_pre != r_post:
+            G_region.add_edge(r_pre, r_post, weight=w)
+
+# Manual layout mimicking hippocampal anatomy
+pos = {
+    'EC':  (0.5, 1.0),
+    'MEC': (0.1, 0.85),
+    'LEC': (0.9, 0.85),
+    'DG':  (0.5, 0.65),
+    'CA3': (0.2, 0.35),
+    'CA2': (0.5, 0.2),
+    'CA1': (0.8, 0.35),
+}
+
+# Trisynaptic circuit edges to highlight
+tsc_edges = [('EC','DG'), ('EC','CA3'), ('DG','CA3'),
+             ('CA3','CA1'), ('CA2','CA1'), ('CA1','EC'),
+             ('MEC','DG'), ('MEC','CA3'), ('LEC','DG')]
+
+all_edges = list(G_region.edges())
+highlight = [e for e in all_edges if e in tsc_edges]
+other = [e for e in all_edges if e not in tsc_edges]
+
+weights_all = [G_region[u][v]['weight'] for u,v in all_edges]
+max_w = max(weights_all)
+
+def norm_width(edges, scale=8):
+    return [np.log10(G_region[u][v]['weight']+1)/np.log10(max_w+1)*scale + 0.5
+            for u,v in edges]
+
+fig, ax = plt.subplots(figsize=(9, 7))
+ax.set_facecolor('#F8F9FA')
+
+# Background edges
+if other:
+    nx.draw_networkx_edges(G_region, pos, edgelist=other, ax=ax,
+                           width=norm_width(other, 4), edge_color='#CCCCCC',
+                           arrows=True, arrowsize=15,
+                           connectionstyle='arc3,rad=0.15', alpha=0.5)
+
+# Trisynaptic circuit edges
+if highlight:
+    nx.draw_networkx_edges(G_region, pos, edgelist=highlight, ax=ax,
+                           width=norm_width(highlight, 8), edge_color='#E74C3C',
+                           arrows=True, arrowsize=20,
+                           connectionstyle='arc3,rad=0.15', alpha=0.9)
+
+# Nodes
+nx.draw_networkx_nodes(G_region, pos, ax=ax, node_size=2000,
+                       node_color='#2E86AB', alpha=0.9)
+nx.draw_networkx_labels(G_region, pos, ax=ax, font_size=11,
+                        font_color='white', font_weight='bold')
+
+# Edge weight labels on highlight edges
+edge_labels = {(u,v): f'{G_region[u][v]["weight"]:.1e}'
+               for u,v in highlight}
+nx.draw_networkx_edge_labels(G_region, pos, edge_labels=edge_labels,
+                             ax=ax, font_size=7, label_pos=0.35)
+
+legend = [
+    mpatches.Patch(color='#E74C3C', label='Trisynaptic circuit pathway'),
+    mpatches.Patch(color='#CCCCCC', label='Other excitatory connections'),
+]
+ax.legend(handles=legend, loc='lower left', fontsize=10)
+ax.set_title('Layer 0: Excitatory Scaffold — Region-Level Flow\n(edge width ∝ log total synaptic weight)',
+             fontsize=13, fontweight='bold')
+ax.axis('off')
+plt.tight_layout()
+plt.savefig('layer0_region_graph.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: layer0_region_graph.png')
+CELL 21
+## 10. Validation: Does the Trisynaptic Circuit Dominate?
+
+Check whether the canonical EC→DG→CA3→CA1→EC pathway edges rank among the strongest inter-region connections.
+CELL 22
+# Rank all inter-region flows
+flow_records = []
+for r_pre in regions:
+    for r_post in regions:
+        if r_pre == r_post:
+            continue
+        w = region_flow.loc[r_pre, r_post]
+        if w > 0:
+            flow_records.append({'pre': r_pre, 'post': r_post, 'total_weight': w,
+                                 'tsc': (r_pre, r_post) in tsc_edges})
+
+flow_rank = pd.DataFrame(flow_records).sort_values('total_weight', ascending=False).reset_index(drop=True)
+flow_rank.index += 1
+
+print('Inter-region excitatory flow rankings (TSC = trisynaptic circuit leg):')
+print(flow_rank.to_string())
+CELL 23
+## 11. Top Individual Neuron-Type Edges
+
+Beyond region aggregation — identify the specific neuron-type-level connections that carry the most excitatory drive in the scaffold.
+CELL 24
+print('Top 25 excitatory→excitatory edges by synaptic weight:')
+print(edge_df[['pre','post','weight']].head(25).to_string())
+CELL 25
+## 12. Greedy Information Flow Tree
+
+Starting from the canonical perforant path entry point (`MEC LII Stellate`), trace the dominant information path through the excitatory scaffold by always following the highest-weight outgoing edge at each node. The result is a tree — each node reached spawns a new branch to its strongest unvisited downstream target.
+
+Layout is top-down with alternating left/right branching to stay compact within a browser window. Depth badge (D0, D1, ...) shows how many steps from the root. Edge labels show raw synaptic weight.
+CELL 26
+# ── Build greedy tree from canonical entry point ──────────────────────────────
+CANONICAL_START = 'MEC LII Stellate'
+
+def build_greedy_tree(G, start, max_depth=15):
+    """
+    BFS from start. At each node, follow only the single highest-weight
+    outgoing edge to an unvisited node. Returns list of
+    (parent, child, weight, depth) tuples.
+    """
+    tree_edges = []
+    visited = {start}
+    queue = [(start, 0)]
+
+    while queue:
+        node, depth = queue.pop(0)
+        if depth >= max_depth:
+            continue
+        candidates = [(v, d['weight']) for _, v, d in G.out_edges(node, data=True)
+                      if v not in visited]
+        if not candidates:
+            continue
+        best_child, best_weight = max(candidates, key=lambda x: x[1])
+        tree_edges.append((node, best_child, best_weight, depth + 1))
+        visited.add(best_child)
+        queue.append((best_child, depth + 1))
+
+    return tree_edges
+
+tree_edges = build_greedy_tree(G_exc, CANONICAL_START, max_depth=15)
+
+# Depth map
+depth_map = {CANONICAL_START: 0}
+for parent, child, weight, depth in tree_edges:
+    depth_map[child] = depth
+
+print(f'Root: {CANONICAL_START}')
+print(f'Nodes reached: {len(depth_map)}')
+print(f'Max depth    : {max(depth_map.values())}')
+print()
+print('Traced path:')
+for parent, child, weight, depth in tree_edges:
+    print(f'  {"  "*depth}{parent}  →[{weight:.2e}]→  {child}')
+CELL 27
+import matplotlib.patheffects as pe
+
+region_colors = {
+    'DG':  '#E67E22', 'CA3': '#2ECC71', 'CA2': '#1ABC9C',
+    'CA1': '#3498DB', 'MEC': '#9B59B6', 'LEC': '#E91E63',
+    'EC':  '#95A5A6', 'Other': '#7F8C8D',
+}
+
+# ── Layout: group by depth, alternate left/right within each level ────────────
+all_nodes = list(depth_map.keys())
+max_depth = max(depth_map.values())
+
+depth_groups = {}
+for node, d in depth_map.items():
+    depth_groups.setdefault(d, []).append(node)
+
+node_pos = {}
+X_SPREAD = 2.6   # horizontal gap between siblings
+Y_STEP   = 1.9   # vertical gap between depth levels
+
+for depth, nodes in depth_groups.items():
+    n = len(nodes)
+    if n == 1:
+        xs = [0.0]
+    else:
+        # Alternate outward: 0, -1, +1, -2, +2, ...
+        xs = []
+        for i in range(n):
+            sign = (-1) ** i
+            mag  = (i + 1) // 2
+            xs.append(sign * mag * X_SPREAD)
+    for node, x in zip(nodes, xs):
+        node_pos[node] = (x, -depth * Y_STEP)
+
+# ── Figure ────────────────────────────────────────────────────────────────────
+x_vals = [p[0] for p in node_pos.values()]
+y_vals = [p[1] for p in node_pos.values()]
+fig_w  = max(12, (max(x_vals) - min(x_vals)) + 5)
+fig_h  = max(10, (max_depth + 1) * 1.7)
+
+fig, ax = plt.subplots(figsize=(fig_w, fig_h))
+ax.set_facecolor('#F4F6F9')
+fig.patch.set_facecolor('#F4F6F9')
+
+NODE_W = 1.85
+NODE_H = 0.30
+
+# Edges
+for parent, child, weight, depth in tree_edges:
+    x0, y0 = node_pos[parent]
+    x1, y1 = node_pos[child]
+    rad = 0.15 if x1 != x0 else 0.0
+    ax.annotate(
+        '', xy=(x1, y1 + NODE_H + 0.05), xytext=(x0, y0 - NODE_H - 0.05),
+        arrowprops=dict(
+            arrowstyle='->', color='#666666', lw=1.4,
+            connectionstyle=f'arc3,rad={rad}',
+        ), zorder=2
+    )
+    # Weight label
+    mx = (x0 + x1) / 2 + (0.15 if x1 >= x0 else -0.15)
+    my = (y0 + y1) / 2
+    ax.text(mx, my, f'{weight:.1e}', fontsize=6.2, color='#444444',
+            ha='center', va='center', style='italic', zorder=3,
+            bbox=dict(boxstyle='round,pad=0.12', fc='white', ec='none', alpha=0.75))
+
+# Nodes
+for node in all_nodes:
+    x, y = node_pos[node]
+    color = region_colors.get(region(node), '#7F8C8D')
+    box = mpatches.FancyBboxPatch(
+        (x - NODE_W, y - NODE_H), NODE_W * 2, NODE_H * 2,
+        boxstyle='round,pad=0.06', facecolor=color,
+        edgecolor='white', linewidth=1.8, alpha=0.93, zorder=4
+    )
+    ax.add_patch(box)
+    label = node if len(node) <= 28 else node[:26] + '\u2026'
+    ax.text(x, y, label, ha='center', va='center', fontsize=7.5,
+            color='white', fontweight='bold', zorder=5)
+    # Depth badge
+    d = depth_map[node]
+    ax.text(x + NODE_W - 0.08, y + NODE_H - 0.03, f'D{d}',
+            fontsize=5.8, color='white', ha='right', va='top', zorder=6,
+            bbox=dict(boxstyle='round,pad=0.1', fc='#222222', ec='none', alpha=0.55))
+
+ax.set_title(
+    f'Greedy Information Flow Tree  |  Root: {CANONICAL_START}\n'
+    f'Each branch follows the highest-weight outgoing edge to an unvisited node',
+    fontsize=11, fontweight='bold', pad=12
+)
+
+legend_patches = [mpatches.Patch(color=c, label=r)
+                  for r, c in region_colors.items() if r != 'Other']
+ax.legend(handles=legend_patches, title='Region', loc='lower right',
+          fontsize=8, title_fontsize=9, framealpha=0.88)
+
+ax.set_xlim(min(x_vals) - 2.8, max(x_vals) + 2.8)
+ax.set_ylim(min(y_vals) - 0.9, max(y_vals) + 0.9)
+ax.axis('off')
+
+plt.tight_layout()
+plt.savefig('layer0_greedy_tree.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: layer0_greedy_tree.png')
+CELL 28
+## 13. Markov Chain Stationary Distribution (Version 1 — Excitatory Scaffold)
+
+**Theoretical grounding:** A Markov chain on the excitatory scaffold defines transition probabilities from node $i$ to node $j$ as:
+
+$$P_{ij} = \frac{w_{ij}}{\sum_k w_{ik}}$$
+
+The **stationary distribution** $\pi$ satisfies $\pi P = \pi$ — it is the left eigenvector of $P$ with eigenvalue 1. Biologically, $\pi_i$ represents the long-run fraction of time a random signal spends at node $i$: the steady-state activity profile of the excitatory scaffold.
+
+This is the mathematical formalisation of Dr. Ascoli's convergence concept. The power iteration below also shows this process step by step — each iteration is one round of signal propagation, and the system converges to $\pi$ exactly as Dr. Ascoli described.
+
+**Connection to spectral analysis:** $\pi$ is the leading left eigenvector of the row-normalised weight matrix — equivalent to finding eigenvectors with eigenvalue closest to 1 from earlier fixed-point analysis.
+CELL 29
+# ── Build row-normalised transition matrix ────────────────────────────────────
+W_arr = W_exc.values.copy()
+row_sums = W_arr.sum(axis=1, keepdims=True)
+
+absorbing = (row_sums.flatten() == 0)
+if absorbing.any():
+    print(f'Absorbing nodes (no outgoing edges): {absorbing.sum()}')
+    for i, n in enumerate(excitatory):
+        if absorbing[i]: print(f'  {n}')
+
+row_sums_safe = np.where(row_sums == 0, 1, row_sums)
+P = W_arr / row_sums_safe
+for i in range(len(excitatory)):
+    if absorbing[i]:
+        P[i, i] = 1.0
+
+print(f'Transition matrix P: {P.shape}')
+print(f'Row sums: min={P.sum(axis=1).min():.6f}, max={P.sum(axis=1).max():.6f}')
+
+# ── Stationary distribution: left eigenvector of P with eigenvalue = 1 ────────
+eigenvalues, eigenvectors = np.linalg.eig(P.T)
+idx    = np.argmin(np.abs(eigenvalues - 1.0))
+pi_raw = np.real(eigenvectors[:, idx])
+pi     = np.abs(pi_raw) / np.abs(pi_raw).sum()
+
+stationary = pd.Series(pi, index=excitatory).sort_values(ascending=False)
+
+print(f'\nDominant eigenvalue: {np.real(eigenvalues[idx]):.8f}  (should be 1.0)')
+print(f'\nStationary distribution pi (steady-state activity profile):')
+print(stationary.to_string())
+CELL 30
+# ── Compare pi vs raw out-strength and in-strength ────────────────────────────
+out_strength = W_exc.sum(axis=1)
+in_strength  = W_exc.sum(axis=0)
+
+compare = pd.DataFrame({
+    'stationary_pi': stationary,
+    'out_strength':  out_strength,
+    'in_strength':   in_strength,
+}).sort_values('stationary_pi', ascending=False)
+compare['region'] = compare.index.map(region)
+for col in ['out_strength','in_strength']:
+    compare[col+'_norm'] = compare[col] / compare[col].max()
+compare['pi_norm'] = compare['stationary_pi'] / compare['stationary_pi'].max()
+
+print('Stationary pi vs out-/in-strength (normalised to [0,1]):')
+print(compare[['region','pi_norm','out_strength_norm','in_strength_norm']].to_string())
+CELL 31
+fig, axes = plt.subplots(1, 2, figsize=(18, 7))
+
+# Ranked bar chart
+ax = axes[0]
+df_plot = compare.sort_values('stationary_pi', ascending=True)
+colors  = [region_colors.get(region(n), '#7F8C8D') for n in df_plot.index]
+y = range(len(df_plot))
+ax.barh(y, df_plot['pi_norm'], color=colors, alpha=0.85, height=0.55, label='Stationary pi')
+ax.plot(df_plot['out_strength_norm'], y, 'k^', ms=5, alpha=0.7, label='Out-strength (norm)')
+ax.plot(df_plot['in_strength_norm'],  y, 'ws', ms=5, alpha=0.9,
+        markeredgecolor='k', markeredgewidth=0.8, label='In-strength (norm)')
+ax.set_yticks(y); ax.set_yticklabels(df_plot.index, fontsize=7)
+ax.set_xlabel('Normalised score', fontsize=10)
+ax.set_title('Markov Stationary Distribution pi\nvs Out/In-Strength', fontsize=11, fontweight='bold')
+ax.legend(fontsize=8); ax.grid(axis='x', alpha=0.3)
+
+# Scatter: pi vs out-strength, sized by in-strength
+ax = axes[1]
+ax.scatter(
+    compare['out_strength_norm'], compare['pi_norm'],
+    c=[region_colors.get(region(n),'#7F8C8D') for n in compare.index],
+    s=compare['in_strength_norm']*400+30, alpha=0.85,
+    edgecolors='white', linewidths=0.8
+)
+ax.plot([0,1],[0,1],'--', color='#AAAAAA', lw=1, label='pi = out-strength (reference)')
+for node in compare.index:
+    x = compare.loc[node,'out_strength_norm']
+    yv = compare.loc[node,'pi_norm']
+    if yv > 0.3 or x > 0.3:
+        ax.annotate(node.split(' ',1)[-1][:18], (x, yv),
+                    fontsize=6, xytext=(4,2), textcoords='offset points')
+ax.set_xlabel('Out-strength (norm)', fontsize=10)
+ax.set_ylabel('Stationary pi (norm)', fontsize=10)
+ax.set_title('pi vs Out-Strength\n(point size proportional to in-strength)', fontsize=11, fontweight='bold')
+ax.legend(fontsize=8); ax.grid(alpha=0.3)
+
+patches = [mpatches.Patch(color=c, label=r) for r,c in region_colors.items() if r != 'Other']
+fig.legend(handles=patches, title='Region', loc='lower center', ncol=7,
+           fontsize=8, bbox_to_anchor=(0.5,-0.02))
+plt.suptitle('Layer 0 — Markov Chain Stationary Distribution', fontsize=13, fontweight='bold')
+plt.tight_layout()
+plt.savefig('layer0_markov_stationary.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: layer0_markov_stationary.png')
+CELL 32
+# ── Power iteration: watch convergence to pi ──────────────────────────────────
+# Each step v -> v @ P is one round of signal propagation.
+# Convergence to pi is the formal realisation of Dr. Ascoli's iteration.
+
+v        = np.ones(len(excitatory)) / len(excitatory)  # uniform start
+history  = [v.copy()]
+n_iter   = 60
+for _ in range(n_iter):
+    v = v @ P
+    history.append(v.copy())
+history = np.array(history)
+
+convergence = [np.abs(history[t] - pi).sum() for t in range(n_iter+1)]
+converged_at = next((i for i,c in enumerate(convergence) if c < 1e-6), None)
+
+fig, axes = plt.subplots(1, 2, figsize=(16, 5))
+
+axes[0].plot(convergence, color='#E74C3C', lw=2)
+if converged_at:
+    axes[0].axvline(converged_at, color='#2ECC71', lw=1.5, ls='--',
+                    label=f'Converged at step {converged_at}')
+    axes[0].legend(fontsize=9)
+axes[0].set_xlabel('Iteration', fontsize=11)
+axes[0].set_ylabel('L1 distance from stationary pi', fontsize=11)
+axes[0].set_title('Convergence of Power Iteration to pi', fontsize=11, fontweight='bold')
+axes[0].set_yscale('log'); axes[0].grid(alpha=0.3)
+
+top8 = stationary.head(8).index.tolist()
+for node in top8:
+    idx_n = excitatory.index(node)
+    col   = region_colors.get(region(node), '#7F8C8D')
+    axes[1].plot(history[:, idx_n], color=col, lw=1.8,
+                 label=node.split(' ',1)[-1][:22], alpha=0.9)
+    axes[1].axhline(pi[idx_n], color=col, lw=0.7, ls='--', alpha=0.45)
+
+axes[1].set_xlabel('Iteration', fontsize=11)
+axes[1].set_ylabel('Activity (probability mass)', fontsize=11)
+axes[1].set_title('Top 8 Node Activities During Convergence\n(dashed = stationary pi)', fontsize=11, fontweight='bold')
+axes[1].legend(fontsize=7, ncol=2); axes[1].grid(alpha=0.3)
+
+plt.suptitle('Layer 0 Markov Chain — Power Iteration\n'
+             '(each step = one round of excitatory signal propagation)',
+             fontsize=12, fontweight='bold')
+plt.tight_layout()
+plt.savefig('layer0_markov_convergence.png', dpi=150, bbox_inches='tight')
+plt.show()
+print(f'Converged to within 1e-6 at iteration: {converged_at}')
+CELL 33
+## Summary
+
+| Step | Result |
+|------|--------|
+| Excitatory scaffold nodes | 27 neuron types |
+| Excitatory→excitatory edges | 290 (excluding self-connections) |
+| Scaffold density | ~40% of possible E→E connections |
+| Dominant pathway | Validated against trisynaptic circuit? → see flow rankings above |
+| Markov stationary pi | Steady-state activity profile — top nodes = dominant information hubs |
+| Power iteration convergence | Formalises Dr. Ascoli's iterative convergence — see convergence plot |
+
+**Next step:** Layer 1 — reintroduce inhibitory neurons as modulators.  
+**Parallel investigation:** Version 2 Markov chain on full signed `w_ij_gaa.csv` — see `markov_signed_full_network.ipynb`.

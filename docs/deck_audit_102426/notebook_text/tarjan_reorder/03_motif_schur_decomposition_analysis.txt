@@ -1,0 +1,1915 @@
+CELL 1 [None]
+# Motif Schur Decomposition Analysis
+
+This notebook is the motif-level companion to the existing Schur decomposition workflow. It decomposes each exported 3x3 motif subnetwork, compares blocks with and without stored self-weights, and ranks motifs by local Schur-mode strength and non-normal triangular coupling.
+
+> **Corrections pass 2026-09-17.** Two changes, both in
+> `motif_schur_decomposition_analysis_script.py`.
+>
+> 1. **Pinned diagonal order.** `scipy.linalg.schur` promises nothing about the
+>    order of the eigenvalues along `T`'s diagonal, and the order is free under
+>    the decomposition -- but it is not free for the statistics reported here.
+>    `|T[m, m+1:]|.sum()` sums the entries above the diagonal in row `m`, so
+>    which modes count as "later", and therefore the whole per-mode cascade
+>    profile, depends entirely on that order; on this motif set the maximum of
+>    that quantity moves between orders, and `dominant_schur_node` and the
+>    greedy-tree attribution move with it. The convention adopted is
+>    **descending Re(lambda)**, ties broken by descending `|lambda|` then
+>    descending `Im(lambda)`, applied in the module so every table inherits it.
+>
+> 2. **Direction label.** `schur_upper_coupling_out_abs` is now
+>    `schur_upper_coupling_in_abs` (and `upper_triangular_coupling_out_abs` is
+>    `..._in_abs`). Blocks are analysed as `[post, pre]`, so `dy/dt = T y` gives
+>    `(T y)_m = sum_k T[m, k] y_k`: row `m` is drive *into* mode `m`. The
+>    quantity is the coupling a mode **receives** from later modes, not the
+>    coupling it sends.
+>
+> Neither change touches the basis-independent quantities. `schur_offdiag_norm`
+> (the Henrici departure), `schur_departure_ratio`, the eigenvalues as a set and
+> `spectral_radius` are invariant under both, as is `T` itself under cell-type
+> reordering (an orthogonal similarity, verified to 5.8e-14).
+
+CELL 2 [None]
+## Configuration
+
+The inputs are the Schur-ready 3x3 subnetwork exports produced by `motif_pathway_analysis.ipynb`. Those exports are source-to-target blocks: rows are presynaptic/source cell types and columns are postsynaptic/target cell types. This notebook transposes each 3x3 block once after loading, so all Schur/eigen analyses use the same convention as the global notebooks: rows are postsynaptic targets and columns are presynaptic sources.
+CELL 3 [1]
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+import motif_schur_decomposition_analysis_script as analysis
+
+pd.set_option("display.max_columns", 120)
+pd.set_option("display.max_colwidth", 180)
+
+INPUT_DIR=Path("outputs/motif_pathway_analysis")
+OUTPUT_DIR=Path("outputs/motif_schur_decomposition_analysis"); OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
+
+NO_SELF_CSV=INPUT_DIR/"schur_ready_3x3_subnetworks_without_self.csv"
+NO_SELF_NPZ=INPUT_DIR/"schur_ready_3x3_subnetworks_without_self.npz"
+WITH_SELF_CSV=INPUT_DIR/"schur_ready_3x3_subnetworks_with_self.csv"
+WITH_SELF_NPZ=INPUT_DIR/"schur_ready_3x3_subnetworks_with_self.npz"
+
+MOTIF_INDEX_MATRIX_WEIGHT="spectral_radius"
+MOTIF_INDEX_N_MODES=12
+MOTIF_INDEX_NORMALIZE_ROWS=False
+
+TRANSPOSE_SOURCE_TARGET_BLOCKS=True
+
+
+MOTIF_ACTIVATION_GAIN=0.50
+
+
+CELL 4 [None]
+## Load motif subnetwork blocks
+
+This section checks that the metadata rows and 3x3 arrays are aligned. The no-self block set supports motif-only Schur analysis, while the with-self block set shows how the diagonal terms alter the same local motif modes.
+CELL 5 [2]
+meta_no,blocks_no=analysis.load_schur_blocks(NO_SELF_CSV,NO_SELF_NPZ)
+meta_self,blocks_self=analysis.load_schur_blocks(WITH_SELF_CSV,WITH_SELF_NPZ)
+if TRANSPOSE_SOURCE_TARGET_BLOCKS:
+    blocks_no=blocks_no.transpose(0,2,1)
+    blocks_self=blocks_self.transpose(0,2,1)
+BLOCK_ORIENTATION="rows=postsynaptic target, columns=presynaptic source"
+all_cell_types=pd.concat([meta_no[["node_1","node_2","node_3"]].stack(),meta_self[["node_1","node_2","node_3"]].stack()],ignore_index=True)
+acronym_map=analysis.make_acronym_map(all_cell_types)
+acronyms=analysis.acronym_table(acronym_map)
+print("without self metadata/block shape:",meta_no.shape,blocks_no.shape)
+print("with self metadata/block shape:",meta_self.shape,blocks_self.shape)
+print("block orientation used for analysis:",BLOCK_ORIENTATION)
+print("cell-type acronyms:",len(acronyms))
+display(acronyms.head(25))
+display(analysis.add_acronym_columns(meta_no.head(10),acronym_map))
+
+without self metadata/block shape: (2000, 21) (2000, 3, 3)
+with self metadata/block shape: (2000, 21) (2000, 3, 3)
+block orientation used for analysis: rows=postsynaptic target, columns=presynaptic source
+cell-type acronyms: 85
+
+
+
+                              cell_type cell_type_acronym
+0                        CA1 Axo Axonic         CA1-AxAxo
+1                   CA1 Back Projection      CA1-BackProj
+2                            CA1 Basket           CA1-Bas
+3                       CA1 Basket CCK+        CA1-BasCCK
+4                      CA1 Bistratified            CA1-Bi
+5             CA1 Horizontal Axo Axonic      CA1-HorAxAxo
+6                 CA1 Horizontal Basket        CA1-HorBas
+7                               CA1 Ivy           CA1-Ivy
+8                               CA1 LMR           CA1-LMR
+9                     CA1 Neurogliaform           CA1-NGF
+10         CA1 Neurogliaform Projecting        CA1-NGFPro
+11                             CA1 O LM           CA1-OLM
+12                            CA1 O LMR          CA1-OLMR
+13                            CA1 OR LM          CA1-ORLM
+14                    CA1 Oriens Alveus        CA1-OriAlv
+15              CA1 Oriens Bistratified         CA1-OriBi
+16                        CA1 Pyramidal             CA1-P
+17        CA1 Perforant Path Associated     CA1-PerPatAss
+18  CA1 Perforant Path Associated QuadD   CA1-PerPatAss.2
+19                    CA1 Quadrilaminar           CA1-Qua
+20     CA1 R Receiving Apical Targeting       CA1-RRecApi
+21                         CA1 Radiatum           CA1-Rad
+22                   CA1 Radiatum Giant          CA1-RadG
+23                CA1 Radial Trilaminar     CA1-RadTriLam
+24                   CA1 Recurrent O LM        CA1-RecOLM
+
+   motif_index  class_index triad_class superpattern superpattern_letter  \
+0            0           14         210          210                   N   
+1            1           12        120U         120U                   L   
+2            2           12        120U         120U                   L   
+3            3           14         210          210                   N   
+4            4            8        030T         030T                   H   
+5            5            8        030T         030T                   H   
+6            6            8        030T         030T                   H   
+7            7            8        030T         030T                   H   
+8            8            8        030T         030T                   H   
+9            9            8        030T         030T                   H   
+
+   observed_motif_code  canonical_motif_id          node_1  \
+0                   62                  31  CA1 Axo Axonic   
+1                   58                  23  CA1 Axo Axonic   
+2                   58                  23  CA1 Axo Axonic   
+3                   62                  31  CA1 Axo Axonic   
+4                   42                  21  CA1 Axo Axonic   
+5                   42                  21  CA1 Axo Axonic   
+6                   42                  21  CA1 Axo Axonic   
+7                   42                  21  CA1 Axo Axonic   
+8                   42                  21  CA1 Axo Axonic   
+9                   42                  21  CA1 Axo Axonic   
+
+                node_2                      node_3  \
+0  CA1 Back Projection               CA1 Pyramidal   
+1  CA1 Back Projection               CA3 Pyramidal   
+2  CA1 Back Projection              CA3c Pyramidal   
+3           CA1 Basket               CA1 Pyramidal   
+4           CA1 Basket               CA3 Pyramidal   
+5           CA1 Basket              CA3c Pyramidal   
+6           CA1 Basket  EC LIII Pyramidal Stellate   
+7      CA1 Basket CCK+               CA3 Pyramidal   
+8      CA1 Basket CCK+              CA3c Pyramidal   
+9      CA1 Basket CCK+  EC LIII Pyramidal Stellate   
+
+                                                           nodes  \
+0           CA1 Axo Axonic | CA1 Back Projection | CA1 Pyramidal   
+1           CA1 Axo Axonic | CA1 Back Projection | CA3 Pyramidal   
+2          CA1 Axo Axonic | CA1 Back Projection | CA3c Pyramidal   
+3                    CA1 Axo Axonic | CA1 Basket | CA1 Pyramidal   
+4                    CA1 Axo Axonic | CA1 Basket | CA3 Pyramidal   
+5                   CA1 Axo Axonic | CA1 Basket | CA3c Pyramidal   
+6       CA1 Axo Axonic | CA1 Basket | EC LIII Pyramidal Stellate   
+7               CA1 Axo Axonic | CA1 Basket CCK+ | CA3 Pyramidal   
+8              CA1 Axo Axonic | CA1 Basket CCK+ | CA3c Pyramidal   
+9  CA1 Axo Axonic | CA1 Basket CCK+ | EC LIII Pyramidal Stellate   
+
+   total_abs_weight  w_11  w_12      w_13        w_21  w_22        w_23  \
+0      17824.067244   0.0   0.0 -6.503272 -165.950861   0.0  -79.947850   
+1     175902.086990   0.0   0.0  0.000000 -165.950861   0.0 -117.482796   
+2     177172.161203   0.0   0.0  0.000000 -165.950861   0.0  -90.033973   
+3      11411.656121   0.0   0.0 -6.503272 -280.028888   0.0 -188.420360   
+4      50412.173046   0.0   0.0  0.000000 -280.028888   0.0    0.000000   
+5     505306.938629   0.0   0.0  0.000000 -280.028888   0.0    0.000000   
+6      25877.698429   0.0   0.0  0.000000 -280.028888   0.0    0.000000   
+7      32205.773338   0.0   0.0  0.000000 -601.336194   0.0    0.000000   
+8     502101.618778   0.0   0.0  0.000000 -601.336194   0.0    0.000000   
+9      37967.007024   0.0   0.0  0.000000 -601.336194   0.0    0.000000   
+
+            w_31           w_32  w_33 node_1_acronym node_2_acronym  \
+0    3874.961580   13696.703682   0.0      CA1-AxAxo   CA1-BackProj   
+1   12123.747653  163494.905680   0.0      CA1-AxAxo   CA1-BackProj   
+2  152496.315005   24419.861365   0.0      CA1-AxAxo   CA1-BackProj   
+3    3874.961580    7061.742022   0.0      CA1-AxAxo        CA1-Bas   
+4   12123.747653   38008.396505   0.0      CA1-AxAxo        CA1-Bas   
+5  152496.315005  352530.594736   0.0      CA1-AxAxo        CA1-Bas   
+6   14513.822865   11083.846676   0.0      CA1-AxAxo        CA1-Bas   
+7   12123.747653   19480.689491   0.0      CA1-AxAxo     CA1-BasCCK   
+8  152496.315005  349003.967580   0.0      CA1-AxAxo     CA1-BasCCK   
+9   14513.822865   22851.847965   0.0      CA1-AxAxo     CA1-BasCCK   
+
+  node_3_acronym                         motif_acronym  
+0          CA1-P      CA1-AxAxo | CA1-BackProj | CA1-P  
+1          CA3-P      CA1-AxAxo | CA1-BackProj | CA3-P  
+2         CA3c-P     CA1-AxAxo | CA1-BackProj | CA3c-P  
+3          CA1-P           CA1-AxAxo | CA1-Bas | CA1-P  
+4          CA3-P           CA1-AxAxo | CA1-Bas | CA3-P  
+5         CA3c-P          CA1-AxAxo | CA1-Bas | CA3c-P  
+6    EC-LIII-PSt     CA1-AxAxo | CA1-Bas | EC-LIII-PSt  
+7          CA3-P        CA1-AxAxo | CA1-BasCCK | CA3-P  
+8         CA3c-P       CA1-AxAxo | CA1-BasCCK | CA3c-P  
+9    EC-LIII-PSt  CA1-AxAxo | CA1-BasCCK | EC-LIII-PSt  
+CELL 6 [None]
+## Schur decomposition of every 3x3 motif
+
+For each motif block, the complex Schur decomposition writes the local matrix as a unitary basis times an upper-triangular interaction matrix. The eigenvalues on the diagonal describe local modal strength; the off-diagonal triangular entries capture non-normal feed-through between Schur modes.
+CELL 7 [3]
+schur_no=analysis.decompose_blocks(meta_no,blocks_no,"without_self",acronym_map=acronym_map)
+schur_self=analysis.decompose_blocks(meta_self,blocks_self,"with_self",acronym_map=acronym_map)
+print("decomposed motifs:",len(schur_no),len(schur_self))
+display(schur_no.head(15)[["motif_acronym","superpattern","spectral_radius","schur_offdiag_norm","schur_departure_ratio","dominant_schur_node_acronym","dominant_schur_participation","schur_eigenvalues"]])
+
+decomposed motifs: 2000 2000
+
+
+
+                                       motif_acronym superpattern  \
+1786        EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St          300   
+1761     EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT          300   
+1788      EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP          300   
+1782      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP          300   
+1783      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr          300   
+1787   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP          300   
+1784  EC-LI/II-MP | EC-LII/III-PT | MEC-LII/III-PMul          300   
+1778       EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt          210   
+1791          EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P          300   
+1780    EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP          210   
+1779        EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St          210   
+1777         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P          210   
+1792       EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP          300   
+1785      EC-LI/II-MP | EC-LII/III-PT | MEC-LII-OblP          210   
+1781        EC-LI/II-MP | EC-LII/III-PT | EC-LV-DeeP         120U   
+
+      spectral_radius  schur_offdiag_norm  schur_departure_ratio  \
+1786     12928.711678        33760.335175               0.888121   
+1761     12288.779734        25160.619602               0.830380   
+1788     11573.202503        28106.728072               0.867633   
+1782     11385.888868        29902.920968               0.882949   
+1783     11341.409241        26063.016778               0.853385   
+1787     11230.615277        39297.915388               0.927654   
+1784     11199.570851        32613.324023               0.900455   
+1778     11130.070357        30922.066969               0.892518   
+1791     11101.105847        24716.341833               0.844696   
+1780     11077.004384        25443.007099               0.852324   
+1779     11074.061212        38414.674615               0.926423   
+1777     11039.198031        34479.118518               0.911077   
+1792     11036.203765        24670.339833               0.845148   
+1785     11034.364487        29446.400747               0.883652   
+1781     11030.047948        24801.910002               0.846497   
+
+     dominant_schur_node_acronym  dominant_schur_participation  \
+1786                  MEC-LII-St                      0.474687   
+1761               EC-LII/III-PT                      0.841363   
+1788               EC-LII/III-PT                      0.611321   
+1782               EC-LII/III-PT                      0.604884   
+1783               EC-LII/III-PT                      0.778669   
+1787             MEC-LIII-BipCxP                      0.547432   
+1784               EC-LII/III-PT                      0.504615   
+1778               EC-LII/III-PT                      0.569755   
+1791               EC-LII/III-PT                      0.860018   
+1780               EC-LII/III-PT                      0.819224   
+1779                  EC-LIII-St                      0.580346   
+1777               EC-LII/III-PT                      0.473384   
+1792               EC-LII/III-PT                      0.867288   
+1785               EC-LII/III-PT                      0.600355   
+1781                 EC-LI/II-MP                      0.872504   
+
+                              schur_eigenvalues  
+1786      1.293e+04+0j, -1243+0j, -1.169e+04+0j  
+1761     1.229e+04+0j, -735.1+0j, -1.155e+04+0j  
+1788      1.157e+04+0j, -377.2+0j, -1.12e+04+0j  
+1782     1.139e+04+0j, -292.1+0j, -1.109e+04+0j  
+1783       1.134e+04+0j, -170+0j, -1.117e+04+0j  
+1787     1.123e+04+0j, -88.94+0j, -1.114e+04+0j  
+1784      1.12e+04+0j, -121.6+0j, -1.108e+04+0j  
+1778     1.113e+04+0j, -163.9+0j, -1.097e+04+0j  
+1791      1.11e+04+0j, -53.47+0j, -1.105e+04+0j  
+1780        1.108e+04+0j, -74.7+0j, -1.1e+04+0j  
+1779       1.107e+04+0j, -70.91+0j, -1.1e+04+0j  
+1777     1.104e+04+0j, -15.51+0j, -1.102e+04+0j  
+1792     1.104e+04+0j, -6.053+0j, -1.103e+04+0j  
+1785     1.103e+04+0j, -6.648+0j, -1.103e+04+0j  
+1781  1.103e+04+0j, 5.681e-14+0j, -1.103e+04+0j  
+CELL 8 [None]
+## Eigenspectrum of motif Schur decompositions
+
+The eigenspectrum plot shows all three Schur/eigen modes for every enumerated motif. Points farther from the origin correspond to stronger local modes; separation between no-self and with-self panels shows how restored diagonal weights move the local spectra.
+
+CELL 9 [4]
+spectrum=pd.concat([analysis.eigenspectrum_points(schur_no),analysis.eigenspectrum_points(schur_self)],ignore_index=True)
+fig,axes=plt.subplots(1,2,figsize=(13,5),sharex=True,sharey=True,constrained_layout=True)
+for scenario,ax in zip(["without_self","with_self"],axes):
+    plot=spectrum[spectrum.scenario==scenario]
+    scatter=ax.scatter(plot.eigenvalue_real,plot.eigenvalue_imag,c=plot.eigenvalue_abs,s=8,alpha=0.35,cmap="viridis")
+    ax.axhline(0,color="0.75",linewidth=0.8); ax.axvline(0,color="0.75",linewidth=0.8)
+    ax.set(title=f"{scenario}: motif Schur eigenspectrum",xlabel="real eigenvalue",ylabel="imaginary eigenvalue")
+fig.colorbar(scatter,ax=axes,label="|eigenvalue|",shrink=0.85)
+plt.show()
+display(spectrum.nlargest(15,"eigenvalue_abs")[["scenario","motif_acronym","superpattern","eigenvalue_real","eigenvalue_imag","eigenvalue_abs"]])
+
+
+
+<Figure size 1300x500 with 3 Axes>
+
+       scenario                                   motif_acronym superpattern  \
+6000  with_self        EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St          300   
+6003  with_self     EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT          300   
+6006  with_self      EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP          300   
+6009  with_self      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP          300   
+6012  with_self      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr          300   
+6015  with_self   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP          300   
+6018  with_self  EC-LI/II-MP | EC-LII/III-PT | MEC-LII/III-PMul          300   
+6021  with_self          EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P          300   
+6024  with_self       EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt          210   
+6027  with_self    EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP          210   
+6030  with_self        EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St          210   
+6033  with_self         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P          210   
+6036  with_self       EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP          300   
+6039  with_self      EC-LI/II-MP | EC-LII/III-PT | MEC-LII-OblP          210   
+6042  with_self        EC-LI/II-MP | EC-LII/III-PT | EC-LV-DeeP         120U   
+
+      eigenvalue_real  eigenvalue_imag  eigenvalue_abs  
+6000          25110.0              0.0         25110.0  
+6003          24740.0              0.0         24740.0  
+6006          24270.0              0.0         24270.0  
+6009          24120.0              0.0         24120.0  
+6012          24120.0              0.0         24120.0  
+6015          24050.0              0.0         24050.0  
+6018          24020.0              0.0         24020.0  
+6021          23960.0              0.0         23960.0  
+6024          23950.0              0.0         23950.0  
+6027          23930.0              0.0         23930.0  
+6030          23930.0              0.0         23930.0  
+6033          23920.0              0.0         23920.0  
+6036          23920.0              0.0         23920.0  
+6039          23920.0              0.0         23920.0  
+6042          23920.0              0.0         23920.0  
+CELL 10 [None]
+## Ranked Schur modes across all motifs
+
+This section expands every motif into its three Schur modes and ranks those individual modes globally. Unlike the motif-level table above, this printout asks which specific Schur modes are strongest, even when they are not the first row shown for a representative motif.
+
+CELL 11 [5]
+ranked_modes_no=analysis.rank_all_schur_modes(meta_no,blocks_no,"without_self",acronym_map=acronym_map)
+ranked_modes_self=analysis.rank_all_schur_modes(meta_self,blocks_self,"with_self",acronym_map=acronym_map)
+ranked_mode_columns=["global_schur_mode_rank","motif_index","motif_acronym","superpattern","schur_mode","eigenvalue_real","eigenvalue_imag","eigenvalue_abs","dominant_node_acronym","dominant_node_participation","schur_upper_coupling_in_abs"]
+print("Top ranked Schur modes without self-weights")
+display(ranked_modes_no.head(30)[ranked_mode_columns])
+print("Top ranked Schur modes with self-weights")
+display(ranked_modes_self.head(30)[ranked_mode_columns])
+fig,axes=plt.subplots(1,2,figsize=(14,8),constrained_layout=True)
+for title,frame,ax in [("without_self",ranked_modes_no,axes[0]),("with_self",ranked_modes_self,axes[1])]:
+    plot=frame.head(20).iloc[::-1]
+    labels=plot["global_schur_mode_rank"].astype(str)+". "+plot["motif_acronym"]+" [m"+plot["schur_mode"].astype(str)+"]"
+    ax.barh(labels,plot["eigenvalue_abs"])
+    ax.set(title=f"{title}: top ranked Schur modes",xlabel="|Schur/eigenvalue|",ylabel="")
+plt.show()
+
+Top ranked Schur modes without self-weights
+
+
+
+    global_schur_mode_rank  motif_index  \
+0                        1         1786   
+1                        2         1761   
+2                        3         1786   
+3                        4         1788   
+4                        5         1761   
+5                        6         1782   
+6                        7         1783   
+7                        8         1787   
+8                        9         1784   
+9                       10         1788   
+10                      11         1783   
+11                      12         1787   
+12                      13         1778   
+13                      14         1791   
+14                      15         1782   
+15                      16         1784   
+16                      17         1780   
+17                      18         1779   
+18                      19         1791   
+19                      20         1777   
+20                      21         1792   
+21                      22         1785   
+22                      23         1792   
+23                      24         1781   
+24                      25         1781   
+25                      26         1785   
+26                      27         1777   
+27                      28         1779   
+28                      29         1780   
+29                      30         1778   
+
+                                     motif_acronym superpattern  schur_mode  \
+0         EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St          300           1   
+1      EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT          300           1   
+2         EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St          300           3   
+3       EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP          300           1   
+4      EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT          300           3   
+5       EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP          300           1   
+6       EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr          300           1   
+7    EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP          300           1   
+8   EC-LI/II-MP | EC-LII/III-PT | MEC-LII/III-PMul          300           1   
+9       EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP          300           3   
+10      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr          300           3   
+11   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP          300           3   
+12       EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt          210           1   
+13          EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P          300           1   
+14      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP          300           3   
+15  EC-LI/II-MP | EC-LII/III-PT | MEC-LII/III-PMul          300           3   
+16    EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP          210           1   
+17        EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St          210           1   
+18          EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P          300           3   
+19         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P          210           1   
+20       EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP          300           1   
+21      EC-LI/II-MP | EC-LII/III-PT | MEC-LII-OblP          210           1   
+22       EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP          300           3   
+23        EC-LI/II-MP | EC-LII/III-PT | EC-LV-DeeP         120U           3   
+24        EC-LI/II-MP | EC-LII/III-PT | EC-LV-DeeP         120U           1   
+25      EC-LI/II-MP | EC-LII/III-PT | MEC-LII-OblP          210           3   
+26         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P          210           3   
+27        EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St          210           3   
+28    EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP          210           3   
+29       EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt          210           3   
+
+    eigenvalue_real  eigenvalue_imag  eigenvalue_abs dominant_node_acronym  \
+0      12928.711678              0.0    12928.711678            MEC-LII-St   
+1      12288.779734              0.0    12288.779734         EC-LII/III-PT   
+2     -11685.309252              0.0    11685.309252           EC-LI/II-MP   
+3      11573.202503              0.0    11573.202503         EC-LII/III-PT   
+4     -11553.656437              0.0    11553.656437           EC-LI/II-MP   
+5      11385.888868              0.0    11385.888868         EC-LII/III-PT   
+6      11341.409241              0.0    11341.409241         EC-LII/III-PT   
+7      11230.615277              0.0    11230.615277       MEC-LIII-BipCxP   
+8      11199.570851              0.0    11199.570851         EC-LII/III-PT   
+9     -11195.957248              0.0    11195.957248           EC-LI/II-MP   
+10    -11171.423052              0.0    11171.423052           EC-LI/II-MP   
+11    -11141.677823              0.0    11141.677823           EC-LI/II-MP   
+12     11130.070357              0.0    11130.070357         EC-LII/III-PT   
+13     11101.105847              0.0    11101.105847         EC-LII/III-PT   
+14    -11093.777452              0.0    11093.777452           EC-LI/II-MP   
+15    -11078.020678              0.0    11078.020678           EC-LI/II-MP   
+16     11077.004384              0.0    11077.004384         EC-LII/III-PT   
+17     11074.061212              0.0    11074.061212            EC-LIII-St   
+18    -11047.631731              0.0    11047.631731           EC-LI/II-MP   
+19     11039.198031              0.0    11039.198031         EC-LII/III-PT   
+20     11036.203765              0.0    11036.203765         EC-LII/III-PT   
+21     11034.364487              0.0    11034.364487         EC-LII/III-PT   
+22    -11030.150584              0.0    11030.150584           EC-LI/II-MP   
+23    -11030.047948              0.0    11030.047948           EC-LI/II-MP   
+24     11030.047948              0.0    11030.047948         EC-LII/III-PT   
+25    -11027.716741              0.0    11027.716741           EC-LI/II-MP   
+26    -11023.684780              0.0    11023.684780           EC-LI/II-MP   
+27    -11003.155999              0.0    11003.155999           EC-LI/II-MP   
+28    -11002.305707              0.0    11002.305707           EC-LI/II-MP   
+29    -10966.159012              0.0    10966.159012           EC-LI/II-MP   
+
+    dominant_node_participation  schur_upper_coupling_in_abs  
+0                      0.474687                 40573.980521  
+1                      0.841363                 34074.718213  
+2                      0.891772                     0.000000  
+3                      0.611321                 33022.543685  
+4                      0.685154                     0.000000  
+5                      0.604884                 35912.566613  
+6                      0.778669                 28345.155601  
+7                      0.547432                 49304.769733  
+8                      0.504615                 40447.276799  
+9                      0.879907                     0.000000  
+10                     0.875424                     0.000000  
+11                     0.875255                     0.000000  
+12                     0.569755                 38009.941386  
+13                     0.860018                 24969.979994  
+14                     0.874446                     0.000000  
+15                     0.874057                     0.000000  
+16                     0.819224                 28102.427585  
+17                     0.580346                 49165.607504  
+18                     0.872872                     0.000000  
+19                     0.473384                 43095.680837  
+20                     0.867288                 25387.528140  
+21                     0.600355                 35863.072470  
+22                     0.872554                     0.000000  
+23                     0.872504                     0.000000  
+24                     0.859017                 26138.307405  
+25                     0.872417                     0.000000  
+26                     0.872319                     0.000000  
+27                     0.871600                     0.000000  
+28                     0.871436                     0.000000  
+29                     0.870360                     0.000000  
+Top ranked Schur modes with self-weights
+
+
+
+    global_schur_mode_rank  motif_index  \
+0                        1         1786   
+1                        2         1761   
+2                        3         1788   
+3                        4         1782   
+4                        5         1783   
+5                        6         1787   
+6                        7         1784   
+7                        8         1791   
+8                        9         1778   
+9                       10         1780   
+10                      11         1779   
+11                      12         1777   
+12                      13         1792   
+13                      14         1785   
+14                      15         1781   
+15                      16         1790   
+16                      17         1789   
+17                      18         1770   
+18                      19         1887   
+19                      20         1863   
+20                      21         1854   
+21                      22         1886   
+22                      23         1871   
+23                      24         1890   
+24                      25         1772   
+25                      26         1891   
+26                      27         1825   
+27                      28         1813   
+28                      29         1846   
+29                      30         1835   
+
+                                      motif_acronym superpattern  schur_mode  \
+0          EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St          300           1   
+1       EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT          300           1   
+2        EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP          300           1   
+3        EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP          300           1   
+4        EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr          300           1   
+5     EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP          300           1   
+6    EC-LI/II-MP | EC-LII/III-PT | MEC-LII/III-PMul          300           1   
+7            EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P          300           1   
+8         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt          210           1   
+9      EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP          210           1   
+10         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St          210           1   
+11          EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P          210           1   
+12        EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP          300           1   
+13       EC-LI/II-MP | EC-LII/III-PT | MEC-LII-OblP          210           1   
+14         EC-LI/II-MP | EC-LII/III-PT | EC-LV-DeeP         120U           1   
+15  EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupTriIN          300           1   
+16    EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN          300           1   
+17         EC-LI/II-MP | EC-LI/II-PFan | MEC-LII-St          300           1   
+18          EC-LI/II-MP | MEC-LII-St | MEC-LIII-CxP          300           1   
+19          EC-LI/II-MP | LEC-LIII-MPr | MEC-LII-St          201           1   
+20          EC-LI/II-MP | LEC-LIII-CxP | MEC-LII-St          201           1   
+21       EC-LI/II-MP | MEC-LII-St | MEC-LIII-BipCxP          300           1   
+22      EC-LI/II-MP | MEC-LII/III-PMul | MEC-LII-St          300           1   
+23              EC-LI/II-MP | MEC-LII-St | MEC-LV-P          300           1   
+24       EC-LI/II-MP | EC-LI/II-PFan | MEC-LIII-CxP          300           1   
+25           EC-LI/II-MP | MEC-LII-St | MEC-LV-SupP          300           1   
+26            EC-LI/II-MP | EC-LIII-St | MEC-LII-St         120U           1   
+27           EC-LI/II-MP | EC-LIII-PSt | MEC-LII-St         120U           1   
+28            EC-LI/II-MP | EC-LV-DeeP | MEC-LII-St         120U           1   
+29        EC-LI/II-MP | EC-LIII/V-BipP | MEC-LII-St         120U           1   
+
+    eigenvalue_real  eigenvalue_imag  eigenvalue_abs dominant_node_acronym  \
+0      25114.365994              0.0    25114.365994         EC-LII/III-PT   
+1      24736.624557              0.0    24736.624557         EC-LII/III-PT   
+2      24266.728801              0.0    24266.728801         EC-LII/III-PT   
+3      24123.089526              0.0    24123.089526         EC-LII/III-PT   
+4      24117.000851              0.0    24117.000851         EC-LII/III-PT   
+5      24048.911802              0.0    24048.911802       MEC-LIII-BipCxP   
+6      24017.422377              0.0    24017.422377         EC-LII/III-PT   
+7      23960.181092              0.0    23960.181092         EC-LII/III-PT   
+8      23952.731522              0.0    23952.731522         EC-LII/III-PT   
+9      23934.115080              0.0    23934.115080         EC-LII/III-PT   
+10     23932.922348              0.0    23932.922348            EC-LIII-St   
+11     23921.149825              0.0    23921.149825         EC-LII/III-PT   
+12     23920.967470              0.0    23920.967470         EC-LII/III-PT   
+13     23919.415896              0.0    23919.415896         EC-LII/III-PT   
+14     23917.986360              0.0    23917.986360         EC-LII/III-PT   
+15     23778.629268              0.0    23778.629268         EC-LII/III-PT   
+16     23233.596731              0.0    23233.596731       MEC-LIII-SupMIN   
+17     20745.747940              0.0    20745.747940            MEC-LII-St   
+18     20288.749424              0.0    20288.749424            MEC-LII-St   
+19     19972.070487              0.0    19972.070487            MEC-LII-St   
+20     19942.527963              0.0    19942.527963            MEC-LII-St   
+21     19938.904020              0.0    19938.904020       MEC-LIII-BipCxP   
+22     19878.709274              0.0    19878.709274            MEC-LII-St   
+23     19830.011412              0.0    19830.011412            MEC-LII-St   
+24     19769.410226              0.0    19769.410226           EC-LI/II-MP   
+25     19744.798626              0.0    19744.798626            MEC-LII-St   
+26     19738.705876              0.0    19738.705876            EC-LIII-St   
+27     19738.705876              0.0    19738.705876            MEC-LII-St   
+28     19738.705876              0.0    19738.705876            MEC-LII-St   
+29     19738.705876              0.0    19738.705876            MEC-LII-St   
+
+    dominant_node_participation  schur_upper_coupling_in_abs  
+0                      0.427644                 42059.916231  
+1                      0.623280                 33270.431910  
+2                      0.525844                 34694.324802  
+3                      0.516254                 38927.580131  
+4                      0.600039                 29466.992998  
+5                      0.401414                 53170.366186  
+6                      0.466594                 43485.862942  
+7                      0.635683                 24838.050150  
+8                      0.502723                 41371.923747  
+9                      0.620416                 30279.639812  
+10                     0.407315                 52882.712147  
+11                     0.446221                 46433.334825  
+12                     0.638646                 25629.437928  
+13                     0.527069                 38392.187585  
+14                     0.635352                 26732.422964  
+15                     0.398877                 51514.264534  
+16                     0.989632                573359.802398  
+17                     0.583949                 26975.770927  
+18                     0.449555                 36028.807154  
+19                     0.545809                 24741.079193  
+20                     0.448856                 35481.961006  
+21                     0.532341                 53723.888182  
+22                     0.377063                 43369.019521  
+23                     0.589751                 27011.822077  
+24                     0.613914                 17756.405611  
+25                     0.595154                 25140.068652  
+26                     0.492060                 51213.059901  
+27                     0.426000                 39219.742318  
+28                     0.591843                 25177.210656  
+29                     0.570233                 27755.878006  
+
+<Figure size 1400x800 with 2 Axes>
+CELL 12 [None]
+## Motif enhancement and ablation testing
+
+This section perturbs each enumerated motif locally. Enhancement multiplies the off-diagonal motif edges by `1 + MOTIF_ACTIVATION_GAIN` while preserving sign, so inhibitory edges become stronger inhibition. Ablation removes the off-diagonal motif edges. In the with-self scenario, diagonal self-weights remain present during ablation; in the no-self scenario, ablation leaves a zero 3x3 block.
+
+CELL 13 [6]
+perturb_no=analysis.enhancement_ablation_test(meta_no,blocks_no,"without_self",activation_gain=MOTIF_ACTIVATION_GAIN,acronym_map=acronym_map)
+perturb_self=analysis.enhancement_ablation_test(meta_self,blocks_self,"with_self",activation_gain=MOTIF_ACTIVATION_GAIN,acronym_map=acronym_map)
+perturb_columns=["motif_index","motif_acronym","superpattern","baseline_spectral_radius","enhanced_spectral_radius","ablated_spectral_radius","enhancement_delta_spectral_radius","ablation_delta_spectral_radius","baseline_resolvent_gain_z1","enhanced_resolvent_gain_z1","ablated_resolvent_gain_z1","activation_sensitivity_score","removal_sensitivity_score"]
+print("Most activation-sensitive motifs without self-weights")
+display(perturb_no.head(25)[perturb_columns])
+print("Most activation-sensitive motifs with self-weights")
+display(perturb_self.head(25)[perturb_columns])
+fig,axes=plt.subplots(2,2,figsize=(15,10),constrained_layout=True)
+for frame,title,row in [(perturb_no,"without_self",0),(perturb_self,"with_self",1)]:
+    activation_plot=frame.nlargest(15,"activation_sensitivity_score").iloc[::-1]
+    axes[row,0].barh(activation_plot["motif_acronym"],activation_plot["activation_sensitivity_score"])
+    axes[row,0].set(title=f"{title}: activation sensitivity",xlabel="|delta radius| + |delta resolvent gain|")
+    removal_plot=frame.nlargest(15,"removal_sensitivity_score").iloc[::-1]
+    axes[row,1].barh(removal_plot["motif_acronym"],removal_plot["removal_sensitivity_score"])
+    axes[row,1].set(title=f"{title}: removal sensitivity",xlabel="|delta radius| + |delta resolvent gain|")
+plt.show()
+
+Most activation-sensitive motifs without self-weights
+
+
+
+    motif_index                           motif_acronym superpattern  \
+0           961        CA1-PerPatAss.2 | CA1-P | CA3c-P         030T   
+1           993    CA1-PerPatAss.2 | CA1-TriLam | CA3-P         030T   
+2          1720          DG-Gr | DG-HilEctGr | MEC-LV-P         030T   
+3           275            CA1-Bas | CA1-TriLam | CA3-P         030T   
+4           353         CA1-BasCCK | CA1-TriLam | CA3-P         030T   
+5             8         CA1-AxAxo | CA1-BasCCK | CA3c-P         030T   
+6           610            CA1-LMR | CA1-TriLam | CA3-P         030T   
+7           960         CA1-PerPatAss.2 | CA1-P | CA3-P         030T   
+8           508         CA1-HorBas | CA1-TriLam | CA3-P         030T   
+9           395       CA1-Bi | CA1-PerPatAss.2 | CA3c-P         030T   
+10         1717     DG-Gr | DG-HilEctGr | EC-LI/II-PFan         030T   
+11         1218            CA2-Bas | CA3-P | MEC-LII-St         030T   
+12         1298          CA2-P | DG-AIPRIM | MEC-LII-St         030T   
+13          911      CA1-PerPatAss | CA1-TriLam | CA3-P         030T   
+14         1091        CA1-RRecApi | CA1-TriLam | CA3-P         030T   
+15          462       CA1-HorAxAxo | CA1-TriLam | CA3-P         030T   
+16         1302           CA2-P | DG-AxAxo | MEC-LII-St         030T   
+17           57          CA1-AxAxo | CA1-TriLam | CA3-P         030T   
+18          994   CA1-PerPatAss.2 | CA1-TriLam | CA3c-P         030T   
+19            5            CA1-AxAxo | CA1-Bas | CA3c-P         030T   
+20          959         CA1-PerPatAss.2 | CA1-P | CA2-P         030T   
+21          970  CA1-PerPatAss.2 | CA1-RRecApi | CA3c-P         030T   
+22          962   CA1-PerPatAss.2 | CA1-P | EC-LIII-PSt         030T   
+23         1247            CA2-P | CA3-Bas | MEC-LII-St         030T   
+24          891    CA1-PerPatAss | CA1-RRecApi | CA3c-P         030T   
+
+    baseline_spectral_radius  enhanced_spectral_radius  \
+0                        0.0                       0.0   
+1                        0.0                       0.0   
+2                        0.0                       0.0   
+3                        0.0                       0.0   
+4                        0.0                       0.0   
+5                        0.0                       0.0   
+6                        0.0                       0.0   
+7                        0.0                       0.0   
+8                        0.0                       0.0   
+9                        0.0                       0.0   
+10                       0.0                       0.0   
+11                       0.0                       0.0   
+12                       0.0                       0.0   
+13                       0.0                       0.0   
+14                       0.0                       0.0   
+15                       0.0                       0.0   
+16                       0.0                       0.0   
+17                       0.0                       0.0   
+18                       0.0                       0.0   
+19                       0.0                       0.0   
+20                       0.0                       0.0   
+21                       0.0                       0.0   
+22                       0.0                       0.0   
+23                       0.0                       0.0   
+24                       0.0                       0.0   
+
+    ablated_spectral_radius  enhancement_delta_spectral_radius  \
+0                       0.0                                0.0   
+1                       0.0                                0.0   
+2                       0.0                                0.0   
+3                       0.0                                0.0   
+4                       0.0                                0.0   
+5                       0.0                                0.0   
+6                       0.0                                0.0   
+7                       0.0                                0.0   
+8                       0.0                                0.0   
+9                       0.0                                0.0   
+10                      0.0                                0.0   
+11                      0.0                                0.0   
+12                      0.0                                0.0   
+13                      0.0                                0.0   
+14                      0.0                                0.0   
+15                      0.0                                0.0   
+16                      0.0                                0.0   
+17                      0.0                                0.0   
+18                      0.0                                0.0   
+19                      0.0                                0.0   
+20                      0.0                                0.0   
+21                      0.0                                0.0   
+22                      0.0                                0.0   
+23                      0.0                                0.0   
+24                      0.0                                0.0   
+
+    ablation_delta_spectral_radius  baseline_resolvent_gain_z1  \
+0                              0.0                1.471994e+09   
+1                              0.0                7.455948e+08   
+2                              0.0                2.403198e+08   
+3                              0.0                2.359884e+08   
+4                              0.0                2.142397e+08   
+5                              0.0                2.097165e+08   
+6                              0.0                1.969706e+08   
+7                              0.0                1.902965e+08   
+8                              0.0                1.816786e+08   
+9                              0.0                1.804339e+08   
+10                             0.0                1.690709e+08   
+11                             0.0                1.680188e+08   
+12                             0.0                1.623548e+08   
+13                             0.0                1.481278e+08   
+14                             0.0                1.431466e+08   
+15                             0.0                1.191680e+08   
+16                             0.0                1.103855e+08   
+17                             0.0                1.017747e+08   
+18                             0.0                9.984378e+07   
+19                             0.0                9.856688e+07   
+20                             0.0                9.514073e+07   
+21                             0.0                9.387941e+07   
+22                             0.0                9.200221e+07   
+23                             0.0                8.383870e+07   
+24                             0.0                7.800611e+07   
+
+    enhanced_resolvent_gain_z1  ablated_resolvent_gain_z1  \
+0                 3.311277e+09                        1.0   
+1                 1.677735e+09                        1.0   
+2                 5.407167e+08                        1.0   
+3                 5.309985e+08                        1.0   
+4                 4.820496e+08                        1.0   
+5                 4.719762e+08                        1.0   
+6                 4.431892e+08                        1.0   
+7                 4.280189e+08                        1.0   
+8                 4.088610e+08                        1.0   
+9                 4.066858e+08                        1.0   
+10                3.804078e+08                        1.0   
+11                3.780317e+08                        1.0   
+12                3.652976e+08                        1.0   
+13                3.333155e+08                        1.0   
+14                3.221147e+08                        1.0   
+15                2.682039e+08                        1.0   
+16                2.483621e+08                        1.0   
+17                2.289929e+08                        1.0   
+18                2.253579e+08                        1.0   
+19                2.218891e+08                        1.0   
+20                2.140115e+08                        1.0   
+21                2.119364e+08                        1.0   
+22                2.069702e+08                        1.0   
+23                1.886192e+08                        1.0   
+24                1.760918e+08                        1.0   
+
+    activation_sensitivity_score  removal_sensitivity_score  
+0                   1.839283e+09               1.471994e+09  
+1                   9.321405e+08               7.455948e+08  
+2                   3.003970e+08               2.403198e+08  
+3                   2.950101e+08               2.359884e+08  
+4                   2.678099e+08               2.142397e+08  
+5                   2.622596e+08               2.097165e+08  
+6                   2.462186e+08               1.969706e+08  
+7                   2.377223e+08               1.902965e+08  
+8                   2.271824e+08               1.816786e+08  
+9                   2.262518e+08               1.804339e+08  
+10                  2.113369e+08               1.690709e+08  
+11                  2.100129e+08               1.680188e+08  
+12                  2.029428e+08               1.623548e+08  
+13                  1.851877e+08               1.481278e+08  
+14                  1.789680e+08               1.431466e+08  
+15                  1.490359e+08               1.191680e+08  
+16                  1.379766e+08               1.103855e+08  
+17                  1.272182e+08               1.017747e+08  
+18                  1.255141e+08               9.984378e+07  
+19                  1.233222e+08               9.856688e+07  
+20                  1.188708e+08               9.514073e+07  
+21                  1.180570e+08               9.387940e+07  
+22                  1.149680e+08               9.200221e+07  
+23                  1.047805e+08               8.383870e+07  
+24                  9.808572e+07               7.800611e+07  
+Most activation-sensitive motifs with self-weights
+
+
+
+    motif_index                            motif_acronym superpattern  \
+0          1719         DG-Gr | DG-HilEctGr | MEC-LII-St         030T   
+1          1717      DG-Gr | DG-HilEctGr | EC-LI/II-PFan         030T   
+2          1720           DG-Gr | DG-HilEctGr | MEC-LV-P         030T   
+3          1715          DG-Gr | DG-HilEctGr | DG-SemiGr         030T   
+4          1718      DG-Gr | DG-HilEctGr | EC-LII/III-PT         030T   
+5          1365          CA3-AxAxo | DG-Gr | DG-HilEctGr         030T   
+6          1436         CA3-LucORA | DG-Gr | DG-HilEctGr         030T   
+7          1351          CA3-AxAxo | CA3-Gr | MEC-LII-St         030T   
+8          1386            CA3-Bas | DG-Gr | DG-HilEctGr         030T   
+9          1423         CA3-LMRTar | DG-Gr | DG-HilEctGr         030T   
+10         1399         CA3-BasCCK | DG-Gr | DG-HilEctGr         030T   
+11         1307              CA2-P | DG-Gr | DG-HilEctGr         030T   
+12         1220             CA2-Bas | DG-Gr | MEC-LII-St         030T   
+13         1651        DG-AxAxo | DG-SemiGr | MEC-LII-St         030T   
+14         1302            CA2-P | DG-AxAxo | MEC-LII-St         030T   
+15         1482  CA3-MossyFibAss.2 | DG-Gr | DG-HilEctGr         120D   
+16         1430               CA3-LucORA | CA3-P | DG-Gr         120D   
+17         1458    CA3-MossyFibAss | DG-Gr | DG-HilEctGr         120D   
+18         1243           CA2-P | CA3-AxAxo | MEC-LII-St         030T   
+19           26            CA1-AxAxo | CA1-ORLM | CA3c-P         030T   
+20         1369            CA3-Bas | CA3-Gr | MEC-LII-St         030T   
+21         1356      CA3-AxAxo | CA3-MossyFibAss | DG-Gr         030T   
+22         1252              CA2-P | CA3-Gr | MEC-LII-St         030T   
+23         1387             CA3-Bas | DG-Gr | MEC-LII-St         030T   
+24         1215          CA2-Bas | CA2-WidArbBas | DG-Gr         120D   
+
+    baseline_spectral_radius  enhanced_spectral_radius  \
+0                   0.921381                  0.921381   
+1                 370.754461                370.754461   
+2                 565.244728                565.244728   
+3                  40.604694                 40.604694   
+4                2277.297842               2277.297842   
+5                   0.921381                  0.921381   
+6                   1.195062                  1.195062   
+7                   0.000000                  0.000000   
+8                1688.150222               1688.150222   
+9                 329.750083                329.750083   
+10               1289.649731               1289.649731   
+11               2163.138289               2163.138289   
+12                469.443804                469.443804   
+13                 40.604694                 40.604694   
+14               2163.138289               2163.138289   
+15                 16.333406                 16.312014   
+16               3277.360210               3275.995995   
+17                 41.593536                 41.508368   
+18               2163.138289               2163.138289   
+19                639.864070                639.864070   
+20               1688.150222               1688.150222   
+21                 41.661426                 41.661426   
+22               2163.138289               2163.138289   
+23               1688.150222               1688.150222   
+24                785.095274                974.864600   
+
+    ablated_spectral_radius  enhancement_delta_spectral_radius  \
+0                  0.921381                           0.000000   
+1                370.754461                           0.000000   
+2                565.244728                           0.000000   
+3                 40.604694                           0.000000   
+4               2277.297842                           0.000000   
+5                  0.921381                           0.000000   
+6                  1.195062                           0.000000   
+7                  0.000000                           0.000000   
+8               1688.150222                           0.000000   
+9                329.750083                           0.000000   
+10              1289.649731                           0.000000   
+11              2163.138289                           0.000000   
+12               469.443804                           0.000000   
+13                40.604694                           0.000000   
+14              2163.138289                           0.000000   
+15                16.350482                          -0.021392   
+16              3278.450766                          -1.364216   
+17                41.661426                          -0.085168   
+18              2163.138289                           0.000000   
+19               639.864070                           0.000000   
+20              1688.150222                           0.000000   
+21                41.661426                           0.000000   
+22              2163.138289                           0.000000   
+23              1688.150222                           0.000000   
+24               469.443804                         189.769326   
+
+    ablation_delta_spectral_radius  baseline_resolvent_gain_z1  \
+0                         0.000000                2.386152e+08   
+1                         0.000000                5.824821e+06   
+2                         0.000000                5.426860e+06   
+3                         0.000000                3.952425e+06   
+4                         0.000000                5.072360e+05   
+5                         0.000000                3.936084e+05   
+6                         0.000000                3.877039e+05   
+7                         0.000000                1.725089e+05   
+8                         0.000000                3.194488e+05   
+9                         0.000000                3.194487e+05   
+10                        0.000000                3.194487e+05   
+11                        0.000000                2.749584e+05   
+12                        0.000000                7.285005e+04   
+13                        0.000000                4.855571e+04   
+14                        0.000000                4.401878e+04   
+15                        0.017075                2.595061e+05   
+16                        1.090555                6.567012e+03   
+17                        0.067889                1.313689e+05   
+18                        0.000000                7.027343e+03   
+19                        0.000000                8.297876e+03   
+20                        0.000000                1.964102e+04   
+21                        0.000000                9.375118e+02   
+22                        0.000000                1.798263e+04   
+23                        0.000000                4.853106e+03   
+24                     -315.651470                5.637385e+03   
+
+    enhanced_resolvent_gain_z1  ablated_resolvent_gain_z1  \
+0                 5.368814e+08                  12.719585   
+1                 1.309483e+07                  12.719585   
+2                 1.219862e+07                  12.719585   
+3                 8.875701e+06                  12.719585   
+4                 1.007724e+06                  12.719585   
+5                 6.998377e+05                  12.719585   
+6                 6.861464e+05                  12.719585   
+7                 3.755636e+05                   1.000000   
+8                 4.791733e+05                  12.719585   
+9                 4.791731e+05                  12.719585   
+10                4.791731e+05                  12.719585   
+11                3.790699e+05                  12.719585   
+12                1.638853e+05                   1.000000   
+13                1.145140e+05                   1.000000   
+14                1.043161e+05                   1.000000   
+15                3.166309e+05                  12.719585   
+16                3.573324e+04                   1.000000   
+17                1.057011e+05                  12.719585   
+18                2.702647e+04                   1.000000   
+19                1.882549e+04                   1.000000   
+20                2.946208e+04                   1.000000   
+21                9.271947e+03                   1.000000   
+22                2.573042e+04                   1.000000   
+23                1.083689e+04                   1.000000   
+24                1.087444e+02                   1.000000   
+
+    activation_sensitivity_score  removal_sensitivity_score  
+0                   2.982663e+08               2.386152e+08  
+1                   7.270011e+06               5.824808e+06  
+2                   6.771755e+06               5.426847e+06  
+3                   4.923276e+06               3.952412e+06  
+4                   5.004875e+05               5.072233e+05  
+5                   3.062293e+05               3.935957e+05  
+6                   2.984424e+05               3.876912e+05  
+7                   2.030546e+05               1.725079e+05  
+8                   1.597245e+05               3.194361e+05  
+9                   1.597244e+05               3.194360e+05  
+10                  1.597244e+05               3.194360e+05  
+11                  1.041115e+05               2.749457e+05  
+12                  9.103529e+04               7.284905e+04  
+13                  6.595827e+04               4.855471e+04  
+14                  6.029734e+04               4.401778e+04  
+15                  5.712488e+04               2.594934e+05  
+16                  2.916759e+04               6.567103e+03  
+17                  2.566787e+04               1.313563e+05  
+18                  1.999913e+04               7.026343e+03  
+19                  1.052762e+04               8.296876e+03  
+20                  9.821058e+03               1.964002e+04  
+21                  8.334435e+03               9.365118e+02  
+22                  7.747785e+03               1.798163e+04  
+23                  5.983781e+03               4.852106e+03  
+24                  5.718410e+03               5.952036e+03  
+
+<Figure size 1500x1000 with 4 Axes>
+CELL 14 [None]
+## Enumerated Schur modes for representative motifs
+
+This printout expands the top-ranked motif into its three Schur modes. Each row lists one mode, its eigenvalue, the dominant cell-type acronym, participation across the three cells, and the amount of upper-triangular coupling that mode receives from the Schur modes later in the pinned diagonal order. (Direction corrected 2026-09-17: blocks are analysed as `[post, pre]`, so row `m` of `T` is drive *into* mode `m`. The column was named `..._out_abs` and described as coupling out of the mode, which is the transpose of what it computes.)
+
+CELL 15 [7]
+TOP_MOTIF_INDEX=int(schur_no.iloc[0].motif_index)
+mode_source,block_preview,mode_table,triangular_T=analysis.enumerate_schur_modes(meta_no,blocks_no,TOP_MOTIF_INDEX,acronym_map=acronym_map)
+print("Representative motif index:",TOP_MOTIF_INDEX)
+print("Full motif:",mode_source.nodes)
+print("Abbreviated motif:"," | ".join([acronym_map[mode_source.node_1],acronym_map[mode_source.node_2],acronym_map[mode_source.node_3]]))
+print("Superpattern letter:",mode_source.superpattern_letter)
+print("3x3 no-self block used for Schur decomposition")
+display(block_preview)
+print("Enumerated Schur modes")
+display(mode_table)
+print("Complex Schur triangular matrix T")
+display(triangular_T)
+
+Representative motif index: 1786
+Full motif: EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LII Stellate
+Abbreviated motif: EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St
+Superpattern letter: O
+3x3 no-self block used for Schur decomposition
+
+
+
+                EC-LI/II-MP  EC-LII/III-PT   MEC-LII-St
+EC-LI/II-MP        0.000000    4216.395704  1179.869599
+EC-LII/III-PT  28854.492388       0.000000   779.069273
+MEC-LII-St     24134.530016    3189.046055     0.000000
+Enumerated Schur modes
+
+
+
+   mode  eigenvalue_real  eigenvalue_imag  eigenvalue_abs  \
+0     1     12928.711678              0.0    12928.711678   
+1     2     -1243.402426              0.0     1243.402426   
+2     3    -11685.309252              0.0    11685.309252   
+
+                   dominant_node dominant_node_acronym  \
+0               MEC LII Stellate            MEC-LII-St   
+1               MEC LII Stellate            MEC-LII-St   
+2  EC LI II Multipolar Pyramidal           EC-LI/II-MP   
+
+   EC-LI/II-MP_participation  EC-LII/III-PT_participation  \
+0                   0.078842                     0.446471   
+1                   0.029386                     0.450774   
+2                   0.891772                     0.102755   
+
+   MEC-LII-St_participation  upper_triangular_coupling_in_abs  
+0                  0.474687                      40573.980521  
+1                  0.519840                       2313.790651  
+2                  0.005473                          0.000000  
+Complex Schur triangular matrix T
+
+
+
+                            mode_1                    mode_2  \
+mode_1  12928.711678+    0.000000j -7811.360892+   0.000000j   
+mode_2      0.000000+    0.000000j -1243.402426+   0.000000j   
+mode_3      0.000000+    0.000000j     0.000000+   0.000000j   
+
+                            mode_3  
+mode_1 -32762.619630+    0.000000j  
+mode_2   2313.790651+    0.000000j  
+mode_3 -11685.309252+    0.000000j  
+CELL 16 [None]
+## Motif-index matrix decomposition
+
+This section treats each enumerated 3-node motif as a single indexed unit. The matrix rows are `motif_index` values and the columns are cell types; a motif places its Schur strength into the three columns for the cell types it contains. Decomposing this motif-index matrix asks which groups of motif occurrences co-vary through shared cell-type composition and Schur strength.
+
+CELL 17 [8]
+motif_index_no=analysis.decompose_motif_index_matrix(
+    schur_no,
+    acronym_map=acronym_map,
+    weight_column=MOTIF_INDEX_MATRIX_WEIGHT,
+    normalize_rows=MOTIF_INDEX_NORMALIZE_ROWS,
+    n_modes=MOTIF_INDEX_N_MODES,
+)
+motif_index_self=analysis.decompose_motif_index_matrix(
+    schur_self,
+    acronym_map=acronym_map,
+    weight_column=MOTIF_INDEX_MATRIX_WEIGHT,
+    normalize_rows=MOTIF_INDEX_NORMALIZE_ROWS,
+    n_modes=MOTIF_INDEX_N_MODES,
+)
+print("without-self motif-index matrix:",motif_index_no["matrix"].shape)
+print("with-self motif-index matrix:",motif_index_self["matrix"].shape)
+display(motif_index_no["matrix"].iloc[:8,:12])
+display(motif_index_no["modes"])
+
+without-self motif-index matrix: (2000, 85)
+with-self motif-index matrix: (2000, 85)
+
+
+
+             CA1 Axo Axonic  CA1 Back Projection  CA1 Basket  CA1 Basket CCK+  \
+motif_index                                                                     
+1786                    0.0                  0.0         0.0              0.0   
+1761                    0.0                  0.0         0.0              0.0   
+1788                    0.0                  0.0         0.0              0.0   
+1782                    0.0                  0.0         0.0              0.0   
+1783                    0.0                  0.0         0.0              0.0   
+1787                    0.0                  0.0         0.0              0.0   
+1784                    0.0                  0.0         0.0              0.0   
+1778                    0.0                  0.0         0.0              0.0   
+
+             CA1 Bistratified  CA1 Horizontal Axo Axonic  \
+motif_index                                                
+1786                      0.0                        0.0   
+1761                      0.0                        0.0   
+1788                      0.0                        0.0   
+1782                      0.0                        0.0   
+1783                      0.0                        0.0   
+1787                      0.0                        0.0   
+1784                      0.0                        0.0   
+1778                      0.0                        0.0   
+
+             CA1 Horizontal Basket  CA1 Ivy  CA1 LMR  CA1 Neurogliaform  \
+motif_index                                                               
+1786                           0.0      0.0      0.0                0.0   
+1761                           0.0      0.0      0.0                0.0   
+1788                           0.0      0.0      0.0                0.0   
+1782                           0.0      0.0      0.0                0.0   
+1783                           0.0      0.0      0.0                0.0   
+1787                           0.0      0.0      0.0                0.0   
+1784                           0.0      0.0      0.0                0.0   
+1778                           0.0      0.0      0.0                0.0   
+
+             CA1 Neurogliaform Projecting  CA1 O LM  
+motif_index                                          
+1786                                  0.0       0.0  
+1761                                  0.0       0.0  
+1788                                  0.0       0.0  
+1782                                  0.0       0.0  
+1783                                  0.0       0.0  
+1787                                  0.0       0.0  
+1784                                  0.0       0.0  
+1778                                  0.0       0.0  
+
+    mode  singular_value  explained_energy_fraction  top_motif_index  \
+0      1    84836.252334                   0.199758             1270   
+1      2    75152.300109                   0.156757             1786   
+2      3    60620.698821                   0.101996             1557   
+3      4    48497.221749                   0.065279              166   
+4      5    32598.382173                   0.029494             1770   
+5      6    31898.809627                   0.028242             1290   
+6      7    29729.575645                   0.024531             1309   
+7      8    25452.040641                   0.017980             1786   
+8      9    24165.705044                   0.016208             1789   
+9     10    22213.144259                   0.013695             1285   
+10    11    21301.837437                   0.012594             1566   
+11    12    20588.066642                   0.011764             1788   
+
+                                top_motif_acronym top_superpattern  \
+0                          CA2-P | CA3-P | CA3c-P              300   
+1        EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St              300   
+2                      DG-AIPRIM | DG-Bas | DG-Gr              210   
+3                  CA1-BackProj | CA3-Bas | CA3-P              210   
+4        EC-LI/II-MP | EC-LI/II-PFan | MEC-LII-St              300   
+5                       CA2-P | DG-AIPRIM | DG-Gr             120C   
+6                        CA2-P | DG-Gr | DG-Mossy             120C   
+7        EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St              300   
+8   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN              300   
+9                       CA2-P | CA3c-P | DG-Mossy             120U   
+10                   DG-AIPRIM | DG-Gr | DG-Mossy              300   
+11     EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP              300   
+
+                                  top_cell_type top_cell_acronym  \
+0                                CA3c Pyramidal           CA3c-P   
+1                 EC LI II Multipolar Pyramidal      EC-LI/II-MP   
+2                                    DG Granule            DG-Gr   
+3                                 CA3 Pyramidal            CA3-P   
+4                 EC LII III Pyramidal Tripolar    EC-LII/III-PT   
+5                                 CA2 Pyramidal            CA2-P   
+6                                     DG AIPRIM        DG-AIPRIM   
+7                              MEC LII Stellate       MEC-LII-St   
+8   MEC LIII Superficial Multipolar Interneuron  MEC-LIII-SupMIN   
+9                                      DG Mossy         DG-Mossy   
+10                                     DG Mossy         DG-Mossy   
+11                   MEC LIII Complex Pyramidal     MEC-LIII-CxP   
+
+    top_motif_score  top_cell_loading  
+0     -14563.157296         -0.688783  
+1      19193.140218          0.780491  
+2     -10568.802157         -0.830368  
+3       6834.893585          0.821139  
+4       8108.280406         -0.648072  
+5      -5769.046659         -0.562673  
+6       6618.482695         -0.650620  
+7      -9520.363156         -0.651336  
+8       8057.939134          0.797965  
+9       3691.169400          0.462478  
+10      3446.971393          0.434238  
+11     -7852.705144         -0.683491  
+CELL 18 [None]
+## Motif-index singular spectrum and mode printout
+
+The singular values summarize how many independent motif-index patterns are needed to explain the matrix. The mode printout lists the motif indices and cell types that contribute most strongly to the leading latent motif-index modes.
+
+CELL 19 [9]
+fig,axes=plt.subplots(1,2,figsize=(13,5),constrained_layout=True)
+for title,result,ax in [("without_self",motif_index_no,axes[0]),("with_self",motif_index_self,axes[1])]:
+    values=result["singular_values"][:MOTIF_INDEX_N_MODES]
+    ax.plot(range(1,len(values)+1),values,marker="o")
+    ax.set(title=f"{title}: motif-index singular spectrum",xlabel="mode",ylabel="singular value")
+plt.show()
+print("Top motif-index contributors, without self-weights")
+display(motif_index_no["motif_participation"].query("mode <= 3 and rank <= 10"))
+print("Top cell loadings, without self-weights")
+display(motif_index_no["cell_loadings"].query("mode <= 3 and rank <= 10"))
+print("Top motif-index contributors, with self-weights")
+display(motif_index_self["motif_participation"].query("mode <= 3 and rank <= 10"))
+print("Top cell loadings, with self-weights")
+display(motif_index_self["cell_loadings"].query("mode <= 3 and rank <= 10"))
+
+
+<Figure size 1300x500 with 2 Axes>
+Top motif-index contributors, without self-weights
+
+
+
+    mode  rank  motif_index                                   motif_acronym  \
+0      1     1         1270                          CA2-P | CA3-P | CA3c-P   
+1      1     2         1279                          CA2-P | CA3c-P | DG-Gr   
+2      1     3         1245                        CA2-P | CA3-Bas | CA3c-P   
+3      1     4         1249                     CA2-P | CA3-BasCCK | CA3c-P   
+4      1     5          159                   CA1-BackProj | CA2-P | CA3c-P   
+5      1     6         1276                      CA2-P | CA3c-P | DG-AIPRIM   
+6      1     7         1285                       CA2-P | CA3c-P | DG-Mossy   
+7      1     8         1208                        CA2-Bas | CA2-P | CA3c-P   
+8      1     9         1260                CA2-P | CA3-MossyFibAss | CA3c-P   
+9      1    10         1263              CA2-P | CA3-MossyFibAss.2 | CA3c-P   
+25     2     1         1786        EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St   
+26     2     2         1761     EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT   
+27     2     3         1788      EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP   
+28     2     4         1782      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP   
+29     2     5         1783      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr   
+30     2     6         1787   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP   
+31     2     7         1784  EC-LI/II-MP | EC-LII/III-PT | MEC-LII/III-PMul   
+32     2     8         1778       EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt   
+33     2     9         1791          EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P   
+34     2    10         1780    EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP   
+50     3     1         1557                      DG-AIPRIM | DG-Bas | DG-Gr   
+51     3     2         1569                DG-AIPRIM | DG-Gr | DG-TotMolLay   
+52     3     3         1564                    DG-AIPRIM | DG-Gr | DG-MOLAX   
+53     3     4         1561                      DG-AIPRIM | DG-Gr | DG-HIP   
+54     3     5         1551                    DG-AIPRIM | DG-AxAxo | DG-Gr   
+55     3     6         1568                   DG-AIPRIM | DG-Gr | DG-SemiGr   
+56     3     7         1560                    DG-AIPRIM | DG-Gr | DG-HICAP   
+57     3     8         1562                   DG-AIPRIM | DG-Gr | DG-HIPROM   
+58     3     9         1563                 DG-AIPRIM | DG-Gr | DG-HilEctGr   
+59     3    10         1450             CA3-MossyFibAss | DG-AIPRIM | DG-Gr   
+
+                                                                                                 nodes  \
+0                                                       CA2 Pyramidal | CA3 Pyramidal | CA3c Pyramidal   
+1                                                          CA2 Pyramidal | CA3c Pyramidal | DG Granule   
+2                                                          CA2 Pyramidal | CA3 Basket | CA3c Pyramidal   
+3                                                     CA2 Pyramidal | CA3 Basket CCK+ | CA3c Pyramidal   
+4                                                 CA1 Back Projection | CA2 Pyramidal | CA3c Pyramidal   
+5                                                           CA2 Pyramidal | CA3c Pyramidal | DG AIPRIM   
+6                                                            CA2 Pyramidal | CA3c Pyramidal | DG Mossy   
+7                                                          CA2 Basket | CA2 Pyramidal | CA3c Pyramidal   
+8                                          CA2 Pyramidal | CA3 Mossy Fiber Associated | CA3c Pyramidal   
+9                                    CA2 Pyramidal | CA3 Mossy Fiber Associated ORDEN | CA3c Pyramidal   
+25                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LII Stellate   
+26              EC LI II Multipolar Pyramidal | EC LI II Pyramidal Fan | EC LII III Pyramidal Tripolar   
+27          EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal   
+28          EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Complex Pyramidal   
+29       EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Multipolar Principal   
+30  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal   
+31     EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LII III Pyramidal Multiform   
+32          EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal Stellate   
+33                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Pyramidal   
+34         EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII V Bipolar Pyramidal   
+50                                                                  DG AIPRIM | DG Basket | DG Granule   
+51                                                   DG AIPRIM | DG Granule | DG Total Molecular Layer   
+52                                                                   DG AIPRIM | DG Granule | DG MOLAX   
+53                                                                    DG AIPRIM | DG Granule | DG HIPP   
+54                                                              DG AIPRIM | DG Axo Axonic | DG Granule   
+55                                                       DG AIPRIM | DG Granule | DG Semilunar Granule   
+56                                                                   DG AIPRIM | DG Granule | DG HICAP   
+57                                                                  DG AIPRIM | DG Granule | DG HIPROM   
+58                                                   DG AIPRIM | DG Granule | DG Hilar Ectopic Granule   
+59                                                 CA3 Mossy Fiber Associated | DG AIPRIM | DG Granule   
+
+   superpattern   motif_score  abs_motif_score  spectral_radius  
+0           300 -14563.157296     14563.157296      9640.176514  
+1           210 -12917.004511     12917.004511      8553.467497  
+2           210 -10996.870482     10996.870482      7903.402840  
+3           210 -10564.002019     10564.002019      7605.418037  
+4           210 -10535.664256     10535.664256      7388.741455  
+5          120U -10492.718957     10492.718957      7350.753723  
+6          120U -10371.761608     10371.761608      7350.753723  
+7           210 -10277.656115     10277.656115      7413.308068  
+8           210 -10227.981683     10227.981683      7357.088528  
+9           210 -10225.259240     10225.259240      7355.114672  
+25          300  19193.140218     19193.140218     12928.711678  
+26          300  17700.346481     17700.346481     12288.779734  
+27          300  16414.539907     16414.539907     11573.202503  
+28          300  15889.285824     15889.285824     11385.888868  
+29          300  15846.428553     15846.428553     11341.409241  
+30          300  15664.930828     15664.930828     11230.615277  
+31          300  15596.206456     15596.206456     11199.570851  
+32          210  15426.023956     15426.023956     11130.070357  
+33          300  15416.142602     15416.142602     11101.105847  
+34          210  15341.826769     15341.826769     11077.004384  
+50          210 -10568.802157     10568.802157      7797.874412  
+51          300 -10474.774089     10474.774089      7735.798692  
+52          300 -10373.691978     10373.691978      7691.731460  
+53          300  -9790.691176      9790.691176      7406.664864  
+54          210  -9780.072179      9780.072179      7384.289415  
+55          210  -9527.087216      9527.087216      7264.591188  
+56          300  -9522.288381      9522.288381      7245.776800  
+57          300  -9453.109202      9453.109202      7213.703263  
+58          210  -9452.185708      9452.185708      7213.358143  
+59         120C  -9445.886916      9445.886916      7213.185529  
+Top cell loadings, without self-weights
+
+
+
+    mode  rank                                    cell_type cell_type_acronym  \
+0      1     1                               CA3c Pyramidal            CA3c-P   
+1      1     2                                CA2 Pyramidal             CA2-P   
+2      1     3                                CA3 Pyramidal             CA3-P   
+3      1     4                                   DG Granule             DG-Gr   
+4      1     5                                    DG AIPRIM         DG-AIPRIM   
+5      1     6                          CA1 Back Projection      CA1-BackProj   
+6      1     7                                     DG Mossy          DG-Mossy   
+7      1     8                        CA2 Wide Arbor Basket     CA2-WidArbBas   
+8      1     9                                   CA3 Basket           CA3-Bas   
+9      1    10                                CA1 Pyramidal             CA1-P   
+25     2     1                EC LI II Multipolar Pyramidal       EC-LI/II-MP   
+26     2     2                EC LII III Pyramidal Tripolar     EC-LII/III-PT   
+27     2     3                             MEC LII Stellate        MEC-LII-St   
+28     2     4                       EC LI II Pyramidal Fan     EC-LI/II-PFan   
+29     2     5  MEC LIII Superficial Multipolar Interneuron   MEC-LIII-SupMIN   
+30     2     6                   MEC LIII Complex Pyramidal      MEC-LIII-CxP   
+31     2     7                LEC LIII Multipolar Principal      LEC-LIII-MPr   
+32     2     8                   LEC LIII Complex Pyramidal      LEC-LIII-CxP   
+33     2     9           MEC LIII Bipolar Complex Pyramidal   MEC-LIII-BipCxP   
+34     2    10              MEC LII III Pyramidal Multiform  MEC-LII/III-PMul   
+50     3     1                                   DG Granule             DG-Gr   
+51     3     2                                    DG AIPRIM         DG-AIPRIM   
+52     3     3                                     DG Mossy          DG-Mossy   
+53     3     4                                CA2 Pyramidal             CA2-P   
+54     3     5                                    DG Basket            DG-Bas   
+55     3     6                     DG Total Molecular Layer      DG-TotMolLay   
+56     3     7                                     DG MOLAX          DG-MOLAX   
+57     3     8                                CA3 Pyramidal             CA3-P   
+58     3     9                               CA3c Pyramidal            CA3c-P   
+59     3    10                                DG Axo Axonic          DG-AxAxo   
+
+    cell_loading  abs_cell_loading  
+0      -0.688783          0.688783  
+1      -0.682247          0.682247  
+2      -0.139644          0.139644  
+3      -0.139119          0.139119  
+4      -0.056405          0.056405  
+5      -0.054878          0.054878  
+6      -0.039950          0.039950  
+7      -0.036240          0.036240  
+8      -0.020380          0.020380  
+9      -0.019830          0.019830  
+25      0.780491          0.780491  
+26      0.557818          0.557818  
+27      0.146227          0.146227  
+28      0.102057          0.102057  
+29      0.087291          0.087291  
+30      0.080013          0.080013  
+31      0.058909          0.058909  
+32      0.057215          0.057215  
+33      0.056532          0.056532  
+34      0.054262          0.054262  
+50     -0.830368          0.830368  
+51     -0.441280          0.441280  
+52     -0.201002          0.201002  
+53      0.150739          0.150739  
+54     -0.083696          0.083696  
+55     -0.082417          0.082417  
+56     -0.077033          0.077033  
+57      0.069154          0.069154  
+58      0.063479          0.063479  
+59     -0.052796          0.052796  
+Top motif-index contributors, with self-weights
+
+
+
+    mode  rank  motif_index                                    motif_acronym  \
+0      1     1         1786         EC-LI/II-MP | EC-LII/III-PT | MEC-LII-St   
+1      1     2         1761      EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT   
+2      1     3         1788       EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP   
+3      1     4         1783       EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr   
+4      1     5         1782       EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP   
+5      1     6         1787    EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP   
+6      1     7         1784   EC-LI/II-MP | EC-LII/III-PT | MEC-LII/III-PMul   
+7      1     8         1777          EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P   
+8      1     9         1779         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St   
+9      1    10         1790  EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupTriIN   
+25     2     1         1270                           CA2-P | CA3-P | CA3c-P   
+26     2     2         1279                           CA2-P | CA3c-P | DG-Gr   
+27     2     3         1044                           CA1-P | CA2-P | CA3c-P   
+28     2     4         1276                       CA2-P | CA3c-P | DG-AIPRIM   
+29     2     5          918                   CA1-PerPatAss | CA2-P | CA3c-P   
+30     2     6         1194                      CA1-TriLam | CA2-P | CA3c-P   
+31     2     7          790                        CA1-ORLM | CA2-P | CA3c-P   
+32     2     8         1000                 CA1-PerPatAss.2 | CA2-P | CA3c-P   
+33     2     9         1224                          CA2-Bi | CA2-P | CA3c-P   
+34     2    10          282                         CA1-Bas | CA2-P | CA3c-P   
+50     3     1         1781         EC-LI/II-MP | EC-LII/III-PT | EC-LV-DeeP   
+51     3     2         1785       EC-LI/II-MP | EC-LII/III-PT | MEC-LII-OblP   
+52     3     3         1780     EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP   
+53     3     4         1791           EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P   
+54     3     5         1792        EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP   
+55     3     6         1789    EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN   
+56     3     7         1778        EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt   
+57     3     8         1779         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St   
+58     3     9         1761      EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT   
+59     3    10         1777          EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P   
+
+                                                                                                          nodes  \
+0                              EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LII Stellate   
+1                        EC LI II Multipolar Pyramidal | EC LI II Pyramidal Fan | EC LII III Pyramidal Tripolar   
+2                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal   
+3                 EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Multipolar Principal   
+4                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Complex Pyramidal   
+5            EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal   
+6               EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LII III Pyramidal Multiform   
+7                             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal   
+8                              EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Stellate   
+9   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Trilayered Interneuron   
+25                                                               CA2 Pyramidal | CA3 Pyramidal | CA3c Pyramidal   
+26                                                                  CA2 Pyramidal | CA3c Pyramidal | DG Granule   
+27                                                               CA1 Pyramidal | CA2 Pyramidal | CA3c Pyramidal   
+28                                                                   CA2 Pyramidal | CA3c Pyramidal | DG AIPRIM   
+29                                               CA1 Perforant Path Associated | CA2 Pyramidal | CA3c Pyramidal   
+30                                                              CA1 Trilaminar | CA2 Pyramidal | CA3c Pyramidal   
+31                                                                   CA1 OR LM | CA2 Pyramidal | CA3c Pyramidal   
+32                                         CA1 Perforant Path Associated QuadD | CA2 Pyramidal | CA3c Pyramidal   
+33                                                            CA2 Bistratified | CA2 Pyramidal | CA3c Pyramidal   
+34                                                                  CA1 Basket | CA2 Pyramidal | CA3c Pyramidal   
+50                         EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LV Deep Pyramidal   
+51                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LII Oblique Pyramidal   
+52                  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII V Bipolar Pyramidal   
+53                             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Pyramidal   
+54                 EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Superficial Pyramidal   
+55  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Multipolar Interneuron   
+56                   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal Stellate   
+57                             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Stellate   
+58                       EC LI II Multipolar Pyramidal | EC LI II Pyramidal Fan | EC LII III Pyramidal Tripolar   
+59                            EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal   
+
+   superpattern   motif_score  abs_motif_score  spectral_radius  
+0           300 -29900.512240     29900.512240     25114.365994  
+1           300 -29187.209020     29187.209020     24736.624557  
+2           300 -28897.900271     28897.900271     24266.728801  
+3           300 -28499.174661     28499.174661     24117.000851  
+4           300 -28499.058564     28499.058564     24123.089526  
+5           300 -28408.911762     28408.911762     24048.911802  
+6           300 -28359.693928     28359.693928     24017.422377  
+7           210 -28068.552133     28068.552133     23921.149825  
+8           210 -27945.425733     27945.425733     23932.922348  
+9           300 -27856.887463     27856.887463     23778.629268  
+25          300 -19108.765852     19108.765852     11514.588855  
+26          210 -13053.743506     13053.743506      9774.584903  
+27         120U -11501.643328     11501.643328      8791.607496  
+28         120U -11429.747337     11429.747337      8791.607496  
+29         120U -11429.577936     11429.577936      8791.607496  
+30         120U -11398.712808     11398.712808      8791.607496  
+31         120U -11394.531142     11394.531142      8791.607496  
+32         120U -11390.704588     11390.704588      8791.607496  
+33          210 -11380.184311     11380.184311      8769.621439  
+34         120U -11359.965823     11359.965823      8791.607496  
+50         120U -21422.854003     21422.854003     23917.986360  
+51          210 -20938.649710     20938.649710     23919.415896  
+52          210 -20884.880233     20884.880233     23934.115080  
+53          300 -20529.941726     20529.941726     23960.181092  
+54          300 -20487.760746     20487.760746     23920.967470  
+55          300 -20182.273675     20182.273675     23233.596731  
+56          210 -20167.002536     20167.002536     23952.731522  
+57          210 -19993.473817     19993.473817     23932.922348  
+58          300 -19958.847243     19958.847243     24736.624557  
+59          210 -19703.576232     19703.576232     23921.149825  
+Top cell loadings, with self-weights
+
+
+
+    mode  rank                           cell_type cell_type_acronym  \
+0      1     1       EC LI II Multipolar Pyramidal       EC-LI/II-MP   
+1      1     2       EC LII III Pyramidal Tripolar     EC-LII/III-PT   
+2      1     3          MEC LIII Complex Pyramidal      MEC-LIII-CxP   
+3      1     4                    MEC LII Stellate        MEC-LII-St   
+4      1     5       LEC LIII Multipolar Principal      LEC-LIII-MPr   
+5      1     6          LEC LIII Complex Pyramidal      LEC-LIII-CxP   
+6      1     7  MEC LIII Bipolar Complex Pyramidal   MEC-LIII-BipCxP   
+7      1     8     MEC LII III Pyramidal Multiform  MEC-LII/III-PMul   
+8      1     9              EC LI II Pyramidal Fan     EC-LI/II-PFan   
+9      1    10                   EC LIII Pyramidal         EC-LIII-P   
+25     2     1                       CA2 Pyramidal             CA2-P   
+26     2     2                      CA3c Pyramidal            CA3c-P   
+27     2     3                       CA3 Pyramidal             CA3-P   
+28     2     4                          DG Granule             DG-Gr   
+29     2     5                 CA1 Back Projection      CA1-BackProj   
+30     2     6                       CA1 Pyramidal             CA1-P   
+31     2     7                           DG AIPRIM         DG-AIPRIM   
+32     2     8       CA1 Perforant Path Associated     CA1-PerPatAss   
+33     2     9                    CA2 Bistratified            CA2-Bi   
+34     2    10                      CA1 Trilaminar        CA1-TriLam   
+50     3     1       EC LII III Pyramidal Tripolar     EC-LII/III-PT   
+51     3     2          MEC LIII Complex Pyramidal      MEC-LIII-CxP   
+52     3     3                    MEC LII Stellate        MEC-LII-St   
+53     3     4  MEC LIII Bipolar Complex Pyramidal   MEC-LIII-BipCxP   
+54     3     5     MEC LII III Pyramidal Multiform  MEC-LII/III-PMul   
+55     3     6       LEC LIII Multipolar Principal      LEC-LIII-MPr   
+56     3     7          LEC LIII Complex Pyramidal      LEC-LIII-CxP   
+57     3     8              EC LI II Pyramidal Fan     EC-LI/II-PFan   
+58     3     9       EC LI II Multipolar Pyramidal       EC-LI/II-MP   
+59     3    10                   EC LIII Pyramidal         EC-LIII-P   
+
+    cell_loading  abs_cell_loading  
+0      -0.901617          0.901617  
+1      -0.172871          0.172871  
+2      -0.116357          0.116357  
+3      -0.116086          0.116086  
+4      -0.107217          0.107217  
+5      -0.106914          0.106914  
+6      -0.106810          0.106810  
+7      -0.106309          0.106309  
+8      -0.105431          0.105431  
+9      -0.098890          0.098890  
+25     -0.688279          0.688279  
+26     -0.573624          0.573624  
+27     -0.397624          0.397624  
+28     -0.073575          0.073575  
+29     -0.054805          0.054805  
+30     -0.046350          0.046350  
+31     -0.038172          0.038172  
+32     -0.038152          0.038152  
+33     -0.035779          0.035779  
+34     -0.034642          0.034642  
+50     -0.956385          0.956385  
+51      0.131299          0.131299  
+52      0.104452          0.104452  
+53      0.089708          0.089708  
+54      0.089389          0.089389  
+55      0.086069          0.086069  
+56      0.082228          0.082228  
+57      0.078922          0.078922  
+58      0.070609          0.070609  
+59      0.062088          0.062088  
+CELL 20 [None]
+## Superpattern-level rankings
+
+These summaries aggregate the occurrence-level decompositions by Rees superpattern. High mean spectral radius indicates motif classes with strong local modes; high Schur off-diagonal norm or departure ratio indicates motifs whose local influence may depend on directional, non-normal mode coupling rather than eigenvalues alone.
+CELL 21 [10]
+summary=pd.concat([analysis.summarize_by_superpattern(schur_no),analysis.summarize_by_superpattern(schur_self)],ignore_index=True)
+display(summary)
+fig,axes=plt.subplots(1,2,figsize=(14,5))
+for scenario,ax in zip(["without_self","with_self"],axes):
+    plot=summary[summary.scenario==scenario].sort_values("mean_spectral_radius")
+    ax.barh(plot.superpattern,plot.mean_spectral_radius)
+    ax.set(title=f"{scenario}: mean Schur spectral radius",xlabel="mean spectral radius",ylabel="superpattern")
+fig.tight_layout(); plt.show()
+
+        scenario superpattern superpattern_letter  canonical_motif_id  \
+0   without_self          300                   O                  63   
+1   without_self          210                   N                  31   
+2   without_self         120U                   L                  23   
+3   without_self         120C                   M                  27   
+4   without_self          201                   J                  15   
+5   without_self         030C                   I                  25   
+6   without_self         120D                   K                  30   
+7   without_self         030T                   H                  21   
+8      with_self          201                   J                  15   
+9      with_self          300                   O                  63   
+10     with_self          210                   N                  31   
+11     with_self         120U                   L                  23   
+12     with_self         030C                   I                  25   
+13     with_self         120C                   M                  27   
+14     with_self         120D                   K                  30   
+15     with_self         030T                   H                  21   
+
+    occurrence_count  mean_spectral_radius  max_spectral_radius  \
+0                232          2.608169e+03         1.292871e+04   
+1                363          2.441693e+03         1.113007e+04   
+2                283          2.209310e+03         1.103005e+04   
+3                 93          1.977103e+03         7.350875e+03   
+4                 96          1.618277e+03         7.355462e+03   
+5                  4          5.766402e+02         1.535944e+03   
+6                395          5.421746e+02         7.213181e+03   
+7                534          2.025073e-15         2.485657e-13   
+8                 96          6.863922e+03         1.997207e+04   
+9                232          6.759077e+03         2.511437e+04   
+10               363          5.117045e+03         2.395273e+04   
+11               283          4.658310e+03         2.391799e+04   
+12                 4          2.891595e+03         3.278450e+03   
+13                93          2.735744e+03         8.791507e+03   
+14               395          2.238791e+03         1.829608e+04   
+15               534          1.922511e+03         1.829608e+04   
+
+    mean_schur_offdiag_norm  max_schur_offdiag_norm  mean_departure_ratio  \
+0              49402.293403            4.107462e+05              0.978657   
+1              57590.275265            1.238228e+06              0.985840   
+2             122527.110791            1.238577e+06              0.990081   
+3              91923.152782            1.227468e+06              0.990348   
+4              23993.056302            4.084758e+05              0.969137   
+5              49022.323923            5.893504e+04              0.999680   
+6             176689.653960            1.240563e+06              0.999552   
+7             209583.044989            1.243237e+06              1.000000   
+8              24046.891061            4.085393e+05              0.865828   
+9              49532.096120            4.108046e+05              0.936429   
+10             57661.887932            1.238235e+06              0.961859   
+11            122539.317942            1.238577e+06              0.971335   
+12             49034.481165            5.897160e+04              0.997796   
+13             91966.357291            1.227470e+06              0.984526   
+14            176698.461608            1.240563e+06              0.996515   
+15            209583.044989            1.243237e+06              0.997617   
+
+    max_departure_ratio  mean_dominant_participation  
+0              0.999999                     0.896217  
+1              0.999999                     0.908350  
+2              1.000000                     0.903437  
+3              1.000000                     0.963541  
+4              0.999948                     0.874120  
+5              1.000000                     0.925466  
+6              1.000000                     0.926526  
+7              1.000000                     1.000000  
+8              0.999009                     0.756911  
+9              0.999984                     0.792671  
+10             0.999994                     0.829307  
+11             1.000000                     0.880197  
+12             0.998921                     0.995196  
+13             1.000000                     0.899678  
+14             1.000000                     0.920445  
+15             1.000000                     0.916811  
+
+<Figure size 1400x500 with 2 Axes>
+CELL 22 [None]
+## Self-weight sensitivity
+
+This paired comparison aligns the same motif occurrence under no-self and with-self assumptions. Large changes identify motif subnetworks where diagonal self-weights materially change the local Schur spectrum or the degree of non-normal coupling.
+CELL 23 [11]
+comparison=analysis.compare_self_scenarios(schur_no,schur_self)
+display(comparison.head(25)[["motif_acronym_without_self","superpattern","spectral_radius_without_self","spectral_radius_with_self","spectral_radius_change_from_self","schur_offdiag_norm_without_self","schur_offdiag_norm_with_self","schur_offdiag_change_from_self"]])
+fig,axes=plt.subplots(1,2,figsize=(14,5))
+axes[0].hist(comparison.spectral_radius_change_from_self,bins=80)
+axes[0].set(title="Self-weight effect on motif Schur radius",xlabel="with-self minus no-self",ylabel="motif count")
+axes[1].hist(comparison.departure_ratio_change_from_self,bins=80)
+axes[1].set(title="Self-weight effect on Schur departure ratio",xlabel="with-self minus no-self",ylabel="motif count")
+fig.tight_layout(); plt.show()
+
+
+                           motif_acronym_without_self superpattern  \
+0            EC-LI/II-MP | EC-LIII-PSt | MEC-LII-OblP         030T   
+1                EC-LI/II-MP | EC-LIII-P | EC-LV-DeeP         030T   
+2             EC-LI/II-MP | EC-LIII-St | MEC-LII-OblP         030T   
+3              EC-LI/II-MP | EC-LIII-P | MEC-LII-OblP         030T   
+4                EC-LI/II-MP | EC-LIII-P | EC-LIII-St         120D   
+5           EC-LI/II-MP | EC-LIII-St | EC-LIII/V-BipP         120D   
+6            EC-LI/II-MP | EC-LIII-P | EC-LIII/V-BipP         120D   
+7               EC-LI/II-MP | EC-LIII-P | EC-LIII-PSt         120D   
+8              EC-LI/II-MP | EC-LIII-PSt | EC-LIII-St         120D   
+9              EC-LI/II-MP | EC-LIII-St | MEC-LV-SupP          210   
+10              EC-LI/II-MP | EC-LIII-P | MEC-LV-SupP          210   
+11            EC-LI/II-MP | EC-LIII-PSt | MEC-LV-SupP          210   
+12           EC-LI/II-MP | MEC-LII-OblP | MEC-LV-SupP          210   
+13     EC-LI/II-MP | LEC-LIII-CxP | MEC-LIII-SupTriIN          201   
+14               EC-LI/II-MP | EC-LIII-PSt | MEC-LV-P         120U   
+15              EC-LI/II-MP | MEC-LII-OblP | MEC-LV-P         120U   
+16                EC-LI/II-MP | EC-LIII-St | MEC-LV-P         120U   
+17                 EC-LI/II-MP | EC-LIII-P | MEC-LV-P          210   
+18     EC-LI/II-MP | LEC-LIII-MPr | MEC-LIII-SupTriIN          201   
+19  EC-LI/II-MP | MEC-LIII-BipCxP | MEC-LIII-SupTriIN          300   
+20        EC-LI/II-MP | EC-LV-DeeP | MEC-LII/III-PMul         120U   
+21         EC-LI/II-MP | EC-LIII-P | MEC-LII/III-PMul          210   
+22      EC-LI/II-MP | MEC-LII/III-PMul | MEC-LII-OblP          210   
+23         EC-LI/II-MP | MEC-LII/III-PMul | MEC-LV-MP          201   
+24        EC-LI/II-MP | EC-LIII-St | MEC-LII/III-PMul          210   
+
+    spectral_radius_without_self  spectral_radius_with_self  \
+0                       0.000000               18296.078460   
+1                       0.000000               18296.078460   
+2                       0.000000               18296.078460   
+3                       0.000000               18296.078460   
+4                      32.475295               18296.078460   
+5                      76.324023               18296.078460   
+6                     102.429618               18296.078460   
+7                     115.687190               18296.078460   
+8                     143.349222               18296.078460   
+9                     315.855498               18298.905616   
+10                    323.413958               18298.911280   
+11                    384.363270               18298.969793   
+12                    414.791870               18299.004215   
+13                    767.290964               18338.855875   
+14                    962.322605               18348.154572   
+15                    962.322605               18348.154572   
+16                    962.322605               18348.154572   
+17                   1022.969138               18348.527924   
+18                   1125.096742               18373.331925   
+19                   1048.487411               18284.599627   
+20                   1490.169057               18418.689966   
+21                   1500.431532               18418.821076   
+22                   1504.885654               18418.862047   
+23                   1511.809561               18418.713951   
+24                   1535.042709               18419.277531   
+
+    spectral_radius_change_from_self  schur_offdiag_norm_without_self  \
+0                       18296.078460                     24575.367787   
+1                       18296.078460                     24228.311197   
+2                       18296.078460                     33438.861200   
+3                       18296.078460                     28910.491238   
+4                       18263.603165                     37953.787743   
+5                       18219.754437                     30029.011919   
+6                       18193.648842                     24887.154954   
+7                       18180.391270                     30435.372027   
+8                       18152.729238                     34765.438976   
+9                       17983.050118                     29372.665721   
+10                      17975.497322                     24091.439262   
+11                      17914.606523                     18665.740326   
+12                      17884.212345                     16058.736393   
+13                      17571.564910                     32725.219876   
+14                      17385.831967                     18734.337259   
+15                      17385.831967                     16144.091307   
+16                      17385.831967                     29413.857829   
+17                      17325.558786                     24141.604435   
+18                      17248.235183                     29277.431244   
+19                      17236.112216                     41438.499243   
+20                      16928.520909                     21470.269071   
+21                      16918.389544                     32126.251461   
+22                      16913.976393                     26641.743510   
+23                      16906.904390                     21294.584357   
+24                      16884.234822                     36255.159904   
+
+    schur_offdiag_norm_with_self  schur_offdiag_change_from_self  
+0                   24575.367787                    7.275958e-12  
+1                   24228.311197                   -3.637979e-12  
+2                   33438.861200                   -7.275958e-12  
+3                   28910.491238                   -1.091394e-11  
+4                   37953.787743                    1.455192e-11  
+5                   30029.011919                   -2.910383e-11  
+6                   24887.154954                    0.000000e+00  
+7                   30435.372027                   -1.091394e-11  
+8                   34765.438976                   -7.275958e-12  
+9                   29374.277239                    1.611518e+00  
+10                  24093.702396                    2.263135e+00  
+11                  18671.829686                    6.089360e+00  
+12                  16067.856434                    9.120041e+00  
+13                  32724.853227                   -3.666493e-01  
+14                  18734.337259                    3.637979e-12  
+15                  16144.091307                   -1.091394e-11  
+16                  29413.857829                   -2.546585e-11  
+17                  24141.604435                    3.637979e-12  
+18                  29274.046915                   -3.384329e+00  
+19                  41480.935637                    4.243639e+01  
+20                  21470.269071                    3.637979e-12  
+21                  32126.251461                    0.000000e+00  
+22                  26641.743510                    1.818989e-11  
+23                  21294.584357                   -1.818989e-11  
+24                  36255.159904                    1.455192e-11  
+
+<Figure size 1400x500 with 2 Axes>
+CELL 24 [None]
+## Cell-type pathways emphasized by Schur modes
+
+This section asks which cell types repeatedly appear in the strongest motif Schur modes. Repeated dominant Schur-node appearances suggest candidate local pathway junctions, especially when those same cells were also highlighted by Green's influence or pathway consensus analyses.
+CELL 25 [12]
+cells_no=analysis.summarize_cells(schur_no,top_n=500)
+cells_self=analysis.summarize_cells(schur_self,top_n=500)
+cells_no.insert(1,"cell_type_acronym",cells_no.cell_type.map(acronym_map).fillna(cells_no.cell_type))
+cells_self.insert(1,"cell_type_acronym",cells_self.cell_type.map(acronym_map).fillna(cells_self.cell_type))
+print("Top cells without self-weights"); display(cells_no.head(25))
+print("Top cells with self-weights"); display(cells_self.head(25))
+
+Top cells without self-weights
+
+
+
+                                      cell_type cell_type_acronym  \
+0                                CA3c Pyramidal            CA3c-P   
+1                                    DG Granule             DG-Gr   
+2                                 CA3 Pyramidal             CA3-P   
+3                           CA1 Back Projection      CA1-BackProj   
+4   MEC LIII Superficial Multipolar Interneuron   MEC-LIII-SupMIN   
+5                 EC LI II Multipolar Pyramidal       EC-LI/II-MP   
+6                         CA2 Wide Arbor Basket     CA2-WidArbBas   
+7                                     DG AIPRIM         DG-AIPRIM   
+8                                     DG Basket            DG-Bas   
+9                                 CA2 Pyramidal             CA2-P   
+10           MEC LIII Bipolar Complex Pyramidal   MEC-LIII-BipCxP   
+11                             MEC LII Stellate        MEC-LII-St   
+12                     DG Total Molecular Layer      DG-TotMolLay   
+13                EC LII III Pyramidal Tripolar     EC-LII/III-PT   
+14                                CA1 Pyramidal             CA1-P   
+15                                   CA3 Basket           CA3-Bas   
+16                                     DG Mossy          DG-Mossy   
+17                   MEC LIII Complex Pyramidal      MEC-LIII-CxP   
+18              MEC LII III Pyramidal Multiform  MEC-LII/III-PMul   
+19                   LEC LIII Complex Pyramidal      LEC-LIII-CxP   
+20                               CA1 Trilaminar        CA1-TriLam   
+21                LEC LIII Multipolar Principal      LEC-LIII-MPr   
+22                              CA3 Basket CCK+        CA3-BasCCK   
+23                             EC LIII Stellate        EC-LIII-St   
+24                                     DG MOLAX          DG-MOLAX   
+
+    top_motif_mentions  dominant_schur_mentions  
+0                  121                       61  
+1                  123                       46  
+2                  113                       38  
+3                   50                       31  
+4                   47                       29  
+5                  117                       27  
+6                   40                       20  
+7                   35                       19  
+8                   25                       16  
+9                  104                       15  
+10                  19                       15  
+11                  40                       14  
+12                  25                       13  
+13                  26                       11  
+14                  22                       11  
+15                  21                       10  
+16                  27                        9  
+17                  36                        8  
+18                  12                        8  
+19                  17                        7  
+20                  17                        6  
+21                  17                        6  
+22                  16                        6  
+23                  11                        6  
+24                  25                        5  
+Top cells with self-weights
+
+
+
+                                      cell_type  cell_type_acronym  \
+0                                 CA2 Pyramidal              CA2-P   
+1                 EC LI II Multipolar Pyramidal        EC-LI/II-MP   
+2                 EC LII III Pyramidal Tripolar      EC-LII/III-PT   
+3                              MEC LII Stellate         MEC-LII-St   
+4                           CA1 Back Projection       CA1-BackProj   
+5                                    DG Granule              DG-Gr   
+6   MEC LIII Superficial Multipolar Interneuron    MEC-LIII-SupMIN   
+7            MEC LIII Bipolar Complex Pyramidal    MEC-LIII-BipCxP   
+8               MEC LII III Pyramidal Multiform   MEC-LII/III-PMul   
+9                        EC LI II Pyramidal Fan      EC-LI/II-PFan   
+10                             EC LIII Stellate         EC-LIII-St   
+11                   MEC LIII Complex Pyramidal       MEC-LIII-CxP   
+12  MEC LIII Superficial Trilayered Interneuron  MEC-LIII-SupTriIN   
+13                            EC LIII Pyramidal          EC-LIII-P   
+14                               CA1 Trilaminar         CA1-TriLam   
+15                                CA3 Pyramidal              CA3-P   
+16                   EC LIII Pyramidal Stellate        EC-LIII-PSt   
+17                                    CA1 OR LM           CA1-ORLM   
+18                                    DG AIPRIM          DG-AIPRIM   
+19                                     DG Mossy           DG-Mossy   
+20                           CA1 Recurrent O LM         CA1-RecOLM   
+21          CA1 Perforant Path Associated QuadD    CA1-PerPatAss.2   
+22                             MEC LV Pyramidal           MEC-LV-P   
+23                  EC LIII V Bipolar Pyramidal     EC-LIII/V-BipP   
+24                                    CA1 SO SO           CA1-SOSO   
+
+    top_motif_mentions  dominant_schur_mentions  
+0                  100                       38  
+1                  147                       32  
+2                   37                       30  
+3                   34                       27  
+4                   46                       26  
+5                   63                       20  
+6                   94                       17  
+7                   26                       17  
+8                   27                       16  
+9                   34                       15  
+10                  20                       14  
+11                  35                       13  
+12                  23                       13  
+13                  21                       12  
+14                  11                       11  
+15                 157                       10  
+16                  26                       10  
+17                  12                       10  
+18                  23                        9  
+19                  15                        9  
+20                  10                        8  
+21                   8                        8  
+22                  26                        7  
+23                  25                        6  
+24                   7                        6  
+CELL 26 [None]
+## Exported results
+
+The exported tables preserve the occurrence-level Schur modes, superpattern summaries, self-weight sensitivity table, and top-cell rankings for downstream pathway interpretation or follow-up decomposition.
+CELL 27 [13]
+exported=analysis.export_results(OUTPUT_DIR,schur_no,schur_self,summary,comparison,cells_no,cells_self)
+acronyms.to_csv(OUTPUT_DIR/"cell_type_acronym_map.csv",index=False)
+ranked_modes_no.to_csv(OUTPUT_DIR/"ranked_schur_modes_without_self.csv",index=False)
+ranked_modes_self.to_csv(OUTPUT_DIR/"ranked_schur_modes_with_self.csv",index=False)
+perturb_no.to_csv(OUTPUT_DIR/"motif_enhancement_ablation_without_self.csv",index=False)
+perturb_self.to_csv(OUTPUT_DIR/"motif_enhancement_ablation_with_self.csv",index=False)
+motif_index_no["matrix"].to_csv(OUTPUT_DIR/"motif_index_matrix_without_self.csv")
+motif_index_self["matrix"].to_csv(OUTPUT_DIR/"motif_index_matrix_with_self.csv")
+motif_index_no["modes"].to_csv(OUTPUT_DIR/"motif_index_modes_without_self.csv",index=False)
+motif_index_self["modes"].to_csv(OUTPUT_DIR/"motif_index_modes_with_self.csv",index=False)
+motif_index_no["motif_participation"].to_csv(OUTPUT_DIR/"motif_index_participation_without_self.csv",index=False)
+motif_index_self["motif_participation"].to_csv(OUTPUT_DIR/"motif_index_participation_with_self.csv",index=False)
+motif_index_no["cell_loadings"].to_csv(OUTPUT_DIR/"motif_index_cell_loadings_without_self.csv",index=False)
+motif_index_self["cell_loadings"].to_csv(OUTPUT_DIR/"motif_index_cell_loadings_with_self.csv",index=False)
+for path in sorted(OUTPUT_DIR.iterdir()):
+    print(path.resolve())
+
+
+
+
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/cell_type_acronym_map.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_enhancement_ablation_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_enhancement_ablation_without_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_cell_loadings_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_cell_loadings_without_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_matrix_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_matrix_without_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_modes_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_modes_without_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_participation_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_index_participation_without_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_schur_modes_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_schur_modes_without_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_schur_self_weight_comparison.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_schur_superpattern_summary.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_schur_top_cells_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/motif_schur_top_cells_without_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/ranked_schur_modes_with_self.csv
+/sessions/rcw-014rgwc3jmeqrbohxxdvfgoq/mnt/AscoliLab/tarjan_reorder/outputs/motif_schur_decomposition_analysis/ranked_schur_modes_without_self.csv
+
+
+CELL 28 [None]
+## Interpretation guide
+
+A motif with a larger Schur spectral radius has a stronger local recurrent or directional mode after the global spectral-radius scaling already applied upstream. A motif with a larger Schur off-diagonal norm or departure ratio is more non-normal: its local pathways can transiently pass activity through the 3-node block even when eigenvalues alone look modest. Self-weight sensitivity should be interpreted as diagonal terms changing the local mode geometry, not as proof that the motif edges alone caused a global circuit effect.

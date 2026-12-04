@@ -1,0 +1,6 @@
+Rees,DHL class,Topology,Roles 1 / 2 / 3
+M,300,Fully reciprocal triangle,member 1 / member 2 / member 3
+H,120D,Common input into a reciprocal pair,common source / reciprocal member 1 / reciprocal member 2
+E,030T,Feed-forward triangle,source / middle / target
+F,111U,Reciprocal pair with outgoing branch,branching reciprocal member / reciprocal partner / branch target
+D,111D,Reciprocal pair with incoming branch,input-receiving reciprocal member / reciprocal partner / external source

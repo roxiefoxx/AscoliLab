@@ -1,0 +1,990 @@
+CELL 1
+# Layer 0.5: Excitatory–Inhibitory Interface
+**Ascoli Framework — Mapping the E↔I Boundary**
+
+This notebook sits between Layer 0 (pure excitatory scaffold) and Layer 1 (inhibitory modulation).
+Instead of restricting to E→E edges, we examine the **cross-type edges** that form the interface
+between excitatory and inhibitory populations:
+
+- **E→I edges**: excitatory neurons driving inhibitory interneurons (feedforward inhibition recruitment)
+- **I→E edges**: inhibitory neurons projecting onto excitatory targets (modulatory dampening)
+- **I→I edges**: inhibitory neurons projecting onto other inhibitory neurons (disinhibition)
+
+We analyse weighted out-degrees, trace greedy dominant paths through the full signed network,
+and rank the strongest edges by category.
+
+**Convention:** `w_ij[i,j]` = weight of synapse **from** row i **to** column j (pre → post).  
+Positive weights = excitatory; negative weights = inhibitory.
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import warnings
+warnings.filterwarnings('ignore')
+
+# ── Paths ──────────────────────────────────────────────────────────────────
+WEIGHT_MATRIX = 'matrices/w_ij_gaa.csv'
+NEURON_PARAMS  = 'matrices/izhikevich_72_v3.csv'
+CELL 3
+## 1. Load Data & Classify Neurons
+CELL 4
+# Full 72×72 signed weight matrix (rows = pre, cols = post)
+W = pd.read_csv(WEIGHT_MATRIX, index_col=0)
+
+# Neuron metadata with E/I classification
+ei_df = pd.read_csv(NEURON_PARAMS)
+ei_df['E/I'] = ei_df['E/I'].str.upper().str.strip()
+
+# Build E/I lookup for neurons present in the weight matrix
+w_nodes = list(W.index)
+ei_map = ei_df.set_index('Neuron Type')['E/I'].to_dict()
+
+excitatory = [n for n in w_nodes if ei_map.get(n) == 'E']
+inhibitory = [n for n in w_nodes if ei_map.get(n) == 'I']
+missing    = [n for n in w_nodes if n not in ei_map]
+
+print(f'Weight matrix: {W.shape[0]}×{W.shape[1]} neurons')
+print(f'Excitatory in W: {len(excitatory)}')
+print(f'Inhibitory in W: {len(inhibitory)}')
+if missing:
+    print(f'Missing E/I classification: {missing}')
+
+# Population sizes from Izhikevich file
+pop_map = ei_df.set_index('Neuron Type')['Population Size'].to_dict()
+Weight matrix: 72×72 neurons
+Excitatory in W: 27
+Inhibitory in W: 44
+Missing E/I classification: ['MEC LV Multipolar Pyramidal']
+
+
+CELL 5
+## 2. Extract Edge Categories
+
+Partition all non-zero, off-diagonal edges into four categories based on pre/post E/I identity:
+- **E→E**: excitatory scaffold (Layer 0)
+- **E→I**: excitatory drive of inhibitory neurons
+- **I→E**: inhibitory modulation of excitatory neurons
+- **I→I**: mutual inhibition / disinhibition
+CELL 6
+# Build full edge list with category labels
+edge_records = []
+for pre in w_nodes:
+    for post in w_nodes:
+        if pre == post:
+            continue
+        w = W.loc[pre, post]
+        if w != 0:
+            pre_ei  = ei_map.get(pre, '?')
+            post_ei = ei_map.get(post, '?')
+            cat = f'{pre_ei}→{post_ei}'
+            edge_records.append({
+                'pre': pre, 'post': post, 'weight': w,
+                'abs_weight': abs(w),
+                'pre_ei': pre_ei, 'post_ei': post_ei,
+                'category': cat,
+            })
+
+all_edges = pd.DataFrame(edge_records)
+
+print('Edge category counts and weight statistics:')
+print('=' * 80)
+summary = all_edges.groupby('category').agg(
+    count=('weight', 'size'),
+    mean_weight=('weight', 'mean'),
+    min_weight=('weight', 'min'),
+    max_weight=('weight', 'max'),
+    mean_abs=('abs_weight', 'mean'),
+).round(2)
+summary['pct'] = (summary['count'] / summary['count'].sum() * 100).round(1)
+print(summary[['count', 'pct', 'mean_weight', 'min_weight', 'max_weight', 'mean_abs']].to_string())
+
+print(f'\nTotal edges: {len(all_edges)}')
+Edge category counts and weight statistics:
+================================================================================
+          count   pct  mean_weight  min_weight  max_weight   mean_abs
+category                                                             
+?→E          12   1.1      2502.12      336.76     6253.28    2502.12
+?→I           1   0.1      1071.47     1071.47     1071.47    1071.47
+E→?          12   1.1     34698.34     2899.55   183361.25   34698.34
+E→E         268  24.6     68043.50       76.59  2946974.52   68043.50
+E→I         207  19.0    262764.87       53.26  2982732.15  262764.87
+I→E         114  10.4     -2342.92   -30832.19       -0.18    2342.92
+I→I         477  43.7     -1324.67   -31424.09       -0.71    1324.67
+
+Total edges: 1091
+
+
+CELL 7
+# Visualize the edge category distribution
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+cat_colors = {'E→E': '#2ECC71', 'E→I': '#F39C12', 'I→E': '#E74C3C', 'I→I': '#9B59B6'}
+cats = ['E→E', 'E→I', 'I→E', 'I→I']
+counts = [summary.loc[c, 'count'] if c in summary.index else 0 for c in cats]
+colors = [cat_colors[c] for c in cats]
+
+# Bar chart — edge counts
+axes[0].bar(cats, counts, color=colors, edgecolor='white', linewidth=1.5)
+for i, (c, v) in enumerate(zip(cats, counts)):
+    axes[0].text(i, v + 5, f'{v}', ha='center', fontsize=11, fontweight='bold')
+axes[0].set_ylabel('Number of edges', fontsize=11)
+axes[0].set_title('Edge Count by E/I Category', fontsize=12, fontweight='bold')
+axes[0].grid(axis='y', alpha=0.3)
+
+# Box plot — absolute weight distributions per category
+cat_data = [all_edges[all_edges['category'] == c]['abs_weight'].values for c in cats]
+bp = axes[1].boxplot(cat_data, labels=cats, patch_artist=True, showfliers=False)
+for patch, color in zip(bp['boxes'], colors):
+    patch.set_facecolor(color)
+    patch.set_alpha(0.7)
+axes[1].set_yscale('log')
+axes[1].set_ylabel('|weight| (log scale)', fontsize=11)
+axes[1].set_title('Absolute Weight Distribution by Category', fontsize=12, fontweight='bold')
+axes[1].grid(axis='y', alpha=0.3)
+
+plt.suptitle('Layer 0.5 — Edge Category Overview', fontsize=13, fontweight='bold')
+plt.tight_layout()
+plt.savefig('layer0p5_edge_categories.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1400x500 with 2 Axes>
+CELL 8
+## 3. Build the Full Signed Network (All E/I Edge Types)
+
+Unlike Layer 0 which only kept E→E, here we build a graph with **all** non-zero edges,
+preserving the sign. Each edge carries both its raw weight and its E/I category.
+CELL 9
+G_full = nx.DiGraph()
+
+# Add nodes with E/I attribute
+for n in w_nodes:
+    G_full.add_node(n, ei=ei_map.get(n, '?'),
+                    pop=pop_map.get(n, 0))
+
+# Add all non-zero, off-diagonal edges
+for _, row in all_edges.iterrows():
+    G_full.add_edge(row['pre'], row['post'],
+                    weight=row['weight'],
+                    abs_weight=row['abs_weight'],
+                    category=row['category'])
+
+print(f'Full signed graph: {G_full.number_of_nodes()} nodes, {G_full.number_of_edges()} edges')
+print(f'Weakly connected components: {nx.number_weakly_connected_components(G_full)}')
+print(f'Strongly connected components: {nx.number_strongly_connected_components(G_full)}')
+
+# Isolates?
+isolates = list(nx.isolates(G_full))
+if isolates:
+    print(f'Isolated nodes (no connections): {isolates}')
+else:
+    print('No isolated nodes — all neuron types participate in the network.')
+Full signed graph: 72 nodes, 1091 edges
+Weakly connected components: 1
+Strongly connected components: 1
+No isolated nodes — all neuron types participate in the network.
+
+
+CELL 10
+## 4. Weighted Out-Degree & In-Degree by E/I Category
+
+For each neuron type, compute:
+- **Excitatory out-strength**: sum of positive outgoing weights (only for E neurons)
+- **Inhibitory out-strength**: sum of |negative| outgoing weights (only for I neurons)
+- **Mixed in-strength**: total signed incoming weight (positive = net excited; negative = net inhibited)
+- Separate out-strength to E targets vs I targets
+CELL 11
+def region(name):
+    for r in ['DG', 'CA3', 'CA2', 'CA1', 'MEC', 'LEC', 'EC']:
+        if name.startswith(r):
+            return r
+    return 'Other'
+
+# Compute per-node statistics
+node_stats = []
+for n in w_nodes:
+    ei = ei_map.get(n, '?')
+    
+    # Outgoing edges
+    out_edges = [(v, d) for _, v, d in G_full.out_edges(n, data=True)]
+    out_to_E = sum(d['abs_weight'] for v, d in out_edges if ei_map.get(v) == 'E')
+    out_to_I = sum(d['abs_weight'] for v, d in out_edges if ei_map.get(v) == 'I')
+    out_total = sum(d['abs_weight'] for _, d in out_edges)
+    
+    # Incoming edges
+    in_edges = [(u, d) for u, _, d in G_full.in_edges(n, data=True)]
+    in_from_E = sum(d['weight'] for u, d in in_edges if ei_map.get(u) == 'E')
+    in_from_I = sum(d['weight'] for u, d in in_edges if ei_map.get(u) == 'I')
+    in_total_signed = sum(d['weight'] for _, d in in_edges)
+    in_total_abs    = sum(d['abs_weight'] for _, d in in_edges)
+    
+    node_stats.append({
+        'neuron': n,
+        'ei': ei,
+        'region': region(n),
+        'pop': pop_map.get(n, 0),
+        'out_degree': G_full.out_degree(n),
+        'in_degree':  G_full.in_degree(n),
+        'out_strength': out_total,
+        'out_to_E': out_to_E,
+        'out_to_I': out_to_I,
+        'in_strength_abs': in_total_abs,
+        'in_from_E': in_from_E,
+        'in_from_I': in_from_I,
+        'net_input': in_total_signed,
+    })
+
+stats_df = pd.DataFrame(node_stats).set_index('neuron')
+CELL 12
+# ── Top excitatory neurons by total out-strength ──────────────────────────
+exc_stats = stats_df[stats_df['ei'] == 'E'].sort_values('out_strength', ascending=False)
+
+print('Top 15 EXCITATORY neurons by total outgoing synaptic drive (to all targets):')
+print('=' * 100)
+cols = ['region', 'out_strength', 'out_to_E', 'out_to_I', 'out_degree', 'in_degree', 'net_input']
+print(exc_stats[cols].head(15).to_string(float_format=lambda x: f'{x:.2e}'))
+Top 15 EXCITATORY neurons by total outgoing synaptic drive (to all targets):
+====================================================================================================
+                                    region  out_strength  out_to_E  out_to_I  out_degree  in_degree  net_input
+neuron                                                                                                        
+CA3c Pyramidal                         CA3      3.37e+07  5.49e+06  2.82e+07          44         13   4.84e+05
+CA3 Pyramidal                          CA3      1.35e+07  9.84e+05  1.25e+07          34         14   2.90e+05
+DG Granule                              DG      8.60e+06  1.67e+06  6.93e+06          20         20   5.12e+05
+EC LI II Multipolar Pyramidal           EC      4.27e+06  3.88e+06  3.98e+05          16         11   2.70e+05
+CA1 Pyramidal                          CA1      3.02e+06  1.76e+06  1.08e+06          24         29   3.49e+06
+EC LIII Pyramidal                       EC      2.02e+06  5.15e+05  1.48e+06          28         17   6.09e+05
+MEC LII Stellate                       MEC      1.77e+06  9.37e+05  7.79e+05          35          9   3.48e+05
+EC LI II Pyramidal Fan                  EC      1.48e+06  8.45e+05  6.40e+05          27         11   1.66e+05
+DG Semilunar Granule                    DG      1.30e+06  2.05e+05  1.10e+06          18         17   3.83e+05
+MEC LV Pyramidal                       MEC      9.08e+05  3.52e+05  5.26e+05          29         15   4.71e+05
+EC LII III Pyramidal Tripolar           EC      8.22e+05  5.38e+05  2.84e+05          27         17   5.77e+05
+DG Mossy                                DG      4.67e+05  3.43e+04  4.33e+05          10          8   1.74e+06
+EC LIV VI Deep Multipolar Principal     EC      3.98e+05  3.45e+05  0.00e+00          10         16   3.94e+05
+EC LIII V Bipolar Pyramidal             EC      1.96e+05  1.75e+05  3.98e+03          16         20   8.60e+05
+MEC LII III Pyramidal Multiform        MEC      1.59e+05  1.21e+05  4.33e+03          17         14   5.40e+05
+
+
+CELL 13
+# ── Top inhibitory neurons by total out-strength ──────────────────────────
+inh_stats = stats_df[stats_df['ei'] == 'I'].sort_values('out_strength', ascending=False)
+
+print('Top 15 INHIBITORY neurons by total outgoing synaptic drive (|weight|, to all targets):')
+print('=' * 100)
+cols = ['region', 'out_strength', 'out_to_E', 'out_to_I', 'out_degree', 'in_degree', 'net_input']
+print(inh_stats[cols].head(15).to_string(float_format=lambda x: f'{x:.2e}'))
+Top 15 INHIBITORY neurons by total outgoing synaptic drive (|weight|, to all targets):
+====================================================================================================
+                                            region  out_strength  out_to_E  out_to_I  out_degree  in_degree  net_input
+neuron                                                                                                                
+DG Basket                                       DG      1.53e+05  3.08e+04  1.22e+05           6         20   8.07e+05
+CA2 Wide Arbor Basket                          CA2      1.12e+05  3.67e+04  7.57e+04          17         16   1.06e+06
+DG AIPRIM                                       DG      9.06e+04  1.77e+04  7.29e+04          10         19   1.35e+06
+CA1 Schaffer Collateral Associated             CA1      5.22e+04  5.96e+03  4.63e+04          22         16   3.99e+05
+DG Total Molecular Layer                        DG      5.04e+04  1.30e+04  3.74e+04          13         20   8.08e+05
+CA1 Basket                                     CA1      4.53e+04  1.24e+04  3.30e+04           8         27   2.44e+06
+CA3 Basket                                     CA3      4.08e+04  2.60e+04  1.48e+04           4         13   5.22e+05
+DG HIPP                                         DG      4.02e+04  8.94e+03  3.13e+04          11          9   9.43e+05
+CA1 Horizontal Basket                          CA1      3.54e+04  7.41e+03  2.80e+04           8         17   9.60e+05
+CA3 Trilaminar                                 CA3      2.69e+04  5.40e+03  2.15e+04          32          4   2.27e+05
+CA1 Basket CCK+                                CA1      2.60e+04  7.80e+03  1.82e+04           8         27   3.15e+06
+CA1 Axo Axonic                                 CA1      2.55e+04  2.55e+04  0.00e+00           2         28   2.39e+06
+DG MOLAX                                        DG      2.34e+04  6.62e+03  1.68e+04          11         20   9.64e+05
+CA1 Ivy                                        CA1      1.83e+04  1.73e+03  1.65e+04          22         21   1.96e+06
+MEC LIII Superficial Trilayered Interneuron    MEC      1.77e+04  1.77e+04  0.00e+00          14         14   5.47e+05
+
+
+CELL 14
+# ── Visualize: Out-strength comparison E vs I targets ─────────────────────
+fig, axes = plt.subplots(1, 2, figsize=(18, 7))
+
+region_colors = {
+    'DG': '#3498DB', 'CA3': '#E74C3C', 'CA2': '#F39C12',
+    'CA1': '#2ECC71', 'MEC': '#9B59B6', 'LEC': '#1ABC9C', 'EC': '#E67E22'
+}
+
+# --- Panel A: Excitatory neurons — out to E vs out to I ---
+ax = axes[0]
+for _, row in exc_stats.iterrows():
+    c = region_colors.get(row['region'], '#7F8C8D')
+    ax.scatter(row['out_to_E'], row['out_to_I'], c=c, s=80, alpha=0.8, edgecolors='white', linewidth=0.5)
+
+# Label top 5
+for name in exc_stats.head(5).index:
+    row = exc_stats.loc[name]
+    short = name.split(' ', 1)[-1][:25] if ' ' in name else name[:25]
+    ax.annotate(short, (row['out_to_E'], row['out_to_I']),
+                fontsize=7, alpha=0.8, ha='left',
+                xytext=(5, 3), textcoords='offset points')
+
+ax.set_xlabel('Out-strength → E targets', fontsize=11)
+ax.set_ylabel('Out-strength → I targets', fontsize=11)
+ax.set_title('Excitatory Neurons: Drive to E vs I', fontsize=12, fontweight='bold')
+ax.set_xscale('log'); ax.set_yscale('log')
+ax.plot([1, 1e7], [1, 1e7], 'k--', alpha=0.2, lw=1)  # unity line
+ax.grid(alpha=0.3)
+
+# --- Panel B: Inhibitory neurons — out to E vs out to I ---
+ax = axes[1]
+for _, row in inh_stats.iterrows():
+    c = region_colors.get(row['region'], '#7F8C8D')
+    ax.scatter(row['out_to_E'], row['out_to_I'], c=c, s=80, alpha=0.8, edgecolors='white', linewidth=0.5)
+
+for name in inh_stats.head(5).index:
+    row = inh_stats.loc[name]
+    short = name.split(' ', 1)[-1][:25] if ' ' in name else name[:25]
+    ax.annotate(short, (row['out_to_E'], row['out_to_I']),
+                fontsize=7, alpha=0.8, ha='left',
+                xytext=(5, 3), textcoords='offset points')
+
+ax.set_xlabel('Out-strength → E targets', fontsize=11)
+ax.set_ylabel('Out-strength → I targets', fontsize=11)
+ax.set_title('Inhibitory Neurons: Drive to E vs I', fontsize=12, fontweight='bold')
+ax.set_xscale('symlog', linthresh=1); ax.set_yscale('symlog', linthresh=1)
+ax.grid(alpha=0.3)
+
+# Region legend
+handles = [mpatches.Patch(color=c, label=r) for r, c in region_colors.items()]
+fig.legend(handles=handles, loc='lower center', ncol=7, fontsize=9,
+           bbox_to_anchor=(0.5, -0.02))
+
+plt.suptitle('Layer 0.5 — Target Selectivity of E and I Neurons',
+             fontsize=13, fontweight='bold')
+plt.tight_layout()
+plt.savefig('layer0p5_target_selectivity.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1800x700 with 2 Axes>
+CELL 15
+## 5. Strongest Edges by Category
+
+Rank all edges within each E/I category to identify the dominant connections
+at the excitatory-inhibitory interface.
+CELL 16
+all_edges['pre_region']  = all_edges['pre'].map(region)
+all_edges['post_region'] = all_edges['post'].map(region)
+
+N_TOP = 15
+
+for cat in ['E→E', 'E→I', 'I→E', 'I→I']:
+    subset = all_edges[all_edges['category'] == cat].sort_values('abs_weight', ascending=False)
+    print(f'\n{"=" * 90}')
+    print(f'Top {N_TOP} strongest {cat} edges (by |weight|):')
+    print(f'{"=" * 90}')
+    display_cols = ['pre', 'post', 'weight', 'abs_weight', 'pre_region', 'post_region']
+    print(subset[display_cols].head(N_TOP).to_string(index=False,
+          float_format=lambda x: f'{x:.2e}'))
+
+==========================================================================================
+Top 15 strongest E→E edges (by |weight|):
+==========================================================================================
+                          pre                               post   weight  abs_weight pre_region post_region
+               CA3c Pyramidal                      CA1 Pyramidal 2.95e+06    2.95e+06        CA3         CA1
+               CA3c Pyramidal                 CA1 Radiatum Giant 2.22e+06    2.22e+06        CA3         CA1
+                   DG Granule                           DG Mossy 1.55e+06    1.55e+06         DG          DG
+EC LI II Multipolar Pyramidal                  EC LIII Pyramidal 4.98e+05    4.98e+05         EC          EC
+EC LI II Multipolar Pyramidal      EC LII III Pyramidal Tripolar 4.95e+05    4.95e+05         EC          EC
+                CA3 Pyramidal                     CA3c Pyramidal 3.96e+05    3.96e+05        CA3         CA3
+EC LI II Multipolar Pyramidal    MEC LII III Pyramidal Multiform 3.92e+05    3.92e+05         EC         MEC
+                CA3 Pyramidal                      CA1 Pyramidal 3.81e+05    3.81e+05        CA3         CA1
+EC LI II Multipolar Pyramidal         LEC LIII Complex Pyramidal 3.69e+05    3.69e+05         EC         LEC
+                CA1 Pyramidal               EC LV Deep Pyramidal 3.47e+05    3.47e+05        CA1          EC
+EC LI II Multipolar Pyramidal        EC LIII V Bipolar Pyramidal 3.22e+05    3.22e+05         EC          EC
+EC LI II Multipolar Pyramidal MEC LIII Bipolar Complex Pyramidal 3.21e+05    3.21e+05         EC         MEC
+                CA1 Pyramidal        EC LIII V Bipolar Pyramidal 3.09e+05    3.09e+05        CA1          EC
+EC LI II Multipolar Pyramidal                   EC LIII Stellate 3.07e+05    3.07e+05         EC          EC
+                CA1 Pyramidal       LEC LVI Multipolar Pyramidal 2.82e+05    2.82e+05        CA1         LEC
+
+==========================================================================================
+Top 15 strongest E→I edges (by |weight|):
+==========================================================================================
+           pre                                post   weight  abs_weight pre_region post_region
+CA3c Pyramidal                           CA1 OR LM 2.98e+06    2.98e+06        CA3         CA1
+CA3c Pyramidal                     CA1 Basket CCK+ 2.80e+06    2.80e+06        CA3         CA1
+CA3c Pyramidal CA1 Perforant Path Associated QuadD 2.80e+06    2.80e+06        CA3         CA1
+CA3c Pyramidal                          CA1 Basket 2.12e+06    2.12e+06        CA3         CA1
+ CA3 Pyramidal                  CA1 Recurrent O LM 2.08e+06    2.08e+06        CA3         CA1
+ CA3 Pyramidal                      CA1 Trilaminar 2.03e+06    2.03e+06        CA3         CA1
+CA3c Pyramidal    CA1 R Receiving Apical Targeting 2.02e+06    2.02e+06        CA3         CA1
+CA3c Pyramidal                      CA1 Axo Axonic 2.01e+06    2.01e+06        CA3         CA1
+CA3c Pyramidal                             CA1 Ivy 1.84e+06    1.84e+06        CA3         CA1
+CA3c Pyramidal                   CA1 Oriens Alveus 1.74e+06    1.74e+06        CA3         CA1
+CA3c Pyramidal                        CA1 Radiatum 1.36e+06    1.36e+06        CA3         CA1
+CA3c Pyramidal       CA1 Perforant Path Associated 1.33e+06    1.33e+06        CA3         CA1
+CA3c Pyramidal                          CA2 Basket 1.12e+06    1.12e+06        CA3         CA2
+CA3c Pyramidal               CA1 Radial Trilaminar 1.11e+06    1.11e+06        CA3         CA1
+ CA3 Pyramidal                           CA1 SO SO 1.08e+06    1.08e+06        CA3         CA1
+
+==========================================================================================
+Top 15 strongest I→E edges (by |weight|):
+==========================================================================================
+                      pre               post    weight  abs_weight pre_region post_region
+                DG Basket         DG Granule -3.08e+04    3.08e+04         DG          DG
+           CA1 Axo Axonic CA1 Radiatum Giant -2.53e+04    2.53e+04        CA1         CA1
+CA1 Horizontal Axo Axonic CA1 Radiatum Giant -1.69e+04    1.69e+04        CA1         CA1
+    CA2 Wide Arbor Basket      CA3 Pyramidal -1.52e+04    1.52e+04        CA2         CA3
+               CA3 Basket      CA3 Pyramidal -1.37e+04    1.37e+04        CA3         CA3
+               CA3 Basket     CA3c Pyramidal -1.23e+04    1.23e+04        CA3         CA3
+    CA2 Wide Arbor Basket     CA3c Pyramidal -1.21e+04    1.21e+04        CA2         CA3
+                DG AIPRIM           DG Mossy -8.30e+03    8.30e+03         DG          DG
+               CA1 Basket      CA1 Pyramidal -6.49e+03    6.49e+03        CA1         CA1
+        CA3 LMR Targeting      CA3 Pyramidal -6.33e+03    6.33e+03        CA3         CA3
+               CA1 Basket CA1 Radiatum Giant -5.90e+03    5.90e+03        CA1         CA1
+    CA2 Wide Arbor Basket CA1 Radiatum Giant -5.49e+03    5.49e+03        CA2         CA1
+                DG AIPRIM         DG Granule -5.20e+03    5.20e+03         DG          DG
+ DG Total Molecular Layer           DG Mossy -5.03e+03    5.03e+03         DG          DG
+                  DG HIPP         DG Granule -4.52e+03    4.52e+03         DG          DG
+
+==========================================================================================
+Top 15 strongest I→I edges (by |weight|):
+==========================================================================================
+                  pre                             post    weight  abs_weight pre_region post_region
+            DG Basket         DG Total Molecular Layer -3.14e+04    3.14e+04         DG          DG
+            DG Basket                         DG MOLAX -2.89e+04    2.89e+04         DG          DG
+            DG Basket                          DG HIPP -2.32e+04    2.32e+04         DG          DG
+            DG Basket                         DG HICAP -2.19e+04    2.19e+04         DG          DG
+            DG AIPRIM                        DG HIPROM -2.14e+04    2.14e+04         DG          DG
+            DG Basket                    DG Axo Axonic -1.68e+04    1.68e+04         DG          DG
+           CA1 Basket                  CA1 Basket CCK+ -1.22e+04    1.22e+04        CA1         CA1
+            DG AIPRIM                         DG MOLAX -1.22e+04    1.22e+04         DG          DG
+CA2 Wide Arbor Basket                  CA1 Basket CCK+ -1.14e+04    1.14e+04        CA2         CA1
+CA2 Wide Arbor Basket CA3 Mossy Fiber Associated ORDEN -1.11e+04    1.11e+04        CA2         CA3
+CA1 Horizontal Basket                  CA1 Basket CCK+ -9.99e+03    9.99e+03        CA1         CA1
+CA2 Wide Arbor Basket                 CA2 Bistratified -9.88e+03    9.88e+03        CA2         CA2
+           CA3 Basket CA3 Mossy Fiber Associated ORDEN -9.50e+03    9.50e+03        CA3         CA3
+            DG AIPRIM         DG Total Molecular Layer -9.05e+03    9.05e+03         DG          DG
+            DG AIPRIM                         DG HICAP -8.98e+03    8.98e+03         DG          DG
+
+
+CELL 17
+# ── Visualize: Top edges across categories as horizontal bar chart ────────
+fig, axes = plt.subplots(2, 2, figsize=(18, 14))
+axes = axes.flatten()
+
+for idx, cat in enumerate(['E→E', 'E→I', 'I→E', 'I→I']):
+    ax = axes[idx]
+    subset = all_edges[all_edges['category'] == cat].sort_values('abs_weight', ascending=False).head(12)
+    
+    labels = [f"{r['pre'].split(' ',1)[-1][:18]}\n→ {r['post'].split(' ',1)[-1][:18]}"
+              for _, r in subset.iterrows()]
+    vals = subset['abs_weight'].values
+    bar_colors = [region_colors.get(region(r['pre']), '#7F8C8D') for _, r in subset.iterrows()]
+    
+    y_pos = range(len(labels))
+    ax.barh(y_pos, vals, color=bar_colors, edgecolor='white', linewidth=0.8, alpha=0.85)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(labels, fontsize=7)
+    ax.invert_yaxis()
+    ax.set_xscale('log')
+    ax.set_xlabel('|weight|', fontsize=10)
+    ax.set_title(f'Top 12 {cat} Edges', fontsize=12, fontweight='bold',
+                 color=cat_colors[cat])
+    ax.grid(axis='x', alpha=0.3)
+
+plt.suptitle('Layer 0.5 — Strongest Edges by E/I Category\n(bar color = presynaptic region)',
+             fontsize=14, fontweight='bold')
+plt.tight_layout()
+plt.savefig('layer0p5_top_edges_by_category.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1800x1400 with 4 Axes>
+CELL 18
+## 6. Greedy Weight-Following on the Full Signed Network
+
+Two variants of greedy path tracing through the mixed E/I network:
+
+1. **Absolute-weight greedy**: at each step, follow the edge with the largest |weight|,
+   regardless of sign. This traces where the strongest synaptic drive flows.
+
+2. **Excitatory-priority greedy**: at each step, prefer the strongest excitatory (positive)
+   outgoing edge. Fall back to strongest inhibitory edge only if no excitatory edges remain.
+   This traces the dominant excitatory signal while allowing inhibitory detours.
+CELL 19
+def greedy_path_abs(G, start, max_steps=12):
+    """Follow largest |weight| edge at each step. Stop at dead end or cycle."""
+    path = [start]
+    visited = {start}
+    current = start
+    weights_used = []
+    for _ in range(max_steps):
+        edges = [(v, d['weight'], d['abs_weight'])
+                 for _, v, d in G.out_edges(current, data=True)
+                 if v not in visited]
+        if not edges:
+            break
+        nxt, w_raw, w_abs = max(edges, key=lambda x: x[2])
+        path.append(nxt)
+        weights_used.append(w_raw)
+        visited.add(nxt)
+        current = nxt
+    return path, weights_used
+
+
+def greedy_path_exc_priority(G, start, ei_map, max_steps=12):
+    """Prefer strongest excitatory outgoing edge; fall back to inhibitory."""
+    path = [start]
+    visited = {start}
+    current = start
+    weights_used = []
+    for _ in range(max_steps):
+        edges = [(v, d['weight'], d['abs_weight'])
+                 for _, v, d in G.out_edges(current, data=True)
+                 if v not in visited]
+        if not edges:
+            break
+        # Split into excitatory (positive weight) and inhibitory (negative weight)
+        exc_edges = [(v, w, a) for v, w, a in edges if w > 0]
+        inh_edges = [(v, w, a) for v, w, a in edges if w < 0]
+        
+        if exc_edges:
+            nxt, w_raw, _ = max(exc_edges, key=lambda x: x[2])
+        elif inh_edges:
+            nxt, w_raw, _ = max(inh_edges, key=lambda x: x[2])
+        else:
+            break
+        path.append(nxt)
+        weights_used.append(w_raw)
+        visited.add(nxt)
+        current = nxt
+    return path, weights_used
+
+
+def print_path(path, weights, ei_map):
+    """Pretty-print a greedy path with E/I labels and weights."""
+    for i, node in enumerate(path):
+        ei = ei_map.get(node, '?')
+        tag = '(E)' if ei == 'E' else '(I)'
+        if i < len(weights):
+            w = weights[i]
+            sign = '+' if w > 0 else '−'
+            print(f'  {tag} {node}  →[{sign}{abs(w):.2e}]')
+        else:
+            print(f'  {tag} {node}  (terminus)')
+CELL 20
+# ── Greedy paths from canonical starting points ───────────────────────────
+key_starts = [
+    'MEC LII Stellate',       # perforant path origin
+    'DG Granule',             # mossy fiber origin
+    'CA3c Pyramidal',         # Schaffer collateral
+    'CA1 Pyramidal',          # output to EC
+    'EC LI II Multipolar Pyramidal',  # top hub from Layer 0
+]
+
+print('GREEDY PATH — Absolute Weight Following (strongest |weight| at each step)')
+print('=' * 80)
+for s in key_starts:
+    if s not in G_full:
+        continue
+    path, weights = greedy_path_abs(G_full, s)
+    print(f'\nStart: {s}  [{ei_map.get(s,"?")}]')
+    print_path(path, weights, ei_map)
+GREEDY PATH — Absolute Weight Following (strongest |weight| at each step)
+================================================================================
+
+Start: MEC LII Stellate  [E]
+  (E) MEC LII Stellate  →[+2.73e+05]
+  (E) CA3 Pyramidal  →[+2.08e+06]
+  (I) CA1 Recurrent O LM  →[−1.89e+02]
+  (I) CA1 Perforant Path Associated QuadD  →[−7.19e+01]
+  (I) CA1 Neurogliaform Projecting  →[−6.38e+01]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  →[−4.85e+03]
+  (I) CA1 Radial Trilaminar  →[−1.66e+02]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  →[+1.20e+04]
+  (E) LEC LIII Complex Pyramidal  (terminus)
+
+Start: DG Granule  [E]
+  (E) DG Granule  →[+1.55e+06]
+  (E) DG Mossy  →[+8.26e+04]
+  (I) DG HIPROM  →[−1.68e+01]
+  (I) DG MOLAX  →[−3.17e+03]
+  (E) DG Semilunar Granule  →[+1.76e+05]
+  (I) DG AIPRIM  →[−9.05e+03]
+  (I) DG Total Molecular Layer  →[−3.94e+03]
+  (I) DG HICAP  →[−7.49e+01]
+  (I) DG Basket  →[−2.32e+04]
+  (I) DG HIPP  →[−5.46e+03]
+  (I) CA1 Neurogliaform Projecting  →[−6.38e+01]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  (terminus)
+
+Start: CA3c Pyramidal  [E]
+  (E) CA3c Pyramidal  →[+2.98e+06]
+  (I) CA1 OR LM  →[−3.90e+02]
+  (I) CA1 Neurogliaform Projecting  →[−6.38e+01]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  →[−6.08e+03]
+  (I) CA1 Perforant Path Associated QuadD  →[−5.73e+01]
+  (I) CA1 LMR  →[−2.28e+02]
+  (E) CA1 Radiatum Giant  →[+2.62e+03]
+  (I) CA1 Recurrent O LM  →[−1.77e+02]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  (terminus)
+
+Start: CA1 Pyramidal  [E]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  →[+1.20e+04]
+  (E) LEC LIII Complex Pyramidal  →[+1.65e+04]
+  (E) EC LIII V Bipolar Pyramidal  →[+2.28e+04]
+  (E) EC LIV VI Deep Multipolar Principal  →[+5.30e+04]
+  (I) MEC LV Multipolar Pyramidal  →[+6.25e+03]
+  (E) MEC LV Superficial Pyramidal  →[+6.25e+03]
+  (E) MEC LV Pyramidal  →[+1.51e+05]
+  (E) DG Granule  →[+1.55e+06]
+  (E) DG Mossy  →[+8.26e+04]
+  (I) DG HIPROM  (terminus)
+
+Start: EC LI II Multipolar Pyramidal  [E]
+  (E) EC LI II Multipolar Pyramidal  →[+4.98e+05]
+  (E) EC LIII Pyramidal  →[+4.35e+05]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  →[−6.08e+03]
+  (I) CA1 Perforant Path Associated QuadD  →[−7.19e+01]
+  (I) CA1 Neurogliaform Projecting  →[−4.84e+01]
+  (E) CA1 Radiatum Giant  →[+2.62e+03]
+  (I) CA1 Recurrent O LM  →[−1.77e+02]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  →[+1.20e+04]
+  (E) LEC LIII Complex Pyramidal  (terminus)
+
+
+CELL 21
+print('GREEDY PATH — Excitatory-Priority (prefer + edges, fall back to − edges)')
+print('=' * 80)
+for s in key_starts:
+    if s not in G_full:
+        continue
+    path, weights = greedy_path_exc_priority(G_full, s, ei_map)
+    print(f'\nStart: {s}  [{ei_map.get(s,"?")}]')
+    print_path(path, weights, ei_map)
+GREEDY PATH — Excitatory-Priority (prefer + edges, fall back to − edges)
+================================================================================
+
+Start: MEC LII Stellate  [E]
+  (E) MEC LII Stellate  →[+2.73e+05]
+  (E) CA3 Pyramidal  →[+2.08e+06]
+  (I) CA1 Recurrent O LM  →[−1.89e+02]
+  (I) CA1 Perforant Path Associated QuadD  →[−7.19e+01]
+  (I) CA1 Neurogliaform Projecting  →[−6.38e+01]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  →[−4.85e+03]
+  (I) CA1 Radial Trilaminar  →[−1.66e+02]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  →[+1.20e+04]
+  (E) LEC LIII Complex Pyramidal  (terminus)
+
+Start: DG Granule  [E]
+  (E) DG Granule  →[+1.55e+06]
+  (E) DG Mossy  →[+8.26e+04]
+  (I) DG HIPROM  →[−1.68e+01]
+  (I) DG MOLAX  →[−3.17e+03]
+  (E) DG Semilunar Granule  →[+1.76e+05]
+  (I) DG AIPRIM  →[−9.05e+03]
+  (I) DG Total Molecular Layer  →[−3.94e+03]
+  (I) DG HICAP  →[−7.49e+01]
+  (I) DG Basket  →[−2.32e+04]
+  (I) DG HIPP  →[−5.46e+03]
+  (I) CA1 Neurogliaform Projecting  →[−6.38e+01]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  (terminus)
+
+Start: CA3c Pyramidal  [E]
+  (E) CA3c Pyramidal  →[+2.98e+06]
+  (I) CA1 OR LM  →[−3.90e+02]
+  (I) CA1 Neurogliaform Projecting  →[−6.38e+01]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  →[−6.08e+03]
+  (I) CA1 Perforant Path Associated QuadD  →[−5.73e+01]
+  (I) CA1 LMR  →[−2.28e+02]
+  (E) CA1 Radiatum Giant  →[+2.62e+03]
+  (I) CA1 Recurrent O LM  →[−1.77e+02]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  (terminus)
+
+Start: CA1 Pyramidal  [E]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  →[+1.20e+04]
+  (E) LEC LIII Complex Pyramidal  →[+1.65e+04]
+  (E) EC LIII V Bipolar Pyramidal  →[+2.28e+04]
+  (E) EC LIV VI Deep Multipolar Principal  →[+5.30e+04]
+  (I) MEC LV Multipolar Pyramidal  →[+6.25e+03]
+  (E) MEC LV Superficial Pyramidal  →[+6.25e+03]
+  (E) MEC LV Pyramidal  →[+1.51e+05]
+  (E) DG Granule  →[+1.55e+06]
+  (E) DG Mossy  →[+8.26e+04]
+  (I) DG HIPROM  (terminus)
+
+Start: EC LI II Multipolar Pyramidal  [E]
+  (E) EC LI II Multipolar Pyramidal  →[+4.98e+05]
+  (E) EC LIII Pyramidal  →[+4.35e+05]
+  (I) CA1 Neurogliaform  →[−9.91e+02]
+  (I) CA1 Schaffer Collateral Associated  →[−6.08e+03]
+  (I) CA1 Perforant Path Associated QuadD  →[−7.19e+01]
+  (I) CA1 Neurogliaform Projecting  →[−4.84e+01]
+  (E) CA1 Radiatum Giant  →[+2.62e+03]
+  (I) CA1 Recurrent O LM  →[−1.77e+02]
+  (E) CA1 Pyramidal  →[+3.47e+05]
+  (E) EC LV Deep Pyramidal  →[+1.52e+04]
+  (E) LEC LVI Multipolar Pyramidal  →[+6.73e+03]
+  (E) LEC LIII Multipolar Principal  →[+1.20e+04]
+  (E) LEC LIII Complex Pyramidal  (terminus)
+
+
+CELL 22
+## 7. E/I Balance per Neuron: Net Excitatory vs Inhibitory Input
+
+For each neuron type, compute the net signed input. Positive = net excitatory drive;
+negative = net inhibitory drive. This foreshadows Layer 1's activation weight calculation.
+CELL 23
+fig, ax = plt.subplots(figsize=(16, 8))
+
+# Sort by net input
+balance = stats_df[['ei', 'region', 'in_from_E', 'in_from_I', 'net_input']].copy()
+balance = balance.sort_values('net_input')
+
+y_pos = range(len(balance))
+colors_bar = ['#2ECC71' if v >= 0 else '#E74C3C' for v in balance['net_input']]
+edge_c = ['black' if ei == 'E' else '#6B9DC2' for ei in balance['ei']]
+
+ax.barh(y_pos, balance['net_input'], color=colors_bar, edgecolor=edge_c, linewidth=0.8, alpha=0.8)
+ax.set_yticks(y_pos)
+ax.set_yticklabels([f"{n[:30]} [{balance.loc[n,'ei']}]" for n in balance.index], fontsize=6)
+ax.axvline(0, color='black', linewidth=1)
+ax.set_xlabel('Net signed input (Σ excitatory input + Σ inhibitory input)', fontsize=11)
+ax.set_title('Layer 0.5 — Net E/I Balance per Neuron Type\n'
+             '(black border = excitatory neuron, blue border = inhibitory neuron)',
+             fontsize=12, fontweight='bold')
+ax.grid(axis='x', alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('layer0p5_ei_balance.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+# Summary stats
+n_net_exc = (balance['net_input'] > 0).sum()
+n_net_inh = (balance['net_input'] < 0).sum()
+print(f'\nNeurons with net excitatory input: {n_net_exc}')
+print(f'Neurons with net inhibitory input: {n_net_inh}')
+
+<Figure size 1600x800 with 1 Axes>
+
+Neurons with net excitatory input: 72
+Neurons with net inhibitory input: 0
+
+
+CELL 24
+## 8. Region-Level E/I Flow Matrix
+
+Aggregate all edges by (pre-region, post-region) and (category) to see
+inter-region flow patterns separated by E/I type.
+CELL 25
+regions = ['DG', 'CA3', 'CA2', 'CA1', 'MEC', 'LEC', 'EC']
+
+for cat in ['E→I', 'I→E', 'I→I']:
+    subset = all_edges[all_edges['category'] == cat]
+    flow = pd.DataFrame(0.0, index=regions, columns=regions)
+    for _, row in subset.iterrows():
+        rp = region(row['pre'])
+        rq = region(row['post'])
+        if rp in regions and rq in regions:
+            flow.loc[rp, rq] += row['abs_weight']
+    
+    print(f'\nRegion-level aggregated {cat} flow (sum of |weights|, pre → post):')
+    fmt = flow.map if hasattr(flow, 'map') and pd.__version__ >= '2.1' else flow.applymap
+    print(fmt(lambda x: f'{x:.2e}' if x > 0 else '       -').to_string())
+
+Region-level aggregated E→I flow (sum of |weights|, pre → post):
+           DG       CA3       CA2       CA1       MEC       LEC        EC
+DG   6.92e+06  5.53e+05  9.84e+05         -         -         -         -
+CA3  7.95e+05  1.04e+06  4.73e+06  3.41e+07         -         -         -
+CA2         -         -         -         -         -         -         -
+CA1         -         -         -  1.10e+06         -         -         -
+MEC  5.78e+05  4.09e+05  2.63e+05  6.36e+03  6.59e+04         -         -
+LEC         -         -         -         -         -         -         -
+EC   8.02e+05         -         -  1.53e+06  4.80e+05         -         -
+
+Region-level aggregated I→E flow (sum of |weights|, pre → post):
+           DG       CA3       CA2       CA1       MEC       LEC        EC
+DG   7.94e+04  1.65e+01         -         -         -         -         -
+CA3  1.40e+03  4.25e+04         -  1.28e+03         -         -         -
+CA2         -  2.73e+04         -  9.37e+03         -         -         -
+CA1  9.08e+02         -         -  8.72e+04         -         -         -
+MEC         -         -         -         -  1.18e+04         -  5.89e+03
+LEC         -         -         -         -         -         -         -
+EC          -         -         -         -         -         -         -
+
+Region-level aggregated I→I flow (sum of |weights|, pre → post):
+           DG       CA3       CA2       CA1       MEC       LEC        EC
+DG   2.73e+05  3.76e+01  7.11e-01  9.71e+03         -         -         -
+CA3  3.72e+03  3.08e+04  1.96e+02  1.37e+04         -         -         -
+CA2         -  2.35e+04  3.65e+04  3.40e+04         -         -         -
+CA1  2.34e+03         -  1.01e+03  2.04e+05         -         -         -
+MEC         -         -         -         -         -         -         -
+LEC         -         -         -         -         -         -         -
+EC          -         -         -         -         -         -         -
+
+
+CELL 26
+# ── Heatmaps for each E/I category ───────────────────────────────────────
+fig, axes = plt.subplots(1, 3, figsize=(20, 6))
+
+for idx, cat in enumerate(['E→I', 'I→E', 'I→I']):
+    ax = axes[idx]
+    subset = all_edges[all_edges['category'] == cat]
+    flow = pd.DataFrame(0.0, index=regions, columns=regions)
+    for _, row in subset.iterrows():
+        rp = region(row['pre'])
+        rq = region(row['post'])
+        if rp in regions and rq in regions:
+            flow.loc[rp, rq] += row['abs_weight']
+    
+    log_flow = np.log10(flow.values + 1)
+    cmap = {'E→I': 'Oranges', 'I→E': 'Reds', 'I→I': 'Purples'}[cat]
+    im = ax.imshow(log_flow, cmap=cmap, aspect='auto')
+    ax.set_xticks(range(len(regions))); ax.set_xticklabels(regions, fontsize=9)
+    ax.set_yticks(range(len(regions))); ax.set_yticklabels(regions, fontsize=9)
+    ax.set_xlabel('Post (target)', fontsize=10)
+    ax.set_ylabel('Pre (source)', fontsize=10)
+    ax.set_title(f'{cat} Flow\n(log₁₀ sum |weight|)', fontsize=11,
+                 fontweight='bold', color=cat_colors[cat])
+    plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    
+    # Annotate non-zero cells
+    for i in range(len(regions)):
+        for j in range(len(regions)):
+            val = flow.iloc[i, j]
+            if val > 0:
+                ax.text(j, i, f'{val:.0e}', ha='center', va='center',
+                        fontsize=6, color='black' if log_flow[i,j] < log_flow.max()*0.7 else 'white')
+
+plt.suptitle('Layer 0.5 — Region-Level Flow by E/I Edge Category',
+             fontsize=13, fontweight='bold')
+plt.tight_layout()
+plt.savefig('layer0p5_region_heatmaps.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 2000x600 with 6 Axes>
+CELL 27
+## 9. Inhibitory Gatekeepers: Which I Neurons Receive the Most E Drive?
+
+In the Ascoli framework, Layer 1 reintroduces inhibitory modulation weighted by excitatory input.
+The inhibitory neurons that receive the strongest excitatory drive are the most potent
+modulators — they are the **gatekeepers** of the excitatory scaffold.
+CELL 28
+# Rank inhibitory neurons by incoming excitatory drive
+gatekeeper = stats_df[stats_df['ei'] == 'I'].copy()
+gatekeeper['e_drive_received'] = gatekeeper['in_from_E']  # positive values = total E input
+gatekeeper['i_drive_sent'] = gatekeeper['out_to_E']       # |weight| sent back to E targets
+gatekeeper['gatekeeper_ratio'] = gatekeeper['i_drive_sent'] / gatekeeper['e_drive_received'].clip(lower=1)
+gatekeeper = gatekeeper.sort_values('e_drive_received', ascending=False)
+
+print('Top 15 inhibitory gatekeepers (ranked by excitatory drive received):')
+print('=' * 95)
+cols = ['region', 'e_drive_received', 'i_drive_sent', 'gatekeeper_ratio', 'out_degree', 'in_degree']
+print(gatekeeper[cols].head(15).to_string(float_format=lambda x: f'{x:.2e}'))
+Top 15 inhibitory gatekeepers (ranked by excitatory drive received):
+===============================================================================================
+                                    region  e_drive_received  i_drive_sent  gatekeeper_ratio  out_degree  in_degree
+neuron                                                                                                             
+CA1 OR LM                              CA1          3.59e+06      5.54e+02          1.54e-04          13         22
+CA1 Perforant Path Associated QuadD    CA1          3.57e+06      9.35e+01          2.62e-05          12         23
+CA1 Basket CCK+                        CA1          3.19e+06      7.80e+03          2.44e-03           8         27
+CA1 Recurrent O LM                     CA1          2.53e+06      3.12e+02          1.23e-04          21         13
+CA1 Basket                             CA1          2.46e+06      1.24e+04          5.04e-03           8         27
+CA1 Trilaminar                         CA1          2.44e+06      1.83e+03          7.48e-04          22         13
+CA1 Axo Axonic                         CA1          2.42e+06      2.55e+04          1.06e-02           2         28
+CA2 Basket                             CA2          2.29e+06      0.00e+00          0.00e+00           3          7
+CA1 R Receiving Apical Targeting       CA1          2.24e+06      9.06e+02          4.05e-04          16         12
+CA1 Oriens Alveus                      CA1          2.02e+06      3.77e+02          1.86e-04          16         23
+CA1 Ivy                                CA1          1.99e+06      1.73e+03          8.68e-04          22         21
+CA2 Bistratified                       CA2          1.71e+06      1.87e+01          1.10e-05          24          6
+DG HIPROM                               DG          1.61e+06      4.16e+01          2.59e-05          24         11
+CA1 Perforant Path Associated          CA1          1.52e+06      2.38e+03          1.57e-03          22         19
+DG Axo Axonic                           DG          1.50e+06      1.63e+03          1.09e-03           2         21
+
+
+CELL 29
+# ── Scatter: E drive received vs I drive sent for inhibitory neurons ──────
+fig, ax = plt.subplots(figsize=(10, 8))
+
+for _, row in gatekeeper.iterrows():
+    c = region_colors.get(row['region'], '#7F8C8D')
+    ax.scatter(row['e_drive_received'], row['i_drive_sent'],
+              c=c, s=80, alpha=0.8, edgecolors='white', linewidth=0.5)
+
+# Label top 8
+for name in gatekeeper.head(8).index:
+    row = gatekeeper.loc[name]
+    short = name.split(' ', 1)[-1][:25] if ' ' in name else name[:25]
+    ax.annotate(short, (row['e_drive_received'], row['i_drive_sent']),
+                fontsize=7, alpha=0.85, ha='left',
+                xytext=(5, 3), textcoords='offset points')
+
+ax.set_xlabel('Excitatory drive received (Σ incoming E weights)', fontsize=11)
+ax.set_ylabel('Inhibitory drive sent to E targets (Σ |outgoing I→E weights|)', fontsize=11)
+ax.set_title('Inhibitory Gatekeepers — E Input vs E-targeted Output\n'
+             '(top-right = most potent modulators of the excitatory scaffold)',
+             fontsize=12, fontweight='bold')
+ax.set_xscale('symlog', linthresh=100)
+ax.set_yscale('symlog', linthresh=100)
+ax.grid(alpha=0.3)
+
+handles = [mpatches.Patch(color=c, label=r) for r, c in region_colors.items()]
+ax.legend(handles=handles, fontsize=8, loc='lower right')
+
+plt.tight_layout()
+plt.savefig('layer0p5_gatekeepers.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+<Figure size 1000x800 with 1 Axes>
+CELL 30
+## 10. Export Node & Edge Statistics
+CELL 31
+# Save node stats
+stats_df.to_csv('layer0p5_node_stats.csv')
+print(f'Saved node statistics: layer0p5_node_stats.csv  ({len(stats_df)} rows)')
+
+# Save ranked edges by category
+all_edges_sorted = all_edges.sort_values('abs_weight', ascending=False)
+all_edges_sorted.to_csv('layer0p5_all_edges_ranked.csv', index=False)
+print(f'Saved ranked edge list: layer0p5_all_edges_ranked.csv  ({len(all_edges_sorted)} rows)')
+
+# Save gatekeeper analysis
+gatekeeper.to_csv('layer0p5_inhibitory_gatekeepers.csv')
+print(f'Saved gatekeeper analysis: layer0p5_inhibitory_gatekeepers.csv  ({len(gatekeeper)} rows)')
+Saved node statistics: layer0p5_node_stats.csv  (72 rows)
+Saved ranked edge list: layer0p5_all_edges_ranked.csv  (1091 rows)
+Saved gatekeeper analysis: layer0p5_inhibitory_gatekeepers.csv  (44 rows)
+
+
+CELL 32
+## Summary
+
+| Analysis | Key Finding |
+|----------|------------|
+| Edge category partition | E→E, E→I, I→E, I→I counts and weight distributions |
+| Weighted out-degree | Separate rankings for E and I neuron types, split by target type |
+| Strongest edges | Top connections in each E/I category |
+| Greedy path (absolute) | Dominant information flow following strongest synaptic drive |
+| Greedy path (E-priority) | Excitatory-preferring flow with inhibitory fallback |
+| E/I balance | Net signed input per neuron type — preview of Layer 1 activation weights |
+| Region-level flow | Inter-region heatmaps for E→I, I→E, and I→I separately |
+| Inhibitory gatekeepers | I neurons receiving most E drive → most potent scaffold modulators |
+
+**Next step:** Layer 1 — use the gatekeeper analysis to compute activation-weighted inhibitory
+modulation of the excitatory scaffold, following the Ascoli iterative framework.

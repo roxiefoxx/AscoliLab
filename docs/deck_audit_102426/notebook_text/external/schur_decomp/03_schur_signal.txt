@@ -1,0 +1,462 @@
+CELL 1
+# Cell-type signal propagation within each Schur cascade mode
+
+Each Schur mode is used as a unit-amplitude initial signal. For that mode, the notebook automatically selects its five strongest cell-type loadings and follows each individual cell-type signal for up to ten timesteps. The matrix convention is $x_{t+1}=M_{ij}^T x_t$.
+CELL 2
+## Notebook role in the analysis sequence
+
+**Role:** Main Schur-mode biological interpretation notebook.
+
+**Inputs:**
+- `matrices/mij_matrix.csv`
+- `matrices/mij_netlist.csv`
+
+**Outputs:**
+- `outputs/schur_modes/schur_modes.npz`
+- `outputs/schur_modes/schur_mode_cell_type_propagation.csv`
+- `outputs/schur_modes/schur_mode_loadings.csv`
+- `outputs/schur_modes/schur_mode_summary.csv`
+- `outputs/schur_modes/schur_region_summary.csv`
+
+**What this notebook adds:**
+- Converts Schur modes into cell-type and region-level propagation summaries.
+- Saves reusable Schur arrays and tidy mode summaries for downstream notebooks.
+- Provides the main interpretive bridge from modal coordinates to biological cell populations.
+
+CELL 3
+from pathlib import Path
+
+from IPython.display import display
+from schur_core_script import load_mij_data
+from schur_signal_propagation_script import (
+    mode_cell_type_table, prepare_schur_model,
+    propagate_all_mode_cell_types, propagate_mode_cell_types,
+    plot_seed_mode_cell_types,
+    save_schur_mode_outputs, schur_mode_loadings,
+    summarize_schur_modes, summarize_schur_regions,
+)
+Could not save font_manager cache [Errno 13] Permission denied: 'C:\\Users\\ranic\\.matplotlib\\fontlist-v3.11.0.json.matplotlib-lock'
+
+
+CELL 4
+## Prepare all Schur modes
+
+Spectral-radius normalization keeps ten-step discrete trajectories bounded while retaining the relative network and Schur structure.
+CELL 5
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+NETLIST_PATH = Path('matrices/mij_netlist.csv')
+OUTPUT_DIR = Path('outputs/schur_modes')
+TARGET_SPECTRAL_RADIUS = 0.95
+HIGH_LOADING_THRESHOLD = 0.05
+
+model = prepare_schur_model(
+    MATRIX_PATH,
+    normalization='spectral_radius',
+    target_spectral_radius=TARGET_SPECTRAL_RADIUS,
+)
+print(f'{model.n_modes} Schur modes across {len(model.labels)} cell types')
+85 Schur modes across 85 cell types
+
+
+CELL 6
+# The five cell types represented most strongly in every mode at t=0.
+mode_membership = mode_cell_type_table(model, top_n=5)
+mode_membership.head(15)
+
+    mode          eigenvalue  rank  \
+0      0  0.950000+0.000000j     1   
+1      0  0.950000+0.000000j     2   
+2      0  0.950000+0.000000j     3   
+3      0  0.950000+0.000000j     4   
+4      0  0.950000+0.000000j     5   
+5      1  0.370060+0.000000j     1   
+6      1  0.370060+0.000000j     2   
+7      1  0.370060+0.000000j     3   
+8      1  0.370060+0.000000j     4   
+9      1  0.370060+0.000000j     5   
+10     2  0.028286-0.309922j     1   
+11     2  0.028286-0.309922j     2   
+12     2  0.028286-0.309922j     3   
+13     2  0.028286-0.309922j     4   
+14     2  0.028286-0.309922j     5   
+
+                                          cell_type             loading  \
+0   MEC LIII Superficial Multipolar Interneuron (I)  0.670392-0.000009j   
+1                                CA1 Trilaminar (I)  0.492789-0.000007j   
+2           CA1 Perforant Path Associated QuadD (I)  0.287424-0.000004j   
+3                 CA1 Perforant Path Associated (I)  0.227403-0.000003j   
+4                                 DG Axo Axonic (I)  0.194089-0.000003j   
+5   MEC LIII Superficial Multipolar Interneuron (I)  0.475223-0.430931j   
+6           CA1 Perforant Path Associated QuadD (I) -0.254385+0.230675j   
+7                                     DG AIPRIM (I) -0.217276+0.197025j   
+8                 CA1 Perforant Path Associated (I) -0.198787+0.180259j   
+9                                 DG Axo Axonic (I) -0.186110+0.168764j   
+10                                    DG AIPRIM (I)  0.115101-0.507852j   
+11                                DG Axo Axonic (I)  0.115156-0.449696j   
+12                               CA1 Trilaminar (I) -0.347020+0.306254j   
+13                                     DG HICAP (I) -0.000977-0.228817j   
+14          CA1 Perforant Path Associated QuadD (I)  0.088939+0.201877j   
+
+    energy_fraction  
+0          0.449426  
+1          0.242841  
+2          0.082612  
+3          0.051712  
+4          0.037671  
+5          0.411539  
+6          0.117923  
+7          0.086028  
+8          0.072009  
+9          0.063118  
+10         0.271161  
+11         0.215488  
+12         0.214214  
+13         0.052358  
+14         0.048664  
+CELL 7
+## Propagate every mode
+
+`coupled=True` follows the cascade: off-diagonal entries of the Schur matrix transfer the seed mode's signal into downstream modes. Each row below remains a readout of one of the seed mode's five principal cell types.
+CELL 8
+all_mode_signals = propagate_all_mode_cell_types(
+    model,
+    timesteps=5,
+    top_n=5,
+    amplitude=1.0,
+    coupled=True,
+)
+all_mode_signals.head(15)
+
+    seed_mode  eigenvalue  timestep  loading_rank  \
+0           0  0.95+0.00j         0             1   
+1           0  0.95+0.00j         0             2   
+2           0  0.95+0.00j         0             3   
+3           0  0.95+0.00j         0             4   
+4           0  0.95+0.00j         0             5   
+5           0  0.95+0.00j         1             1   
+6           0  0.95+0.00j         1             2   
+7           0  0.95+0.00j         1             3   
+8           0  0.95+0.00j         1             4   
+9           0  0.95+0.00j         1             5   
+10          0  0.95+0.00j         2             1   
+11          0  0.95+0.00j         2             2   
+12          0  0.95+0.00j         2             3   
+13          0  0.95+0.00j         2             4   
+14          0  0.95+0.00j         2             5   
+
+                                          cell_type  initial_mode_loading  \
+0   MEC LIII Superficial Multipolar Interneuron (I)    0.670392-0.000009j   
+1                                CA1 Trilaminar (I)    0.492789-0.000007j   
+2           CA1 Perforant Path Associated QuadD (I)    0.287424-0.000004j   
+3                 CA1 Perforant Path Associated (I)    0.227403-0.000003j   
+4                                 DG Axo Axonic (I)    0.194089-0.000003j   
+5   MEC LIII Superficial Multipolar Interneuron (I)    0.670392-0.000009j   
+6                                CA1 Trilaminar (I)    0.492789-0.000007j   
+7           CA1 Perforant Path Associated QuadD (I)    0.287424-0.000004j   
+8                 CA1 Perforant Path Associated (I)    0.227403-0.000003j   
+9                                 DG Axo Axonic (I)    0.194089-0.000003j   
+10  MEC LIII Superficial Multipolar Interneuron (I)    0.670392-0.000009j   
+11                               CA1 Trilaminar (I)    0.492789-0.000007j   
+12          CA1 Perforant Path Associated QuadD (I)    0.287424-0.000004j   
+13                CA1 Perforant Path Associated (I)    0.227403-0.000003j   
+14                                DG Axo Axonic (I)    0.194089-0.000003j   
+
+    signal_real  signal_imag  signal_magnitude  
+0      0.670392    -0.000009          0.670392  
+1      0.492789    -0.000007          0.492789  
+2      0.287424    -0.000004          0.287424  
+3      0.227403    -0.000003          0.227403  
+4      0.194089    -0.000003          0.194089  
+5      0.636873    -0.000009          0.636873  
+6      0.468150    -0.000006          0.468150  
+7      0.273053    -0.000004          0.273053  
+8      0.216033    -0.000003          0.216033  
+9      0.184385    -0.000002          0.184385  
+10     0.605029    -0.000008          0.605029  
+11     0.444742    -0.000006          0.444742  
+12     0.259400    -0.000003          0.259400  
+13     0.205231    -0.000003          0.205231  
+14     0.175166    -0.000002          0.175166  
+CELL 9
+## Inspect one cascade mode
+
+Change `mode_to_view` to any integer from zero through `model.n_modes - 1`. The table and plot show separate trajectories for that mode's five strongest cell types.
+CELL 10
+mode_to_view = 10
+
+one_mode = all_mode_signals.query('seed_mode == @mode_to_view')
+one_mode.pivot(
+    index='timestep', columns='cell_type', values='signal_real'
+).round(6)
+
+cell_type  CA1 Horizontal Basket (I)  CA1 Neurogliaform (I)  \
+timestep                                                      
+0                          -0.015936              -0.089738   
+1                           0.143736               0.011033   
+2                           0.043153               0.060116   
+3                           0.062255               0.051850   
+4                           0.055174               0.050493   
+5                           0.051991               0.048446   
+
+cell_type  CA1 Oriens Alveus (I)  CA1 Radial Trilaminar (I)  CA3 Basket (I)  
+timestep                                                                     
+0                       0.063507                  -0.022254        0.179013  
+1                      -0.017714                  -0.017240        0.073181  
+2                       0.136403                   0.051259        0.069024  
+3                       0.087035                   0.016436        0.071113  
+4                       0.090022                   0.024105        0.063724  
+5                       0.081272                   0.019738        0.062129  
+CELL 11
+plot_seed_mode_cell_types(
+    all_mode_signals, mode=mode_to_view, value='signal_real'
+);
+CELL 12
+## Compare cascade propagation with the isolated mode
+
+The isolated version excludes transfer to other Schur coordinates and therefore follows $q_k\lambda_k^t$ exactly.
+CELL 13
+isolated_mode = propagate_mode_cell_types(
+    model, mode=mode_to_view, timesteps=10, top_n=5, coupled=False
+)
+isolated_mode.pivot(
+    index='timestep', columns='cell_type', values='signal_real'
+).round(6)
+
+cell_type  CA1 Horizontal Basket (I)  CA1 Neurogliaform (I)  \
+timestep                                                      
+0                          -0.015936              -0.089738   
+1                           0.020631               0.034851   
+2                          -0.002337              -0.003247   
+3                           0.000054               0.000006   
+4                           0.000019               0.000036   
+5                          -0.000003              -0.000004   
+6                           0.000000               0.000000   
+7                           0.000000               0.000000   
+8                          -0.000000              -0.000000   
+9                           0.000000               0.000000   
+10                          0.000000               0.000000   
+
+cell_type  CA1 Oriens Alveus (I)  CA1 Radial Trilaminar (I)  CA3 Basket (I)  
+timestep                                                                     
+0                       0.063507                  -0.022254        0.179013  
+1                      -0.028460                   0.020194        0.008662  
+2                       0.002760                  -0.002214       -0.003057  
+3                      -0.000019                   0.000044        0.000276  
+4                      -0.000029                   0.000019        0.000001  
+5                       0.000004                  -0.000003       -0.000003  
+6                      -0.000000                   0.000000        0.000000  
+7                      -0.000000                   0.000000       -0.000000  
+8                       0.000000                  -0.000000       -0.000000  
+9                      -0.000000                   0.000000        0.000000  
+10                     -0.000000                   0.000000       -0.000000  
+CELL 14
+## Mode loadings and anatomical summaries
+
+The following tables consolidate the former draft EDA. Mode indexes remain zero-based and preserve the original Schur ordering. A high-loading cell has `|Q[cell, mode]| > HIGH_LOADING_THRESHOLD`.
+CELL 15
+mij = load_mij_data(MATRIX_PATH, NETLIST_PATH)
+assert list(model.labels) == mij.labels
+
+loadings = schur_mode_loadings(model, mij.ei.to_dict())
+display(loadings.head(15))
+
+    mode  eigenvalue_real  eigenvalue_imag  eigenvalue_magnitude  cell_index  \
+0      0             0.95              0.0                  0.95          78   
+1      0             0.95              0.0                  0.95          27   
+2      0             0.95              0.0                  0.95          17   
+3      0             0.95              0.0                  0.95          16   
+4      0             0.95              0.0                  0.95          48   
+5      0             0.95              0.0                  0.95          47   
+6      0             0.95              0.0                  0.95          20   
+7      0             0.95              0.0                  0.95          13   
+8      0             0.95              0.0                  0.95           8   
+9      0             0.95              0.0                  0.95           3   
+10     0             0.95              0.0                  0.95          28   
+11     0             0.95              0.0                  0.95          25   
+12     0             0.95              0.0                  0.95           2   
+13     0             0.95              0.0                  0.95          14   
+14     0             0.95              0.0                  0.95           1   
+
+                                          cell_type region ei  loading_rank  \
+0   MEC LIII Superficial Multipolar Interneuron (I)    MEC  i             1   
+1                                CA1 Trilaminar (I)    CA1  i             2   
+2           CA1 Perforant Path Associated QuadD (I)    CA1  i             3   
+3                 CA1 Perforant Path Associated (I)    CA1  i             4   
+4                                 DG Axo Axonic (I)     DG  i             5   
+5                                     DG AIPRIM (I)     DG  i             6   
+6              CA1 R Receiving Apical Targeting (I)    CA1  i             7   
+7                                     CA1 OR LM (I)    CA1  i             8   
+8                                       CA1 LMR (I)    CA1  i             9   
+9                               CA1 Basket CCK+ (I)    CA1  i            10   
+10                                   CA2 Basket (I)    CA2  i            11   
+11                                    CA1 SO SO (I)    CA1  i            12   
+12                                   CA1 Basket (I)    CA1  i            13   
+13                            CA1 Oriens Alveus (I)    CA1  i            14   
+14                          CA1 Back Projection (E)    CA1  i            15   
+
+    loading_real  loading_imag  loading_magnitude  energy_fraction  
+0       0.670392 -8.968701e-06           0.670392         0.449426  
+1       0.492789 -6.592680e-06           0.492789         0.242841  
+2       0.287424 -3.845238e-06           0.287424         0.082612  
+3       0.227403 -3.042267e-06           0.227403         0.051712  
+4       0.194089 -2.596584e-06           0.194089         0.037671  
+5       0.137738 -1.842705e-06           0.137738         0.018972  
+6       0.129840 -1.737043e-06           0.129840         0.016859  
+7       0.089870 -1.202307e-06           0.089870         0.008077  
+8       0.087429 -1.169650e-06           0.087429         0.007644  
+9       0.082854 -1.108439e-06           0.082854         0.006865  
+10      0.076925 -1.029119e-06           0.076925         0.005917  
+11      0.075187 -1.005878e-06           0.075187         0.005653  
+12      0.075101 -1.004717e-06           0.075101         0.005640  
+13      0.069638 -9.316351e-07           0.069638         0.004849  
+14      0.064210 -8.590224e-07           0.064210         0.004123  
+CELL 16
+### Mode and region summaries
+CELL 17
+mode_summary = summarize_schur_modes(loadings, HIGH_LOADING_THRESHOLD)
+region_summary = summarize_schur_regions(mode_summary)
+display(mode_summary)
+display(region_summary)
+
+    mode dominant_region                    dominant_cell_type  \
+3      3             CA1                    CA1 Trilaminar (I)   
+5      5             CA1     CA1 Perforant Path Associated (I)   
+7      7             CA1  CA1 R Receiving Apical Targeting (I)   
+8      8             CA1  CA1 R Receiving Apical Targeting (I)   
+10    10             CA1                 CA1 Neurogliaform (I)   
+..   ...             ...                                   ...   
+52    52             MEC   MEC LII III Pyramidal Multiform (E)   
+59    59             MEC   MEC LII III Pyramidal Multiform (E)   
+67    67             MEC         MEC LII Oblique Pyramidal (E)   
+83    83             MEC                  MEC LV Pyramidal (E)   
+14    14             SUB      SUB CA1 Projecting Pyramidal (E)   
+
+    dominant_loading  eigenvalue_real  eigenvalue_imag  eigenvalue_magnitude  \
+3           0.584300         0.028286     3.099216e-01              0.311210   
+5           0.370415        -0.181766     1.149596e-16              0.181766   
+7           0.443261        -0.042630    -1.059215e-01              0.114178   
+8           0.428715        -0.060965    -8.636200e-02              0.105712   
+10          0.351835        -0.060965     8.636200e-02              0.105712   
+..               ...              ...              ...                   ...   
+52          0.302511        -0.000643    -3.894260e-04              0.000752   
+59          0.253411         0.000206     1.548051e-04              0.000258   
+67          0.457934         0.000091     1.227466e-20              0.000091   
+83          0.449210         0.000008     1.224151e-21              0.000008   
+14          0.430800         0.006818     6.428359e-02              0.064644   
+
+    n_high_loading_cells  n_high_loading_inhibitory  \
+3                     31                         24   
+5                     31                         20   
+7                     34                         26   
+8                     38                         30   
+10                    42                         30   
+..                   ...                        ...   
+52                    47                         29   
+59                    55                         32   
+67                    38                         21   
+83                    24                          5   
+14                    50                         31   
+
+                        high_loading_inhibitory_cells  
+3   CA1 Trilaminar (I), CA1 Perforant Path Associa...  
+5   CA1 Perforant Path Associated (I), CA1 Radial ...  
+7   CA1 R Receiving Apical Targeting (I), CA1 Perf...  
+8   CA1 R Receiving Apical Targeting (I), DG Axo A...  
+10  CA1 Neurogliaform (I), CA1 Oriens Alveus (I), ...  
+..                                                ...  
+52  MEC LIII Superficial Trilayered Interneuron (I...  
+59  CA3 Axo Axonic (I), CA3 Mossy Fiber Associated...  
+67  CA1 Ivy (I), CA2 SP SR (I), DG Neurogliaform (...  
+83  DG Neurogliaform (I), DG MOPP (I), DG HIPP (I)...  
+14  CA3 Mossy Fiber Associated ORDEN (I), CA3 Bask...  
+
+[85 rows x 10 columns]
+
+                 n_modes  mean_high_loading_inhibitory  \
+dominant_region                                          
+CA1                   27                     25.037037   
+CA3                   15                     27.933333   
+DG                    15                     25.933333   
+MEC                   12                     22.916667   
+CA2                    8                     28.875000   
+EC                     6                     24.166667   
+LEC                    1                     32.000000   
+SUB                    1                     31.000000   
+
+                 max_high_loading_inhibitory  mean_dominant_loading  
+dominant_region                                                      
+CA1                                       33               0.425475  
+CA3                                       32               0.403787  
+DG                                        35               0.413411  
+MEC                                       32               0.461619  
+CA2                                       34               0.419213  
+EC                                        35               0.443052  
+LEC                                       32               0.384295  
+SUB                                       31               0.430800  
+CELL 18
+### Inspect or filter individual modes
+CELL 19
+MODE_TO_INSPECT = 0
+MIN_LOADING_TO_SHOW = 0.05
+
+columns = [
+    'loading_rank', 'cell_type', 'region', 'ei',
+    'loading_real', 'loading_imag', 'loading_magnitude', 'energy_fraction',
+]
+display(loadings.query(
+    'mode == @MODE_TO_INSPECT and loading_magnitude > @MIN_LOADING_TO_SHOW'
+)[columns])
+
+    loading_rank                                        cell_type region ei  \
+0              1  MEC LIII Superficial Multipolar Interneuron (I)    MEC  i   
+1              2                               CA1 Trilaminar (I)    CA1  i   
+2              3          CA1 Perforant Path Associated QuadD (I)    CA1  i   
+3              4                CA1 Perforant Path Associated (I)    CA1  i   
+4              5                                DG Axo Axonic (I)     DG  i   
+5              6                                    DG AIPRIM (I)     DG  i   
+6              7             CA1 R Receiving Apical Targeting (I)    CA1  i   
+7              8                                    CA1 OR LM (I)    CA1  i   
+8              9                                      CA1 LMR (I)    CA1  i   
+9             10                              CA1 Basket CCK+ (I)    CA1  i   
+10            11                                   CA2 Basket (I)    CA2  i   
+11            12                                    CA1 SO SO (I)    CA1  i   
+12            13                                   CA1 Basket (I)    CA1  i   
+13            14                            CA1 Oriens Alveus (I)    CA1  i   
+14            15                          CA1 Back Projection (E)    CA1  i   
+15            16                                     DG HICAP (I)     DG  i   
+16            17                                   CA3 Basket (I)    CA3  i   
+
+    loading_real  loading_imag  loading_magnitude  energy_fraction  
+0       0.670392 -8.968701e-06           0.670392         0.449426  
+1       0.492789 -6.592680e-06           0.492789         0.242841  
+2       0.287424 -3.845238e-06           0.287424         0.082612  
+3       0.227403 -3.042267e-06           0.227403         0.051712  
+4       0.194089 -2.596584e-06           0.194089         0.037671  
+5       0.137738 -1.842705e-06           0.137738         0.018972  
+6       0.129840 -1.737043e-06           0.129840         0.016859  
+7       0.089870 -1.202307e-06           0.089870         0.008077  
+8       0.087429 -1.169650e-06           0.087429         0.007644  
+9       0.082854 -1.108439e-06           0.082854         0.006865  
+10      0.076925 -1.029119e-06           0.076925         0.005917  
+11      0.075187 -1.005878e-06           0.075187         0.005653  
+12      0.075101 -1.004717e-06           0.075101         0.005640  
+13      0.069638 -9.316351e-07           0.069638         0.004849  
+14      0.064210 -8.590224e-07           0.064210         0.004123  
+15      0.054602 -7.304853e-07           0.054602         0.002981  
+16      0.052022 -6.959635e-07           0.052022         0.002706  
+CELL 20
+## Export propagation and reusable mode tables
+
+This saves the propagation table, exact Schur arrays, tidy loading tables, regional summaries, and metadata under `outputs/schur_modes`.
+CELL 21
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+all_mode_signals.to_csv(OUTPUT_DIR / 'schur_mode_cell_type_propagation.csv', index=False)
+saved_to = save_schur_mode_outputs(
+    model, loadings, mode_summary, region_summary, OUTPUT_DIR,
+    matrix_path=MATRIX_PATH,
+    target_spectral_radius=TARGET_SPECTRAL_RADIUS,
+    high_loading_threshold=HIGH_LOADING_THRESHOLD,
+)
+print(f'Exported {len(all_mode_signals):,} propagation rows to {saved_to}')
+Exported 2,550 propagation rows to C:\Users\ranic\Documents\GitHub\schur_decomp\outputs\schur_modes
+

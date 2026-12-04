@@ -1,0 +1,14 @@
+,value
+spectral_abscissa,-6.661338147750939e-16
+stability_margin,6.661338147750939e-16
+stable,True
+numerical_abscissa,31.189308706109184
+abscissa_gap,31.189308706109184
+amplifying_but_stable,True
+spectral_radius,1.3266172069274007
+dominant_real,-6.661338147750939e-16
+dominant_imag,0.0
+dominant_frequency_hz_per_tau,0.0
+slowest_time_constant,1501199875790165.2
+n_unstable_modes,0
+n_oscillatory_modes,54

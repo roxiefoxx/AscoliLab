@@ -1,0 +1,47 @@
+CELL 1 [None]
+# Unmasked linear systems: normalized with-self vs no-self
+
+Each state matrix is normalized independently to spectral radius 0.95. Structural paths, finite-horizon controllability, and stable continuous frequency response are then compared using identical settings.
+CELL 2 [None]
+from pathlib import Path
+import matplotlib.pyplot as plt
+from IPython.display import display
+from network_linear_systems_tools_script import compare_self_linear_systems
+
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+OUTPUT_DIR = Path('outputs/network_linear_systems/self_comparison')
+CELL 3 [None]
+## Run the matched comparison
+CELL 4 [None]
+comparison = compare_self_linear_systems(
+    MATRIX_PATH,
+    target_spectral_radius=0.95,
+    max_path_length=6,
+    gramian_horizon=25,
+)
+display(comparison['summary'])
+CELL 5 [None]
+## Path and controllability rankings
+CELL 6 [None]
+display(comparison['top_path_scores'])
+display(comparison['top_controllability_scores'])
+CELL 7 [None]
+## Frequency-response curves
+CELL 8 [None]
+frequency = comparison['frequency_curves']
+for variant, table in frequency.groupby('variant'):
+    plt.semilogx(table['omega'], table['gain_2norm'], label=variant)
+plt.xlabel('Angular frequency')
+plt.ylabel('Transfer gain (2-norm)')
+plt.grid(alpha=0.25)
+plt.legend()
+plt.show()
+CELL 9 [None]
+## Save comparison tables
+CELL 10 [None]
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+comparison['summary'].to_csv(OUTPUT_DIR / 'summary.csv', index=False)
+comparison['top_path_scores'].to_csv(OUTPUT_DIR / 'top_path_scores.csv', index=False)
+comparison['top_controllability_scores'].to_csv(OUTPUT_DIR / 'top_controllability_scores.csv', index=False)
+comparison['frequency_curves'].to_csv(OUTPUT_DIR / 'frequency_curves.csv', index=False)
+print(f'Saved comparison tables to {OUTPUT_DIR.resolve()}')

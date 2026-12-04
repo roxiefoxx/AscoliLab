@@ -1,0 +1,77 @@
+[
+  {
+    "n": 1,
+    "title": "Postsynaptic gain preserves the connection pattern",
+    "where": "After original slide 4, “The Wij Comparison”."
+  },
+  {
+    "n": 2,
+    "title": "Maximum-weight paths depend on the objective",
+    "where": "After original slide 7, “EE Backbone – The Findings”."
+  },
+  {
+    "n": 3,
+    "title": "Minimum-weight paths can cover all 32 E types",
+    "where": "Replace original slide 9, “Mij EE Backbone – Minimum Weight”."
+  },
+  {
+    "n": 4,
+    "title": "Full-network paths depend strongly on sign handling",
+    "where": "Replace original slide 12, “What’s the path? Full 85 edition”."
+  },
+  {
+    "n": 5,
+    "title": "Gain weighting strengthens full-network forwardness",
+    "where": "Replace original slide 13, “Reordering the Matrix”."
+  },
+  {
+    "n": 6,
+    "title": "The current scaling places both spectra at the boundary",
+    "where": "After original slide 15; use in place of the placeholders on slides 16–17."
+  },
+  {
+    "n": 7,
+    "title": "Gain weighting increases the E-to-I asymmetry",
+    "where": "After original slide 19; use this comparison to update the claim on slide 18."
+  },
+  {
+    "n": 8,
+    "title": "Cross-population feedback restrains the leading mode",
+    "where": "Replace original slide 20, “Inhibitory Modulation (removed blocks)”."
+  },
+  {
+    "n": 9,
+    "title": "Short inhibitory feedback paths dominate the expansion",
+    "where": "Replace or follow original slide 22, “Inhibitory Modulation (Neumann Series)”."
+  },
+  {
+    "n": 10,
+    "title": "DG motif composition survives the W-to-M comparison",
+    "where": "Replace original slide 25, “Weighted Excitability Score”."
+  },
+  {
+    "n": 11,
+    "title": "Motif ablations remove overlapping edge sets",
+    "where": "Replace original slide 27, “Motif Ablation Stability Results”."
+  },
+  {
+    "n": 12,
+    "title": "Gain weighting shifts chain weight toward inhibitory targets",
+    "where": "Replace original slide 28, “Chains & Reciprocals”."
+  },
+  {
+    "n": 13,
+    "title": "The dominant activity pattern changes with gain weighting",
+    "where": "Replace original slide 35, “A Look at the Dominant Mode”; review slides 36–40 alongside it."
+  },
+  {
+    "n": 14,
+    "title": "M has stronger non-normal geometry than W",
+    "where": "After original slide 42, “Most of the operator is coupling between modes”."
+  },
+  {
+    "n": 15,
+    "title": "Continuous-time responses retain a persistent component",
+    "where": "Replace original slide 46, “Extension 5: ODEs & PDEs”."
+  }
+]

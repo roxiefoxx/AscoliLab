@@ -1,0 +1,405 @@
+CELL 1
+# Triad Visualization
+
+Visualizes a single triad as a directed graph with:
+- **Arrow color**: green = excitatory (positive weight), red = inhibitory (negative weight)
+- **Arrow thickness**: scaled by `sign(w) * log1p(|w|)` to compress the ~100,000x weight range
+- **Node size**: scaled by `log1p(Population Size)` from `izhikevich_72_v3.csv`
+- **Node color**: gold = excitatory type (E), steel blue = inhibitory type (I)
+
+The signed log transform `sign(w) * log1p(|w|)` is used because:
+1. Raw weights span ~10 to ~2,000,000 — impossible to scale linearly
+2. `log1p` handles near-zero values cleanly (log1p(0) = 0 = no edge)
+3. Sign is preserved so color and thickness both encode the same directionality
+
+Population size is also log-transformed for the same reason (10 to 962,200 range).
+CELL 2
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from matplotlib.patches import FancyArrowPatch
+from pathlib import Path
+
+DATA_DIR   = Path('matrices')
+OUTPUT_DIR = Path('outputs/triads')
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CELL 3
+# ── Load data ──────────────────────────────────────────────────────
+w_ij = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+
+izh = pd.read_csv(DATA_DIR / 'izhikevich_72_v3.csv')
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+izh['E/I']         = izh['E/I'].str.upper().str.strip()
+izh = izh.set_index('Neuron Type')
+
+# Patch missing node
+if 'MEC LV Multipolar Pyramidal' not in izh.index:
+    izh.loc['MEC LV Multipolar Pyramidal'] = izh.iloc[0].copy()
+    izh.loc['MEC LV Multipolar Pyramidal', 'E/I'] = 'E'
+    izh.loc['MEC LV Multipolar Pyramidal', 'Population Size'] = 1000
+CELL 4
+# ── Scale functions ────────────────────────────────────────────────
+
+def signed_log(w):
+    """Signed log1p transform. Preserves sign, compresses magnitude.
+    sign(w) * log1p(|w|)
+    Returns 0 for w=0.
+    """
+    return np.sign(w) * np.log1p(np.abs(w))
+
+# ── Demonstrate the transform on your actual weight range ─────────
+example_weights = [10, 100, 1000, 10000, 100000, 1000000, 2000000,
+                   -10, -1000, -100000]
+print(f"{'Raw weight':>15}  {'signed_log':>12}")
+print('-' * 30)
+for w in example_weights:
+    print(f"{w:>15,}  {signed_log(w):>12.2f}")
+
+print(f"""
+Interpretation:
+  Raw range:         ~10  to  ~2,000,000  (200,000x span)
+  Transformed range: ~2.4 to  ~14.5       (6x span)
+  Zero maps to zero: log1p(0) = {np.log1p(0)}
+""")
+     Raw weight    signed_log
+------------------------------
+             10          2.40
+            100          4.62
+          1,000          6.91
+         10,000          9.21
+        100,000         11.51
+      1,000,000         13.82
+      2,000,000         14.51
+            -10         -2.40
+         -1,000         -6.91
+       -100,000        -11.51
+
+Interpretation:
+  Raw range:         ~10  to  ~2,000,000  (200,000x span)
+  Transformed range: ~2.4 to  ~14.5       (6x span)
+  Zero maps to zero: log1p(0) = 0.0
+
+
+
+CELL 5
+# ── Scale calibration plot ─────────────────────────────────────────
+# Shows what different weight values look like as arrow thickness
+# and what different population sizes look like as node size.
+# Use this as a legend / reference for interpreting triad plots.
+
+# Arrow thickness: map |signed_log(w)| -> linewidth
+ARROW_MIN_LW = 0.5    # thinnest arrow (weak connection)
+ARROW_MAX_LW = 10.0   # thickest arrow (strongest connection)
+
+# Node size: map log1p(pop_size) -> scatter marker size (points^2)
+NODE_MIN_SIZE = 300    # smallest node
+NODE_MAX_SIZE = 3000   # largest node
+
+# Reference values for the transform
+# Max possible |signed_log| in your network
+all_weights = w_ij.values.flatten()
+all_weights_nonzero = all_weights[all_weights != 0]
+max_transformed = np.max(np.abs(signed_log(all_weights_nonzero)))
+max_pop = izh['Population Size'].max()
+max_log_pop = np.log1p(max_pop)
+
+print(f"Max |signed_log(weight)| in network: {max_transformed:.2f}")
+print(f"This corresponds to weight = {all_weights_nonzero[np.argmax(np.abs(signed_log(all_weights_nonzero)))]:.0f}")
+print(f"Max log1p(population): {max_log_pop:.2f}  (DG Granule, pop={max_pop:,})")
+
+def weight_to_lw(w):
+    """Map a raw weight to arrow linewidth."""
+    transformed = np.abs(signed_log(w))
+    return np.interp(transformed, [0, max_transformed], [ARROW_MIN_LW, ARROW_MAX_LW])
+
+def pop_to_nodesize(pop):
+    """Map population size to scatter marker size."""
+    log_pop = np.log1p(pop)
+    return np.interp(log_pop, [0, max_log_pop], [NODE_MIN_SIZE, NODE_MAX_SIZE])
+
+# ── Draw scale figure ──────────────────────────────────────────────
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+fig.patch.set_facecolor('#F8F9FA')
+
+# --- Left panel: Arrow thickness scale ---
+ax = axes[0]
+ax.set_facecolor('#F8F9FA')
+ax.set_xlim(0, 10)
+ax.set_ylim(-1, 11)
+ax.axis('off')
+ax.set_title('Edge Weight Scale\n(signed log transform)', 
+             fontsize=13, fontweight='bold', pad=12)
+
+weight_examples = [
+    (10,       'Weak excitatory\n(w = 10)'),
+    (1000,     'Moderate excitatory\n(w = 1,000)'),
+    (50000,    'Strong excitatory\n(w = 50,000)'),
+    (500000,   'Very strong excitatory\n(w = 500,000)'),
+    (-1000,    'Moderate inhibitory\n(w = -1,000)'),
+    (-50000,   'Strong inhibitory\n(w = -50,000)'),
+]
+
+for row_idx, (w, label) in enumerate(weight_examples):
+    y = 9.5 - row_idx * 1.8
+    color = '#2ECC71' if w > 0 else '#E74C3C'
+    lw    = weight_to_lw(w)
+    sl    = signed_log(w)
+    
+    # Draw arrow
+    ax.annotate('', xy=(5.5, y), xytext=(1.5, y),
+                arrowprops=dict(arrowstyle='->', color=color,
+                                lw=lw, mutation_scale=15 + lw))
+    # Label
+    ax.text(5.8, y, f'{label}\nlog={sl:.1f}  lw={lw:.1f}',
+            va='center', ha='left', fontsize=8.5, color='#333333')
+
+# Color legend
+ax.add_patch(mpatches.FancyBboxPatch((0.2, -0.8), 2.2, 0.55,
+             boxstyle='round,pad=0.1', fc='#2ECC71', ec='none', alpha=0.85))
+ax.text(1.3, -0.52, 'Excitatory (+)', ha='center', va='center',
+        fontsize=9, color='white', fontweight='bold')
+ax.add_patch(mpatches.FancyBboxPatch((2.7, -0.8), 2.2, 0.55,
+             boxstyle='round,pad=0.1', fc='#E74C3C', ec='none', alpha=0.85))
+ax.text(3.8, -0.52, 'Inhibitory (−)', ha='center', va='center',
+        fontsize=9, color='white', fontweight='bold')
+
+# --- Right panel: Node size scale ---
+ax2 = axes[1]
+ax2.set_facecolor('#F8F9FA')
+ax2.set_xlim(0, 10)
+ax2.set_ylim(-1, 11)
+ax2.axis('off')
+ax2.set_title('Node Size Scale\n(log population size)', 
+              fontsize=13, fontweight='bold', pad=12)
+
+pop_examples = [
+    (10,     'Very rare type\n(pop ~ 10)',      'I'),
+    (500,    'Rare interneuron\n(pop ~ 500)',    'I'),
+    (5000,   'Mid-sized type\n(pop ~ 5,000)',    'I'),
+    (50000,  'Common type\n(pop ~ 50,000)',      'E'),
+    (400000, 'Principal cell\n(pop ~ 400,000)',  'E'),
+    (962200, 'DG Granule\n(pop = 962,200)',      'E'),
+]
+
+node_colors = {'E': '#E8A838', 'I': '#4A90D9'}
+
+for row_idx, (pop, label, ei) in enumerate(pop_examples):
+    y    = 9.5 - row_idx * 1.8
+    size = pop_to_nodesize(pop)
+    col  = node_colors[ei]
+    ax2.scatter([2], [y], s=size, color=col, zorder=3,
+                edgecolors='#333333', linewidths=0.8, alpha=0.9)
+    ax2.text(3.2, y, f'{label}\nsize={size:.0f}  log={np.log1p(pop):.1f}',
+             va='center', ha='left', fontsize=8.5, color='#333333')
+
+# Node color legend
+ax2.scatter([0.4], [-0.52], s=180, color='#E8A838',
+            edgecolors='#333333', linewidths=0.8)
+ax2.text(0.8, -0.52, 'Excitatory (E)', va='center', fontsize=9)
+ax2.scatter([4.0], [-0.52], s=180, color='#4A90D9',
+            edgecolors='#333333', linewidths=0.8)
+ax2.text(4.4, -0.52, 'Inhibitory (I)', va='center', fontsize=9)
+
+plt.suptitle('Visualization Scale Reference', fontsize=15,
+             fontweight='bold', y=1.01, color='#2E4057')
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / 'visualization_scale.png', dpi=150,
+            bbox_inches='tight', facecolor='#F8F9FA')
+plt.show()
+print("Saved → outputs/triads/visualization_scale.png")
+Max |signed_log(weight)| in network: 14.91
+This corresponds to weight = 2982732
+Max log1p(population): 13.78  (DG Granule, pop=962,200)
+
+
+
+<Figure size 1400x500 with 2 Axes>
+Saved → outputs/triads/visualization_scale.png
+
+
+CELL 6
+# ── Triad visualization function ───────────────────────────────────
+
+def plot_triad(node_a, node_b, node_c, title=None, save_path=None):
+    """
+    Visualize a single triad from the w_ij weight matrix.
+    
+    Parameters
+    ----------
+    node_a, node_b, node_c : str
+        Exact neuron type names as they appear in w_ij_gaa.csv
+    title : str, optional
+        Plot title. Auto-generated if None.
+    save_path : Path or str, optional
+        Save figure to this path if provided.
+    """
+    node_names = [node_a, node_b, node_c]
+    
+    # ── Gather data ──────────────────────────────────────────────
+    weights = {}
+    for src in node_names:
+        for dst in node_names:
+            if src != dst:
+                weights[(src, dst)] = w_ij.loc[src, dst]
+    
+    pop_sizes = {n: izh.loc[n, 'Population Size'] if n in izh.index else 1000
+                 for n in node_names}
+    ei_types  = {n: izh.loc[n, 'E/I'].upper() if n in izh.index else 'E'
+                 for n in node_names}
+    
+    # ── Layout: equilateral triangle ────────────────────────────
+    pos = {
+        node_a: np.array([0.5,  0.87]),   # top
+        node_b: np.array([0.0,  0.0]),    # bottom left
+        node_c: np.array([1.0,  0.0]),    # bottom right
+    }
+    
+    fig, ax = plt.subplots(figsize=(9, 8))
+    fig.patch.set_facecolor('#F8F9FA')
+    ax.set_facecolor('#F8F9FA')
+    ax.set_xlim(-0.35, 1.35)
+    ax.set_ylim(-0.28, 1.12)
+    ax.axis('off')
+    
+    # ── Draw edges ───────────────────────────────────────────────
+    # Offset reciprocal arrows so they don't overlap
+    for src, dst in [(node_a, node_b), (node_b, node_a),
+                     (node_a, node_c), (node_c, node_a),
+                     (node_b, node_c), (node_c, node_b)]:
+        w = weights[(src, dst)]
+        if w == 0:
+            continue
+        
+        p0 = pos[src].copy()
+        p1 = pos[dst].copy()
+        
+        color = '#27AE60' if w > 0 else '#C0392B'
+        lw    = weight_to_lw(w)
+        sl    = signed_log(w)
+        
+        # Check if reverse edge also exists (for offset)
+        is_recip = weights[(dst, src)] != 0
+        
+        # Perpendicular offset for reciprocal pairs
+        direction = p1 - p0
+        direction /= np.linalg.norm(direction)
+        perp = np.array([-direction[1], direction[0]])
+        offset = perp * 0.035 if is_recip else np.zeros(2)
+        
+        # Shrink endpoints to not overlap with node circles
+        shrink = 0.10 + 0.02 * (pop_to_nodesize(pop_sizes[src]) / NODE_MAX_SIZE)
+        p0s = p0 + offset + direction * shrink
+        p1s = p1 + offset - direction * shrink
+        
+        ax.annotate('',
+            xy=p1s, xytext=p0s,
+            arrowprops=dict(
+                arrowstyle=f'->', color=color,
+                lw=lw,
+                mutation_scale=12 + lw * 1.5,
+                connectionstyle='arc3,rad=0.0'
+            )
+        )
+        
+        # Edge weight label at midpoint
+        mid = (p0s + p1s) / 2 + offset * 0.5
+        label_offset = perp * (0.07 if is_recip else 0.05)
+        ax.text(mid[0] + label_offset[0],
+                mid[1] + label_offset[1],
+                f'{w:,.0f}\n(log={sl:.1f})',
+                ha='center', va='center', fontsize=7.5,
+                color=color, fontweight='bold',
+                bbox=dict(boxstyle='round,pad=0.2', fc='white',
+                          ec=color, alpha=0.8, lw=0.8))
+    
+    # ── Draw nodes ───────────────────────────────────────────────
+    node_colors_map = {'E': '#E8A838', 'I': '#4A90D9'}
+    
+    for name in node_names:
+        x, y   = pos[name]
+        pop    = pop_sizes[name]
+        ei     = ei_types[name]
+        size   = pop_to_nodesize(pop)
+        color  = node_colors_map[ei]
+        
+        ax.scatter(x, y, s=size, color=color, zorder=5,
+                   edgecolors='#2E4057', linewidths=1.5, alpha=0.92)
+        
+        # Node label — position depends on triangle vertex
+        if y > 0.5:    lx, ly, ha, va = x, y + 0.10, 'center', 'bottom'   # top
+        elif x < 0.5:  lx, ly, ha, va = x - 0.12, y,  'right',  'center'  # bottom-left
+        else:          lx, ly, ha, va = x + 0.12, y,  'left',   'center'  # bottom-right
+        
+        short_name = name.replace('CA1 ', '').replace('CA3 ', '')\
+                         .replace('CA3c ', '').replace('DG ', '')\
+                         .replace('MEC ', '').replace('LEC ', '')
+        
+        ax.text(lx, ly,
+                f'{name}\n({ei})  pop={pop:,}',
+                ha=ha, va=va, fontsize=9, fontweight='bold',
+                color='#2E4057',
+                bbox=dict(boxstyle='round,pad=0.3', fc='white',
+                          ec=color, alpha=0.9, lw=1.2))
+    
+    # ── Title and legend ─────────────────────────────────────────
+    if title is None:
+        title = f'Triad: {node_a}  /  {node_b}  /  {node_c}'
+    ax.set_title(title, fontsize=12, fontweight='bold',
+                 color='#2E4057', pad=16)
+    
+    legend_elements = [
+        mpatches.Patch(fc='#27AE60', label='Excitatory edge (+)'),
+        mpatches.Patch(fc='#C0392B', label='Inhibitory edge (−)'),
+        mpatches.Patch(fc='#E8A838', label='Excitatory neuron (E)'),
+        mpatches.Patch(fc='#4A90D9', label='Inhibitory neuron (I)'),
+        mpatches.Patch(fc='white', ec='none',
+                       label='Arrow width ∝ signed_log(|w|)'),
+        mpatches.Patch(fc='white', ec='none',
+                       label='Node size ∝ log(population)'),
+    ]
+    ax.legend(handles=legend_elements, loc='lower center',
+              bbox_to_anchor=(0.5, -0.05), ncol=2,
+              fontsize=8.5, framealpha=0.9, edgecolor='#CCCCCC')
+    
+    plt.tight_layout()
+    
+    if save_path:
+        plt.savefig(save_path, dpi=150, bbox_inches='tight',
+                    facecolor='#F8F9FA')
+        print(f"Saved → {save_path}")
+    
+    plt.show()
+    return fig
+CELL 7
+# ── Example: Superpattern G feedback loop (trisynaptic loop) ───────
+fig = plot_triad(
+    'DG Granule',
+    'CA3 Pyramidal',
+    'CA1 Perforant Path Associated',
+    title='Superpattern G — Feedback Loop\nDG Granule → CA3 Pyramidal → CA1 PPA → DG Granule',
+    save_path=OUTPUT_DIR / 'triad_G_example.png'
+)
+Saved → outputs\triads\triad_G_example.png
+
+
+
+<Figure size 900x800 with 1 Axes>
+CELL 8
+# ── Try any triad you like ──────────────────────────────────────────
+# Just replace the node names below with any three neurons from w_ij_gaa
+
+fig = plot_triad(
+     'DG Granule',
+     'CA2 SP SR',
+     'CA2 Basket',
+     save_path=OUTPUT_DIR / 'Superpattern_D.png'
+ )
+Saved → outputs\triads\Superpattern_D.png
+
+
+
+<Figure size 900x800 with 1 Axes>
+CELL 9

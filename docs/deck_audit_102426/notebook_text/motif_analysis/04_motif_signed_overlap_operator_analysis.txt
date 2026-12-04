@@ -1,0 +1,1428 @@
+CELL 1 [None]
+> **Duplicate — do not run this copy (2026-09-17).** This notebook is byte-for-byte the same analysis as `tarjan_reorder/04_motif_signed_overlap_operator_analysis.ipynb`, and the two scripts it imports are now re-export shims pointing at the canonical implementations in `tarjan_reorder/`. Running both copies duplicates every output for no gain. Run the `tarjan_reorder/` copy; this one is kept only so existing links do not break.
+
+# Signed Dominant-Mode Motif Overlap Operator
+
+This notebook builds a motif-motif operator where each enumerated 3-node motif is one indexed unit. The edge between two motif units is positive or negative depending on whether their signed dominant-mode cell loadings align or oppose one another, and its magnitude is weighted by shared-cell Jaccard overlap and dominant eigenvalue strength.
+CELL 2 [None]
+## Literature basis and method note
+
+I did not find a single publication that uses this exact hybrid operator for hippocampal 3-node motifs. The construction combines three established ideas:
+
+- Benson, Gleich, and Leskovec's higher-order motif framework shows how small subgraphs can define motif-based adjacency/spectral analyses rather than ordinary edge-based analyses: https://pmc.ncbi.nlm.nih.gov/articles/PMC5133458/
+- Signed network spectral work uses signed weighted adjacency spectra to characterize dynamics and balance/imbalance in networks with positive and negative interactions: https://arxiv.org/abs/2212.10158
+- Signed eigenvector centrality uses the dominant eigenvector of a signed adjacency matrix, preserving sign information in node loadings: https://schochastics.github.io/signnet/reference/eigen_centrality_signed.html
+- Jaccard overlap is a standard set/neighborhood similarity measure; in biological network similarity, it measures shared connected nodes relative to the union: https://pmc.ncbi.nlm.nih.gov/articles/PMC3959882/
+
+Here, one motif occurrence is one unit. The operator entry between motif `k` and motif `l` is:
+
+`A[k,l] = Jaccard(cells_k, cells_l) * dot(f_k, f_l)`
+
+where `f_k` is an 85-cell signed feature vector with nonzero entries only for the three cells in motif `k`. Each nonzero entry is the oriented signed dominant eigenvector loading multiplied by `sqrt(abs(lambda_k))`.
+CELL 3 [None]
+## Configuration
+
+The notebook consumes the Schur-ready 3x3 motif blocks exported by `motif_pathway_analysis.ipynb`. Those exports are source-to-target blocks: rows are presynaptic/source cell types and columns are postsynaptic/target cell types. This notebook transposes each 3x3 block once after loading, so dominant eigenvector loadings use the same convention as the global notebooks: rows are postsynaptic targets and columns are presynaptic sources. The no-self operator is the primary motif-enumeration view; the with-self operator restores diagonal weights later for comparison.
+CELL 4 [1]
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+import motif_signed_overlap_analysis_script as analysis
+
+pd.set_option("display.max_columns", 120)
+pd.set_option("display.max_colwidth", 180)
+
+INPUT_DIR=Path("outputs/motif_pathway_analysis")
+OUTPUT_DIR=Path("outputs/motif_signed_overlap_operator_analysis"); OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
+
+NO_SELF_CSV=INPUT_DIR/"schur_ready_3x3_subnetworks_without_self.csv"
+NO_SELF_NPZ=INPUT_DIR/"schur_ready_3x3_subnetworks_without_self.npz"
+WITH_SELF_CSV=INPUT_DIR/"schur_ready_3x3_subnetworks_with_self.csv"
+WITH_SELF_NPZ=INPUT_DIR/"schur_ready_3x3_subnetworks_with_self.npz"
+
+N_MODES=12
+N_LAPLACIAN_MODES=8
+EIGENVALUE_POWER=0.5
+TRANSPOSE_SOURCE_TARGET_BLOCKS=True
+
+
+CELL 5 [None]
+## Load motif blocks and abbreviate cell names
+
+Rows are motif occurrences. The acronym table is used only for readable displays and exports; full cell-type names are preserved.
+CELL 6 [2]
+meta_no,blocks_no=analysis.load_blocks_and_metadata(NO_SELF_CSV,NO_SELF_NPZ)
+meta_self,blocks_self=analysis.load_blocks_and_metadata(WITH_SELF_CSV,WITH_SELF_NPZ)
+if TRANSPOSE_SOURCE_TARGET_BLOCKS:
+    blocks_no=blocks_no.transpose(0,2,1)
+    blocks_self=blocks_self.transpose(0,2,1)
+BLOCK_ORIENTATION="rows=postsynaptic target, columns=presynaptic source"
+all_cell_types=pd.concat([meta_no[["node_1","node_2","node_3"]].stack(),meta_self[["node_1","node_2","node_3"]].stack()],ignore_index=True)
+acronym_map=analysis.make_acronym_map(all_cell_types)
+acronyms=analysis.acronym_table(acronym_map)
+print("no-self blocks:",blocks_no.shape)
+print("with-self blocks:",blocks_self.shape)
+print("block orientation used for analysis:",BLOCK_ORIENTATION)
+display(acronyms.head(20))
+no-self blocks: (39141, 3, 3)
+with-self blocks: (39141, 3, 3)
+
+
+
+                              cell_type cell_type_acronym
+0                        CA1 Axo Axonic         CA1-AxAxo
+1                   CA1 Back Projection      CA1-BackProj
+2                            CA1 Basket           CA1-Bas
+3                       CA1 Basket CCK+        CA1-BasCCK
+4                      CA1 Bistratified            CA1-Bi
+5             CA1 Horizontal Axo Axonic      CA1-HorAxAxo
+6                 CA1 Horizontal Basket        CA1-HorBas
+7                               CA1 Ivy           CA1-Ivy
+8                               CA1 LMR           CA1-LMR
+9                     CA1 Neurogliaform           CA1-NGF
+10         CA1 Neurogliaform Projecting        CA1-NGFPro
+11                             CA1 O LM           CA1-OLM
+12                            CA1 O LMR          CA1-OLMR
+13                            CA1 OR LM          CA1-ORLM
+14                    CA1 Oriens Alveus        CA1-OriAlv
+15              CA1 Oriens Bistratified         CA1-OriBi
+16                        CA1 Pyramidal             CA1-P
+17        CA1 Perforant Path Associated     CA1-PerPatAss
+18  CA1 Perforant Path Associated QuadD   CA1-PerPatAss.2
+19                    CA1 Quadrilaminar           CA1-Qua
+CELL 7 [None]
+## Compute signed dominant-mode vectors
+
+For each 3x3 motif block, this section extracts the dominant eigenpair. Eigenvector signs/phases are oriented consistently by making the largest-magnitude component positive. These signed node loadings are the local cell-type roles inside each motif.
+CELL 8 [3]
+mode_table_no=analysis.signed_dominant_mode_table(meta_no,blocks_no,"without_self",acronym_map=acronym_map)
+mode_table_self=analysis.signed_dominant_mode_table(meta_self,blocks_self,"with_self",acronym_map=acronym_map)
+preview_columns=["motif_index","motif_acronym","superpattern","dominant_eigenvalue_abs","signed_loading_1","signed_loading_2","signed_loading_3","dominant_signed_node_acronym"]
+display(mode_table_no.head(15)[preview_columns])
+
+    motif_index                                      motif_acronym  \
+0             0                       DG-Gr | DG-AIPRIM | DG-HICAP   
+1             1                       DG-Gr | DG-AIPRIM | DG-MOLAX   
+2             2                   DG-Gr | DG-AIPRIM | DG-TotMolLay   
+3             3                      DG-Gr | DG-AIPRIM | DG-HIPROM   
+4             4      EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN   
+5             5                         DG-Gr | DG-AIPRIM | DG-HIP   
+6             6                       DG-Gr | DG-AIPRIM | DG-AxAxo   
+7             7                  CA3-P | CA1-BackProj | CA1-TriLam   
+8             8                         DG-Gr | DG-AIPRIM | DG-Bas   
+9             9  EC-LI/II-MP | MEC-LIII-SupMIN | MEC-LIII-SupTriIN   
+10           10                    DG-Gr | DG-HilEctGr | DG-AIPRIM   
+11           11        EC-LI/II-MP | MEC-LV-SupP | MEC-LIII-SupMIN   
+12           12                     DG-Gr | DG-AIPRIM | CA3-SpiLuc   
+13           13    EC-LI/II-MP | MEC-LIII-BipCxP | MEC-LIII-SupMIN   
+14           14   EC-LI/II-MP | MEC-LII/III-PMul | MEC-LIII-SupMIN   
+
+   superpattern  dominant_eigenvalue_abs  signed_loading_1  signed_loading_2  \
+0             M                 0.463914          1.000000     -9.778962e-05   
+1             M                 0.492466          0.999999     -1.150679e-03   
+2             M                 0.495287          0.999994     -7.835800e-04   
+3             M                 0.461860          1.000000     -7.965603e-07   
+4             M                 0.687854          0.928963     -3.701682e-01   
+5             M                 0.474215          0.999998     -4.667048e-05   
+6             L                 0.472782          1.000000     -2.598214e-04   
+7             L                 0.286473          0.999996      2.730631e-03   
+8             L                 0.499262          0.999997     -1.806576e-03   
+9             M                 0.291147          0.999994     -4.231372e-04   
+10            L                 0.461838          1.000000      3.597666e-05   
+11            M                 0.266446          0.999973      7.346110e-03   
+12            L                 0.461969          1.000000      7.456947e-07   
+13            M                 0.262293          0.999910      1.336574e-02   
+14            M                 0.264972          0.999780      2.098304e-02   
+
+    signed_loading_3 dominant_signed_node_acronym  
+0          -0.000075                        DG-Gr  
+1          -0.001060                        DG-Gr  
+2          -0.003479                        DG-Gr  
+3          -0.000018                        DG-Gr  
+4           0.001717                  EC-LI/II-MP  
+5          -0.002219                        DG-Gr  
+6           0.000013                        DG-Gr  
+7          -0.000747                        CA3-P  
+8           0.001392                        DG-Gr  
+9          -0.003472                  EC-LI/II-MP  
+10         -0.000002                        DG-Gr  
+11          0.000064                  EC-LI/II-MP  
+12         -0.000175                        DG-Gr  
+13          0.000617                  EC-LI/II-MP  
+14         -0.000031                  EC-LI/II-MP  
+CELL 9 [None]
+## Build sparse signed Jaccard motif-motif operators
+
+This is the square motif-index operator. Its shape is `39141 x 39141`, but it is stored sparsely: entries are nonzero only for motif pairs sharing at least one cell type and having nonzero signed-mode dot product.
+CELL 10 [4]
+operator_no,signed_features_no,membership_no,cell_types_no=analysis.build_signed_jaccard_operator(mode_table_no,eigenvalue_power=EIGENVALUE_POWER)
+operator_self,signed_features_self,membership_self,cell_types_self=analysis.build_signed_jaccard_operator(mode_table_self,eigenvalue_power=EIGENVALUE_POWER)
+operator_summary=pd.DataFrame([
+    {"scenario":"without_self","shape":str(operator_no.shape),"nonzero_entries":operator_no.nnz,"density":operator_no.nnz/(operator_no.shape[0]*operator_no.shape[1]),"min_value":operator_no.data.min(),"max_value":operator_no.data.max()},
+    {"scenario":"with_self","shape":str(operator_self.shape),"nonzero_entries":operator_self.nnz,"density":operator_self.nnz/(operator_self.shape[0]*operator_self.shape[1]),"min_value":operator_self.data.min(),"max_value":operator_self.data.max()},
+])
+display(operator_summary)
+
+       scenario           shape  nonzero_entries   density  min_value  \
+0  without_self  (39141, 39141)         54259785  0.035417  -0.148569   
+1     with_self  (39141, 39141)         79755269  0.052059  -0.058749   
+
+   max_value  
+0   0.827766  
+1   0.910179  
+CELL 11 [None]
+## Decompose signed motif-motif operators
+
+The operator is symmetric, so the leading eigenvectors are also the Schur vectors for this operator. Each mode contains many motif indices with positive or negative loadings: same-sign motifs are aligned signed pathway neighborhoods; opposite-sign motifs are anti-aligned neighborhoods.
+CELL 12 [5]
+decomp_no=analysis.decompose_signed_operator(operator_no,mode_table_no,n_modes=N_MODES)
+decomp_self=analysis.decompose_signed_operator(operator_self,mode_table_self,n_modes=N_MODES)
+display(decomp_no["modes"])
+display(decomp_self["modes"])
+fig,axes=plt.subplots(1,2,figsize=(13,5),constrained_layout=True)
+for title,decomp,ax in [("without_self",decomp_no,axes[0]),("with_self",decomp_self,axes[1])]:
+    values=decomp["modes"]["operator_eigenvalue"]
+    ax.bar(range(1,len(values)+1),values)
+    ax.axhline(0,color="0.5",linewidth=0.8)
+    ax.set(title=f"{title}: signed motif-overlap eigenvalues",xlabel="mode",ylabel="operator eigenvalue")
+plt.show()
+
+    mode  operator_eigenvalue  operator_eigenvalue_abs  positive_motif_count  \
+0      1            46.077150                46.077150                 15392   
+1      2            36.027516                36.027516                 15159   
+2      3            24.783021                24.783021                 16220   
+3      4            23.479622                23.479622                 14694   
+4      5            15.232811                15.232811                 15947   
+5      6            12.274842                12.274842                 12214   
+6      7            12.264376                12.264376                 15591   
+7      8            10.794696                10.794696                 12593   
+8      9            10.281904                10.281904                 13580   
+9     10             8.215589                 8.215589                 14682   
+10    11             7.362149                 7.362149                 14616   
+11    12             7.286448                 7.286448                 13609   
+
+    negative_motif_count  top_motif_index  \
+0                  15757               17   
+1                  15990               18   
+2                  14929              351   
+3                  16455               47   
+4                  15202              330   
+5                  18935               78   
+6                  15558              498   
+7                  18556              127   
+8                  17569              894   
+9                  16467                4   
+10                 16533              172   
+11                 17540               17   
+
+                                top_motif_acronym top_superpattern  \
+0        EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT                M   
+1                    DG-Gr | DG-Mossy | DG-AIPRIM                M   
+2                          DG-Gr | CA3c-P | CA2-P                L   
+3                  CA3-P | CA3-Bas | CA1-BackProj                L   
+4        EC-LI/II-MP | EC-LI/II-PFan | MEC-LII-St                M   
+5     EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT                M   
+6                 CA1-P | CA1-BasCCK | CA1-TriLam                L   
+7                       DG-Gr | DG-Mossy | DG-Bas                L   
+8     MEC-LII-St | MEC-LIII-CxP | MEC-LIII-SupMIN                M   
+9   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN                M   
+10                     DG-Gr | DG-AIPRIM | CA3c-P                L   
+11       EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT                M   
+
+    top_loading  
+0     -0.093314  
+1      0.075894  
+2      0.101992  
+3      0.072162  
+4      0.073973  
+5     -0.126528  
+6      0.069555  
+7     -0.080081  
+8      0.073901  
+9     -0.108080  
+10    -0.089499  
+11    -0.118955  
+
+    mode  operator_eigenvalue  operator_eigenvalue_abs  positive_motif_count  \
+0      1           192.441736               192.441736                 13609   
+1      2            51.026008                51.026008                 16206   
+2      3            36.854989                36.854989                 19421   
+3      4            32.381807                32.381807                 16553   
+4      5            30.592800                30.592800                 21689   
+5      6            30.113469                30.113469                 19327   
+6      7            22.689279                22.689279                 25356   
+7      8            21.091806                21.091806                 26804   
+8      9            20.569672                20.569672                 20524   
+9     10            19.806793                19.806793                 19200   
+10    11            18.595710                18.595710                 26784   
+11    12            17.714033                17.714033                 16153   
+
+    negative_motif_count  top_motif_index  \
+0                  25518               17   
+1                  22921              159   
+2                  19706             5588   
+3                  22574              567   
+4                  17438              182   
+5                  19800            14963   
+6                  13771              351   
+7                  12323                8   
+8                  18603              330   
+9                  19927               78   
+10                 12343             7492   
+11                 22974               17   
+
+                                      top_motif_acronym top_superpattern  \
+0              EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT                M   
+1                                CA3-P | CA3c-P | CA2-P                M   
+2                CA1-P | CA1-SUBProP | EC-LIV/VI-DeeMPr                J   
+3   EC-LII/III-PT | MEC-LIII-SupMIN | MEC-LIII-SupTriIN                M   
+4                                CA3c-P | CA2-P | CA1-P                K   
+5            MEC-LII-OblP | EC-LIII-P | MEC-LIII-SupMIN                L   
+6                                DG-Gr | CA3c-P | CA2-P                L   
+7                            DG-Gr | DG-AIPRIM | DG-Bas                L   
+8              EC-LI/II-MP | EC-LI/II-PFan | MEC-LII-St                M   
+9           EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT                M   
+10                      DG-AIPRIM | DG-HICAP | DG-MOLAX                M   
+11             EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT                M   
+
+    top_loading  
+0     -0.035476  
+1     -0.038866  
+2      0.026828  
+3     -0.035021  
+4      0.033190  
+5     -0.038196  
+6     -0.068882  
+7      0.062431  
+8      0.078501  
+9      0.140874  
+10     0.039879  
+11    -0.120703  
+
+<Figure size 1300x500 with 2 Axes>
+CELL 13 [None]
+## Signed Laplacian decomposition of motif neighborhoods
+
+Because negative weights in this matrix represent inhibitory signaling, the biologically appropriate Laplacian is the signed normalized Laplacian: `L = I - D_abs^(-1/2) A D_abs^(-1/2)`, where `D_abs` uses the sum of absolute signed motif-motif weights. This preserves excitatory/inhibitory alignment and opposition. An ordinary nonnegative Laplacian on `abs(A)` would be a structural control analysis, but it is not the default here because it discards inhibitory sign.
+
+CELL 14 [6]
+lap_signed_no=analysis.decompose_laplacian(operator_no,mode_table_no,kind="signed_normalized",n_modes=N_LAPLACIAN_MODES)
+lap_signed_self=analysis.decompose_laplacian(operator_self,mode_table_self,kind="signed_normalized",n_modes=N_LAPLACIAN_MODES)
+laplacian_mode_summary=pd.concat([
+    lap_signed_no["modes"].assign(scenario="without_self"),
+    lap_signed_self["modes"].assign(scenario="with_self"),
+],ignore_index=True)
+display(laplacian_mode_summary[["scenario","laplacian_kind","mode","laplacian_eigenvalue","top_motif_index","top_motif_acronym","top_superpattern","top_loading"]])
+fig,axes=plt.subplots(1,2,figsize=(13,5),constrained_layout=True)
+for scenario,ax in [("without_self",axes[0]),("with_self",axes[1])]:
+    plot=laplacian_mode_summary[laplacian_mode_summary.scenario==scenario]
+    ax.plot(plot["mode"],plot["laplacian_eigenvalue"],marker="o",label="signed_normalized")
+    ax.set(title=f"{scenario}: signed Laplacian eigenvalues",xlabel="mode",ylabel="eigenvalue")
+    ax.legend()
+plt.show()
+
+
+        scenario     laplacian_kind  mode  laplacian_eigenvalue  \
+0   without_self  signed_normalized     1              0.007695   
+1   without_self  signed_normalized     2              0.015623   
+2   without_self  signed_normalized     3              0.022638   
+3   without_self  signed_normalized     4              0.028066   
+4   without_self  signed_normalized     5              0.032861   
+5   without_self  signed_normalized     6              0.048348   
+6   without_self  signed_normalized     7              0.063509   
+7   without_self  signed_normalized     8              0.068162   
+8      with_self  signed_normalized     1              0.001230   
+9      with_self  signed_normalized     2              0.006974   
+10     with_self  signed_normalized     3              0.012686   
+11     with_self  signed_normalized     4              0.023720   
+12     with_self  signed_normalized     5              0.027437   
+13     with_self  signed_normalized     6              0.034395   
+14     with_self  signed_normalized     7              0.043089   
+15     with_self  signed_normalized     8              0.061661   
+
+    top_motif_index                               top_motif_acronym  \
+0               498                 CA1-P | CA1-BasCCK | CA1-TriLam   
+1             37594             DG-HilEctGr | DG-AxAxo | CA3-BasCCK   
+2                47                  CA3-P | CA3-Bas | CA1-BackProj   
+3              3447        CA3-Bas | CA3-BasCCK | CA3-MossyFibAss.2   
+4                 8                      DG-Gr | DG-AIPRIM | DG-Bas   
+5                17        EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT   
+6             15783    CA3c-P | MEC-LIII-SupMIN | MEC-LIII-SupTriIN   
+7             10421              CA1-RadG | CA1-BasCCK | CA1-TriLam   
+8                17        EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT   
+9                17        EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT   
+10             3770                   CA1-P | CA1-Qua | CA1-SUBProP   
+11             6440  EC-LIV/VI-DeeMPr | EC-LV-DeeP | MEC-LV/VI-PPol   
+12             7925               CA1-Bas | CA1-HorBas | CA1-BasCCK   
+13              351                          DG-Gr | CA3c-P | CA2-P   
+14             9354  EC-LIV/VI-DeeMPr | MEC-LV/VI-PPol | LEC-LVI-MP   
+15             8934             DG-AIPRIM | DG-MOLAX | DG-TotMolLay   
+
+   top_superpattern  top_loading  
+0                 L    -0.043774  
+1                 F     0.128283  
+2                 L    -0.043215  
+3                 M    -0.109177  
+4                 L    -0.044674  
+5                 M    -0.049901  
+6                -A     0.096604  
+7                 L    -0.051553  
+8                 M    -0.020478  
+9                 M    -0.019443  
+10                L     0.020469  
+11                M     0.024513  
+12                M    -0.022431  
+13                L    -0.018001  
+14                I     0.020420  
+15                M     0.024931  
+
+<Figure size 1300x500 with 2 Axes>
+CELL 15 [None]
+## Signed Laplacian motif participation and cell summaries
+
+Small signed-Laplacian eigenvectors describe smooth signed motif neighborhoods. Motifs with similar excitatory/inhibitory role structure tend to share the same sign in a mode; motifs with opposed signed roles can appear with the opposite sign. Each mode is therefore a distributed signed module across many indexed motifs.
+
+CELL 16 [7]
+lap_cell_signed_no=analysis.summarize_mode_cells(lap_signed_no["motif_participation"].rename(columns={"laplacian_loading":"mode_loading","abs_laplacian_loading":"abs_mode_loading"}),mode_table_no,top_n=50)
+lap_cell_signed_self=analysis.summarize_mode_cells(lap_signed_self["motif_participation"].rename(columns={"laplacian_loading":"mode_loading","abs_laplacian_loading":"abs_mode_loading"}),mode_table_self,top_n=50)
+print("Top motif participants: no-self signed normalized Laplacian")
+display(lap_signed_no["motif_participation"].query("mode <= 3 and rank <= 12"))
+print("Top cell summaries: no-self signed normalized Laplacian")
+display(lap_cell_signed_no.query("mode <= 3").groupby("mode",group_keys=False).head(10))
+print("Top motif participants: with-self signed normalized Laplacian")
+display(lap_signed_self["motif_participation"].query("mode <= 3 and rank <= 12"))
+print("Top cell summaries: with-self signed normalized Laplacian")
+display(lap_cell_signed_self.query("mode <= 3").groupby("mode",group_keys=False).head(10))
+
+Top motif participants: no-self signed normalized Laplacian
+
+
+
+        laplacian_kind  mode  rank  motif_index  \
+0    signed_normalized     1     1          498   
+1    signed_normalized     1     2          392   
+2    signed_normalized     1     3          289   
+3    signed_normalized     1     4          147   
+4    signed_normalized     1     5          939   
+5    signed_normalized     1     6          154   
+6    signed_normalized     1     7         1733   
+7    signed_normalized     1     8         2097   
+8    signed_normalized     1     9          132   
+9    signed_normalized     1    10          155   
+10   signed_normalized     1    11          142   
+11   signed_normalized     1    12          290   
+50   signed_normalized     2     1        37594   
+51   signed_normalized     2     2        37959   
+52   signed_normalized     2     3        37998   
+53   signed_normalized     2     4        37976   
+54   signed_normalized     2     5        37999   
+55   signed_normalized     2     6        37996   
+56   signed_normalized     2     7        37973   
+57   signed_normalized     2     8        37985   
+58   signed_normalized     2     9        37971   
+59   signed_normalized     2    10        38005   
+60   signed_normalized     2    11        37993   
+61   signed_normalized     2    12        37992   
+100  signed_normalized     3     1           47   
+101  signed_normalized     3     2           88   
+102  signed_normalized     3     3           68   
+103  signed_normalized     3     4           66   
+104  signed_normalized     3     5           70   
+105  signed_normalized     3     6           55   
+106  signed_normalized     3     7           72   
+107  signed_normalized     3     8           21   
+108  signed_normalized     3     9           49   
+109  signed_normalized     3    10           57   
+110  signed_normalized     3    11           51   
+111  signed_normalized     3    12           46   
+
+                                motif_acronym  \
+0             CA1-P | CA1-BasCCK | CA1-TriLam   
+1                CA1-P | CA1-Bas | CA1-TriLam   
+2             CA1-P | CA1-HorBas | CA1-TriLam   
+3           CA1-P | CA1-BackProj | CA1-TriLam   
+4             CA1-P | CA1-HorBas | CA1-BasCCK   
+5                 CA1-P | CA1-Bi | CA1-TriLam   
+6                CA1-P | CA1-Bas | CA1-BasCCK   
+7           CA1-P | CA1-BackProj | CA1-BasCCK   
+8               CA1-P | CA1-SOSO | CA1-TriLam   
+9                CA1-P | CA1-Ivy | CA1-TriLam   
+10            CA1-P | CA1-OriAlv | CA1-TriLam   
+11              CA1-P | CA1-ORLM | CA1-TriLam   
+50        DG-HilEctGr | DG-AxAxo | CA3-BasCCK   
+51          DG-HilEctGr | DG-AxAxo | CA1-RadG   
+52           DG-HilEctGr | DG-AxAxo | CA1-Qua   
+53        DG-HilEctGr | DG-AxAxo | LEC-LVI-MP   
+54          DG-HilEctGr | DG-AxAxo | CA1-ORLM   
+55      DG-HilEctGr | DG-AxAxo | LEC-LIII-CxP   
+56       DG-HilEctGr | DG-AxAxo | CA1-SUBProP   
+57      DG-HilEctGr | DG-AxAxo | MEC-LII-OblP   
+58     DG-HilEctGr | DG-AxAxo | CA1-RadTriLam   
+59        DG-HilEctGr | DG-AxAxo | CA1-TriLam   
+60          DG-HilEctGr | DG-AxAxo | CA1-OLMR   
+61        DG-HilEctGr | DG-AxAxo | CA1-RecOLM   
+100            CA3-P | CA3-Bas | CA1-BackProj   
+101         CA3-P | CA3-BasCCK | CA1-BackProj   
+102      CA3-P | CA2-WidArbBas | CA1-BackProj   
+103            CA3-P | CA3-OLM | CA1-BackProj   
+104         CA3-P | CA3-LMRTar | CA1-BackProj   
+105    CA3-P | CA3-MossyFibAss | CA1-BackProj   
+106             CA3-P | CA3c-P | CA1-BackProj   
+107         CA3-P | CA3-TriLam | CA1-BackProj   
+108  CA3-P | CA3-MossyFibAss.2 | CA1-BackProj   
+109       CA3-P | CA3-HorAxAxo | CA1-BackProj   
+110          CA3-P | CA3-AxAxo | CA1-BackProj   
+111         CA3-P | CA3-LucORA | CA1-BackProj   
+
+                                                                       nodes  \
+0                           CA1 Pyramidal | CA1 Basket CCK+ | CA1 Trilaminar   
+1                                CA1 Pyramidal | CA1 Basket | CA1 Trilaminar   
+2                     CA1 Pyramidal | CA1 Horizontal Basket | CA1 Trilaminar   
+3                       CA1 Pyramidal | CA1 Back Projection | CA1 Trilaminar   
+4                    CA1 Pyramidal | CA1 Horizontal Basket | CA1 Basket CCK+   
+5                          CA1 Pyramidal | CA1 Bistratified | CA1 Trilaminar   
+6                               CA1 Pyramidal | CA1 Basket | CA1 Basket CCK+   
+7                      CA1 Pyramidal | CA1 Back Projection | CA1 Basket CCK+   
+8                                 CA1 Pyramidal | CA1 SO SO | CA1 Trilaminar   
+9                                   CA1 Pyramidal | CA1 Ivy | CA1 Trilaminar   
+10                        CA1 Pyramidal | CA1 Oriens Alveus | CA1 Trilaminar   
+11                                CA1 Pyramidal | CA1 OR LM | CA1 Trilaminar   
+50                DG Hilar Ectopic Granule | DG Axo Axonic | CA3 Basket CCK+   
+51             DG Hilar Ectopic Granule | DG Axo Axonic | CA1 Radiatum Giant   
+52              DG Hilar Ectopic Granule | DG Axo Axonic | CA1 Quadrilaminar   
+53   DG Hilar Ectopic Granule | DG Axo Axonic | LEC LVI Multipolar Pyramidal   
+54                      DG Hilar Ectopic Granule | DG Axo Axonic | CA1 OR LM   
+55     DG Hilar Ectopic Granule | DG Axo Axonic | LEC LIII Complex Pyramidal   
+56   DG Hilar Ectopic Granule | DG Axo Axonic | SUB CA1 Projecting Pyramidal   
+57      DG Hilar Ectopic Granule | DG Axo Axonic | MEC LII Oblique Pyramidal   
+58          DG Hilar Ectopic Granule | DG Axo Axonic | CA1 Radial Trilaminar   
+59                 DG Hilar Ectopic Granule | DG Axo Axonic | CA1 Trilaminar   
+60                      DG Hilar Ectopic Granule | DG Axo Axonic | CA1 O LMR   
+61             DG Hilar Ectopic Granule | DG Axo Axonic | CA1 Recurrent O LM   
+100                         CA3 Pyramidal | CA3 Basket | CA1 Back Projection   
+101                    CA3 Pyramidal | CA3 Basket CCK+ | CA1 Back Projection   
+102              CA3 Pyramidal | CA2 Wide Arbor Basket | CA1 Back Projection   
+103                           CA3 Pyramidal | CA3 O LM | CA1 Back Projection   
+104                  CA3 Pyramidal | CA3 LMR Targeting | CA1 Back Projection   
+105         CA3 Pyramidal | CA3 Mossy Fiber Associated | CA1 Back Projection   
+106                     CA3 Pyramidal | CA3c Pyramidal | CA1 Back Projection   
+107                     CA3 Pyramidal | CA3 Trilaminar | CA1 Back Projection   
+108   CA3 Pyramidal | CA3 Mossy Fiber Associated ORDEN | CA1 Back Projection   
+109          CA3 Pyramidal | CA3 Horizontal Axo Axonic | CA1 Back Projection   
+110                     CA3 Pyramidal | CA3 Axo Axonic | CA1 Back Projection   
+111                   CA3 Pyramidal | CA3 Lucidum ORAX | CA1 Back Projection   
+
+    superpattern  dominant_eigenvalue_abs  laplacian_loading  \
+0              L                 0.155078          -0.043774   
+1              L                 0.142157          -0.042648   
+2              L                 0.140168          -0.042607   
+3              M                 0.133388          -0.041907   
+4              M                 0.122474          -0.040822   
+5              M                 0.121672          -0.040498   
+6              M                 0.117725          -0.040184   
+7              L                 0.117113          -0.040108   
+8              M                 0.117850          -0.039889   
+9              M                 0.117230          -0.039768   
+10             M                 0.116093          -0.039577   
+11             L                 0.116461          -0.039549   
+50             F                 0.000404           0.128283   
+51            -A                 0.000404           0.128283   
+52            -A                 0.000404           0.128283   
+53            -A                 0.000404           0.128283   
+54            -A                 0.000404           0.128283   
+55            -A                 0.000404           0.128283   
+56            -A                 0.000404           0.128283   
+57            -A                 0.000404           0.128283   
+58            -A                 0.000404           0.128283   
+59            -A                 0.000404           0.128283   
+60            -A                 0.000404           0.128283   
+61            -A                 0.000404           0.128283   
+100            L                 0.318038          -0.043215   
+101            L                 0.312056          -0.042945   
+102            L                 0.292685          -0.041817   
+103            L                 0.292130          -0.041743   
+104            L                 0.281863          -0.040583   
+105            L                 0.281123          -0.040376   
+106            M                 0.288719          -0.040357   
+107            M                 0.280950          -0.040298   
+108            L                 0.280930          -0.040279   
+109            L                 0.280861          -0.040236   
+110            L                 0.280694          -0.040076   
+111            L                 0.280629          -0.039930   
+
+     abs_laplacian_loading  operator_abs_degree  
+0                 0.043774            25.080832  
+1                 0.042648            23.680077  
+2                 0.042607            23.541615  
+3                 0.041907            22.799365  
+4                 0.040822            21.777773  
+5                 0.040498            21.316707  
+6                 0.040184            21.436965  
+7                 0.040108            21.221627  
+8                 0.039889            20.640640  
+9                 0.039768            20.560637  
+10                0.039577            20.326313  
+11                0.039549            20.279806  
+50                0.128283             0.012664  
+51                0.128283             0.012664  
+52                0.128283             0.012664  
+53                0.128283             0.012664  
+54                0.128283             0.012664  
+55                0.128283             0.012664  
+56                0.128283             0.012664  
+57                0.128283             0.012664  
+58                0.128283             0.012664  
+59                0.128283             0.012664  
+60                0.128283             0.012664  
+61                0.128283             0.012664  
+100               0.043215            44.211460  
+101               0.042945            43.676204  
+102               0.041817            41.387956  
+103               0.041743            41.234082  
+104               0.040583            39.036752  
+105               0.040376            38.642449  
+106               0.040357            46.110645  
+107               0.040298            38.493138  
+108               0.040279            38.460349  
+109               0.040236            38.376717  
+110               0.040076            38.085561  
+111               0.039930            37.818427  
+Top cell summaries: no-self signed normalized Laplacian
+
+
+
+     mode                     cell_type cell_type_acronym  \
+0       1                 CA1 Pyramidal             CA1-P   
+1       1               CA1 Basket CCK+        CA1-BasCCK   
+2       1         CA1 Horizontal Basket        CA1-HorBas   
+3       1                    CA1 Basket           CA1-Bas   
+4       1           CA1 Back Projection      CA1-BackProj   
+5       1                CA1 Trilaminar        CA1-TriLam   
+6       1                       CA1 Ivy           CA1-Ivy   
+7       1              CA1 Bistratified            CA1-Bi   
+8       1                     CA1 SO SO          CA1-SOSO   
+9       1             CA1 Oriens Alveus        CA1-OriAlv   
+47      2                 DG Axo Axonic          DG-AxAxo   
+48      2               CA1 Basket CCK+        CA1-BasCCK   
+49      2              CA1 Bistratified            CA1-Bi   
+50      2     CA1 Horizontal Axo Axonic      CA1-HorAxAxo   
+51      2         CA1 Horizontal Basket        CA1-HorBas   
+52      2                       CA1 Ivy           CA1-Ivy   
+53      2                       CA1 LMR           CA1-LMR   
+54      2                      CA1 O LM           CA1-OLM   
+55      2                     CA1 O LMR          CA1-OLMR   
+56      2                     CA1 OR LM          CA1-ORLM   
+99      3                 CA3 Pyramidal             CA3-P   
+100     3                CA3c Pyramidal            CA3c-P   
+101     3           CA1 Back Projection      CA1-BackProj   
+102     3               CA3 Basket CCK+        CA3-BasCCK   
+103     3                    CA3 Basket           CA3-Bas   
+104     3  SUB CA1 Projecting Pyramidal       CA1-SUBProP   
+105     3            CA1 Radiatum Giant          CA1-RadG   
+106     3                       CA1 Ivy           CA1-Ivy   
+107     3              CA1 Bistratified            CA1-Bi   
+108     3                      CA3 O LM           CA3-OLM   
+
+     total_signed_contribution  total_abs_contribution  motif_mentions  
+0                    -1.968113                1.968113              50  
+1                     0.000008                0.003413               4  
+2                     0.001510                0.001803               4  
+3                     0.000569                0.001535               3  
+4                     0.001387                0.001387               3  
+5                     0.000667                0.000706              45  
+6                     0.000223                0.000223               1  
+7                     0.000191                0.000191               1  
+8                     0.000132                0.000132               1  
+9                     0.000117                0.000117               1  
+47                    6.414136                6.414136              50  
+48                    0.000000                0.000000               1  
+49                    0.000000                0.000000               1  
+50                    0.000000                0.000000               1  
+51                    0.000000                0.000000               1  
+52                    0.000000                0.000000               1  
+53                    0.000000                0.000000               1  
+54                    0.000000                0.000000               1  
+55                    0.000000                0.000000               1  
+56                    0.000000                0.000000               1  
+99                   -1.997364                1.997364              50  
+100                  -0.006610                0.006610               1  
+101                   0.000333                0.000570              50  
+102                  -0.000272                0.000272               1  
+103                  -0.000146                0.000146               1  
+104                  -0.000116                0.000116               1  
+105                  -0.000049                0.000049               1  
+106                   0.000035                0.000035               1  
+107                   0.000031                0.000031               1  
+108                  -0.000031                0.000031               1  
+Top motif participants: with-self signed normalized Laplacian
+
+
+
+        laplacian_kind  mode  rank  motif_index  \
+0    signed_normalized     1     1           17   
+1    signed_normalized     1     2           78   
+2    signed_normalized     1     3           29   
+3    signed_normalized     1     4           27   
+4    signed_normalized     1     5           39   
+5    signed_normalized     1     6           19   
+6    signed_normalized     1     7           20   
+7    signed_normalized     1     8           44   
+8    signed_normalized     1     9           41   
+9    signed_normalized     1    10           22   
+10   signed_normalized     1    11            4   
+11   signed_normalized     1    12           63   
+50   signed_normalized     2     1           17   
+51   signed_normalized     2     2           27   
+52   signed_normalized     2     3           39   
+53   signed_normalized     2     4           29   
+54   signed_normalized     2     5           19   
+55   signed_normalized     2     6           20   
+56   signed_normalized     2     7           41   
+57   signed_normalized     2     8           44   
+58   signed_normalized     2     9           22   
+59   signed_normalized     2    10            4   
+60   signed_normalized     2    11           78   
+61   signed_normalized     2    12         1142   
+100  signed_normalized     3     1         3770   
+101  signed_normalized     3     2         7180   
+102  signed_normalized     3     3         6390   
+103  signed_normalized     3     4         3918   
+104  signed_normalized     3     5         5593   
+105  signed_normalized     3     6         4090   
+106  signed_normalized     3     7         6402   
+107  signed_normalized     3     8         4551   
+108  signed_normalized     3     9         3264   
+109  signed_normalized     3    10         3565   
+110  signed_normalized     3    11         5426   
+111  signed_normalized     3    12         4858   
+
+                                       motif_acronym  \
+0           EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT   
+1        EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT   
+2         EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP   
+3         EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP   
+4         EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr   
+5      EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP   
+6     EC-LI/II-MP | MEC-LII/III-PMul | EC-LII/III-PT   
+7             EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P   
+8          EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP   
+9    EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupTriIN   
+10     EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN   
+11           EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P   
+50          EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT   
+51        EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP   
+52        EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr   
+53        EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP   
+54     EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP   
+55    EC-LI/II-MP | MEC-LII/III-PMul | EC-LII/III-PT   
+56         EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP   
+57            EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P   
+58   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupTriIN   
+59     EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN   
+60       EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT   
+61       CA1-RadTriLam | EC-LI/II-MP | EC-LII/III-PT   
+100                    CA1-P | CA1-Qua | CA1-SUBProP   
+101                  CA1-P | CA1-OriBi | CA1-SUBProP   
+102                    CA1-P | CA1-OLM | CA1-SUBProP   
+103              CA1-P | CA1-RadTriLam | CA1-SUBProP   
+104                 CA1-P | CA1-RecOLM | CA1-SUBProP   
+105                  CA1-P | CA1-AxAxo | CA1-SUBProP   
+106                   CA1-P | CA1-OLMR | CA1-SUBProP   
+107               CA1-P | CA1-HorAxAxo | CA1-SUBProP   
+108                   CA1-P | CA1-ORLM | CA1-SUBProP   
+109                 CA1-P | CA1-OriAlv | CA1-SUBProP   
+110                    CA1-P | CA1-Ivy | CA1-SUBProP   
+111                   CA1-P | CA1-SOSO | CA1-SUBProP   
+
+                                                                                                           nodes  \
+0                               EC LI II Multipolar Pyramidal | MEC LII Stellate | EC LII III Pyramidal Tripolar   
+1                         EC LI II Multipolar Pyramidal | EC LI II Pyramidal Fan | EC LII III Pyramidal Tripolar   
+2                     EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal   
+3                     EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Complex Pyramidal   
+4                  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Multipolar Principal   
+5             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal   
+6                EC LI II Multipolar Pyramidal | MEC LII III Pyramidal Multiform | EC LII III Pyramidal Tripolar   
+7                               EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Pyramidal   
+8                   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Superficial Pyramidal   
+9    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Trilayered Interneuron   
+10   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Multipolar Interneuron   
+11                             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal   
+50                              EC LI II Multipolar Pyramidal | MEC LII Stellate | EC LII III Pyramidal Tripolar   
+51                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Complex Pyramidal   
+52                 EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Multipolar Principal   
+53                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal   
+54            EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal   
+55               EC LI II Multipolar Pyramidal | MEC LII III Pyramidal Multiform | EC LII III Pyramidal Tripolar   
+56                  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Superficial Pyramidal   
+57                              EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Pyramidal   
+58   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Trilayered Interneuron   
+59   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Multipolar Interneuron   
+60                        EC LI II Multipolar Pyramidal | EC LI II Pyramidal Fan | EC LII III Pyramidal Tripolar   
+61                         CA1 Radial Trilaminar | EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar   
+100                                             CA1 Pyramidal | CA1 Quadrilaminar | SUB CA1 Projecting Pyramidal   
+101                                       CA1 Pyramidal | CA1 Oriens Bistratified | SUB CA1 Projecting Pyramidal   
+102                                                      CA1 Pyramidal | CA1 O LM | SUB CA1 Projecting Pyramidal   
+103                                         CA1 Pyramidal | CA1 Radial Trilaminar | SUB CA1 Projecting Pyramidal   
+104                                            CA1 Pyramidal | CA1 Recurrent O LM | SUB CA1 Projecting Pyramidal   
+105                                                CA1 Pyramidal | CA1 Axo Axonic | SUB CA1 Projecting Pyramidal   
+106                                                     CA1 Pyramidal | CA1 O LMR | SUB CA1 Projecting Pyramidal   
+107                                     CA1 Pyramidal | CA1 Horizontal Axo Axonic | SUB CA1 Projecting Pyramidal   
+108                                                     CA1 Pyramidal | CA1 OR LM | SUB CA1 Projecting Pyramidal   
+109                                             CA1 Pyramidal | CA1 Oriens Alveus | SUB CA1 Projecting Pyramidal   
+110                                                       CA1 Pyramidal | CA1 Ivy | SUB CA1 Projecting Pyramidal   
+111                                                     CA1 Pyramidal | CA1 SO SO | SUB CA1 Projecting Pyramidal   
+
+    superpattern  dominant_eigenvalue_abs  laplacian_loading  \
+0              M                 0.910179          -0.020478   
+1              M                 0.896489          -0.020358   
+2              M                 0.879460          -0.020272   
+3              M                 0.874254          -0.020212   
+4              M                 0.874033          -0.020212   
+5              M                 0.871566          -0.020189   
+6              M                 0.870425          -0.020183   
+7              M                 0.868350          -0.020182   
+8              M                 0.866929          -0.020158   
+9              M                 0.861770          -0.020125   
+10             M                 0.842018          -0.020017   
+11             L                 0.866935          -0.019725   
+50             M                 0.910179          -0.019443   
+51             M                 0.874254          -0.019369   
+52             M                 0.874033          -0.019363   
+53             M                 0.879460          -0.019363   
+54             M                 0.871566          -0.019359   
+55             M                 0.870425          -0.019348   
+56             M                 0.866929          -0.019329   
+57             M                 0.868350          -0.019312   
+58             M                 0.861770          -0.019295   
+59             M                 0.842018          -0.019159   
+60             M                 0.896489          -0.019058   
+61            -A                 0.866821          -0.018899   
+100            L                 0.109313           0.020469   
+101            I                 0.109261           0.020469   
+102            I                 0.109090           0.020460   
+103            L                 0.109077           0.020457   
+104            I                 0.109019           0.020456   
+105            L                 0.109031           0.020455   
+106            I                 0.108983           0.020454   
+107            I                 0.108922           0.020453   
+108            L                 0.108613           0.020434   
+109            L                 0.108368           0.020421   
+110            L                 0.107895           0.020392   
+111            I                 0.107663           0.020378   
+
+     abs_laplacian_loading  operator_abs_degree  
+0                 0.020478           259.771241  
+1                 0.020358           258.974591  
+2                 0.020272           254.250530  
+3                 0.020212           252.453859  
+4                 0.020212           252.467909  
+5                 0.020189           251.786456  
+6                 0.020183           251.683354  
+7                 0.020182           251.854387  
+8                 0.020158           251.025034  
+9                 0.020125           250.209019  
+10                0.020017           247.726731  
+11                0.019725           240.518375  
+50                0.019443           259.771241  
+51                0.019369           252.453859  
+52                0.019363           252.467909  
+53                0.019363           254.250530  
+54                0.019359           251.786456  
+55                0.019348           251.683354  
+56                0.019329           251.025034  
+57                0.019312           251.854387  
+58                0.019295           250.209019  
+59                0.019159           247.726731  
+60                0.019058           258.974591  
+61                0.018899           240.344770  
+100               0.020469            41.748305  
+101               0.020469            41.725236  
+102               0.020460            41.687698  
+103               0.020457            41.701102  
+104               0.020456            41.675968  
+105               0.020455            41.689945  
+106               0.020454            41.669636  
+107               0.020453            41.647121  
+108               0.020434            41.604762  
+109               0.020421            41.561216  
+110               0.020392            41.498156  
+111               0.020378            41.372453  
+Top cell summaries: with-self signed normalized Laplacian
+
+
+
+     mode                                    cell_type  cell_type_acronym  \
+0       1                EC LI II Multipolar Pyramidal        EC-LI/II-MP   
+1       1                EC LII III Pyramidal Tripolar      EC-LII/III-PT   
+2       1                       EC LI II Pyramidal Fan      EC-LI/II-PFan   
+3       1                             MEC LII Stellate         MEC-LII-St   
+4       1                   MEC LIII Complex Pyramidal       MEC-LIII-CxP   
+5       1                LEC LIII Multipolar Principal       LEC-LIII-MPr   
+6       1                             MEC LV Pyramidal           MEC-LV-P   
+7       1                   LEC LIII Complex Pyramidal       LEC-LIII-CxP   
+8       1  MEC LIII Superficial Trilayered Interneuron  MEC-LIII-SupTriIN   
+9       1              MEC LII III Pyramidal Multiform   MEC-LII/III-PMul   
+52      2                EC LI II Multipolar Pyramidal        EC-LI/II-MP   
+53      2                EC LII III Pyramidal Tripolar      EC-LII/III-PT   
+54      2                       EC LI II Pyramidal Fan      EC-LI/II-PFan   
+55      2                             MEC LII Stellate         MEC-LII-St   
+56      2                   MEC LIII Complex Pyramidal       MEC-LIII-CxP   
+57      2                LEC LIII Multipolar Principal       LEC-LIII-MPr   
+58      2                             MEC LV Pyramidal           MEC-LV-P   
+59      2                   LEC LIII Complex Pyramidal       LEC-LIII-CxP   
+60      2  MEC LIII Superficial Trilayered Interneuron  MEC-LIII-SupTriIN   
+61      2              MEC LII III Pyramidal Multiform   MEC-LII/III-PMul   
+104     3                                CA1 Pyramidal              CA1-P   
+105     3                 SUB CA1 Projecting Pyramidal        CA1-SUBProP   
+106     3                        CA2 Wide Arbor Basket      CA2-WidArbBas   
+107     3          EC LIV VI Deep Multipolar Principal   EC-LIV/VI-DeeMPr   
+108     3                CA1 Perforant Path Associated      CA1-PerPatAss   
+109     3                             CA1 Bistratified             CA1-Bi   
+110     3                      CA1 Oriens Bistratified          CA1-OriBi   
+111     3                           CA1 Radiatum Giant           CA1-RadG   
+112     3           CA1 Schaffer Collateral Associated      CA1-SchColAss   
+113     3                                      CA1 Ivy            CA1-Ivy   
+
+     total_signed_contribution  total_abs_contribution  motif_mentions  
+0                    -0.967754                0.967754              50  
+1                    -0.188465                0.188465              50  
+2                    -0.006165                0.006165               1  
+3                    -0.001063                0.001063               1  
+4                    -0.000508                0.000508               1  
+5                    -0.000504                0.000504               1  
+6                    -0.000356                0.000356               1  
+7                    -0.000268                0.000268               1  
+8                     0.000111                0.000111               1  
+9                    -0.000103                0.000103               1  
+52                   -0.926363                0.926363              50  
+53                   -0.180407                0.180407              50  
+54                   -0.005771                0.005771               1  
+55                   -0.001009                0.001009               1  
+56                   -0.000485                0.000485               1  
+57                   -0.000483                0.000483               1  
+58                   -0.000341                0.000341               1  
+59                   -0.000257                0.000257               1  
+60                    0.000107                0.000107               1  
+61                   -0.000099                0.000099               1  
+104                   1.011219                1.011219              50  
+105                   0.036139                0.036139              35  
+106                  -0.001196                0.001196               1  
+107                   0.000841                0.000841               1  
+108                  -0.000537                0.000537               1  
+109                  -0.000384                0.000384               1  
+110                  -0.000379                0.000379               8  
+111                   0.000351                0.000351               1  
+112                  -0.000327                0.000327               1  
+113                  -0.000256                0.000256               1  
+CELL 17 [None]
+## Enumerated motif participation in leading modes
+
+These tables show the top indexed motifs participating in the leading signed operator modes. A mode is a distributed pattern over many motifs, not a single motif.
+CELL 18 [8]
+print("Top motif participants, no-self")
+display(decomp_no["motif_participation"].query("mode <= 3 and rank <= 15"))
+print("Top motif participants, with-self")
+display(decomp_self["motif_participation"].query("mode <= 3 and rank <= 15"))
+Top motif participants, no-self
+
+
+
+     mode  rank  motif_index                                   motif_acronym  \
+0       1     1           17        EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT   
+1       1     2           29      EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP   
+2       1     3           27      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP   
+3       1     4           39      EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr   
+4       1     5           19   EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP   
+5       1     6           20  EC-LI/II-MP | MEC-LII/III-PMul | EC-LII/III-PT   
+6       1     7           44          EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P   
+7       1     8           67       EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt   
+8       1     9           41       EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP   
+9       1    10           81    EC-LI/II-MP | EC-LII/III-PT | EC-LIII/V-BipP   
+10      1    11           50        EC-LI/II-MP | EC-LII/III-PT | EC-LIII-St   
+11      1    12           63         EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P   
+12      1    13           69      EC-LI/II-MP | MEC-LII-OblP | EC-LII/III-PT   
+13      1    14          169        EC-LI/II-MP | EC-LII/III-PT | EC-LV-DeeP   
+14      1    15         1112  EC-LI/II-MP | EC-LII/III-PT | EC-LIV/VI-DeeMPr   
+50      2     1           18                    DG-Gr | DG-Mossy | DG-AIPRIM   
+51      2     2            8                      DG-Gr | DG-AIPRIM | DG-Bas   
+52      2     3            2                DG-Gr | DG-AIPRIM | DG-TotMolLay   
+53      2     4            1                    DG-Gr | DG-AIPRIM | DG-MOLAX   
+54      2     5            5                      DG-Gr | DG-AIPRIM | DG-HIP   
+55      2     6            6                    DG-Gr | DG-AIPRIM | DG-AxAxo   
+56      2     7            0                    DG-Gr | DG-AIPRIM | DG-HICAP   
+57      2     8           12                  DG-Gr | DG-AIPRIM | CA3-SpiLuc   
+58      2     9            3                   DG-Gr | DG-AIPRIM | DG-HIPROM   
+59      2    10           87               DG-Gr | DG-AIPRIM | CA2-WidArbBas   
+60      2    11           96                       DG-Gr | DG-AIPRIM | CA3-P   
+61      2    12           89                     DG-Gr | DG-AIPRIM | CA3-Bas   
+62      2    13           77                     DG-Gr | DG-AIPRIM | CA2-Bas   
+63      2    14           95                  DG-Gr | DG-AIPRIM | CA3-BasCCK   
+64      2    15           37               DG-Gr | DG-AIPRIM | CA1-PerPatAss   
+100     3     1          351                          DG-Gr | CA3c-P | CA2-P   
+101     3     2          182                          CA3c-P | CA2-P | CA1-P   
+102     3     3          291                      DG-AIPRIM | CA3c-P | CA2-P   
+103     3     4          108                     CA3c-P | CA2-P | CA1-BasCCK   
+104     3     5           59                  CA3c-P | CA2-P | CA1-PerPatAss   
+105     3     6          564                       DG-Mossy | CA3c-P | CA2-P   
+106     3     7          376                     CA3c-P | CA2-P | CA1-HorBas   
+107     3     8          103                        CA3c-P | CA2-P | CA1-Bas   
+108     3     9          121                     CA3c-P | CA2-P | CA1-TriLam   
+109     3    10          135                         CA3c-P | CA2-P | CA1-Bi   
+110     3    11         1300                    CA3c-P | CA2-P | CA1-SUBProP   
+111     3    12          294                         CA3c-P | CA3-Gr | CA2-P   
+112     3    13          193                        CA3c-P | CA2-P | CA1-Ivy   
+113     3    14          523                   DG-TotMolLay | CA3c-P | CA2-P   
+114     3    15          266                    DG-HilEctGr | CA3c-P | CA2-P   
+
+                                                                                                   nodes  \
+0                       EC LI II Multipolar Pyramidal | MEC LII Stellate | EC LII III Pyramidal Tripolar   
+1             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal   
+2             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Complex Pyramidal   
+3          EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Multipolar Principal   
+4     EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal   
+5        EC LI II Multipolar Pyramidal | MEC LII III Pyramidal Multiform | EC LII III Pyramidal Tripolar   
+6                       EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Pyramidal   
+7             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal Stellate   
+8           EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Superficial Pyramidal   
+9            EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII V Bipolar Pyramidal   
+10                      EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Stellate   
+11                     EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal   
+12             EC LI II Multipolar Pyramidal | MEC LII Oblique Pyramidal | EC LII III Pyramidal Tripolar   
+13                  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LV Deep Pyramidal   
+14   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIV VI Deep Multipolar Principal   
+50                                                                     DG Granule | DG Mossy | DG AIPRIM   
+51                                                                    DG Granule | DG AIPRIM | DG Basket   
+52                                                     DG Granule | DG AIPRIM | DG Total Molecular Layer   
+53                                                                     DG Granule | DG AIPRIM | DG MOLAX   
+54                                                                      DG Granule | DG AIPRIM | DG HIPP   
+55                                                                DG Granule | DG AIPRIM | DG Axo Axonic   
+56                                                                     DG Granule | DG AIPRIM | DG HICAP   
+57                                                            DG Granule | DG AIPRIM | CA3 Spiny Lucidum   
+58                                                                    DG Granule | DG AIPRIM | DG HIPROM   
+59                                                        DG Granule | DG AIPRIM | CA2 Wide Arbor Basket   
+60                                                                DG Granule | DG AIPRIM | CA3 Pyramidal   
+61                                                                   DG Granule | DG AIPRIM | CA3 Basket   
+62                                                                   DG Granule | DG AIPRIM | CA2 Basket   
+63                                                              DG Granule | DG AIPRIM | CA3 Basket CCK+   
+64                                                DG Granule | DG AIPRIM | CA1 Perforant Path Associated   
+100                                                          DG Granule | CA3c Pyramidal | CA2 Pyramidal   
+101                                                       CA3c Pyramidal | CA2 Pyramidal | CA1 Pyramidal   
+102                                                           DG AIPRIM | CA3c Pyramidal | CA2 Pyramidal   
+103                                                     CA3c Pyramidal | CA2 Pyramidal | CA1 Basket CCK+   
+104                                       CA3c Pyramidal | CA2 Pyramidal | CA1 Perforant Path Associated   
+105                                                            DG Mossy | CA3c Pyramidal | CA2 Pyramidal   
+106                                               CA3c Pyramidal | CA2 Pyramidal | CA1 Horizontal Basket   
+107                                                          CA3c Pyramidal | CA2 Pyramidal | CA1 Basket   
+108                                                      CA3c Pyramidal | CA2 Pyramidal | CA1 Trilaminar   
+109                                                    CA3c Pyramidal | CA2 Pyramidal | CA1 Bistratified   
+110                                        CA3c Pyramidal | CA2 Pyramidal | SUB CA1 Projecting Pyramidal   
+111                                                         CA3c Pyramidal | CA3 Granule | CA2 Pyramidal   
+112                                                             CA3c Pyramidal | CA2 Pyramidal | CA1 Ivy   
+113                                            DG Total Molecular Layer | CA3c Pyramidal | CA2 Pyramidal   
+114                                            DG Hilar Ectopic Granule | CA3c Pyramidal | CA2 Pyramidal   
+
+    superpattern  dominant_eigenvalue_abs  mode_loading  abs_mode_loading  
+0              M                 0.827766     -0.093314          0.093314  
+1              M                 0.740979     -0.082789          0.082789  
+2              M                 0.728986     -0.080969          0.080969  
+3              M                 0.726138     -0.080890          0.080890  
+4              M                 0.719044     -0.080093          0.080093  
+5              M                 0.717057     -0.079419          0.079419  
+6              M                 0.710753     -0.077893          0.077893  
+7              L                 0.712607     -0.076953          0.076953  
+8              M                 0.706597     -0.076851          0.076851  
+9              L                 0.709209     -0.076753          0.076753  
+10             L                 0.709021     -0.076716          0.076716  
+11             L                 0.706789     -0.076563          0.076563  
+12             L                 0.706479     -0.076538          0.076538  
+13             K                 0.706203     -0.076529          0.076529  
+14            -A                 0.706203     -0.076519          0.076519  
+50             M                 0.408770      0.075894          0.075894  
+51             L                 0.499262      0.073893          0.073893  
+52             M                 0.495287      0.073547          0.073547  
+53             M                 0.492466      0.072817          0.072817  
+54             M                 0.474215      0.069226          0.069226  
+55             L                 0.472782      0.068884          0.068884  
+56             M                 0.463914      0.066489          0.066489  
+57             L                 0.461969      0.065386          0.065386  
+58             M                 0.461860      0.065247          0.065247  
+59             F                 0.461827      0.065138          0.065138  
+60             F                 0.461827      0.065135          0.065135  
+61             F                 0.461827      0.065130          0.065130  
+62             F                 0.461827      0.065123          0.065123  
+63             F                 0.461827      0.065118          0.065118  
+64             H                 0.461827      0.065111          0.065111  
+100            L                 0.547639      0.101992          0.101992  
+101            K                 0.470635      0.088417          0.088417  
+102            K                 0.470635      0.088204          0.088204  
+103            K                 0.470635      0.088072          0.088072  
+104            K                 0.470635      0.088052          0.088052  
+105            K                 0.470635      0.088045          0.088045  
+106            K                 0.470635      0.088040          0.088040  
+107            K                 0.470635      0.088039          0.088039  
+108            K                 0.470635      0.088030          0.088030  
+109            K                 0.470635      0.088014          0.088014  
+110            F                 0.470635      0.088001          0.088001  
+111            L                 0.470658      0.087990          0.087990  
+112            K                 0.470635      0.087978          0.087978  
+113            K                 0.470635      0.087971          0.087971  
+114            L                 0.470638      0.087966          0.087966  
+Top motif participants, with-self
+
+
+
+     mode  rank  motif_index                                    motif_acronym  \
+0       1     1           17         EC-LI/II-MP | MEC-LII-St | EC-LII/III-PT   
+1       1     2           29       EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-CxP   
+2       1     3           27       EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-CxP   
+3       1     4           39       EC-LI/II-MP | EC-LII/III-PT | LEC-LIII-MPr   
+4       1     5           19    EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-BipCxP   
+5       1     6           20   EC-LI/II-MP | MEC-LII/III-PMul | EC-LII/III-PT   
+6       1     7           44           EC-LI/II-MP | EC-LII/III-PT | MEC-LV-P   
+7       1     8           41        EC-LI/II-MP | EC-LII/III-PT | MEC-LV-SupP   
+8       1     9           22  EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupTriIN   
+9       1    10            4    EC-LI/II-MP | EC-LII/III-PT | MEC-LIII-SupMIN   
+10      1    11           78      EC-LI/II-MP | EC-LI/II-PFan | EC-LII/III-PT   
+11      1    12         1142      CA1-RadTriLam | EC-LI/II-MP | EC-LII/III-PT   
+12      1    13           63          EC-LI/II-MP | EC-LII/III-PT | EC-LIII-P   
+13      1    14           67        EC-LI/II-MP | EC-LII/III-PT | EC-LIII-PSt   
+14      1    15         1154            CA1-Qua | EC-LI/II-MP | EC-LII/III-PT   
+50      2     1          159                           CA3-P | CA3c-P | CA2-P   
+51      2     2         1438                           CA3-P | CA3-Gr | CA2-P   
+52      2     3          728                       CA3-P | CA3-LucORA | CA2-P   
+53      2     4          830                        CA3-P | CA3-AxAxo | CA2-P   
+54      2     5         1212                     CA3-P | CA3-HorAxAxo | CA2-P   
+55      2     6         1596                       CA3-P | CA3-TriLam | CA2-P   
+56      2     7          761                CA3-P | CA3-MossyFibAss.2 | CA2-P   
+57      2     8         1000                  CA3-P | CA3-MossyFibAss | CA2-P   
+58      2     9         1651                       CA3-P | CA3-LMRTar | CA2-P   
+59      2    10         1871                            CA3-P | CA2-P | CA1-P   
+60      2    11         2629                      DG-HilEctGr | CA3-P | CA2-P   
+61      2    12         5027                        DG-SemiGr | CA3-P | CA2-P   
+62      2    13          837                    CA3-P | CA2-P | CA1-PerPatAss   
+63      2    14         2457                        DG-HIPROM | CA3-P | CA2-P   
+64      2    15         2846                       CA3-P | CA3-SpiLuc | CA2-P   
+100     3     1         5588           CA1-P | CA1-SUBProP | EC-LIV/VI-DeeMPr   
+101     3     2         3770                    CA1-P | CA1-Qua | CA1-SUBProP   
+102     3     3         7180                  CA1-P | CA1-OriBi | CA1-SUBProP   
+103     3     4         6390                    CA1-P | CA1-OLM | CA1-SUBProP   
+104     3     5         3918              CA1-P | CA1-RadTriLam | CA1-SUBProP   
+105     3     6         4090                  CA1-P | CA1-AxAxo | CA1-SUBProP   
+106     3     7         5593                 CA1-P | CA1-RecOLM | CA1-SUBProP   
+107     3     8         6402                   CA1-P | CA1-OLMR | CA1-SUBProP   
+108     3     9         4551               CA1-P | CA1-HorAxAxo | CA1-SUBProP   
+109     3    10         3264                   CA1-P | CA1-ORLM | CA1-SUBProP   
+110     3    11         3565                 CA1-P | CA1-OriAlv | CA1-SUBProP   
+111     3    12         5426                    CA1-P | CA1-Ivy | CA1-SUBProP   
+112     3    13         4858                   CA1-P | CA1-SOSO | CA1-SUBProP   
+113     3    14         6013                   CA1-P | CA1-SUBProP | MEC-LV-P   
+114     3    15         7695                 CA1-P | CA1-NGFPro | CA1-SUBProP   
+
+                                                                                                           nodes  \
+0                               EC LI II Multipolar Pyramidal | MEC LII Stellate | EC LII III Pyramidal Tripolar   
+1                     EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal   
+2                     EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Complex Pyramidal   
+3                  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | LEC LIII Multipolar Principal   
+4             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal   
+5                EC LI II Multipolar Pyramidal | MEC LII III Pyramidal Multiform | EC LII III Pyramidal Tripolar   
+6                               EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Pyramidal   
+7                   EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LV Superficial Pyramidal   
+8    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Trilayered Interneuron   
+9    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Superficial Multipolar Interneuron   
+10                        EC LI II Multipolar Pyramidal | EC LI II Pyramidal Fan | EC LII III Pyramidal Tripolar   
+11                         CA1 Radial Trilaminar | EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar   
+12                             EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal   
+13                    EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | EC LIII Pyramidal Stellate   
+14                             CA1 Quadrilaminar | EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar   
+50                                                                CA3 Pyramidal | CA3c Pyramidal | CA2 Pyramidal   
+51                                                                   CA3 Pyramidal | CA3 Granule | CA2 Pyramidal   
+52                                                              CA3 Pyramidal | CA3 Lucidum ORAX | CA2 Pyramidal   
+53                                                                CA3 Pyramidal | CA3 Axo Axonic | CA2 Pyramidal   
+54                                                     CA3 Pyramidal | CA3 Horizontal Axo Axonic | CA2 Pyramidal   
+55                                                                CA3 Pyramidal | CA3 Trilaminar | CA2 Pyramidal   
+56                                              CA3 Pyramidal | CA3 Mossy Fiber Associated ORDEN | CA2 Pyramidal   
+57                                                    CA3 Pyramidal | CA3 Mossy Fiber Associated | CA2 Pyramidal   
+58                                                             CA3 Pyramidal | CA3 LMR Targeting | CA2 Pyramidal   
+59                                                                 CA3 Pyramidal | CA2 Pyramidal | CA1 Pyramidal   
+60                                                      DG Hilar Ectopic Granule | CA3 Pyramidal | CA2 Pyramidal   
+61                                                          DG Semilunar Granule | CA3 Pyramidal | CA2 Pyramidal   
+62                                                 CA3 Pyramidal | CA2 Pyramidal | CA1 Perforant Path Associated   
+63                                                                     DG HIPROM | CA3 Pyramidal | CA2 Pyramidal   
+64                                                             CA3 Pyramidal | CA3 Spiny Lucidum | CA2 Pyramidal   
+100                           CA1 Pyramidal | SUB CA1 Projecting Pyramidal | EC LIV VI Deep Multipolar Principal   
+101                                             CA1 Pyramidal | CA1 Quadrilaminar | SUB CA1 Projecting Pyramidal   
+102                                       CA1 Pyramidal | CA1 Oriens Bistratified | SUB CA1 Projecting Pyramidal   
+103                                                      CA1 Pyramidal | CA1 O LM | SUB CA1 Projecting Pyramidal   
+104                                         CA1 Pyramidal | CA1 Radial Trilaminar | SUB CA1 Projecting Pyramidal   
+105                                                CA1 Pyramidal | CA1 Axo Axonic | SUB CA1 Projecting Pyramidal   
+106                                            CA1 Pyramidal | CA1 Recurrent O LM | SUB CA1 Projecting Pyramidal   
+107                                                     CA1 Pyramidal | CA1 O LMR | SUB CA1 Projecting Pyramidal   
+108                                     CA1 Pyramidal | CA1 Horizontal Axo Axonic | SUB CA1 Projecting Pyramidal   
+109                                                     CA1 Pyramidal | CA1 OR LM | SUB CA1 Projecting Pyramidal   
+110                                             CA1 Pyramidal | CA1 Oriens Alveus | SUB CA1 Projecting Pyramidal   
+111                                                       CA1 Pyramidal | CA1 Ivy | SUB CA1 Projecting Pyramidal   
+112                                                     CA1 Pyramidal | CA1 SO SO | SUB CA1 Projecting Pyramidal   
+113                                              CA1 Pyramidal | SUB CA1 Projecting Pyramidal | MEC LV Pyramidal   
+114                                  CA1 Pyramidal | CA1 Neurogliaform Projecting | SUB CA1 Projecting Pyramidal   
+
+    superpattern  dominant_eigenvalue_abs  mode_loading  abs_mode_loading  
+0              M                 0.910179     -0.035476          0.035476  
+1              M                 0.879460     -0.034725          0.034725  
+2              M                 0.874254     -0.034599          0.034599  
+3              M                 0.874033     -0.034594          0.034594  
+4              M                 0.871566     -0.034540          0.034540  
+5              M                 0.870425     -0.034505          0.034505  
+6              M                 0.868350     -0.034446          0.034446  
+7              M                 0.866929     -0.034414          0.034414  
+8              M                 0.861770     -0.034276          0.034276  
+9              M                 0.842018     -0.033777          0.033777  
+10             M                 0.896489     -0.033718          0.033718  
+11            -A                 0.866821     -0.032898          0.032898  
+12             L                 0.866935     -0.032835          0.032835  
+13             L                 0.868080     -0.032826          0.032826  
+14            -A                 0.866821     -0.032802          0.032802  
+50             M                 0.417305     -0.038866          0.038866  
+51             L                 0.239578     -0.034314          0.034314  
+52             L                 0.239546     -0.034311          0.034311  
+53             L                 0.239482     -0.034305          0.034305  
+54             L                 0.239405     -0.034294          0.034294  
+55             L                 0.239328     -0.034286          0.034286  
+56             L                 0.239294     -0.034286          0.034286  
+57             L                 0.239118     -0.034269          0.034269  
+58             L                 0.238827     -0.034232          0.034232  
+59             K                 0.239565     -0.033907          0.033907  
+60             J                 0.239565     -0.033889          0.033889  
+61             D                 0.239565     -0.033880          0.033880  
+62             K                 0.239565     -0.033867          0.033867  
+63             J                 0.239561     -0.033844          0.033844  
+64             J                 0.239561     -0.033778          0.033778  
+100            J                 0.116679      0.026828          0.026828  
+101            L                 0.109313      0.026641          0.026641  
+102            I                 0.109261      0.026633          0.026633  
+103            I                 0.109090      0.026609          0.026609  
+104            L                 0.109077      0.026608          0.026608  
+105            L                 0.109031      0.026601          0.026601  
+106            I                 0.109019      0.026598          0.026598  
+107            I                 0.108983      0.026593          0.026593  
+108            I                 0.108922      0.026584          0.026584  
+109            L                 0.108613      0.026542          0.026542  
+110            L                 0.108368      0.026507          0.026507  
+111            L                 0.107895      0.026436          0.026436  
+112            I                 0.107663      0.026382          0.026382  
+113            J                 0.109470      0.026315          0.026315  
+114            J                 0.109331      0.026204          0.026204  
+CELL 19 [None]
+## Cell-type summaries of motif modes
+
+This section summarizes which cell types recur in the top motif participants of each signed operator mode, preserving whether their signed loadings align positively or negatively with the mode.
+CELL 20 [9]
+cell_summary_no=analysis.summarize_mode_cells(decomp_no["motif_participation"],mode_table_no,top_n=50)
+cell_summary_self=analysis.summarize_mode_cells(decomp_self["motif_participation"],mode_table_self,top_n=50)
+print("No-self mode-cell summary")
+display(cell_summary_no.query("mode <= 3").groupby("mode",group_keys=False).head(12))
+print("With-self mode-cell summary")
+display(cell_summary_self.query("mode <= 3").groupby("mode",group_keys=False).head(12))
+No-self mode-cell summary
+
+
+
+     mode                           cell_type  cell_type_acronym  \
+0       1       EC LI II Multipolar Pyramidal        EC-LI/II-MP   
+1       1       EC LII III Pyramidal Tripolar      EC-LII/III-PT   
+2       1                    MEC LII Stellate         MEC-LII-St   
+3       1       LEC LIII Multipolar Principal       LEC-LIII-MPr   
+4       1          MEC LIII Complex Pyramidal       MEC-LIII-CxP   
+5       1                    MEC LV Pyramidal           MEC-LV-P   
+6       1          LEC LIII Complex Pyramidal       LEC-LIII-CxP   
+7       1     MEC LII III Pyramidal Multiform   MEC-LII/III-PMul   
+8       1  MEC LIII Bipolar Complex Pyramidal    MEC-LIII-BipCxP   
+9       1         EC LIII V Bipolar Pyramidal     EC-LIII/V-BipP   
+10      1          EC LIII Pyramidal Stellate        EC-LIII-PSt   
+11      1        MEC LV Superficial Pyramidal        MEC-LV-SupP   
+52      2                          DG Granule              DG-Gr   
+53      2                            DG Mossy           DG-Mossy   
+54      2                           DG AIPRIM          DG-AIPRIM   
+55      2            DG Total Molecular Layer       DG-TotMolLay   
+56      2                             DG HIPP             DG-HIP   
+57      2                           DG Basket             DG-Bas   
+58      2                            DG MOLAX           DG-MOLAX   
+59      2       CA1 Perforant Path Associated      CA1-PerPatAss   
+60      2                   CA3 Spiny Lucidum         CA3-SpiLuc   
+61      2                            DG HICAP           DG-HICAP   
+62      2    CA3 Mossy Fiber Associated ORDEN  CA3-MossyFibAss.2   
+63      2                           DG HIPROM          DG-HIPROM   
+104     3                      CA3c Pyramidal             CA3c-P   
+105     3                       CA2 Pyramidal              CA2-P   
+106     3                          DG Granule              DG-Gr   
+107     3                         CA3 Granule             CA3-Gr   
+108     3            DG Hilar Ectopic Granule        DG-HilEctGr   
+109     3                      CA1 Axo Axonic          CA1-AxAxo   
+110     3                          CA1 Basket            CA1-Bas   
+111     3                     CA1 Basket CCK+         CA1-BasCCK   
+112     3                    CA1 Bistratified             CA1-Bi   
+113     3           CA1 Horizontal Axo Axonic       CA1-HorAxAxo   
+114     3               CA1 Horizontal Basket         CA1-HorBas   
+115     3                             CA1 Ivy            CA1-Ivy   
+
+     total_signed_contribution  total_abs_contribution  motif_mentions  
+0                -3.612317e+00            3.612317e+00              50  
+1                -1.375704e+00            1.375704e+00              50  
+2                -9.848559e-03            9.848559e-03               1  
+3                -4.379048e-03            4.379048e-03               1  
+4                -4.089457e-03            4.089457e-03               1  
+5                -2.899337e-03            2.899337e-03               1  
+6                -2.541766e-03            2.541766e-03               1  
+7                -9.422683e-04            9.422683e-04               1  
+8                -8.712178e-04            8.712178e-04               1  
+9                -8.404051e-04            8.404051e-04               1  
+10               -6.255376e-04            6.255376e-04               1  
+11               -3.706404e-04            3.706404e-04               1  
+52                3.299368e+00            3.299368e+00              50  
+53                1.013438e-02            1.013438e-02               1  
+54               -1.438389e-03            1.438528e-03              50  
+55               -2.558704e-04            2.558704e-04               1  
+56               -1.536001e-04            1.536001e-04               1  
+57                1.028506e-04            1.028506e-04               1  
+58               -7.720998e-05            7.720998e-05               1  
+59               -1.256302e-05            1.256302e-05               1  
+60               -1.145711e-05            1.145711e-05               1  
+61               -4.986839e-06            4.986839e-06               1  
+62               -1.308067e-06            1.308067e-06               1  
+63               -1.195620e-06            1.195620e-06               1  
+104               4.221728e+00            4.221728e+00              50  
+105               1.266563e+00            1.266563e+00              50  
+106               2.952259e-02            2.952259e-02               1  
+107               2.614200e-05            2.614200e-05               1  
+108               6.309071e-07            6.309071e-07               1  
+109               0.000000e+00            0.000000e+00               1  
+110               0.000000e+00            0.000000e+00               1  
+111               0.000000e+00            0.000000e+00               1  
+112               0.000000e+00            0.000000e+00               1  
+113               0.000000e+00            0.000000e+00               1  
+114               0.000000e+00            0.000000e+00               1  
+115               0.000000e+00            0.000000e+00               1  
+With-self mode-cell summary
+
+
+
+     mode                                    cell_type  cell_type_acronym  \
+0       1                EC LI II Multipolar Pyramidal        EC-LI/II-MP   
+1       1                EC LII III Pyramidal Tripolar      EC-LII/III-PT   
+2       1                       EC LI II Pyramidal Fan      EC-LI/II-PFan   
+3       1                             MEC LII Stellate         MEC-LII-St   
+4       1                   MEC LIII Complex Pyramidal       MEC-LIII-CxP   
+5       1                LEC LIII Multipolar Principal       LEC-LIII-MPr   
+6       1                             MEC LV Pyramidal           MEC-LV-P   
+7       1                   LEC LIII Complex Pyramidal       LEC-LIII-CxP   
+8       1  MEC LIII Superficial Trilayered Interneuron  MEC-LIII-SupTriIN   
+9       1              MEC LII III Pyramidal Multiform   MEC-LII/III-PMul   
+10      1           MEC LIII Bipolar Complex Pyramidal    MEC-LIII-BipCxP   
+11      1                  EC LIII V Bipolar Pyramidal     EC-LIII/V-BipP   
+52      2                                CA3 Pyramidal              CA3-P   
+53      2                                CA2 Pyramidal              CA2-P   
+54      2                               CA3c Pyramidal             CA3c-P   
+55      2                                   DG Granule              DG-Gr   
+56      2                                     CA3 O LM            CA3-OLM   
+57      2                            CA3 LMR Targeting         CA3-LMRTar   
+58      2                         DG Semilunar Granule          DG-SemiGr   
+59      2                               CA3 Trilaminar         CA3-TriLam   
+60      2                                   CA2 Basket            CA2-Bas   
+61      2                   CA3 Mossy Fiber Associated    CA3-MossyFibAss   
+62      2                    CA3 Horizontal Axo Axonic       CA3-HorAxAxo   
+63      2                            CA3 Spiny Lucidum         CA3-SpiLuc   
+104     3                                CA1 Pyramidal              CA1-P   
+105     3                 SUB CA1 Projecting Pyramidal        CA1-SUBProP   
+106     3                            EC LIII Pyramidal          EC-LIII-P   
+107     3                        CA2 Wide Arbor Basket      CA2-WidArbBas   
+108     3          EC LIV VI Deep Multipolar Principal   EC-LIV/VI-DeeMPr   
+109     3                EC LII III Pyramidal Tripolar      EC-LII/III-PT   
+110     3                CA1 Perforant Path Associated      CA1-PerPatAss   
+111     3                             CA1 Bistratified             CA1-Bi   
+112     3                           CA1 Radiatum Giant           CA1-RadG   
+113     3           CA1 Schaffer Collateral Associated      CA1-SchColAss   
+114     3                       EC LI II Pyramidal Fan      EC-LI/II-PFan   
+115     3                                      CA1 Ivy            CA1-Ivy   
+
+     total_signed_contribution  total_abs_contribution  motif_mentions  
+0                    -1.614727                1.614727              50  
+1                    -0.314458                0.314458              50  
+2                    -0.010210                0.010210               1  
+3                    -0.001842                0.001842               1  
+4                    -0.000871                0.000871               1  
+5                    -0.000862                0.000862               1  
+6                    -0.000608                0.000608               1  
+7                    -0.000459                0.000459               1  
+8                     0.000190                0.000190               1  
+9                    -0.000176                0.000176               1  
+10                   -0.000172                0.000172               1  
+11                   -0.000090                0.000090               1  
+52                   -1.626613                1.626613              50  
+53                   -0.435374                0.435374              50  
+54                   -0.021345                0.021345               1  
+55                   -0.005459                0.005459               1  
+56                    0.000482                0.000482               1  
+57                    0.000372                0.000372               1  
+58                   -0.000320                0.000320               1  
+59                    0.000132                0.000132               1  
+60                    0.000083                0.000083               1  
+61                    0.000031                0.000031               1  
+62                    0.000022                0.000022               1  
+63                    0.000015                0.000015               1  
+104                   1.299440                1.299440              50  
+105                   0.066486                0.066486              50  
+106                   0.003422                0.003422               1  
+107                  -0.001540                0.001540               1  
+108                   0.001108                0.001108               1  
+109                   0.000782                0.000782               1  
+110                  -0.000687                0.000687               1  
+111                  -0.000494                0.000494               1  
+112                   0.000449                0.000449               1  
+113                  -0.000419                0.000419               1  
+114                   0.000344                0.000344               1  
+115                  -0.000332                0.000332               1  
+CELL 21 [None]
+## Export results
+
+The square motif-motif operators are exported as sparse `.npz` files. Mode tables and participation summaries are exported as CSV files for inspection.
+CELL 22 [10]
+analysis.export_signed_overlap_results(OUTPUT_DIR,"without_self",mode_table_no,operator_no,decomp_no,cell_summary_no)
+analysis.export_signed_overlap_results(OUTPUT_DIR,"with_self",mode_table_self,operator_self,decomp_self,cell_summary_self)
+operator_summary.to_csv(OUTPUT_DIR/"signed_jaccard_operator_summary.csv",index=False)
+laplacian_mode_summary.to_csv(OUTPUT_DIR/"signed_laplacian_mode_summary.csv",index=False)
+analysis.export_laplacian_results(OUTPUT_DIR,"without_self","signed_normalized",lap_signed_no,lap_cell_signed_no)
+analysis.export_laplacian_results(OUTPUT_DIR,"with_self","signed_normalized",lap_signed_self,lap_cell_signed_self)
+acronyms.to_csv(OUTPUT_DIR/"cell_type_acronym_map.csv",index=False)
+for path in sorted(OUTPUT_DIR.iterdir()):
+    print(path.resolve())
+
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/cell_type_acronym_map.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/signed_jaccard_operator_summary.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/signed_laplacian_mode_summary.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_dominant_mode_table.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_jaccard_operator.npz
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_normalized_laplacian.npz
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_normalized_laplacian_cell_summary.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_normalized_laplacian_degrees.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_normalized_laplacian_modes.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_normalized_laplacian_motif_participation.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_overlap_cell_summary.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_overlap_modes.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/with_self_signed_overlap_motif_participation.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_dominant_mode_table.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_jaccard_operator.npz
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_normalized_laplacian.npz
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_normalized_laplacian_cell_summary.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_normalized_laplacian_degrees.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_normalized_laplacian_modes.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_normalized_laplacian_motif_participation.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_overlap_cell_summary.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_overlap_modes.csv
+/Users/raniceto/Documents/Hippocampome/outputs/motif_signed_overlap_operator_analysis/without_self_signed_overlap_motif_participation.csv
+
+
+CELL 23 [None]
+## Interpretation guide
+
+A positive motif-motif value means two indexed motifs share cell types whose signed dominant-mode roles are aligned. A negative value means they share cell types but those signed roles oppose each other. In this dataset, negative sign has biological meaning as inhibitory signaling, so the signed normalized Laplacian is the primary module analysis. Leading signed-Laplacian modes identify motif neighborhoods organized by excitatory/inhibitory alignment and opposition, rather than ordinary unsigned structural similarity.

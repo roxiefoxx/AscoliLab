@@ -1,0 +1,824 @@
+CELL 1
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
+from itertools import combinations
+
+# ── Load data ─────────────────────────────────────────────────────
+w_ij  = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+izh   = pd.read_csv('matrices/izhikevich_72_v3.csv')
+izh['E/I'] = izh['E/I'].str.upper().str.strip()
+izh_idx = izh.set_index('Neuron Type')
+
+nodes    = list(w_ij.index)
+n        = len(nodes)
+node_idx = {name: i for i, name in enumerate(nodes)}
+W        = w_ij.values.astype(float)
+adj      = (W != 0).astype(int)
+
+# ── PART 1: Node-level degree metrics ─────────────────────────────
+
+# Binary degrees (topological)
+OD_bin = adj.sum(axis=1)   # row sums = out-degree
+ID_bin = adj.sum(axis=0)   # col sums = in-degree
+TD_bin = OD_bin + ID_bin
+polarity = (ID_bin - OD_bin) / np.where(TD_bin > 0, TD_bin, 1)
+
+# Weighted degrees (using |w| for magnitude, signed for net drive)
+OD_wt      = np.abs(W).sum(axis=1)          # total outgoing synaptic weight
+ID_wt      = np.abs(W).sum(axis=0)          # total incoming synaptic weight
+OD_signed  = W.sum(axis=1)                  # net signed outgoing (+ = net excitatory)
+ID_signed  = W.sum(axis=0)                  # net signed incoming
+OD_avg     = np.where(OD_bin > 0, OD_wt / OD_bin, 0)  # avg weight per outgoing edge
+
+# E/I label from izhikevich file (preferred over row-sum proxy)
+ei_map = {}
+for node in nodes:
+    if node in izh_idx.index:
+        ei_map[node] = izh_idx.loc[node, 'E/I']
+    else:
+        ei_map[node] = 'E' if W[node_idx[node]].sum() >= 0 else 'I'
+
+# Assemble master degree table
+degree_df = pd.DataFrame({
+    'neuron_type'  : nodes,
+    'E_I'          : [ei_map[n] for n in nodes],
+    'OD_binary'    : OD_bin,
+    'ID_binary'    : ID_bin,
+    'TD_binary'    : TD_bin,
+    'polarity'     : polarity.round(3),
+    'OD_weighted'  : OD_wt,
+    'ID_weighted'  : ID_wt,
+    'OD_signed'    : OD_signed,
+    'ID_signed'    : ID_signed,
+    'avg_out_wt'   : OD_avg,
+}).sort_values('TD_binary', ascending=False).reset_index(drop=True)
+
+degree_df['rank_TD']      = degree_df['TD_binary'].rank(ascending=False).astype(int)
+degree_df['rank_OD_wt']   = degree_df['OD_weighted'].rank(ascending=False).astype(int)
+
+print("=== TOP 15 NEURON TYPES BY TOTAL DEGREE (TD) ===")
+print("  Cruciality ranking — highest TD = most connected hub")
+cols = ['neuron_type','E_I','OD_binary','ID_binary','TD_binary','polarity']
+print(degree_df[cols].head(15).to_string(index=False))
+
+print("\n=== TOP 15 BY WEIGHTED OUT-DEGREE ===")
+print("  Synaptic broadcast power — highest = most total outgoing synaptic weight")
+cols2 = ['neuron_type','E_I','OD_binary','OD_weighted','avg_out_wt','OD_signed']
+print(degree_df.sort_values('OD_weighted', ascending=False)[cols2].head(15).to_string(index=False))
+
+print("\n=== TOP 15 BY WEIGHTED IN-DEGREE ===")
+print("  Convergence targets — highest = receives most total synaptic input")
+cols3 = ['neuron_type','E_I','ID_binary','ID_weighted','ID_signed']
+print(degree_df.sort_values('ID_weighted', ascending=False)[cols3].head(15).to_string(index=False))
+
+print("\n=== TOP ANTIHUBS (lowest TD, potential bottlenecks/specialised targets) ===")
+print(degree_df[cols].tail(10).to_string(index=False))
+
+# ── PART 2: Triad prominence scoring ─────────────────────────────
+print("\n\n=== COMPUTING TRIAD PROMINENCE SCORES ===")
+
+# Build fast lookup dicts
+td_lookup  = dict(zip(degree_df['neuron_type'], degree_df['TD_binary']))
+od_lookup  = dict(zip(degree_df['neuron_type'], degree_df['OD_binary']))
+id_lookup  = dict(zip(degree_df['neuron_type'], degree_df['ID_binary']))
+odwt_lookup = dict(zip(degree_df['neuron_type'], degree_df['OD_weighted']))
+
+# For each connected triad, compute:
+#   - node_cruciality: sum of TD of 3 nodes
+#   - synaptic_drive:  geometric mean of |edge weights| (log-space for stability)
+#   - triad_prominence: product of the above (multiplicative combination)
+
+superpatterns = {
+    'A': [(0,1)],
+    'B': [(0,1), (1,2)],
+    'C': [(0,1), (0,2)],
+    'D': [(0,1), (1,2), (2,1)],
+    'E': [(0,1), (0,2), (1,2)],
+    'F': [(0,1), (1,0), (0,2)],
+    'G': [(0,1), (1,2), (2,0)],
+    'H': [(0,1), (0,2), (1,2), (2,1)],
+    'I': [(0,1), (1,0), (1,2), (2,1)],
+    'J': [(0,1), (1,0), (0,2), (2,0)],
+    'K': [(0,1), (1,0), (0,2), (1,2)],
+    'L': [(0,1), (1,0), (1,2), (2,1), (0,2)],
+    'M': [(0,1), (1,0), (0,2), (2,0), (1,2), (2,1)]
+}
+
+def classify_superpattern(i, j, k, adj):
+    """Return superpattern label for a triad, or None if disconnected."""
+    edges = [(i,j),(j,i),(i,k),(k,i),(j,k),(k,j)]
+    present = tuple(int(adj[u,v]) for u,v in edges)
+    # Map to canonical pattern based on presence vector
+    for label, sp_edges in superpatterns.items():
+        # Try all 6 rotations/relabelings of (i,j,k)
+        for perm in [(i,j,k),(i,k,j),(j,i,k),(j,k,i),(k,i,j),(k,j,i)]:
+            a,b,c = perm
+            match = all(adj[a if u==0 else b if u==1 else c,
+                           a if v==0 else b if v==1 else c] == 1
+                       for u,v in sp_edges)
+            # Also check no extra edges beyond this superpattern
+            sp_set = set(sp_edges)
+            all_pairs = [(0,1),(1,0),(0,2),(2,0),(1,2),(2,1)]
+            no_extra = all(
+                adj[a if u==0 else b if u==1 else c,
+                    a if v==0 else b if v==1 else c] == 0
+                for u,v in all_pairs if (u,v) not in sp_set
+            )
+            if match and no_extra:
+                return label, (a,b,c)
+    return None, None
+
+triads = []
+print(f"Scanning {n*(n-1)*(n-2)//6:,} triads...", end=' ', flush=True)
+
+for i, j, k in combinations(range(n), 3):
+    # Quick check: at least one edge present
+    if not (adj[i,j] or adj[j,i] or adj[i,k] or adj[k,i] or adj[j,k] or adj[k,j]):
+        continue
+    
+    sp_label, ordered = classify_superpattern(i, j, k, adj)
+    if sp_label is None:
+        continue
+    
+    a, b, c = ordered
+    na, nb, nc = nodes[a], nodes[b], nodes[c]
+    
+    # Node cruciality = sum of binary TD
+    node_cruciality = td_lookup[na] + td_lookup[nb] + td_lookup[nc]
+    
+    # Synaptic drive = geometric mean of |edge weights| (log-space)
+    sp_edges = superpatterns[sp_label]
+    node_map = {0: a, 1: b, 2: c}
+    edge_wts = [abs(W[node_map[u], node_map[v]]) for u,v in sp_edges]
+    edge_wts = [w for w in edge_wts if w > 0]
+    
+    if len(edge_wts) == 0:
+        continue
+    log_geo_mean = np.exp(np.mean(np.log(edge_wts)))
+    
+    # Prominence = cruciality × synaptic drive (log-scale to handle range)
+    prominence = node_cruciality * np.log1p(log_geo_mean)
+    
+    triads.append({
+        'node_A': na, 'node_B': nb, 'node_C': nc,
+        'superpattern': sp_label,
+        'node_cruciality': node_cruciality,
+        'synaptic_drive': log_geo_mean,
+        'log_synaptic_drive': np.log1p(log_geo_mean),
+        'triad_prominence': prominence,
+        'ei_combo': ei_map[na] + ei_map[nb] + ei_map[nc],
+    })
+
+triad_df = pd.DataFrame(triads)
+print(f"Found {len(triad_df):,} classified triads.")
+
+# Summary by superpattern
+print("\n=== TRIAD COUNT AND MEAN PROMINENCE BY SUPERPATTERN ===")
+sp_summary = triad_df.groupby('superpattern').agg(
+    count=('triad_prominence','count'),
+    mean_prominence=('triad_prominence','mean'),
+    max_prominence=('triad_prominence','max'),
+    mean_node_cruciality=('node_cruciality','mean'),
+    mean_synaptic_drive=('synaptic_drive','mean'),
+).sort_values('count', ascending=False)
+print(sp_summary.round(2))
+
+# Top 20 individual triads by prominence
+print("\n=== TOP 20 MOST PROMINENT INDIVIDUAL TRIADS ===")
+top20 = triad_df.nlargest(20, 'triad_prominence')[
+    ['superpattern','node_A','node_B','node_C',
+     'ei_combo','node_cruciality','synaptic_drive','triad_prominence']
+]
+print(top20.to_string(index=False))
+
+# ── PART 3: Visualizations ────────────────────────────────────────
+fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+
+# Panel A: OD vs ID scatter, sized by TD, colored by E/I
+ax = axes[0]
+colors = ['#E74C3C' if ei_map[nd]=='I' else '#2ECC71' for nd in nodes]
+sc = ax.scatter(OD_bin, ID_bin, c=colors, s=TD_bin*2, alpha=0.7, edgecolors='k', lw=0.5)
+ax.set_xlabel('Out-Degree (OD) — initiates traffic')
+ax.set_ylabel('In-Degree (ID) — receives input')
+ax.set_title('Node Degree Space\n(size = TD, green=E, red=I)')
+# Label top 8 hubs
+for _, row in degree_df.head(8).iterrows():
+    idx_n = node_idx[row['neuron_type']]
+    ax.annotate(row['neuron_type'].replace(' ','\\n'), 
+                (OD_bin[idx_n], ID_bin[idx_n]),
+                fontsize=6, ha='center',
+                xytext=(3,3), textcoords='offset points')
+ax.axline((0,0), slope=1, color='gray', ls='--', lw=0.8, label='OD=ID')
+ax.legend(fontsize=8)
+
+# Panel B: Superpattern prominence bar chart
+ax = axes[1]
+sp_plot = sp_summary.sort_values('mean_prominence', ascending=True)
+bars = ax.barh(sp_plot.index, sp_plot['mean_prominence'], color='steelblue', alpha=0.8)
+ax2 = ax.twiny()
+ax2.barh(sp_plot.index, sp_plot['count'], color='orange', alpha=0.4)
+ax.set_xlabel('Mean Triad Prominence Score', color='steelblue')
+ax2.set_xlabel('Triad Count', color='orange')
+ax.set_title('Superpattern Prevalence\n& Prominence')
+
+# Panel C: Triad prominence distribution by superpattern (box)
+ax = axes[2]
+sp_order = triad_df.groupby('superpattern')['triad_prominence'].median().sort_values(ascending=False).index
+data_to_plot = [triad_df[triad_df['superpattern']==sp]['triad_prominence'].values 
+                for sp in sp_order]
+bp = ax.boxplot(data_to_plot, labels=sp_order, patch_artist=True,
+                medianprops=dict(color='red', linewidth=2))
+for patch in bp['boxes']:
+    patch.set_facecolor('lightsteelblue')
+ax.set_xlabel('Superpattern')
+ax.set_ylabel('Triad Prominence Score')
+ax.set_title('Prominence Distribution\nby Superpattern')
+ax.set_yscale('log')
+
+plt.tight_layout()
+plt.savefig('outputs/degree_and_triad_prominence.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+# ── Save outputs ──────────────────────────────────────────────────
+degree_df.to_csv('outputs/neuron_degree_rankings.csv', index=False)
+triad_df.sort_values('triad_prominence', ascending=False).to_csv(
+    'outputs/triad_prominence_ranked.csv', index=False)
+print("\nSaved: neuron_degree_rankings.csv and triad_prominence_ranked.csv")
+=== TOP 15 NEURON TYPES BY TOTAL DEGREE (TD) ===
+  Cruciality ranking — highest TD = most connected hub
+                       neuron_type E_I  OD_binary  ID_binary  TD_binary  polarity
+                    CA3c Pyramidal   E         45         14         59    -0.525
+                     CA1 Pyramidal   E         25         30         55     0.091
+             CA1 Radial Trilaminar   I         23         28         51     0.098
+                     CA3 Pyramidal   E         35         15         50    -0.400
+                 EC LIII Pyramidal   E         29         18         47    -0.234
+     EC LII III Pyramidal Tripolar   E         28         18         46    -0.217
+                  MEC LV Pyramidal   E         30         16         46    -0.304
+                           CA1 Ivy   I         23         22         45    -0.022
+      CA1 Neurogliaform Projecting   I         23         21         44    -0.045
+                  MEC LII Stellate   E         35          9         44    -0.591
+     CA1 Perforant Path Associated   I         23         20         43    -0.070
+                CA1 Radiatum Giant   E         16         26         42     0.238
+                 CA1 Oriens Alveus   I         17         24         41     0.171
+CA1 Schaffer Collateral Associated   I         23         17         40    -0.150
+            EC LI II Pyramidal Fan   E         28         12         40    -0.400
+
+=== TOP 15 BY WEIGHTED OUT-DEGREE ===
+  Synaptic broadcast power — highest = most total outgoing synaptic weight
+                        neuron_type E_I  OD_binary  OD_weighted    avg_out_wt     OD_signed
+                     CA3c Pyramidal   E         45 3.374507e+07 749890.555245  3.374507e+07
+                      CA3 Pyramidal   E         35 1.373812e+07 392517.580261  1.373812e+07
+                         DG Granule   E         20 8.598393e+06 429919.642340  8.598393e+06
+      EC LI II Multipolar Pyramidal   E         17 4.608898e+06 271111.645839  4.608898e+06
+                      CA1 Pyramidal   E         25 3.120662e+06 124826.475920  3.120662e+06
+                  EC LIII Pyramidal   E         29 2.020625e+06  69676.732617  2.020625e+06
+                   MEC LII Stellate   E         35 1.766132e+06  50460.928270  1.766132e+06
+             EC LI II Pyramidal Fan   E         28 1.503065e+06  53680.906975  1.503065e+06
+               DG Semilunar Granule   E         19 1.312723e+06  69090.683633  1.312723e+06
+                   MEC LV Pyramidal   E         30 9.331271e+05  31104.237822  9.331271e+05
+      EC LII III Pyramidal Tripolar   E         28 8.608368e+05  30744.170189  8.608368e+05
+                           DG Mossy   E         11 5.273885e+05  47944.410679  5.273885e+05
+EC LIV VI Deep Multipolar Principal   E         11 4.860327e+05  44184.789048  4.860327e+05
+        EC LIII V Bipolar Pyramidal   E         17 2.194736e+05  12910.209352  2.194736e+05
+                          DG Basket   I          7 1.746649e+05  24952.121460 -1.746649e+05
+
+=== TOP 15 BY WEIGHTED IN-DEGREE ===
+  Convergence targets — highest = receives most total synaptic input
+                        neuron_type E_I  ID_binary  ID_weighted    ID_signed
+                      CA1 Pyramidal   E         30 3.645741e+06 3.588370e+06
+                          CA1 OR LM   I         22 3.604315e+06 3.577204e+06
+CA1 Perforant Path Associated QuadD   I         24 3.590319e+06 3.556198e+06
+                    CA1 Basket CCK+   I         28 3.247762e+06 3.140223e+06
+                 CA1 Radiatum Giant   E         26 2.599765e+06 2.461399e+06
+                 CA1 Recurrent O LM   I         14 2.534852e+06 2.528026e+06
+                         CA1 Basket   I         28 2.478506e+06 2.433012e+06
+                     CA1 Trilaminar   I         14 2.445281e+06 2.436347e+06
+                     CA1 Axo Axonic   I         28 2.436611e+06 2.393689e+06
+                         CA2 Basket   I          8 2.297613e+06 2.273686e+06
+   CA1 R Receiving Apical Targeting   I         13 2.241336e+06 2.230926e+06
+                  CA1 Oriens Alveus   I         24 2.033409e+06 2.014038e+06
+                            CA1 Ivy   I         22 2.018489e+06 1.963460e+06
+                           DG Mossy   E          9 1.835092e+06 1.805148e+06
+                   CA2 Bistratified   I          7 1.729563e+06 1.688308e+06
+
+=== TOP ANTIHUBS (lowest TD, potential bottlenecks/specialised targets) ===
+                    neuron_type E_I  OD_binary  ID_binary  TD_binary  polarity
+                        DG HIPP   I         11          9         20    -0.100
+              CA3 LMR Targeting   I          8         12         20     0.200
+                     CA3 Basket   I          5         14         19     0.474
+   LEC LVI Multipolar Pyramidal   E          9          8         17    -0.059
+                    CA3 Granule   E          8          8         16     0.000
+      CA1 Horizontal Axo Axonic   I          2         14         16     0.750
+                 CA3 Axo Axonic   I          2         14         16     0.750
+MEC LV VI Pyramidal Polymorphic   E          3         11         14     0.571
+                     CA2 Basket   I          4          8         12     0.333
+                      CA2 SP SR   I          4          6         10     0.200
+
+
+=== COMPUTING TRIAD PROMINENCE SCORES ===
+Scanning 59,640 triads... Found 26,941 classified triads.
+
+=== TRIAD COUNT AND MEAN PROMINENCE BY SUPERPATTERN ===
+              count  mean_prominence  max_prominence  mean_node_cruciality  \
+superpattern                                                                 
+A             17907           711.58         2383.41                 97.35   
+F              1828           938.69         1973.58                106.57   
+C              1208           921.60         1947.37                102.79   
+E              1180           806.46         1924.51                107.99   
+H               923           882.17         1899.17                114.09   
+B               906           898.81         2148.60                112.07   
+L               887           795.31         1687.88                109.05   
+K               644           805.22         2090.16                108.34   
+D               621           821.04         1823.26                107.64   
+M               566           855.52         1623.67                109.58   
+I               266           766.17         1426.57                 97.48   
+G                 5           991.37         1203.61                128.20   
+
+              mean_synaptic_drive  
+superpattern                       
+A                        79869.54  
+F                        23372.97  
+C                       119361.12  
+E                        15500.09  
+H                        11145.30  
+B                        36548.88  
+L                         6049.10  
+K                        17862.94  
+D                         8504.32  
+M                         6686.46  
+I                         7263.00  
+G                         3572.88  
+
+=== TOP 20 MOST PROMINENT INDIVIDUAL TRIADS ===
+superpattern         node_A                node_B                                      node_C ei_combo  node_cruciality  synaptic_drive  triad_prominence
+           A CA3c Pyramidal         CA1 Pyramidal               EC LII III Pyramidal Tripolar      EEE              160    2.946975e+06       2383.406393
+           A CA3c Pyramidal         CA1 Pyramidal                            MEC LII Stellate      EEE              158    2.946975e+06       2353.613813
+           A CA3c Pyramidal         CA1 Pyramidal                      EC LI II Pyramidal Fan      EEE              154    2.946975e+06       2294.028653
+           A CA3c Pyramidal         CA1 Pyramidal             MEC LII III Pyramidal Multiform      EEE              147    2.946975e+06       2189.754623
+           A CA3c Pyramidal         CA1 Pyramidal                  MEC LIII Complex Pyramidal      EEE              147    2.946975e+06       2189.754623
+           A CA3c Pyramidal               CA1 Ivy                           EC LIII Pyramidal      EIE              151    1.842332e+06       2178.407998
+           A CA3c Pyramidal         CA1 Pyramidal          MEC LIII Bipolar Complex Pyramidal      EEE              146    2.946975e+06       2174.858333
+           A CA3c Pyramidal CA1 Radial Trilaminar               EC LII III Pyramidal Tripolar      EIE              156    1.107881e+06       2171.201835
+           A CA3c Pyramidal CA1 Radial Trilaminar                            MEC LV Pyramidal      EIE              156    1.107881e+06       2171.201835
+           A CA3c Pyramidal               CA1 Ivy               EC LII III Pyramidal Tripolar      EIE              150    1.842332e+06       2163.981455
+           A CA3c Pyramidal               CA1 Ivy                            MEC LV Pyramidal      EIE              150    1.842332e+06       2163.981455
+           B CA3c Pyramidal         CA1 Pyramidal                            MEC LV Pyramidal      EEE              160    6.792543e+05       2148.600366
+           A CA3c Pyramidal    CA1 Radiatum Giant               EC LII III Pyramidal Tripolar      EEE              147    2.221044e+06       2148.182788
+           A CA3c Pyramidal    CA1 Radiatum Giant                            MEC LV Pyramidal      EEE              147    2.221044e+06       2148.182788
+           A CA3c Pyramidal         CA1 Pyramidal MEC LIII Superficial Trilayered Interneuron      EEI              144    2.946975e+06       2145.065753
+           A CA3c Pyramidal CA1 Radial Trilaminar                            MEC LII Stellate      EIE              154    1.107881e+06       2143.365914
+           A CA3c Pyramidal               CA1 Ivy                CA1 Neurogliaform Projecting      EII              148    1.842332e+06       2135.128369
+           A CA3c Pyramidal               CA1 Ivy                            MEC LII Stellate      EIE              148    1.842332e+06       2135.128369
+           A CA3c Pyramidal         CA1 Pyramidal               EC LI II Multipolar Pyramidal      EEE              143    2.946975e+06       2130.169464
+           A CA3c Pyramidal         CA1 Pyramidal                            EC LIII Stellate      EEE              143    2.946975e+06       2130.169464
+
+
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_24908\1388994942.py:230: MatplotlibDeprecationWarning: The 'labels' parameter of boxplot() has been renamed 'tick_labels' since Matplotlib 3.9; support for the old name will be dropped in 3.11.
+  bp = ax.boxplot(data_to_plot, labels=sp_order, patch_artist=True,
+
+
+
+<Figure size 1800x500 with 4 Axes>
+
+Saved: neuron_degree_rankings.csv and triad_prominence_ranked.csv
+
+
+CELL 2
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import matplotlib.colors as mcolors
+from itertools import combinations
+
+# ── Assumes you have these from previous notebooks ────────────────
+# w_ij, izh, nodes, n, W, adj, node_idx, ei_map
+# triad_df with columns: superpattern, node_A, node_B, node_C,
+#                        ei_combo, node_cruciality, synaptic_drive,
+#                        triad_prominence
+
+# If triad_df not yet built, run the degree/triad notebook first.
+# Here we assume it exists and add a few extra columns.
+
+w_ij = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+izh  = pd.read_csv('matrices/izhikevich_72_v3.csv')
+izh['E/I'] = izh['E/I'].str.upper().str.strip()
+izh_idx = izh.set_index('Neuron Type')
+
+nodes    = list(w_ij.index)
+n        = len(nodes)
+node_idx = {name: i for i, name in enumerate(nodes)}
+W        = w_ij.values.astype(float)
+adj      = (W != 0).astype(int)
+
+ei_map = {}
+for nd in nodes:
+    if nd in izh_idx.index:
+        ei_map[nd] = izh_idx.loc[nd, 'E/I']
+    else:
+        ei_map[nd] = 'E' if W[node_idx[nd]].sum() >= 0 else 'I'
+
+# Subregion extractor
+def get_subregion(name):
+    for prefix in ['DG', 'CA3', 'CA2', 'CA1', 'MEC', 'LEC', 'EC']:
+        if name.startswith(prefix):
+            return prefix if prefix not in ('MEC','LEC') else 'EC'
+    return 'Other'
+
+# ── Rebuild triad_df with richer annotations ──────────────────────
+superpatterns = {
+    'A': [(0,1)],
+    'B': [(0,1),(1,2)],
+    'C': [(0,1),(0,2)],
+    'D': [(0,1),(1,2),(2,1)],
+    'E': [(0,1),(0,2),(1,2)],
+    'F': [(0,1),(1,0),(0,2)],
+    'G': [(0,1),(1,2),(2,0)],
+    'H': [(0,1),(0,2),(1,2),(2,1)],
+    'I': [(0,1),(1,0),(1,2),(2,1)],
+    'J': [(0,1),(1,0),(0,2),(2,0)],
+    'K': [(0,1),(1,0),(0,2),(1,2)],
+    'L': [(0,1),(1,0),(1,2),(2,1),(0,2)],
+    'M': [(0,1),(1,0),(0,2),(2,0),(1,2),(2,1)]
+}
+
+SP_ORDER = list('ABCDEFGHIJKLM')
+
+def classify_sp(i, j, k):
+    for label, sp_edges in superpatterns.items():
+        for perm in [(i,j,k),(i,k,j),(j,i,k),(j,k,i),(k,i,j),(k,j,i)]:
+            a,b,c = perm
+            nm = {0:a,1:b,2:c}
+            match   = all(adj[nm[u],nm[v]]==1 for u,v in sp_edges)
+            all_p   = [(0,1),(1,0),(0,2),(2,0),(1,2),(2,1)]
+            no_extra= all(adj[nm[u],nm[v]]==0 for u,v in all_p
+                          if (u,v) not in sp_edges)
+            if match and no_extra:
+                return label, (a,b,c)
+    return None, None
+
+# ES calculation (Rees et al. method)
+def compute_es(nodes_ord, sp_edges):
+    ei = [1 if ei_map[nodes_ord[i]]=='E' else -1 for i in range(3)]
+    scores = []
+    for node_i in range(3):
+        incoming = [u for (u,v) in sp_edges if v==node_i]
+        score = ei[node_i]
+        for src in incoming:
+            score *= (1.1 if ei[src]==1 else 0.9)
+        scores.append(score)
+    return sum(scores)
+
+records = []
+for i,j,k in combinations(range(n), 3):
+    if not any([adj[i,j],adj[j,i],adj[i,k],adj[k,i],adj[j,k],adj[k,j]]):
+        continue
+    sp_label, ordered = classify_sp(i,j,k)
+    if sp_label is None:
+        continue
+    a,b,c = ordered
+    na,nb,nc = nodes[a],nodes[b],nodes[c]
+    sp_edges = superpatterns[sp_label]
+    nm = {0:a,1:b,2:c}
+
+    # Edge weights
+    edge_wts = [abs(W[nm[u],nm[v]]) for u,v in sp_edges if W[nm[u],nm[v]]!=0]
+    synaptic_drive = np.exp(np.mean(np.log(edge_wts))) if edge_wts else 0
+
+    # Subregions of the three nodes
+    srs = sorted(set([get_subregion(na), get_subregion(nb), get_subregion(nc)]))
+    loc = srs[0] if len(srs)==1 else 'Intermodular'
+
+    records.append({
+        'superpattern':    sp_label,
+        'node_A': na, 'node_B': nb, 'node_C': nc,
+        'ei_A': ei_map[na], 'ei_B': ei_map[nb], 'ei_C': ei_map[nc],
+        'ei_combo':        ei_map[na]+ei_map[nb]+ei_map[nc],
+        'n_inhibitory':    sum(1 for x in [na,nb,nc] if ei_map[x]=='I'),
+        'location':        loc,
+        'synaptic_drive':  synaptic_drive,
+        'log_drive':       np.log10(synaptic_drive+1),
+        'es_score':        compute_es([na,nb,nc], sp_edges),
+        'node_cruciality': (adj.sum(axis=1)+adj.sum(axis=0))[a] +
+                           (adj.sum(axis=1)+adj.sum(axis=0))[b] +
+                           (adj.sum(axis=1)+adj.sum(axis=0))[c],
+    })
+
+triad_df = pd.DataFrame(records)
+triad_df['triad_prominence'] = (triad_df['node_cruciality'] *
+                                 np.log1p(triad_df['synaptic_drive']))
+
+print(f"Total classified triads: {len(triad_df):,}")
+print(triad_df['superpattern'].value_counts().reindex(SP_ORDER))
+
+
+# ════════════════════════════════════════════════════════════════════
+# FIGURE 1: STACKED BAR — Superpattern utilization by subregion
+# (replicates + extends Rees Fig. 7C to your 72-type weighted subset)
+# ════════════════════════════════════════════════════════════════════
+LOC_ORDER  = ['DG','CA3','CA2','CA1','EC','Intermodular']
+LOC_COLORS = {'DG':'#4CAF50','CA3':'#2196F3','CA2':'#9C27B0',
+               'CA1':'#FF9800','EC':'#F44336','Intermodular':'#9E9E9E'}
+
+fig, ax = plt.subplots(figsize=(13, 5))
+
+loc_counts = (triad_df.groupby(['superpattern','location'])
+              .size().unstack(fill_value=0)
+              .reindex(index=SP_ORDER, columns=LOC_ORDER, fill_value=0))
+
+# Normalize to percentage within each superpattern
+loc_pct = loc_counts.div(loc_counts.sum(axis=1), axis=0) * 100
+
+bottom = np.zeros(len(SP_ORDER))
+for loc in LOC_ORDER:
+    vals = loc_pct[loc].values if loc in loc_pct.columns else np.zeros(len(SP_ORDER))
+    ax.bar(SP_ORDER, vals, bottom=bottom, color=LOC_COLORS[loc],
+           label=loc, edgecolor='white', linewidth=0.5)
+    bottom += vals
+
+# Overlay raw counts as text
+totals = loc_counts.sum(axis=1)
+for idx, sp in enumerate(SP_ORDER):
+    ax.text(idx, 102, str(totals[sp]), ha='center', va='bottom', fontsize=8, fontweight='bold')
+
+ax.set_xlabel('Superpattern', fontsize=12)
+ax.set_ylabel('% of Triad Instances', fontsize=12)
+ax.set_title('Superpattern Utilization by Subregion\n(n = total instances shown above bars)',
+             fontsize=12)
+ax.set_ylim(0, 112)
+ax.legend(loc='upper right', fontsize=9, ncol=3, title='Location')
+ax.axhline(100, color='black', lw=0.5, ls='--')
+plt.tight_layout()
+plt.savefig('outputs/stacked_bar_superpattern_by_region.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+
+# ════════════════════════════════════════════════════════════════════
+# FIGURE 2: STACKED BAR — E/I composition per superpattern
+# ════════════════════════════════════════════════════════════════════
+EI_CATS    = ['EEE','EEI','EII','III']
+EI_COLORS  = {'EEE':'#27AE60','EEI':'#F39C12','EII':'#E67E22','III':'#C0392B'}
+
+fig, ax = plt.subplots(figsize=(13, 5))
+
+# Normalize ei_combo: sort letters so EIE → EEI etc. for grouping
+triad_df['ei_sorted'] = triad_df['ei_combo'].apply(lambda x: ''.join(sorted(x)))
+
+ei_counts = (triad_df.groupby(['superpattern','ei_sorted'])
+             .size().unstack(fill_value=0)
+             .reindex(index=SP_ORDER, columns=EI_CATS, fill_value=0))
+ei_pct = ei_counts.div(ei_counts.sum(axis=1).replace(0,1), axis=0) * 100
+
+bottom = np.zeros(len(SP_ORDER))
+for cat in EI_CATS:
+    vals = ei_pct[cat].values if cat in ei_pct.columns else np.zeros(len(SP_ORDER))
+    ax.bar(SP_ORDER, vals, bottom=bottom, color=EI_COLORS[cat],
+           label=cat, edgecolor='white', linewidth=0.5)
+    bottom += vals
+
+ax.set_xlabel('Superpattern', fontsize=12)
+ax.set_ylabel('% of Triad Instances', fontsize=12)
+ax.set_title('E/I Node Composition per Superpattern', fontsize=12)
+ax.set_ylim(0, 112)
+ax.legend(loc='upper right', fontsize=10, title='E/I combo\n(sorted)')
+plt.tight_layout()
+plt.savefig('outputs/stacked_bar_ei_composition.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+
+# ════════════════════════════════════════════════════════════════════
+# FIGURE 3: VIOLIN — Synaptic drive distribution per superpattern
+# ════════════════════════════════════════════════════════════════════
+fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+
+# Panel A: log10 synaptic drive per superpattern
+ax = axes[0]
+data_by_sp = [triad_df[triad_df['superpattern']==sp]['log_drive'].values
+              for sp in SP_ORDER]
+# Only plot superpatterns with data
+sp_with_data = [sp for sp, d in zip(SP_ORDER, data_by_sp) if len(d) > 1]
+data_with_data = [d for d in data_by_sp if len(d) > 1]
+
+parts = ax.violinplot(data_with_data, positions=range(len(sp_with_data)),
+                      showmedians=True, showextrema=True)
+for pc in parts['bodies']:
+    pc.set_facecolor('#4A90D9')
+    pc.set_alpha(0.7)
+parts['cmedians'].set_color('red')
+parts['cmedians'].set_linewidth(2)
+
+ax.set_xticks(range(len(sp_with_data)))
+ax.set_xticklabels(sp_with_data)
+ax.set_xlabel('Superpattern', fontsize=12)
+ax.set_ylabel('log₁₀(Synaptic Drive + 1)', fontsize=12)
+ax.set_title('Synaptic Drive Distribution\nby Superpattern', fontsize=12)
+ax.grid(axis='y', alpha=0.3)
+
+# Panel B: violin split by E/I majority (≤1 inhibitory vs ≥2 inhibitory)
+ax = axes[1]
+triad_df['ei_class'] = triad_df['n_inhibitory'].map(
+    {0:'All-E (EEE)', 1:'1 Inhib (EEI)', 2:'2 Inhib (EII)', 3:'All-I (III)'})
+
+ei_class_order = ['All-E (EEE)','1 Inhib (EEI)','2 Inhib (EII)','All-I (III)']
+ei_class_colors = ['#27AE60','#F39C12','#E67E22','#C0392B']
+
+data_ei = [triad_df[triad_df['ei_class']==cls]['log_drive'].values
+           for cls in ei_class_order]
+data_ei_filt = [(cls, d, col) for cls, d, col in
+                zip(ei_class_order, data_ei, ei_class_colors) if len(d)>1]
+
+parts2 = ax.violinplot([x[1] for x in data_ei_filt],
+                        positions=range(len(data_ei_filt)),
+                        showmedians=True, showextrema=True)
+for pc, item in zip(parts2['bodies'], data_ei_filt):
+    pc.set_facecolor(item[2])
+    pc.set_alpha(0.7)
+parts2['cmedians'].set_color('black')
+parts2['cmedians'].set_linewidth(2)
+
+ax.set_xticks(range(len(data_ei_filt)))
+ax.set_xticklabels([x[0] for x in data_ei_filt], rotation=15, ha='right')
+ax.set_xlabel('E/I Composition Class', fontsize=12)
+ax.set_ylabel('log₁₀(Synaptic Drive + 1)', fontsize=12)
+ax.set_title('Synaptic Drive by\nE/I Node Composition', fontsize=12)
+ax.grid(axis='y', alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('outputs/violin_synaptic_drive.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+
+# ════════════════════════════════════════════════════════════════════
+# FIGURE 4: VIOLIN — ES score distribution per superpattern
+# (your weighted/signed extension of Rees Fig. 8B)
+# ════════════════════════════════════════════════════════════════════
+fig, ax = plt.subplots(figsize=(14, 6))
+
+es_data = [triad_df[triad_df['superpattern']==sp]['es_score'].values
+           for sp in SP_ORDER]
+sp_es   = [(sp, d) for sp,d in zip(SP_ORDER, es_data) if len(d)>1]
+
+parts3 = ax.violinplot([x[1] for x in sp_es],
+                        positions=range(len(sp_es)),
+                        showmedians=True, showextrema=False)
+
+# Color violin bodies by median ES: green=excitatory, red=inhibitory
+for pc, (sp, d) in zip(parts3['bodies'], sp_es):
+    med = np.median(d)
+    # Blend between red and green based on sign
+    color = '#27AE60' if med > 0 else '#E74C3C'
+    pc.set_facecolor(color)
+    pc.set_alpha(0.65)
+parts3['cmedians'].set_color('black')
+parts3['cmedians'].set_linewidth(2)
+
+ax.axhline(0, color='gray', lw=1, ls='--', label='ES = 0 (balanced)')
+ax.axhline(1.1, color='#27AE60', lw=0.8, ls=':', alpha=0.7, label='Mild E threshold')
+ax.axhline(-1.1, color='#E74C3C', lw=0.8, ls=':', alpha=0.7, label='Mild I threshold')
+
+ax.set_xticks(range(len(sp_es)))
+ax.set_xticklabels([x[0] for x in sp_es])
+ax.set_xlabel('Superpattern', fontsize=12)
+ax.set_ylabel('Excitability Score (ES)', fontsize=12)
+ax.set_title('Excitability Score Distribution per Superpattern\n'
+             '(green = net excitatory median, red = net inhibitory median)', fontsize=12)
+ax.legend(fontsize=9)
+ax.grid(axis='y', alpha=0.3)
+plt.tight_layout()
+plt.savefig('outputs/violin_es_score.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+
+# ════════════════════════════════════════════════════════════════════
+# FIGURE 5: STACKED BAR — Neuron type triad participation
+# Which neuron types appear most often across all superpatterns?
+# ════════════════════════════════════════════════════════════════════
+# Count how many times each neuron type appears in each superpattern
+participation = {}
+for _, row in triad_df.iterrows():
+    for nd in [row['node_A'], row['node_B'], row['node_C']]:
+        key = (nd, row['superpattern'])
+        participation[key] = participation.get(key, 0) + 1
+
+part_df = pd.DataFrame([{'neuron_type': k[0], 'superpattern': k[1], 'count': v}
+                         for k,v in participation.items()])
+
+# Pivot and get top 20 neuron types by total participation
+total_part = part_df.groupby('neuron_type')['count'].sum().nlargest(20)
+top20_nodes = total_part.index.tolist()
+
+part_pivot = (part_df[part_df['neuron_type'].isin(top20_nodes)]
+              .pivot_table(index='neuron_type', columns='superpattern',
+                           values='count', fill_value=0)
+              .reindex(columns=SP_ORDER, fill_value=0))
+part_pivot = part_pivot.loc[top20_nodes]  # preserve rank order
+
+# Color map for superpatterns
+sp_cmap = plt.cm.get_cmap('tab20', len(SP_ORDER))
+sp_colors = {sp: sp_cmap(i) for i, sp in enumerate(SP_ORDER)}
+
+fig, ax = plt.subplots(figsize=(14, 7))
+bottom = np.zeros(len(top20_nodes))
+for sp in SP_ORDER:
+    vals = part_pivot[sp].values if sp in part_pivot.columns else np.zeros(len(top20_nodes))
+    ax.barh(top20_nodes, vals, left=bottom, color=sp_colors[sp],
+            label=sp, edgecolor='white', linewidth=0.3)
+    bottom += vals
+
+ax.set_xlabel('Total Triad Participations', fontsize=12)
+ax.set_title('Top 20 Neuron Types by Triad Participation\n(stacked by superpattern)', fontsize=12)
+ax.legend(title='Superpattern', loc='lower right', fontsize=8, ncol=2)
+
+# Mark E/I with a colored dot on the y-axis labels
+for label in ax.get_yticklabels():
+    nt = label.get_text()
+    label.set_color('#C0392B' if ei_map.get(nt,'E')=='I' else '#1A5276')
+
+ax.invert_yaxis()
+plt.tight_layout()
+plt.savefig('outputs/stacked_bar_neuron_participation.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+
+# ════════════════════════════════════════════════════════════════════
+# FIGURE 6: BUBBLE SCATTER — Cruciality vs Synaptic Drive vs ES
+# Three dimensions in one plot
+# ════════════════════════════════════════════════════════════════════
+fig, ax = plt.subplots(figsize=(11, 7))
+
+sp_summary = triad_df.groupby('superpattern').agg(
+    mean_log_drive   = ('log_drive','mean'),
+    mean_cruciality  = ('node_cruciality','mean'),
+    mean_es          = ('es_score','mean'),
+    count            = ('superpattern','count'),
+).reindex(SP_ORDER).dropna()
+
+# Normalize bubble size: 50–1000
+sizes = 100 + 900 * (sp_summary['count'] - sp_summary['count'].min()) / \
+        (sp_summary['count'].max() - sp_summary['count'].min() + 1)
+
+# Color by mean ES
+norm  = mcolors.TwoSlopeNorm(vmin=sp_summary['mean_es'].min(), vcenter=0,
+                               vmax=sp_summary['mean_es'].max())
+cmap  = plt.cm.RdYlGn
+sc = ax.scatter(sp_summary['mean_log_drive'], sp_summary['mean_cruciality'],
+                s=sizes, c=sp_summary['mean_es'], cmap=cmap, norm=norm,
+                alpha=0.85, edgecolors='black', linewidths=1.2, zorder=5)
+
+for sp, row in sp_summary.iterrows():
+    ax.annotate(sp, (row['mean_log_drive'], row['mean_cruciality']),
+                ha='center', va='center', fontsize=9, fontweight='bold',
+                color='white' if abs(row['mean_es']) > 0.5 else 'black')
+
+plt.colorbar(sc, ax=ax, label='Mean Excitability Score (ES)')
+ax.set_xlabel('Mean log₁₀(Synaptic Drive + 1)', fontsize=12)
+ax.set_ylabel('Mean Node Cruciality (sum of TD)', fontsize=12)
+ax.set_title('Superpattern Summary: Synaptic Drive × Cruciality × ES\n'
+             '(bubble size = triad count, color = mean ES)', fontsize=11)
+ax.grid(alpha=0.3)
+plt.tight_layout()
+plt.savefig('outputs/bubble_superpattern_summary.png', dpi=150, bbox_inches='tight')
+plt.show()
+
+print("\nAll figures saved to outputs/")
+Total classified triads: 26,941
+superpattern
+A    17907.0
+B      906.0
+C     1208.0
+D      621.0
+E     1180.0
+F     1828.0
+G        5.0
+H      923.0
+I      266.0
+J        NaN
+K      644.0
+L      887.0
+M      566.0
+Name: count, dtype: float64
+
+
+
+<Figure size 1300x500 with 1 Axes>
+
+<Figure size 1300x500 with 1 Axes>
+
+<Figure size 1600x600 with 2 Axes>
+
+<Figure size 1400x600 with 1 Axes>
+C:\Users\Roxanne.Ancieto\AppData\Local\Temp\ipykernel_24908\2720473540.py:331: MatplotlibDeprecationWarning: The get_cmap function was deprecated in Matplotlib 3.7 and will be removed in 3.11. Use ``matplotlib.colormaps[name]`` or ``matplotlib.colormaps.get_cmap()`` or ``pyplot.get_cmap()`` instead.
+  sp_cmap = plt.cm.get_cmap('tab20', len(SP_ORDER))
+
+
+
+<Figure size 1400x700 with 1 Axes>
+
+<Figure size 1100x700 with 2 Axes>
+
+All figures saved to outputs/
+
+
+CELL 3

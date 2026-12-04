@@ -80,6 +80,14 @@ stochastic-block-model diagonal. This matters twice: triad analyses must unroll 
 nodes (§5, Stage 03), and in continuous time it is a genuine synaptic term, never the membrane
 leak (§3).
 
+**Convention (1 Dec 2026): self-connections are always included.** Every analysis uses the
+`with_self` operator, in normalisation, dynamics, degree and strength, community detection and
+nulls, unless a result is explicitly labelled `no_self`. `no_self` runs are sensitivity checks,
+never the default. Where a step drops the diagonal for a mathematical reason (a self-loop can
+never cross a graph cut), the code says so. This convention carries weight: the ISN threshold is
+ρ = 0.960 with self-connections and 1.508 without, so the ρ = 0.99 ISN calibration (§3) holds
+only with the diagonal in.
+
 ### Structural vs functional (`w_ij` vs `m_ij`) — decided
 
 **All analyses use `m_ij`.** The standalone `w_ij` matrices were archived in September 2026 to
@@ -133,12 +141,27 @@ Violating any of these silently produces wrong results that look right.
 
 | Context | Rule |
 |---|---|
-| Schur modes, propagation, linear systems | ρ(M) = 0.95 |
-| Inhibitory stable-response analyses | ρ(M) = 0.85 |
-| Jacobian | ρ(W) = 0.95, applied to **W and never to J** — scaling J rescales the leak and changes τ |
+| Schur modes, propagation, linear systems | ρ(M) = 0.99 (0.95 until 1 Dec 2026) |
+| Inhibitory stable-response analyses | ρ(M) = 0.99 (0.85 until 1 Dec 2026) |
+| Jacobian | ρ(W) = 0.99 (0.95 until 1 Dec 2026), applied to **W and never to J** — scaling J rescales the leak and changes τ |
 | Neural-mass target (GSN) | `S = α·Mᵀ / ρ(Mᵀ)`, α = 0.9, to make the map contractive |
 | Orbit-count features | log1p then z-score per feature (monotone, so injectivity preserved) |
 | Coupling as a feature | `sign(x) · log1p(|x|)` — keeps Dale's sign across 8 orders of magnitude |
+
+**Convention change, 1 Dec 2026: ρ = 0.99 everywhere.** This is a *calibration assumption*,
+not a result. The gain is placed inside the inhibition-stabilized (ISN) regime so the model
+satisfies the experimentally established ISN property of CA1/CA3 (Watkins de Jong et al., 2023).
+Under uniform scaling the operator is ISN exactly when ρ > ρ(W)/λ_max(W_EE) = **0.960** (with
+self-connections; 1.508 without, i.e. never at a stable gain). So ISN status at 0.99 follows from
+the choice and **cannot be cited as evidence for Hypothesis 1**. Caveats that go with it:
+- The excitatory instability comes from the **EC** E→E block (regional threshold 0.964). CA3's own
+  E→E block would need ρ = 6.5, CA1's 9.4, DG's 3.5. The model is ISN in a different region from
+  the one the experiments measured.
+- At 0.99 only **1 of 53** interneuron types responds paradoxically ([(I − W)⁻¹]_kk < 0): MEC LIII
+  Superficial Multipolar Interneuron. None do at 0.95.
+- cond(I − W) rises from 2.2 × 10⁴ at 0.95 to 1.2 × 10⁵ at 0.99.
+- Numbers quoted at ρ = 0.95 or 0.85 elsewhere in this file were computed at those values and stay
+  valid as records of those runs until re-run at 0.99.
 
 Only spectral-radius normalisation is transpose-invariant. `row_l1` and `column_l1` swap meaning
 under transposition. **Consequence for claims: all magnitudes are conditional on an arbitrary

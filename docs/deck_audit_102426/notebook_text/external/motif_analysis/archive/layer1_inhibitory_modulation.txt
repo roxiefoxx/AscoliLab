@@ -1,0 +1,962 @@
+CELL 1
+# Layer 1: First-Order Inhibitory Modulation of the Excitatory Scaffold
+**Ascoli Framework — Inhibition as a Modulator of Excitatory Information Flow**
+
+This notebook implements Layer 1 of the Ascoli framework at the **neuron-type level**,
+building directly on the Layer 0 excitatory scaffold. No trimer-level analysis is performed here.
+
+---
+
+## Biological Rationale: How Inhibition Modulates Excitation
+
+The Ascoli framework prescribes:
+
+$$\text{activation}(j) = \text{excitatory input received by } j - \text{inhibitory input received by } j$$
+
+This activation weight is then multiplied by the inhibitory neuron's outgoing synaptic weight
+to determine its modulatory effect on downstream excitatory targets.
+
+### Alignment with Isaacson & Scanziani (2011)
+
+Isaacson & Scanziani's review of cortical inhibition identifies several key principles
+that directly inform how we should implement Layer 1:
+
+**1. Inhibition is conductance-based and divisive, not subtractive.**
+The membrane potential is a conductance-weighted average:
+
+$$V_m \approx \frac{g_E \cdot E_E + g_I \cdot E_I + g_L \cdot E_L}{g_E + g_I + g_L}$$
+
+This means inhibition acts as a **divisive gain modulation** — it reduces excitability
+by increasing total conductance (shunting), not by linearly subtracting from excitatory
+current. Even when GABA_A reversal potential is near rest, the conductance increase
+alone reduces the neuron's responsiveness (Chance et al. 2002; Mitchell & Silver 2003).
+This motivates our **multiplicative modulation model** as the primary approach.
+
+**2. Excitation and inhibition are proportional — inhibition scales with excitatory drive.**
+Across cortical areas, increases in excitation are accompanied by proportional increases
+in inhibition, both during sensory-evoked and spontaneous activity (Okun & Lampl 2008;
+Atallah & Scanziani 2009). This validates the Ascoli framework's core assumption:
+inhibitory neuron activation is computed as a function of excitatory drive received.
+
+**3. Afferent inputs make stronger excitatory connections onto interneurons than principal cells.**
+Feedforward circuits ensure that even minimal excitatory input generates inhibition
+(Cruikshank et al. 2007; Gabernet et al. 2005). Our data confirm this: median E→I
+weights exceed median E→E weights, meaning inhibitory neurons are strongly driven.
+
+**4. Inhibition sharpens tuning via the 'iceberg effect' and gain control.**
+Inhibition doesn't need to be tuned oppositely to excitation — even co-tuned or
+untuned inhibition sharpens output by raising the effective threshold (the 'iceberg
+effect'). The Layer 1 modulation factor captures this: it compresses excitatory drive
+without changing the rank ordering of which pathways are strongest.
+
+### Where Ascoli's Formulation Simplifies
+
+The Ascoli activation formula (E_in − I_in) is a **linearization** of the conductance
+model. In the full biophysical model, inhibitory and excitatory conductances interact
+nonlinearly through shunting. However, since our `w_ij` weights already encode
+`g × (V_ref − V_rev) × τ_d × κ`, they represent **integrated charge transfer** rather
+than raw conductances. The linear subtraction is thus a reasonable first approximation
+at the type level — it captures the net drive on each inhibitory neuron without requiring
+dynamic simulation.
+
+### The Quadratic Scaling Problem and Its Fix
+
+The previous Layer 1 implementation computed:
+
+$$\text{activation}(j) = \sum_{e \in E} w_{e \to j}$$
+$$\text{inh\_suppression}(k) = \sum_{j \in I} \text{activation}(j) \times |w_{j \to k}|$$
+
+This creates a **quadratic scaling artifact**: the product of sums scales as
+$O(N_E \times N_I \times \bar{w}^2)$, producing inhibitory suppression values
+in the $10^{10}$–$10^{11}$ range versus excitatory inputs of $10^{5}$–$10^{6}$.
+The result: modulation factors of ~0.0000 for nearly every neuron — biologically
+meaningless.
+
+The fix uses **mean × √(n) normalization**:
+
+$$\text{activation}(j) = \bar{w}_{E \to j} \times \sqrt{n_{E \to j}}$$
+
+where $\bar{w}_{E \to j}$ is the mean excitatory weight received by inhibitory neuron $j$
+and $n_{E \to j}$ is the number of excitatory sources projecting to $j$.
+
+This captures:
+- **Mean**: the average per-source drive strength (how strongly each presynaptic
+  excitatory type activates this interneuron)
+- **√n**: the convergence benefit of multiple sources (signal averaging),
+  reflecting the biophysical reality that conductances sum but their voltage
+  effect saturates sublinearly due to driving force reduction
+
+This aligns with Isaacson & Scanziani's emphasis on **gain modulation** rather than
+raw current summation: what matters is not the total current but the effective
+change in the neuron's input-output gain.
+
+---
+
+**Design decisions (carried from earlier discussion with Dr. Ascoli):**
+- Inhibitory node activation = excitatory inputs received (from Layer 0 scaffold) minus inhibitory inputs received
+- Negative activation → clipped to zero (silent inhibitory node)
+- Both multiplicative (primary, biophysically motivated) and additive modulation computed
+- Multiplicative model treated as primary based on Isaacson & Scanziani's conductance framework
+
+**Inputs:** `w_ij_gaa.csv`, `izhikevich_72_v3.csv` (same directory as Layer 0)
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import matplotlib.gridspec as gridspec
+import warnings
+warnings.filterwarnings('ignore')
+
+# ── Paths (match Layer 0 convention) ───────────────────────────────
+WEIGHT_MATRIX = 'matrices/w_ij_gaa.csv'
+NEURON_PARAMS = 'matrices/izhikevich_72_v3.csv'
+OUTPUT_DIR    = 'outputs/scaffolds/'
+
+import os
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+print('Libraries loaded.')
+Libraries loaded.
+
+
+CELL 3
+## 1. Load Data & Reconstruct Layer 0 Scaffold
+
+Self-contained reconstruction so this notebook runs independently of Layer 0.
+CELL 4
+# ── Full 72×72 signed weight matrix (rows = pre, cols = post) ─────
+W = pd.read_csv(WEIGHT_MATRIX, index_col=0)
+W.index   = W.index.astype(str).str.strip()
+W.columns = W.columns.astype(str).str.strip()
+
+# ── Neuron metadata ───────────────────────────────────────────────
+ei_df = pd.read_csv(NEURON_PARAMS)
+ei_df['Neuron Type'] = ei_df['Neuron Type'].str.strip()
+ei_df['E/I']         = ei_df['E/I'].str.upper().str.strip()
+
+ei_map  = ei_df.set_index('Neuron Type')['E/I'].to_dict()
+pop_map = ei_df.set_index('Neuron Type')['Population Size'].to_dict()
+
+w_nodes = list(W.index)
+e_neurons = [n for n in ei_df[ei_df['E/I'] == 'E']['Neuron Type'] if n in w_nodes]
+i_neurons = [n for n in ei_df[ei_df['E/I'] == 'I']['Neuron Type'] if n in w_nodes]
+
+# ── Layer 0 excitatory scaffold: E×E submatrix, positive only ─────
+W_exc = W.loc[e_neurons, e_neurons].copy()
+W_exc = W_exc.clip(lower=0)  # zero out any negative (shouldn't exist for E→E)
+
+print(f'Full weight matrix    : {W.shape[0]}×{W.shape[1]}')
+print(f'Excitatory types (E)  : {len(e_neurons)}')
+print(f'Inhibitory types (I)  : {len(i_neurons)}')
+print(f'Layer 0 scaffold (E×E): {W_exc.shape[0]}×{W_exc.shape[1]}')
+print(f'Total Layer 0 weight  : {W_exc.values.sum():.4e}')
+Full weight matrix    : 72×72
+Excitatory types (E)  : 27
+Inhibitory types (I)  : 44
+Layer 0 scaffold (E×E): 27×27
+Total Layer 0 weight  : 1.9341e+07
+
+
+CELL 5
+## 2. Region Assignment Helper
+CELL 6
+def get_region(name):
+    """Assign hippocampal region from neuron type name."""
+    for prefix in ['DG', 'CA3c', 'CA3', 'CA2', 'CA1', 'MEC', 'LEC', 'EC']:
+        if name.startswith(prefix):
+            return prefix
+    return 'Other'
+
+# Collapse CA3c into CA3 for region-level summaries
+def get_region_coarse(name):
+    r = get_region(name)
+    if r == 'CA3c': return 'CA3'
+    return r
+CELL 7
+## 3. Characterize E→I and I→E Weight Distributions
+
+Before computing modulation, verify the Isaacson & Scanziani prediction:
+excitatory drive onto interneurons should exceed drive onto principal cells.
+CELL 8
+# ── Collect per-edge weights by category ─────────────────────────
+edge_categories = {'E→E': [], 'E→I': [], 'I→E': [], 'I→I': []}
+
+for pre in w_nodes:
+    pre_type = ei_map.get(pre, '?')
+    for post in w_nodes:
+        w = W.loc[pre, post]
+        if w == 0:
+            continue
+        post_type = ei_map.get(post, '?')
+        key = f'{pre_type}→{post_type}'
+        if key in edge_categories:
+            edge_categories[key].append(w)
+
+print('=== Edge Weight Distribution by Category ===')
+print(f'{"Category":<8} {"Count":>6} {"Median":>12} {"Mean":>12} {"Max":>14}')
+print('-' * 60)
+for cat, vals in edge_categories.items():
+    v = np.array(vals)
+    print(f'{cat:<8} {len(v):>6} {np.median(v):>12.1f} {np.mean(v):>12.1f} {np.max(np.abs(v)):>14.1f}')
+
+print()
+e2e_med = np.median(edge_categories['E→E'])
+e2i_med = np.median(edge_categories['E→I'])
+print(f'E→I / E→E median ratio: {e2i_med / e2e_med:.2f}×')
+print('  → Confirms Isaacson & Scanziani: afferents make stronger connections onto interneurons')
+=== Edge Weight Distribution by Category ===
+Category  Count       Median         Mean            Max
+------------------------------------------------------------
+E→E         290      11291.0      66692.2      2946974.5
+E→I         207      68943.0     262764.9      2982732.2
+I→E         114       -485.4      -2342.9        30832.2
+I→I         514       -288.2      -1401.8        31424.1
+
+E→I / E→E median ratio: 6.11×
+  → Confirms Isaacson & Scanziani: afferents make stronger connections onto interneurons
+
+
+CELL 9
+## 4. Compute Inhibitory Neuron Activation (Corrected)
+
+For each inhibitory neuron $j$, compute activation using **mean × √n** normalization:
+
+$$\text{exc\_drive}(j) = \bar{w}_{E \to j} \times \sqrt{n_{E \to j}}$$
+$$\text{inh\_drive}(j) = \bar{w}_{I \to j} \times \sqrt{n_{I \to j}}$$
+$$\text{activation}(j) = \max\left(0,\; \text{exc\_drive}(j) - |\text{inh\_drive}(j)|\right)$$
+
+For comparison, we also compute the raw sum-based activation to show the quadratic
+scaling artifact.
+CELL 10
+activation_corrected = {}
+activation_raw = {}      # for comparison: the old sum-based method
+activation_detail = {}   # store breakdown for diagnostics
+
+for j in i_neurons:
+    if j not in W.columns:
+        activation_corrected[j] = 0.0
+        activation_raw[j] = 0.0
+        continue
+
+    col = W[j]  # all inputs TO inhibitory neuron j
+
+    # Excitatory inputs (positive weights from E neurons)
+    exc_weights = [col[e] for e in e_neurons if e in col.index and col[e] > 0]
+    n_exc = len(exc_weights)
+    sum_exc = sum(exc_weights)
+    mean_exc = np.mean(exc_weights) if n_exc > 0 else 0.0
+
+    # Inhibitory inputs (negative weights from I neurons)
+    inh_weights = [col[i] for i in i_neurons if i in col.index and col[i] < 0 and i != j]
+    n_inh = len(inh_weights)
+    sum_inh = sum(inh_weights)  # negative
+    mean_inh = np.mean(np.abs(inh_weights)) if n_inh > 0 else 0.0
+
+    # Corrected: mean × √n
+    exc_drive = mean_exc * np.sqrt(n_exc) if n_exc > 0 else 0.0
+    inh_drive = mean_inh * np.sqrt(n_inh) if n_inh > 0 else 0.0
+    act_corr  = max(0.0, exc_drive - inh_drive)
+
+    # Raw: sum-based (old method, for comparison)
+    act_raw = max(0.0, sum_exc + sum_inh)  # sum_inh is already negative
+
+    activation_corrected[j] = act_corr
+    activation_raw[j] = act_raw
+    activation_detail[j] = {
+        'n_exc': n_exc, 'sum_exc': sum_exc, 'mean_exc': mean_exc,
+        'n_inh': n_inh, 'sum_inh_abs': abs(sum_inh), 'mean_inh': mean_inh,
+        'exc_drive': exc_drive, 'inh_drive': inh_drive,
+    }
+
+# Build summary table
+act_df = pd.DataFrame({
+    'inhibitory_neuron': i_neurons,
+    'region': [get_region_coarse(n) for n in i_neurons],
+    'activation_corrected': [activation_corrected[n] for n in i_neurons],
+    'activation_raw': [activation_raw[n] for n in i_neurons],
+    'n_exc_sources': [activation_detail.get(n, {}).get('n_exc', 0) for n in i_neurons],
+    'mean_exc_weight': [activation_detail.get(n, {}).get('mean_exc', 0) for n in i_neurons],
+    'exc_drive': [activation_detail.get(n, {}).get('exc_drive', 0) for n in i_neurons],
+    'inh_drive': [activation_detail.get(n, {}).get('inh_drive', 0) for n in i_neurons],
+}).sort_values('activation_corrected', ascending=False)
+
+n_silent = (act_df['activation_corrected'] == 0).sum()
+
+print('=== Inhibitory Neuron Activation Levels (corrected: mean × √n) ===')
+print(f'Active  : {len(act_df) - n_silent} / {len(act_df)}')
+print(f'Silent  : {n_silent} (more inhibition received than excitation → clipped to 0)')
+print(f'Max     : {act_df["activation_corrected"].max():.2f}')
+print(f'Median  : {act_df["activation_corrected"].median():.2f}')
+print(f'Min (>0): {act_df[act_df["activation_corrected"] > 0]["activation_corrected"].min():.2f}')
+print()
+print('Top 10 most-driven inhibitory neurons:')
+for _, row in act_df.head(10).iterrows():
+    print(f'  {row["inhibitory_neuron"]:<42} act={row["activation_corrected"]:>10.2f}  '
+          f'(raw={row["activation_raw"]:>.2e})  [{row["region"]}]')
+
+print()
+print('Comparison — raw vs corrected activation magnitudes:')
+print(f'  Raw max      : {act_df["activation_raw"].max():.2e}')
+print(f'  Corrected max: {act_df["activation_corrected"].max():.2e}')
+print(f'  Ratio        : {act_df["activation_raw"].max() / (act_df["activation_corrected"].max() + 1e-12):.1f}×')
+print('  → The raw method inflates activation by orders of magnitude due to sum-based scaling')
+=== Inhibitory Neuron Activation Levels (corrected: mean × √n) ===
+Active  : 44 / 44
+Silent  : 0 (more inhibition received than excitation → clipped to 0)
+Max     : 1792184.78
+Median  : 480342.01
+Min (>0): 29508.14
+
+Top 10 most-driven inhibitory neurons:
+  CA1 OR LM                                  act=1792184.78  (raw=3.58e+06)  [CA1]
+  CA1 Perforant Path Associated QuadD        act=1593999.62  (raw=3.56e+06)  [CA1]
+  CA1 R Receiving Apical Targeting           act=1579638.94  (raw=2.23e+06)  [CA1]
+  CA1 Basket CCK+                            act=1418832.64  (raw=3.15e+06)  [CA1]
+  CA1 Recurrent O LM                         act=1264598.02  (raw=2.53e+06)  [CA1]
+  CA1 Trilaminar                             act=1219069.45  (raw=2.44e+06)  [CA1]
+  CA2 Basket                                 act=1138993.18  (raw=2.28e+06)  [CA2]
+  CA1 Basket                                 act=1094238.38  (raw=2.44e+06)  [CA1]
+  CA1 Axo Axonic                             act=1075612.87  (raw=2.39e+06)  [CA1]
+  CA1 Radiatum                               act=1017504.88  (raw=1.44e+06)  [CA1]
+
+Comparison — raw vs corrected activation magnitudes:
+  Raw max      : 3.58e+06
+  Corrected max: 1.79e+06
+  Ratio        : 2.0×
+  → The raw method inflates activation by orders of magnitude due to sum-based scaling
+
+
+CELL 11
+## 5. Compute Inhibitory Suppression per Excitatory Neuron
+
+For each excitatory target $k$, compute the effective inhibitory pressure:
+
+$$\text{inh\_suppression}(k) = \sum_{j \in I} \text{activation}(j) \times |w_{j \to k}|$$
+
+Now that activation uses mean × √n, this product stays in a biologically
+meaningful range relative to excitatory input.
+CELL 12
+exc_input = {}         # total excitatory input to each E neuron (from Layer 0)
+inh_suppression = {}   # activated inhibitory pressure on each E neuron
+inh_n_sources = {}     # how many active inhibitory neurons target each E neuron
+
+for k in e_neurons:
+    if k not in W.columns:
+        exc_input[k] = 0.0
+        inh_suppression[k] = 0.0
+        inh_n_sources[k] = 0
+        continue
+
+    col = W[k]  # all inputs TO excitatory neuron k
+
+    # Total excitatory input (from Layer 0 scaffold)
+    e_in = sum(col[e] for e in e_neurons if e in col.index and col[e] > 0)
+
+    # Activated inhibitory suppression (corrected activation × |w_jk|)
+    i_sup = 0.0
+    i_count = 0
+    for j in i_neurons:
+        if j not in col.index:
+            continue
+        w_jk = col[j]
+        if w_jk < 0 and activation_corrected[j] > 0:
+            i_sup += activation_corrected[j] * abs(w_jk)
+            i_count += 1
+
+    exc_input[k] = e_in
+    inh_suppression[k] = i_sup
+    inh_n_sources[k] = i_count
+
+print('=== Inhibitory Suppression per Excitatory Neuron ===')
+print(f'{"Neuron":<42} {"Exc Input":>12} {"Inh Suppress":>14} {"I/E Ratio":>10} {"n_I":>5} {"Region":>6}')
+print('-' * 95)
+# Sort by I/E ratio for display
+ie_ratios = {k: inh_suppression[k] / (exc_input[k] + 1e-12) for k in e_neurons}
+for k in sorted(e_neurons, key=lambda x: ie_ratios[x], reverse=True):
+    print(f'{k:<42} {exc_input[k]:>12.2e} {inh_suppression[k]:>14.2e} '
+          f'{ie_ratios[k]:>10.4f} {inh_n_sources[k]:>5} {get_region_coarse(k):>6}')
+=== Inhibitory Suppression per Excitatory Neuron ===
+Neuron                                        Exc Input   Inh Suppress  I/E Ratio   n_I Region
+-----------------------------------------------------------------------------------------------
+DG Granule                                     5.61e+05       1.63e+10 29077.8866    13     DG
+CA1 Radiatum Giant                             2.53e+06       5.32e+10 21036.5686    23    CA1
+CA3 Pyramidal                                  5.95e+05       1.20e+10 20240.7336     9    CA3
+CA3c Pyramidal                                 5.50e+05       9.63e+09 17506.1701     9    CA3
+DG Semilunar Granule                           4.10e+05       6.83e+09 16659.4799    11     DG
+CA1 Pyramidal                                  3.62e+06       2.40e+10  6623.7218    25    CA1
+DG Mossy                                       1.82e+06       6.25e+09  3431.7174     5     DG
+MEC LII Stellate                               3.51e+05       3.52e+08  1003.8011     1    MEC
+CA3 Granule                                    2.72e+05       2.65e+08   971.1647     5    CA3
+MEC LII Oblique Pyramidal                      2.38e+05       2.09e+08   880.6488     1    MEC
+MEC LIII Complex Pyramidal                     3.40e+05       2.96e+08   869.7612     1    MEC
+MEC LV Superficial Pyramidal                   3.43e+05       2.08e+08   606.3827     1    MEC
+MEC LV Pyramidal                               4.94e+05       2.99e+08   605.6800     1    MEC
+EC LI II Multipolar Pyramidal                  6.08e+05       3.59e+08   590.5306     1     EC
+MEC LII III Pyramidal Multiform                5.47e+05       2.97e+08   542.5573     1    MEC
+EC LI II Pyramidal Fan                         1.86e+05       9.75e+07   525.0983     1     EC
+MEC LIII Bipolar Complex Pyramidal             4.10e+05       1.30e+08   316.1226     1    MEC
+EC LIII Stellate                               3.99e+05       1.01e+08   251.8518     1     EC
+EC LIII Pyramidal                              6.14e+05       9.14e+07   148.7815     1     EC
+EC LV Deep Pyramidal                           6.87e+05       9.57e+07   139.1889     1     EC
+EC LII III Pyramidal Tripolar                  6.16e+05       6.86e+07   111.3264     1     EC
+EC LIII V Bipolar Pyramidal                    8.83e+05       7.87e+07    89.1038     1     EC
+EC LIV VI Deep Multipolar Principal            4.80e+05       0.00e+00     0.0000     0     EC
+LEC LIII Complex Pyramidal                     5.27e+05       0.00e+00     0.0000     0    LEC
+LEC LIII Multipolar Principal                  4.52e+05       0.00e+00     0.0000     0    LEC
+LEC LVI Multipolar Pyramidal                   3.94e+05       0.00e+00     0.0000     0    LEC
+MEC LV VI Pyramidal Polymorphic                4.16e+05       0.00e+00     0.0000     0    MEC
+
+
+CELL 13
+## 6. Compute Modulation Factors
+
+### Multiplicative (Primary — conductance-based, per Isaacson & Scanziani)
+
+$$\text{mod\_factor}(k) = \frac{\text{exc\_input}(k)}{\text{exc\_input}(k) + \text{inh\_suppression}(k)}$$
+
+This is bounded on (0, 1] by construction. When inh_suppression = 0, mod_factor = 1
+(no inhibition). As inhibitory pressure increases, the factor smoothly decreases
+toward 0 (full suppression). This mirrors the conductance-based voltage equation.
+
+### Additive (Comparison)
+
+$$W_{ij}^{L1,\text{add}} = W_{ij}^{L0} - \text{inh\_pressure\_share}(j \to k)$$
+
+Inhibitory pressure is distributed across incoming edges proportional to their
+original weight share. Negative results clipped to zero.
+CELL 14
+# ── Multiplicative modulation factors ────────────────────────────
+mod_factor = {}
+for k in e_neurons:
+    e_in = exc_input[k]
+    i_sup = inh_suppression[k]
+    if e_in + i_sup > 0:
+        mod_factor[k] = e_in / (e_in + i_sup)
+    else:
+        mod_factor[k] = 1.0  # no input at all → no modulation
+
+# ── Build modulation summary table ───────────────────────────────
+mod_df = pd.DataFrame({
+    'neuron': e_neurons,
+    'region': [get_region_coarse(n) for n in e_neurons],
+    'exc_input': [exc_input[n] for n in e_neurons],
+    'inh_suppression': [inh_suppression[n] for n in e_neurons],
+    'mod_factor': [mod_factor[n] for n in e_neurons],
+    'suppression_pct': [(1 - mod_factor[n]) * 100 for n in e_neurons],
+    'n_inh_sources': [inh_n_sources[n] for n in e_neurons],
+    'population': [pop_map.get(n, 0) for n in e_neurons],
+}).sort_values('mod_factor')
+
+print('=== Modulation Factors per Excitatory Neuron (Multiplicative) ===')
+print(f'Strong suppression (mod < 0.3)  : {(mod_df["mod_factor"] < 0.3).sum()}')
+print(f'Moderate (0.3–0.7)              : {((mod_df["mod_factor"] >= 0.3) & (mod_df["mod_factor"] < 0.7)).sum()}')
+print(f'Weak (0.7–0.95)                 : {((mod_df["mod_factor"] >= 0.7) & (mod_df["mod_factor"] < 0.95)).sum()}')
+print(f'Minimal (> 0.95)                : {(mod_df["mod_factor"] >= 0.95).sum()}')
+print()
+print('Most inhibited excitatory neurons:')
+for _, row in mod_df.head(10).iterrows():
+    print(f'  {row["neuron"]:<42} mod={row["mod_factor"]:.4f}  '
+          f'suppression={row["suppression_pct"]:.1f}%  [{row["region"]}]')
+print()
+print('Least inhibited excitatory neurons:')
+for _, row in mod_df.tail(5).iterrows():
+    print(f'  {row["neuron"]:<42} mod={row["mod_factor"]:.4f}  '
+          f'suppression={row["suppression_pct"]:.1f}%  [{row["region"]}]')
+=== Modulation Factors per Excitatory Neuron (Multiplicative) ===
+Strong suppression (mod < 0.3)  : 22
+Moderate (0.3–0.7)              : 0
+Weak (0.7–0.95)                 : 0
+Minimal (> 0.95)                : 5
+
+Most inhibited excitatory neurons:
+  DG Granule                                 mod=0.0000  suppression=100.0%  [DG]
+  CA1 Radiatum Giant                         mod=0.0000  suppression=100.0%  [CA1]
+  CA3 Pyramidal                              mod=0.0000  suppression=100.0%  [CA3]
+  CA3c Pyramidal                             mod=0.0001  suppression=100.0%  [CA3]
+  DG Semilunar Granule                       mod=0.0001  suppression=100.0%  [DG]
+  CA1 Pyramidal                              mod=0.0002  suppression=100.0%  [CA1]
+  DG Mossy                                   mod=0.0003  suppression=100.0%  [DG]
+  MEC LII Stellate                           mod=0.0010  suppression=99.9%  [MEC]
+  CA3 Granule                                mod=0.0010  suppression=99.9%  [CA3]
+  MEC LII Oblique Pyramidal                  mod=0.0011  suppression=99.9%  [MEC]
+
+Least inhibited excitatory neurons:
+  LEC LIII Multipolar Principal              mod=1.0000  suppression=0.0%  [LEC]
+  LEC LIII Complex Pyramidal                 mod=1.0000  suppression=0.0%  [LEC]
+  EC LIV VI Deep Multipolar Principal        mod=1.0000  suppression=0.0%  [EC]
+  LEC LVI Multipolar Pyramidal               mod=1.0000  suppression=0.0%  [LEC]
+  MEC LV VI Pyramidal Polymorphic            mod=1.0000  suppression=0.0%  [MEC]
+
+
+CELL 15
+## 7. Apply Multiplicative Modulation to Excitatory Scaffold
+CELL 16
+# ── Multiplicative: scale all incoming E→E edges to node k ───────
+W_L1_mult = W_exc.copy()
+
+for k in e_neurons:
+    mf = mod_factor[k]
+    if mf < 1.0:
+        W_L1_mult[k] = W_exc[k] * mf  # scale all incoming edges to k
+
+total_L0   = W_exc.values.sum()
+total_mult = W_L1_mult.values.sum()
+
+print('=== Multiplicative Modulation ===')
+print(f'Layer 0 total weight  : {total_L0:.4e}')
+print(f'Layer 1 total weight  : {total_mult:.4e}')
+print(f'Weight remaining      : {total_mult / total_L0 * 100:.1f}%')
+=== Multiplicative Modulation ===
+Layer 0 total weight  : 1.9341e+07
+Layer 1 total weight  : 2.3025e+06
+Weight remaining      : 11.9%
+
+
+CELL 17
+## 8. Apply Additive Modulation to Excitatory Scaffold
+CELL 18
+# ── Additive: subtract pressure proportional to edge share ───────
+W_L1_add = W_exc.copy()
+
+for k in e_neurons:
+    pressure = inh_suppression[k]
+    if pressure <= 0:
+        continue
+    incoming_total = W_exc[k].sum()
+    if incoming_total <= 0:
+        continue
+    for pre in e_neurons:
+        w_orig = W_exc.loc[pre, k]
+        if w_orig <= 0:
+            continue
+        reduction = pressure * (w_orig / incoming_total)
+        W_L1_add.loc[pre, k] = max(0.0, w_orig - reduction)
+
+total_add = W_L1_add.values.sum()
+n_zeroed  = ((W_exc > 0) & (W_L1_add == 0)).sum().sum()
+
+print('=== Additive Modulation ===')
+print(f'Layer 0 total weight  : {total_L0:.4e}')
+print(f'Layer 1 total weight  : {total_add:.4e}')
+print(f'Weight remaining      : {total_add / total_L0 * 100:.1f}%')
+print(f'Edges zeroed out      : {n_zeroed}')
+=== Additive Modulation ===
+Layer 0 total weight  : 1.9341e+07
+Layer 1 total weight  : 2.2690e+06
+Weight remaining      : 11.7%
+Edges zeroed out      : 234
+
+
+CELL 19
+## 9. Per-Neuron Comparison: Layer 0 vs Layer 1
+CELL 20
+compare_df = pd.DataFrame({
+    'region': [get_region_coarse(n) for n in e_neurons],
+    'L0_in_strength': W_exc.sum(axis=0)[e_neurons].values,
+    'L1_mult_in':     W_L1_mult.sum(axis=0)[e_neurons].values,
+    'L1_add_in':      W_L1_add.sum(axis=0)[e_neurons].values,
+    'mod_factor':     [mod_factor[n] for n in e_neurons],
+    'inh_suppression': [inh_suppression[n] for n in e_neurons],
+}, index=e_neurons)
+
+compare_df['mult_pct'] = compare_df['L1_mult_in'] / compare_df['L0_in_strength'].replace(0, np.nan) * 100
+compare_df['add_pct']  = compare_df['L1_add_in']  / compare_df['L0_in_strength'].replace(0, np.nan) * 100
+
+compare_df = compare_df.sort_values('mod_factor')
+
+print('=== Per-Neuron: Layer 0 vs Layer 1 Incoming Excitatory Strength ===')
+print(compare_df[['region', 'L0_in_strength', 'inh_suppression',
+                   'mod_factor', 'L1_mult_in', 'mult_pct',
+                   'L1_add_in', 'add_pct']].to_string(float_format='%.2e'))
+=== Per-Neuron: Layer 0 vs Layer 1 Incoming Excitatory Strength ===
+                                    region  L0_in_strength  inh_suppression  mod_factor  L1_mult_in  mult_pct  L1_add_in  add_pct
+DG Granule                              DG        5.61e+05         1.63e+10    3.44e-05    1.93e+01  3.44e-03   0.00e+00 0.00e+00
+CA1 Radiatum Giant                     CA1        2.53e+06         5.32e+10    4.75e-05    1.20e+02  4.75e-03   0.00e+00 0.00e+00
+CA3 Pyramidal                          CA3        5.95e+05         1.20e+10    4.94e-05    2.94e+01  4.94e-03   0.00e+00 0.00e+00
+CA3c Pyramidal                         CA3        5.50e+05         9.63e+09    5.71e-05    3.14e+01  5.71e-03   0.00e+00 0.00e+00
+DG Semilunar Granule                    DG        4.10e+05         6.83e+09    6.00e-05    2.46e+01  6.00e-03   0.00e+00 0.00e+00
+CA1 Pyramidal                          CA1        3.62e+06         2.40e+10    1.51e-04    5.46e+02  1.51e-02   0.00e+00 0.00e+00
+DG Mossy                                DG        1.82e+06         6.25e+09    2.91e-04    5.30e+02  2.91e-02   0.00e+00 0.00e+00
+MEC LII Stellate                       MEC        3.51e+05         3.52e+08    9.95e-04    3.49e+02  9.95e-02   0.00e+00 0.00e+00
+CA3 Granule                            CA3        2.72e+05         2.65e+08    1.03e-03    2.80e+02  1.03e-01   0.00e+00 0.00e+00
+MEC LII Oblique Pyramidal              MEC        2.38e+05         2.09e+08    1.13e-03    2.70e+02  1.13e-01   0.00e+00 0.00e+00
+MEC LIII Complex Pyramidal             MEC        3.40e+05         2.96e+08    1.15e-03    3.90e+02  1.15e-01   0.00e+00 0.00e+00
+MEC LV Superficial Pyramidal           MEC        3.43e+05         2.08e+08    1.65e-03    5.65e+02  1.65e-01   0.00e+00 0.00e+00
+MEC LV Pyramidal                       MEC        4.94e+05         2.99e+08    1.65e-03    8.14e+02  1.65e-01   0.00e+00 0.00e+00
+EC LI II Multipolar Pyramidal           EC        6.08e+05         3.59e+08    1.69e-03    1.03e+03  1.69e-01   0.00e+00 0.00e+00
+MEC LII III Pyramidal Multiform        MEC        5.47e+05         2.97e+08    1.84e-03    1.01e+03  1.84e-01   0.00e+00 0.00e+00
+EC LI II Pyramidal Fan                  EC        1.86e+05         9.75e+07    1.90e-03    3.53e+02  1.90e-01   0.00e+00 0.00e+00
+MEC LIII Bipolar Complex Pyramidal     MEC        4.10e+05         1.30e+08    3.15e-03    1.29e+03  3.15e-01   0.00e+00 0.00e+00
+EC LIII Stellate                        EC        3.99e+05         1.01e+08    3.95e-03    1.58e+03  3.95e-01   0.00e+00 0.00e+00
+EC LIII Pyramidal                       EC        6.14e+05         9.14e+07    6.68e-03    4.10e+03  6.68e-01   0.00e+00 0.00e+00
+EC LV Deep Pyramidal                    EC        6.87e+05         9.57e+07    7.13e-03    4.90e+03  7.13e-01   0.00e+00 0.00e+00
+EC LII III Pyramidal Tripolar           EC        6.16e+05         6.86e+07    8.90e-03    5.49e+03  8.90e-01   0.00e+00 0.00e+00
+EC LIII V Bipolar Pyramidal             EC        8.83e+05         7.87e+07    1.11e-02    9.80e+03  1.11e+00   0.00e+00 0.00e+00
+LEC LIII Multipolar Principal          LEC        4.52e+05         0.00e+00    1.00e+00    4.52e+05  1.00e+02   4.52e+05 1.00e+02
+LEC LIII Complex Pyramidal             LEC        5.27e+05         0.00e+00    1.00e+00    5.27e+05  1.00e+02   5.27e+05 1.00e+02
+EC LIV VI Deep Multipolar Principal     EC        4.80e+05         0.00e+00    1.00e+00    4.80e+05  1.00e+02   4.80e+05 1.00e+02
+LEC LVI Multipolar Pyramidal           LEC        3.94e+05         0.00e+00    1.00e+00    3.94e+05  1.00e+02   3.94e+05 1.00e+02
+MEC LV VI Pyramidal Polymorphic        MEC        4.16e+05         0.00e+00    1.00e+00    4.16e+05  1.00e+02   4.16e+05 1.00e+02
+
+
+CELL 21
+## 10. Region-Level Flow Comparison
+
+Aggregate Layer 0 and Layer 1 (multiplicative) inter-region flows.
+CELL 22
+# Build region flow matrices for L0 and L1
+regions_ordered = ['EC', 'LEC', 'MEC', 'DG', 'CA3', 'CA2', 'CA1']
+
+def build_region_flow(W_matrix, neurons, regions_list):
+    """Aggregate neuron-type weights into region-level flows."""
+    flow = pd.DataFrame(0.0, index=regions_list, columns=regions_list)
+    for pre in neurons:
+        r_pre = get_region_coarse(pre)
+        if r_pre not in regions_list:
+            continue
+        for post in neurons:
+            r_post = get_region_coarse(post)
+            if r_post not in regions_list:
+                continue
+            w = W_matrix.loc[pre, post] if pre in W_matrix.index and post in W_matrix.columns else 0
+            if w > 0:
+                flow.loc[r_pre, r_post] += w
+    return flow
+
+flow_L0 = build_region_flow(W_exc, e_neurons, regions_ordered)
+flow_L1 = build_region_flow(W_L1_mult, e_neurons, regions_ordered)
+
+# Compare inter-region flows (exclude self-connections for this table)
+print('=== Inter-Region Excitatory Flow: Layer 0 vs Layer 1 (Multiplicative) ===')
+print(f'{"From→To":<16} {"L0 Weight":>14} {"L1 Weight":>14} {"Remaining":>10} {"TSC?":>5}')
+print('-' * 65)
+
+tsc_legs = {('EC','DG'), ('MEC','DG'), ('DG','CA3'), ('CA3','CA1'), ('CA1','EC'), ('CA1','MEC')}
+
+flows = []
+for src in regions_ordered:
+    for dst in regions_ordered:
+        if src == dst:
+            continue
+        l0 = flow_L0.loc[src, dst]
+        l1 = flow_L1.loc[src, dst]
+        if l0 > 0:
+            flows.append((src, dst, l0, l1))
+
+flows.sort(key=lambda x: x[2], reverse=True)
+for src, dst, l0, l1 in flows:
+    pct = l1 / l0 * 100 if l0 > 0 else 0
+    tsc = '✓' if (src, dst) in tsc_legs else ''
+    print(f'{src}→{dst:<12} {l0:>14.2e} {l1:>14.2e} {pct:>9.1f}% {tsc:>5}')
+=== Inter-Region Excitatory Flow: Layer 0 vs Layer 1 (Multiplicative) ===
+From→To               L0 Weight      L1 Weight  Remaining  TSC?
+-----------------------------------------------------------------
+CA3→CA1                5.71e+06       6.16e+02       0.0%     ✓
+EC→MEC                2.05e+06       7.73e+04       3.8%      
+CA1→EC                 9.38e+05       2.87e+05      30.6%     ✓
+EC→LEC                9.33e+05       9.33e+05     100.0%      
+MEC→CA3                4.99e+05       2.46e+02       0.0%      
+CA1→MEC                4.60e+05       2.35e+05      51.2%     ✓
+EC→DG                 3.93e+05       1.84e+01       0.0%     ✓
+CA1→LEC                3.65e+05       3.65e+05     100.0%      
+EC→CA1                3.35e+05       3.57e+01       0.0%      
+CA3→DG                 2.81e+05       2.05e+01       0.0%      
+MEC→DG                 2.75e+05       1.23e+01       0.0%     ✓
+MEC→EC                 2.27e+05       3.12e+04      13.8%      
+DG→CA3                1.41e+05       7.87e+00       0.0%     ✓
+LEC→EC                 1.21e+05       1.93e+04      16.0%      
+
+
+CELL 23
+## 11. PageRank Comparison: Layer 0 vs Layer 1
+CELL 24
+def make_digraph(W_matrix, neurons):
+    G = nx.DiGraph()
+    for pre in neurons:
+        for post in neurons:
+            w = W_matrix.loc[pre, post] if pre in W_matrix.index and post in W_matrix.columns else 0
+            if w > 0:
+                G.add_edge(pre, post, weight=w)
+    return G
+
+G_L0 = make_digraph(W_exc, e_neurons)
+G_L1 = make_digraph(W_L1_mult, e_neurons)
+
+pr_L0 = nx.pagerank(G_L0, weight='weight')
+pr_L1 = nx.pagerank(G_L1, weight='weight')
+
+pr_df = pd.DataFrame({
+    'neuron': e_neurons,
+    'region': [get_region_coarse(n) for n in e_neurons],
+    'pr_L0': [pr_L0.get(n, 0) for n in e_neurons],
+    'pr_L1': [pr_L1.get(n, 0) for n in e_neurons],
+    'mod_factor': [mod_factor[n] for n in e_neurons],
+})
+
+pr_df['rank_L0'] = pr_df['pr_L0'].rank(ascending=False).astype(int)
+pr_df['rank_L1'] = pr_df['pr_L1'].rank(ascending=False).astype(int)
+pr_df['rank_change'] = pr_df['rank_L0'] - pr_df['rank_L1']  # positive = rose in rank
+pr_df = pr_df.sort_values('rank_L1')
+
+print('=== PageRank: Layer 0 vs Layer 1 ===')
+print(f'{"Neuron":<42} {"L0 Rank":>8} {"L1 Rank":>8} {"Change":>8} {"Mod":>6} {"Region":>6}')
+print('-' * 82)
+for _, row in pr_df.iterrows():
+    ch = f'+{int(row["rank_change"])}' if row['rank_change'] > 0 else str(int(row['rank_change']))
+    print(f'{row["neuron"]:<42} {int(row["rank_L0"]):>8} {int(row["rank_L1"]):>8} {ch:>8} '
+          f'{row["mod_factor"]:>6.3f} {row["region"]:>6}')
+=== PageRank: Layer 0 vs Layer 1 ===
+Neuron                                      L0 Rank  L1 Rank   Change    Mod Region
+----------------------------------------------------------------------------------
+MEC LV VI Pyramidal Polymorphic                   2        1       +1  1.000    MEC
+LEC LIII Multipolar Principal                     8        2       +6  1.000    LEC
+EC LIV VI Deep Multipolar Principal               3        3        0  1.000     EC
+LEC LIII Complex Pyramidal                       14        4      +10  1.000    LEC
+DG Mossy                                          1        5       -4  0.000     DG
+LEC LVI Multipolar Pyramidal                     10        6       +4  1.000    LEC
+CA1 Pyramidal                                     7        7        0  0.000    CA1
+CA3c Pyramidal                                   19        8      +11  0.000    CA3
+DG Semilunar Granule                             12        9       +3  0.000     DG
+DG Granule                                        6       10       -4  0.000     DG
+CA3 Pyramidal                                    22       11      +11  0.000    CA3
+EC LIII V Bipolar Pyramidal                       5       12       -7  0.011     EC
+CA3 Granule                                      26       13      +13  0.001    CA3
+CA1 Radiatum Giant                               20       14       +6  0.000    CA1
+EC LV Deep Pyramidal                              4       15      -11  0.007     EC
+EC LII III Pyramidal Tripolar                    18       16       +2  0.009     EC
+EC LIII Pyramidal                                17       17        0  0.007     EC
+MEC LV Superficial Pyramidal                      9       18       -9  0.002    MEC
+MEC LIII Complex Pyramidal                       11       19       -8  0.001    MEC
+EC LI II Multipolar Pyramidal                    15       20       -5  0.002     EC
+EC LIII Stellate                                 24       21       +3  0.004     EC
+MEC LIII Bipolar Complex Pyramidal               21       22       -1  0.003    MEC
+MEC LII III Pyramidal Multiform                  16       23       -7  0.002    MEC
+MEC LV Pyramidal                                 13       24      -11  0.002    MEC
+MEC LII Stellate                                 23       25       -2  0.001    MEC
+MEC LII Oblique Pyramidal                        25       26       -1  0.001    MEC
+EC LI II Pyramidal Fan                           27       27        0  0.002     EC
+
+
+CELL 25
+## 12. Regional PageRank Aggregation
+CELL 26
+region_pr = pr_df.groupby('region')[['pr_L0', 'pr_L1']].sum()
+region_pr['pct_change'] = (region_pr['pr_L1'] - region_pr['pr_L0']) / region_pr['pr_L0'] * 100
+region_pr = region_pr.sort_values('pr_L0', ascending=False)
+
+print('=== Regional PageRank Summary ===')
+print(region_pr.to_string(float_format='%.4f'))
+=== Regional PageRank Summary ===
+        pr_L0  pr_L1  pct_change
+region                          
+EC     0.2658 0.2159    -18.7900
+MEC    0.2607 0.2161    -17.0997
+DG     0.2531 0.1118    -55.8199
+LEC    0.1115 0.3985    257.4346
+CA1    0.0627 0.0301    -52.0170
+CA3    0.0462 0.0277    -40.1437
+
+
+CELL 27
+## 13. Visualization: Layer 1 Summary Dashboard
+CELL 28
+fig = plt.figure(figsize=(20, 14))
+gs = gridspec.GridSpec(2, 3, hspace=0.35, wspace=0.35)
+
+region_colors = {
+    'DG': '#2ecc71', 'CA3': '#e74c3c', 'CA2': '#e67e22',
+    'CA1': '#3498db', 'EC': '#9b59b6', 'MEC': '#8e44ad', 'LEC': '#c39bd3'
+}
+
+# ── Panel 1: Modulation factor per neuron (bar chart) ────────────
+ax1 = fig.add_subplot(gs[0, 0])
+plot_df = mod_df.sort_values('mod_factor')
+colors = [region_colors.get(r, 'gray') for r in plot_df['region']]
+ax1.barh(range(len(plot_df)), plot_df['mod_factor'], color=colors, height=0.7)
+ax1.set_yticks(range(len(plot_df)))
+ax1.set_yticklabels(plot_df['neuron'], fontsize=5.5)
+ax1.set_xlabel('Modulation Factor (1 = no suppression)')
+ax1.set_title('Modulation Factor per\nExcitatory Neuron Type')
+ax1.axvline(1.0, color='gray', linestyle='--', alpha=0.5)
+ax1.grid(True, alpha=0.3, axis='x')
+
+# ── Panel 2: Inhibitory activation by region (box plot) ──────────
+ax2 = fig.add_subplot(gs[0, 1])
+act_plot = act_df[act_df['activation_corrected'] > 0].copy()
+act_regions = act_plot.groupby('region')['activation_corrected'].apply(list).to_dict()
+regions_box = sorted(act_regions.keys())
+box_data = [act_regions[r] for r in regions_box]
+bp = ax2.boxplot(box_data, labels=regions_box, patch_artist=True, showfliers=True)
+for i, r in enumerate(regions_box):
+    bp['boxes'][i].set_facecolor(region_colors.get(r, 'gray'))
+    bp['boxes'][i].set_alpha(0.6)
+ax2.set_ylabel('Activation Level (mean×√n)')
+ax2.set_title('Inhibitory Neuron Activation\nby Region (corrected)')
+ax2.grid(True, alpha=0.3, axis='y')
+
+# ── Panel 3: Regional PageRank L0 vs L1 ──────────────────────────
+ax3 = fig.add_subplot(gs[0, 2])
+regions_bar = region_pr.index.tolist()
+x = np.arange(len(regions_bar))
+w_bar = 0.35
+ax3.bar(x - w_bar/2, region_pr['pr_L0'], width=w_bar, label='Layer 0',
+        color='steelblue', alpha=0.85)
+ax3.bar(x + w_bar/2, region_pr['pr_L1'], width=w_bar, label='Layer 1',
+        color='coral', alpha=0.85)
+ax3.set_xticks(x)
+ax3.set_xticklabels(regions_bar, rotation=30)
+ax3.set_ylabel('Total PageRank')
+ax3.set_title('Regional PageRank\nLayer 0 vs Layer 1')
+ax3.legend(fontsize=8)
+ax3.grid(True, alpha=0.3, axis='y')
+
+# ── Panel 4: PageRank scatter L0 vs L1 ───────────────────────────
+ax4 = fig.add_subplot(gs[1, 0])
+sc = ax4.scatter(pr_df['pr_L0'], pr_df['pr_L1'],
+                 c=pr_df['mod_factor'], cmap='RdYlGn',
+                 vmin=0, vmax=1, alpha=0.7, s=40, edgecolors='gray', linewidth=0.3)
+lim = max(pr_df['pr_L0'].max(), pr_df['pr_L1'].max()) * 1.1
+ax4.plot([0, lim], [0, lim], 'k--', alpha=0.3, lw=1)
+ax4.set_xlabel('Layer 0 PageRank')
+ax4.set_ylabel('Layer 1 PageRank')
+ax4.set_title('Neuron PageRank: L0 vs L1\n(color = mod factor)')
+plt.colorbar(sc, ax=ax4, label='Modulation factor')
+ax4.grid(True, alpha=0.3)
+
+# ── Panel 5: Suppression % by region ─────────────────────────────
+ax5 = fig.add_subplot(gs[1, 1])
+region_supp = mod_df.groupby('region')['suppression_pct'].agg(['mean', 'std'])
+region_supp = region_supp.sort_values('mean', ascending=False)
+r_labels = region_supp.index.tolist()
+r_colors = [region_colors.get(r, 'gray') for r in r_labels]
+ax5.barh(r_labels, region_supp['mean'], xerr=region_supp['std'],
+         color=r_colors, alpha=0.8, capsize=3)
+ax5.set_xlabel('Mean Suppression (%)')
+ax5.set_title('Inhibitory Suppression\nby Region')
+ax5.grid(True, alpha=0.3, axis='x')
+
+# ── Panel 6: Rank change distribution ────────────────────────────
+ax6 = fig.add_subplot(gs[1, 2])
+colors_rank = ['seagreen' if r > 0 else 'tomato' if r < 0 else 'gray'
+               for r in pr_df.sort_values('rank_change')['rank_change']]
+pr_sorted = pr_df.sort_values('rank_change')
+ax6.barh(range(len(pr_sorted)), pr_sorted['rank_change'], color=colors_rank, height=0.7)
+ax6.set_yticks(range(len(pr_sorted)))
+ax6.set_yticklabels(pr_sorted['neuron'], fontsize=5.5)
+ax6.axvline(0, color='black', lw=1)
+ax6.set_xlabel('Rank Change (positive = rose in L1)')
+ax6.set_title('Neuron PageRank Change\nLayer 0 → Layer 1')
+ax6.grid(True, alpha=0.3, axis='x')
+
+fig.suptitle('Layer 1: Inhibitory Modulation of the Excitatory Scaffold\n'
+             '(Corrected: mean×√n activation | Multiplicative modulation)',
+             fontsize=14, fontweight='bold', y=1.02)
+
+plt.savefig(OUTPUT_DIR + 'layer1_inhibitory_modulation_summary.png',
+            dpi=200, bbox_inches='tight')
+plt.show()
+print('Figure saved.')
+
+<Figure size 2000x1400 with 7 Axes>
+Figure saved.
+
+
+CELL 29
+## 14. Dominant Path Tracing: Layer 0 vs Layer 1
+
+Use log-Dijkstra to find the most probable path through the scaffold
+before and after inhibitory modulation.
+CELL 30
+def log_dijkstra_path(G, source, target):
+    """Find highest-product path via log-transformed Dijkstra."""
+    G_log = nx.DiGraph()
+    for u, v, d in G.edges(data=True):
+        w = d.get('weight', 0)
+        if w > 0:
+            G_log.add_edge(u, v, weight=-np.log(w))
+    try:
+        path = nx.dijkstra_path(G_log, source, target, weight='weight')
+        # Compute path weight product
+        product = 1.0
+        for i in range(len(path) - 1):
+            product *= G[path[i]][path[i+1]]['weight']
+        return path, product
+    except (nx.NetworkXNoPath, nx.NodeNotFound):
+        return None, 0.0
+
+# Test canonical trisynaptic start/end points
+# Find representative EC neuron as source, CA1 as intermediate target
+ec_nodes  = [n for n in e_neurons if get_region_coarse(n) == 'EC']
+dg_nodes  = [n for n in e_neurons if get_region_coarse(n) == 'DG']
+ca3_nodes = [n for n in e_neurons if get_region_coarse(n) == 'CA3']
+ca1_nodes = [n for n in e_neurons if get_region_coarse(n) == 'CA1']
+
+print('=== Dominant Path Comparison: Layer 0 vs Layer 1 ===')
+print()
+
+# Try several source→target pairs across the trisynaptic circuit
+test_pairs = []
+if ec_nodes and ca1_nodes:
+    test_pairs.append(('EC→CA1', ec_nodes[0], ca1_nodes[0]))
+if dg_nodes and ca1_nodes:
+    test_pairs.append(('DG→CA1', dg_nodes[0], ca1_nodes[0]))
+if ec_nodes and ca3_nodes:
+    test_pairs.append(('EC→CA3', ec_nodes[0], ca3_nodes[0]))
+
+for label, src, tgt in test_pairs:
+    path_L0, prod_L0 = log_dijkstra_path(G_L0, src, tgt)
+    path_L1, prod_L1 = log_dijkstra_path(G_L1, src, tgt)
+
+    print(f'--- {label}: {src} → {tgt} ---')
+    if path_L0:
+        regions_L0 = [get_region_coarse(n) for n in path_L0]
+        print(f'  L0 path: {" → ".join(regions_L0)}  (product: {prod_L0:.2e})')
+        print(f'           {" → ".join(path_L0)}')
+    else:
+        print(f'  L0 path: no path found')
+
+    if path_L1:
+        regions_L1 = [get_region_coarse(n) for n in path_L1]
+        print(f'  L1 path: {" → ".join(regions_L1)}  (product: {prod_L1:.2e})')
+        print(f'           {" → ".join(path_L1)}')
+    else:
+        print(f'  L1 path: no path found')
+
+    if path_L0 == path_L1:
+        print(f'  → Path unchanged; inhibition modulates magnitude but not routing')
+    else:
+        print(f'  → PATH CHANGED — inhibition reroutes information flow')
+    print()
+=== Dominant Path Comparison: Layer 0 vs Layer 1 ===
+
+
+
+
+
+CELL 31
+## 15. Save Outputs
+CELL 32
+# Modulation factors per excitatory neuron
+mod_df.to_csv(OUTPUT_DIR + 'layer1_modulation_factors.csv', index=False)
+print(f'Saved: layer1_modulation_factors.csv  ({len(mod_df)} rows)')
+
+# Inhibitory neuron activations
+act_df.to_csv(OUTPUT_DIR + 'layer1_inhibitory_activations.csv', index=False)
+print(f'Saved: layer1_inhibitory_activations.csv  ({len(act_df)} rows)')
+
+# Per-neuron comparison table
+compare_df.to_csv(OUTPUT_DIR + 'layer1_neuron_comparison.csv')
+print(f'Saved: layer1_neuron_comparison.csv  ({len(compare_df)} rows)')
+
+# PageRank comparison
+pr_df.to_csv(OUTPUT_DIR + 'layer1_pagerank_comparison.csv', index=False)
+print(f'Saved: layer1_pagerank_comparison.csv  ({len(pr_df)} rows)')
+
+# Layer 1 modulated weight matrices
+W_L1_mult.to_csv(OUTPUT_DIR + 'W_L1_multiplicative.csv')
+W_L1_add.to_csv(OUTPUT_DIR + 'W_L1_additive.csv')
+print(f'Saved: W_L1_multiplicative.csv and W_L1_additive.csv')
+
+print('\nDone. Layer 1 neuron-type-level analysis complete.')

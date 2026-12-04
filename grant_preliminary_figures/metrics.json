@@ -1,0 +1,98 @@
+{
+  "environment": {
+    "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+    "numpy": "2.3.5",
+    "scipy": "1.16.3",
+    "pandas": "2.3.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "dtype": "float64",
+    "blas_threads": 1
+  },
+  "orientation": {
+    "on_disk": "sender_by_receiver",
+    "analyzed": "receiver_by_sender",
+    "netlist_relative_residual": 3.023865239406562e-18,
+    "untransposed_relative_residual": 1.4140952981261998,
+    "n_types": 85,
+    "n_excitatory": 32,
+    "n_inhibitory": 53,
+    "n_netlist_rows": 1641,
+    "nonzero_diagonal": 71,
+    "dale_violations": 0
+  },
+  "variants": {
+    "retained": {
+      "raw_spectral_radius": 26213.130120909373,
+      "normalized_spectral_radius": 0.9999999999999989,
+      "alpha_W": 0.9999999999999989,
+      "alpha_W_EE": 1.041928269749857,
+      "isn_lower": 0.9597589671312756,
+      "isn_upper": 1.000000000000001,
+      "isn_width": 0.04024103286872549,
+      "alpha_J_g095": -0.05000000000000082,
+      "alpha_JEE_g095": -0.01016814373763636,
+      "alpha_JEE_g085": -0.11436097071262213
+    },
+    "removed": {
+      "raw_spectral_radius": 14837.865933421039,
+      "normalized_spectral_radius": 0.9999999999999992,
+      "alpha_W": 0.9999999999999992,
+      "alpha_W_EE": 1.1716432575833926,
+      "isn_lower": 0.8535021163887202,
+      "isn_upper": 1.0000000000000009,
+      "isn_width": 0.1464978836112807,
+      "alpha_J_g095": -0.050000000000002265,
+      "alpha_JEE_g095": 0.11306109470422127,
+      "alpha_JEE_g085": -0.004103231054117307
+    }
+  },
+  "checks": {
+    "saved_svd_fraction_max_abs_error": 2.220446049250313e-16,
+    "saved_envelope_max_abs_error": 1.7852386235972517e-13,
+    "jacobian_analysis/matrices/mij_matrix.csv": 0.0,
+    "inhib_modulation/matrices/mij_matrix.csv": 0.0,
+    "saved_J_relative_error": 4.670402031932206e-16
+  },
+  "compressibility": {
+    "2": 0.9324919066032353,
+    "3": 0.971905765798883,
+    "5": 0.9984966782637779
+  },
+  "transient": {
+    "alpha_J": -0.05000000000000082,
+    "numerical_abscissa": 29.57984327080372,
+    "original_grid_step": 0.1,
+    "original_grid_start": 0.0,
+    "original_grid_end": 40.0,
+    "original_sampled_peak_time": 1.2000000000000002,
+    "original_sampled_peak_gain": 27.109217787379112,
+    "refined_grid_step": 0.01,
+    "n_local_maxima_resolved": 1,
+    "refined_peak_time": 1.2464108775762142,
+    "refined_peak_gain": 27.127458903058958,
+    "gain_at_40": 2.694607641343053,
+    "normal_surrogate_spectrum_max_error": 4.445866785315215e-16,
+    "normal_surrogate_commutator_norm": 2.2754568578835126e-16,
+    "normal_surrogate_envelope_error": 1.1102230246251565e-16,
+    "surrogate_max_gain": 1.0,
+    "complex_eigenvalues": 54,
+    "peak_status": "numerically resolved maximum on [0,40]; no interval-arithmetic global certificate"
+  },
+  "source_sha256": {
+    "non-normal_matrices\\data\\mij_matrix.csv": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+    "non-normal_matrices\\data\\mij_netlist.csv": "fdbf6f4293e686758e62847d73485cd2acfb616760b274365bd1a48062433828",
+    "non-normal_matrices\\outputs\\mij_paper_replication\\low_rank_matrix_errors.csv": "231b0524ace23fbae9e5f18dc715b6b098acd5bc150677b670f17c1b680972d8",
+    "jacobian_analysis\\outputs\\01_jacobian_construction\\transient_envelope.csv": "27e7d5f1c649d2089e527d03cf8afa0394008a7444e5b25f7da196f4fdb3c3e3",
+    "jacobian_analysis\\matrices\\mij_matrix.csv": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+    "inhib_modulation\\matrices\\mij_matrix.csv": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+    "jacobian_analysis\\outputs\\01_jacobian_construction\\jacobian_post_by_pre.csv": "f388bdae880226137a954b6a5d2ea85aa19cafcc113e0e8878ebba24994ff421",
+    "jacobian_analysis\\jacobian_core.py": "a56c425ce490cc3baaa30dcfa69223dece09adc69f29de37871a17faa8ec3cd6",
+    "jacobian_analysis\\01_jacobian_construction.ipynb": "1f4110984a067a8fb270b6667cc54f103d628f1bc606b7b59fd17ac4f56d6108",
+    "inhib_modulation\\notebooks\\02_inhibitory_modulation_analysis.ipynb": "69a651d0dae6a5d0b77fd79ab5abba8558165b27ad0ebe0e66107f4941b7d1d1",
+    "inhib_modulation\\outputs\\02_inhibitory_modulation_analysis\\schur_summary_by_variant.csv": "539f4d56362586eb2e1d77a324124e9563883e24a72886bcb6705d922555f8a1",
+    "non-normal_matrices\\analyses\\connectivity_methods.py": "6c68600f1c5d797dd0eae1159ada6860fe385b1730749deed321625f1271b552",
+    "PROJECT_CONTEXT.md": "19912fc2723074ae3a8e039a0cab39f0a6d8a40f3124e1668c2f9d4ed88936da",
+    "docs\\FINDINGS.md": "71c4cade73f6ea1d9f54d519cbb445e1b1318bc64dcf47433d671a39bcadf7da",
+    "docs\\ISN_PARADOX_PLAN.md": "7b31975d3e31fde0899da1ed503defda3f741f6b892c06cd97ece8783d8731f8"
+  }
+}

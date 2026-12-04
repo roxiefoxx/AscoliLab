@@ -1,0 +1,183 @@
+method,seed,step,edge_type,sender,receiver,weight
+reversed_order_contrast,DG Granule,1,transition,DG Granule,CA3c Pyramidal,105286.88541901702
+reversed_order_contrast,DG Granule,2,transition,CA3c Pyramidal,CA3 Pyramidal,31089.11555366892
+reversed_order_contrast,DG Semilunar Granule,1,transition,DG Semilunar Granule,CA3c Pyramidal,11545.91769716424
+reversed_order_contrast,DG Semilunar Granule,2,transition,CA3c Pyramidal,CA3 Pyramidal,31089.11555366892
+reversed_order_contrast,DG Mossy,1,transition,DG Mossy,DG Semilunar Granule,12630.59148671424
+reversed_order_contrast,DG Mossy,2,transition,DG Semilunar Granule,CA3c Pyramidal,11545.91769716424
+reversed_order_contrast,DG Mossy,3,transition,CA3c Pyramidal,CA3 Pyramidal,31089.11555366892
+reversed_order_contrast,DG Hilar Ectopic Granule,1,transition,DG Hilar Ectopic Granule,DG Mossy,55.65027212412001
+reversed_order_contrast,DG Hilar Ectopic Granule,2,transition,DG Mossy,DG Semilunar Granule,12630.59148671424
+reversed_order_contrast,DG Hilar Ectopic Granule,3,transition,DG Semilunar Granule,CA3c Pyramidal,11545.91769716424
+reversed_order_contrast,DG Hilar Ectopic Granule,4,transition,CA3c Pyramidal,CA3 Pyramidal,31089.11555366892
+reversed_order_contrast,CA3 Granule,1,transition,CA3 Granule,CA3c Pyramidal,133.22495805696
+reversed_order_contrast,CA3 Granule,2,transition,CA3c Pyramidal,CA3 Pyramidal,31089.11555366892
+reversed_order_contrast,CA3c Pyramidal,1,transition,CA3c Pyramidal,CA3 Pyramidal,31089.11555366892
+reversed_order_contrast,CA2 Pyramidal,1,transition,CA2 Pyramidal,CA3c Pyramidal,129221.16909989643
+reversed_order_contrast,CA2 Pyramidal,2,transition,CA3c Pyramidal,CA3 Pyramidal,31089.11555366892
+reversed_order_contrast,CA1 Pyramidal,1,transition,CA1 Pyramidal,MEC LV Pyramidal,154668.50466462746
+reversed_order_contrast,CA1 Pyramidal,2,transition,MEC LV Pyramidal,MEC LII III Pyramidal Multiform,6811.548011212895
+reversed_order_contrast,CA1 Pyramidal,3,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,CA1 Pyramidal,4,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,CA1 Pyramidal,5,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,CA1 Pyramidal,6,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,CA1 Radiatum Giant,1,transition,CA1 Radiatum Giant,CA1 Pyramidal,1808.126274584448
+reversed_order_contrast,CA1 Radiatum Giant,2,transition,CA1 Pyramidal,MEC LV Pyramidal,154668.50466462746
+reversed_order_contrast,CA1 Radiatum Giant,3,transition,MEC LV Pyramidal,MEC LII III Pyramidal Multiform,6811.548011212895
+reversed_order_contrast,CA1 Radiatum Giant,4,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,CA1 Radiatum Giant,5,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,CA1 Radiatum Giant,6,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,CA1 Radiatum Giant,7,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,SUB CA1 Projecting Pyramidal,1,transition,SUB CA1 Projecting Pyramidal,CA1 Pyramidal,3656.060709133248
+reversed_order_contrast,SUB CA1 Projecting Pyramidal,2,transition,CA1 Pyramidal,MEC LV Pyramidal,154668.50466462746
+reversed_order_contrast,SUB CA1 Projecting Pyramidal,3,transition,MEC LV Pyramidal,MEC LII III Pyramidal Multiform,6811.548011212895
+reversed_order_contrast,SUB CA1 Projecting Pyramidal,4,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,SUB CA1 Projecting Pyramidal,5,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,SUB CA1 Projecting Pyramidal,6,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,SUB CA1 Projecting Pyramidal,7,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LV Pyramidal,1,transition,MEC LV Pyramidal,MEC LII III Pyramidal Multiform,6811.548011212895
+reversed_order_contrast,MEC LV Pyramidal,2,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LV Pyramidal,3,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LV Pyramidal,4,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LV Pyramidal,5,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LII Stellate,1,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LII Stellate,2,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LII Stellate,3,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LIII Complex Pyramidal,1,transition,MEC LIII Complex Pyramidal,MEC LIII Bipolar Complex Pyramidal,5474.179993366561
+reversed_order_contrast,MEC LIII Complex Pyramidal,2,transition,MEC LIII Bipolar Complex Pyramidal,EC LIII V Bipolar Pyramidal,1699.4601532496
+reversed_order_contrast,MEC LIII Complex Pyramidal,3,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,MEC LIII Complex Pyramidal,4,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,MEC LIII Complex Pyramidal,5,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,MEC LIII Complex Pyramidal,6,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,MEC LIII Complex Pyramidal,7,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LIII Complex Pyramidal,8,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LIII Complex Pyramidal,9,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LIII Complex Pyramidal,10,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,LEC LIII Complex Pyramidal,1,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,LEC LIII Complex Pyramidal,2,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,LEC LIII Complex Pyramidal,3,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,LEC LIII Complex Pyramidal,4,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,LEC LIII Complex Pyramidal,5,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,LEC LIII Complex Pyramidal,6,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,LEC LIII Complex Pyramidal,7,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LII III Pyramidal Multiform,1,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LII III Pyramidal Multiform,2,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LII III Pyramidal Multiform,3,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LII III Pyramidal Multiform,4,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LIII Pyramidal,1,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,EC LIII Pyramidal,2,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,EC LIII Pyramidal,3,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,EC LIII Pyramidal,4,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,EC LIII Pyramidal,5,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,EC LIII Pyramidal,6,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LIII Stellate,1,transition,EC LIII Stellate,MEC LV Superficial Pyramidal,578.0810890828511
+reversed_order_contrast,EC LIII Stellate,2,transition,MEC LV Superficial Pyramidal,MEC LIII Complex Pyramidal,5185.17776685636
+reversed_order_contrast,EC LIII Stellate,3,transition,MEC LIII Complex Pyramidal,MEC LIII Bipolar Complex Pyramidal,5474.179993366561
+reversed_order_contrast,EC LIII Stellate,4,transition,MEC LIII Bipolar Complex Pyramidal,EC LIII V Bipolar Pyramidal,1699.4601532496
+reversed_order_contrast,EC LIII Stellate,5,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,EC LIII Stellate,6,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,EC LIII Stellate,7,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,EC LIII Stellate,8,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,EC LIII Stellate,9,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,EC LIII Stellate,10,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,EC LIII Stellate,11,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,EC LIII Stellate,12,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LII Oblique Pyramidal,1,transition,MEC LII Oblique Pyramidal,MEC LII III Pyramidal Multiform,628.8219653032801
+reversed_order_contrast,MEC LII Oblique Pyramidal,2,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LII Oblique Pyramidal,3,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LII Oblique Pyramidal,4,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LII Oblique Pyramidal,5,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LV Deep Pyramidal,1,transition,EC LV Deep Pyramidal,EC LIII V Bipolar Pyramidal,9157.388271811416
+reversed_order_contrast,EC LV Deep Pyramidal,2,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,EC LV Deep Pyramidal,3,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,EC LV Deep Pyramidal,4,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,EC LV Deep Pyramidal,5,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,EC LV Deep Pyramidal,6,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,EC LV Deep Pyramidal,7,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,EC LV Deep Pyramidal,8,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,EC LV Deep Pyramidal,9,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LV Superficial Pyramidal,1,transition,MEC LV Superficial Pyramidal,MEC LIII Complex Pyramidal,5185.17776685636
+reversed_order_contrast,MEC LV Superficial Pyramidal,2,transition,MEC LIII Complex Pyramidal,MEC LIII Bipolar Complex Pyramidal,5474.179993366561
+reversed_order_contrast,MEC LV Superficial Pyramidal,3,transition,MEC LIII Bipolar Complex Pyramidal,EC LIII V Bipolar Pyramidal,1699.4601532496
+reversed_order_contrast,MEC LV Superficial Pyramidal,4,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,MEC LV Superficial Pyramidal,5,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,MEC LV Superficial Pyramidal,6,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,MEC LV Superficial Pyramidal,7,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,MEC LV Superficial Pyramidal,8,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LV Superficial Pyramidal,9,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LV Superficial Pyramidal,10,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LV Superficial Pyramidal,11,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,1,transition,MEC LIII Bipolar Complex Pyramidal,EC LIII V Bipolar Pyramidal,1699.4601532496
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,2,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,3,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,4,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,5,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,6,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,7,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,8,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LIII Bipolar Complex Pyramidal,9,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,LEC LIII Multipolar Principal,1,transition,LEC LIII Multipolar Principal,LEC LVI Multipolar Pyramidal,817.2360433315584
+reversed_order_contrast,LEC LIII Multipolar Principal,2,transition,LEC LVI Multipolar Pyramidal,EC LV Deep Pyramidal,5030.030336213663
+reversed_order_contrast,LEC LIII Multipolar Principal,3,transition,EC LV Deep Pyramidal,EC LIII V Bipolar Pyramidal,9157.388271811416
+reversed_order_contrast,LEC LIII Multipolar Principal,4,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,LEC LIII Multipolar Principal,5,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,LEC LIII Multipolar Principal,6,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,LEC LIII Multipolar Principal,7,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,LEC LIII Multipolar Principal,8,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,LEC LIII Multipolar Principal,9,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,LEC LIII Multipolar Principal,10,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,LEC LIII Multipolar Principal,11,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LV Multipolar Pyramidal,1,transition,MEC LV Multipolar Pyramidal,MEC LV Superficial Pyramidal,6253.279778163601
+reversed_order_contrast,MEC LV Multipolar Pyramidal,2,transition,MEC LV Superficial Pyramidal,MEC LIII Complex Pyramidal,5185.17776685636
+reversed_order_contrast,MEC LV Multipolar Pyramidal,3,transition,MEC LIII Complex Pyramidal,MEC LIII Bipolar Complex Pyramidal,5474.179993366561
+reversed_order_contrast,MEC LV Multipolar Pyramidal,4,transition,MEC LIII Bipolar Complex Pyramidal,EC LIII V Bipolar Pyramidal,1699.4601532496
+reversed_order_contrast,MEC LV Multipolar Pyramidal,5,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,MEC LV Multipolar Pyramidal,6,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,MEC LV Multipolar Pyramidal,7,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,MEC LV Multipolar Pyramidal,8,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,MEC LV Multipolar Pyramidal,9,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LV Multipolar Pyramidal,10,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LV Multipolar Pyramidal,11,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LV Multipolar Pyramidal,12,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,1,transition,MEC LV VI Pyramidal Polymorphic,EC LV Deep Pyramidal,3533.356249384122
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,2,transition,EC LV Deep Pyramidal,EC LIII V Bipolar Pyramidal,9157.388271811416
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,3,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,4,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,5,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,6,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,7,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,8,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,9,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,MEC LV VI Pyramidal Polymorphic,10,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,1,transition,LEC LVI Multipolar Pyramidal,EC LV Deep Pyramidal,5030.030336213663
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,2,transition,EC LV Deep Pyramidal,EC LIII V Bipolar Pyramidal,9157.388271811416
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,3,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,4,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,5,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,6,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,7,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,8,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,9,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,LEC LVI Multipolar Pyramidal,10,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LII III Pyramidal Tripolar,1,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,EC LII III Pyramidal Tripolar,2,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LIV VI Deep Multipolar Principal,1,transition,EC LIV VI Deep Multipolar Principal,EC LIII Pyramidal Stellate,21744.318866860627
+reversed_order_contrast,EC LIV VI Deep Multipolar Principal,2,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,EC LIV VI Deep Multipolar Principal,3,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,EC LIV VI Deep Multipolar Principal,4,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,EC LIV VI Deep Multipolar Principal,5,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,EC LIV VI Deep Multipolar Principal,6,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LIII Pyramidal Stellate,1,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,EC LIII Pyramidal Stellate,2,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,EC LIII Pyramidal Stellate,3,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,EC LIII Pyramidal Stellate,4,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,EC LIII Pyramidal Stellate,5,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LI II Multipolar Pyramidal,1,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,1,transition,EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,2,transition,LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,3,transition,EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,4,transition,EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,5,transition,MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,6,transition,MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,7,transition,EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902
+reversed_order_contrast,EC LIII V Bipolar Pyramidal,8,transition,EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121

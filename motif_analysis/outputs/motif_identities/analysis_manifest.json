@@ -1,0 +1,68 @@
+{
+  "inputs": {
+    "mij_matrix.csv": "5fa4c38b1c86b333e2cfc882f4d428d6c0d050d9edb9fd8a7806f514d244467b",
+    "mij_netlist.csv": "fdbf6f4293e686758e62847d73485cd2acfb616760b274365bd1a48062433828",
+    "outputs\\consolidated_02_enrichment_chains\\weighted_null\\weighted_triad_class_share_z.csv": "5aab3b1aef6df5d3c202aa43c71e5edc2a4b094e2d0f938aa18bc3f4b1f2832e",
+    "outputs\\consolidated_02_enrichment_chains\\weighted_null\\weighted_motif_null_meta.json": "e1e3cbd0900474b730e194980436fdeafb8e3c28d771e872f232e370c04a4fd8",
+    "outputs\\consolidated_01_qc_census\\triad_census.csv": "c6b0d5c6a1d84838d2ef0f520be32f95727acf237016b099dc09cf99c249f547",
+    "rees_figure7.py": "0852e1ee9742e819fba2d1daef7c34d417d058cd7fb680f076faba9c2a34e490",
+    "motif_identities.py": "dc7690f46c34d4b0715ee01f46e7e95bd64d68329d191f4d3f5e9a460ef9e1a4"
+  },
+  "rees_to_dhl": {
+    "-C": "003",
+    "-B": "012",
+    "-A": "102",
+    "A": "021U",
+    "B": "021C",
+    "C": "021D",
+    "D": "111D",
+    "E": "030T",
+    "F": "111U",
+    "G": "030C",
+    "H": "120D",
+    "I": "201",
+    "J": "120C",
+    "K": "120U",
+    "L": "210",
+    "M": "300"
+  },
+  "grain": "One unordered triple of three distinct cell types; induced off-diagonal topology",
+  "key_letters": [
+    "M",
+    "H",
+    "E",
+    "F",
+    "D"
+  ],
+  "n_types": 85,
+  "connected_triples": 18572,
+  "all_triples": 98770,
+  "ranking": "Geometric mean or sum of absolute nonzero off-diagonal weights, within family",
+  "caveat": "Node/class enrichment is not significance of an individual triple; no stability rerun.",
+  "colored_patterns": {
+    "M:1E2I": {
+      "rees": "M",
+      "signature": "EII",
+      "legacy": "300.2",
+      "wiring": "E <-> I1; E <-> I2; I1 <-> I2"
+    },
+    "F:E-I-I": {
+      "rees": "F",
+      "signature": "EII",
+      "legacy": "111U.2",
+      "wiring": "E <-> I1; E -> I2"
+    },
+    "D:I-E-I": {
+      "rees": "D",
+      "signature": "IEI",
+      "legacy": "111D.3",
+      "wiring": "I1 <-> E; I2 -> I1"
+    },
+    "F:E-I-E": {
+      "rees": "F",
+      "signature": "EIE",
+      "legacy": "111U.6",
+      "wiring": "E1 <-> I; E1 -> E2"
+    }
+  }
+}

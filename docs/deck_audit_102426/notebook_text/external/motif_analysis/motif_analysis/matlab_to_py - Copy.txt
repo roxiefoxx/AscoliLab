@@ -1,0 +1,851 @@
+CELL 1
+import scipy.io
+import pandas as pd
+import numpy as np
+
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import networkx as nx
+
+from itertools import product
+CELL 2
+mat = scipy.io.loadmat('GraphTheory-master/motif_lib_3_selfless_EorI.mat')
+
+# See what's inside
+data_keys = [k for k in mat.keys() if not k.startswith('__')]
+print("Variables in file:", data_keys)
+
+for key in data_keys:
+    val = mat[key]
+    print(f"\n{key}: type={type(val)}", end="")
+    if hasattr(val, 'shape'):
+        print(f", shape={val.shape}")
+    else:
+        print(f", value={val}")
+Variables in file: ['motif3selflessNodeColors', 'motif3selflessIDs', 'motif3selflessConnectionPats', 'motif3selflessNodeWeights']
+
+motif3selflessNodeColors: type=<class 'numpy.ndarray'>, shape=(512, 3)
+
+motif3selflessIDs: type=<class 'numpy.ndarray'>, shape=(512, 3)
+
+motif3selflessConnectionPats: type=<class 'numpy.ndarray'>, shape=(512, 9)
+
+motif3selflessNodeWeights: type=<class 'numpy.ndarray'>, shape=(512, 4)
+
+
+CELL 3
+# Look at the actual values in each array
+print("NodeColors (first 10 rows) - E/I identity:")
+print(mat['motif3selflessNodeColors'][:10])
+
+print("\nConnectionPats (first 10 rows) - flattened 3x3 adjacency:")
+print(mat['motif3selflessConnectionPats'][:10])
+
+print("\nNodeWeights (first 10 rows) - their ±1 scores:")
+print(mat['motif3selflessNodeWeights'][:10])
+
+print("\nIDs (first 10 rows):")
+print(mat['motif3selflessIDs'][:10])
+
+# Check unique values to understand encoding
+print("\nUnique values in NodeColors:", np.unique(mat['motif3selflessNodeColors']))
+print("Unique values in ConnectionPats:", np.unique(mat['motif3selflessConnectionPats']))
+print("Unique values in NodeWeights:", np.unique(mat['motif3selflessNodeWeights']))
+NodeColors (first 10 rows) - E/I identity:
+[[array(['black'], dtype='<U5') array(['black'], dtype='<U5')
+  array(['black'], dtype='<U5')]
+ [array(['black'], dtype='<U5') array(['black'], dtype='<U5')
+  array(['gray'], dtype='<U4')]
+ [array(['black'], dtype='<U5') array(['gray'], dtype='<U4')
+  array(['black'], dtype='<U5')]
+ [array(['black'], dtype='<U5') array(['gray'], dtype='<U4')
+  array(['gray'], dtype='<U4')]
+ [array(['gray'], dtype='<U4') array(['black'], dtype='<U5')
+  array(['black'], dtype='<U5')]
+ [array(['gray'], dtype='<U4') array(['black'], dtype='<U5')
+  array(['gray'], dtype='<U4')]
+ [array(['gray'], dtype='<U4') array(['gray'], dtype='<U4')
+  array(['black'], dtype='<U5')]
+ [array(['gray'], dtype='<U4') array(['gray'], dtype='<U4')
+  array(['gray'], dtype='<U4')]
+ [array(['black'], dtype='<U5') array(['black'], dtype='<U5')
+  array(['black'], dtype='<U5')]
+ [array(['black'], dtype='<U5') array(['black'], dtype='<U5')
+  array(['gray'], dtype='<U4')]]
+
+ConnectionPats (first 10 rows) - flattened 3x3 adjacency:
+[[ 1.  0.  0.  1.  0.  0.  1.  0.  0.]
+ [ 1.  0.  0.  1.  0.  0.  0. -0. -0.]
+ [ 1.  0.  0.  0. -0. -0.  1.  0.  0.]
+ [ 1.  0.  0.  0. -0. -0.  0. -0. -0.]
+ [ 0. -0. -0.  1.  0.  0.  1.  0.  0.]
+ [ 0. -0. -0.  1.  0.  0.  0. -0. -0.]
+ [ 0. -0. -0.  0. -0. -0.  1.  0.  0.]
+ [ 0. -0. -0.  0. -0. -0.  0. -0. -0.]
+ [ 1.  0.  0.  1.  0.  1.  1.  0.  0.]
+ [ 1.  0.  0.  1.  0.  1.  0. -0. -0.]]
+
+NodeWeights (first 10 rows) - their ±1 scores:
+[[ 1.   1.   1.   3. ]
+ [ 1.   1.  -1.   1. ]
+ [ 1.  -1.   1.   1. ]
+ [ 1.  -1.  -1.  -1. ]
+ [-1.   1.   1.   1. ]
+ [-1.   1.  -1.  -1. ]
+ [-1.  -1.   1.  -1. ]
+ [-1.  -1.  -1.  -3. ]
+ [ 1.   1.   1.1  3.1]
+ [ 1.   1.  -1.1  0.9]]
+
+IDs (first 10 rows):
+[[-3  1  1]
+ [-3  2  2]
+ [-3  2  2]
+ [-3  3  3]
+ [-3  2  2]
+ [-3  3  3]
+ [-3  3  3]
+ [-3  4  4]
+ [-2  1  5]
+ [-2  2  6]]
+
+Unique values in NodeColors: [array(['black'], dtype='<U5') array(['gray'], dtype='<U4')]
+Unique values in ConnectionPats: [-1. -0.  1.]
+Unique values in NodeWeights: [-3.   -2.9  -2.81 -2.8  -2.71 -2.7  -2.62 -2.61 -2.61 -2.52 -2.43 -1.39
+ -1.3  -1.29 -1.28 -1.21 -1.2  -1.19 -1.19 -1.19 -1.18 -1.17 -1.1  -1.09
+ -1.09 -1.09 -1.08 -1.   -1.   -0.99 -0.99 -0.99 -0.98 -0.9  -0.9  -0.89
+ -0.81 -0.8   0.59  0.68  0.69  0.69  0.7   0.77  0.78  0.78  0.79  0.79
+  0.79  0.8   0.8   0.8   0.81  0.88  0.88  0.89  0.89  0.89  0.9   0.9
+  0.98  0.99  0.99  0.99  1.    1.09  1.1   1.2   1.21  3.    3.1   3.2
+  3.21  3.3   3.31  3.31  3.41  3.41  3.42  3.42  3.52  3.63]
+
+
+CELL 4
+Clean it up and put into a DataFrame
+CELL 5
+mat = scipy.io.loadmat('GraphTheory-master/motif_lib_3_selfless_EorI.mat')
+
+# Extract arrays
+node_colors = mat['motif3selflessNodeColors']  # (512, 3)
+conn_pats   = mat['motif3selflessConnectionPats']  # (512, 9)
+node_weights = mat['motif3selflessNodeWeights']  # (512, 4)
+ids          = mat['motif3selflessIDs']  # (512, 3)
+
+# Clean node colors - flatten nested arrays to simple strings
+colors_clean = np.array([[cell[0] for cell in row] for row in node_colors])
+
+# Convert black/gray to +1/-1 (E/I)
+ei_signs = np.where(colors_clean == 'black', 1, -1)
+
+# Reshape connection patterns to (512, 3, 3) adjacency matrices
+adj_matrices = conn_pats.reshape(512, 3, 3)
+# Clean up -0 to 0
+adj_matrices = np.where(adj_matrices == -0.0, 0, adj_matrices)
+
+# Build clean dataframe for pattern library
+pattern_lib = pd.DataFrame({
+    'superpattern_id': ids[:, 0],   # negative int = superpattern class
+    'pattern_id_1':    ids[:, 1],
+    'pattern_id_2':    ids[:, 2],
+    'node1_ei':        ei_signs[:, 0],
+    'node2_ei':        ei_signs[:, 1],
+    'node3_ei':        ei_signs[:, 2],
+    'es_node1':        node_weights[:, 0],  # their binary ES scores
+    'es_node2':        node_weights[:, 1],
+    'es_node3':        node_weights[:, 2],
+    'es_total':        node_weights[:, 3],  # their summed ES = what you replace
+})
+
+# Store adjacency matrices separately - indexed same as pattern_lib
+# adj_matrices[i] gives the 3x3 topology for pattern i
+
+print(f"Pattern library shape: {pattern_lib.shape}")
+print(f"\nUnique superpattern IDs: {sorted(pattern_lib['superpattern_id'].unique())}")
+print(f"\nFirst 10 rows:")
+print(pattern_lib.head(10))
+
+# How many patterns per superpattern class?
+print(f"\nPatterns per superpattern class:")
+print(pattern_lib.groupby('superpattern_id').size())
+Pattern library shape: (512, 10)
+
+Unique superpattern IDs: [np.int16(-3), np.int16(-2), np.int16(-1), np.int16(1), np.int16(2), np.int16(3), np.int16(4), np.int16(5), np.int16(6), np.int16(7), np.int16(8), np.int16(9), np.int16(10), np.int16(11), np.int16(12), np.int16(13)]
+
+First 10 rows:
+   superpattern_id  pattern_id_1  pattern_id_2  node1_ei  node2_ei  node3_ei  \
+0               -3             1             1         1         1         1   
+1               -3             2             2         1         1        -1   
+2               -3             2             2         1        -1         1   
+3               -3             3             3         1        -1        -1   
+4               -3             2             2        -1         1         1   
+5               -3             3             3        -1         1        -1   
+6               -3             3             3        -1        -1         1   
+7               -3             4             4        -1        -1        -1   
+8               -2             1             5         1         1         1   
+9               -2             2             6         1         1        -1   
+
+   es_node1  es_node2  es_node3  es_total  
+0       1.0       1.0       1.0       3.0  
+1       1.0       1.0      -1.0       1.0  
+2       1.0      -1.0       1.0       1.0  
+3       1.0      -1.0      -1.0      -1.0  
+4      -1.0       1.0       1.0       1.0  
+5      -1.0       1.0      -1.0      -1.0  
+6      -1.0      -1.0       1.0      -1.0  
+7      -1.0      -1.0      -1.0      -3.0  
+8       1.0       1.0       1.1       3.1  
+9       1.0       1.0      -1.1       0.9  
+
+Patterns per superpattern class:
+superpattern_id
+-3      8
+-2     48
+-1     24
+ 1     24
+ 2     48
+ 3     24
+ 4     48
+ 5     48
+ 6     48
+ 7     16
+ 8     24
+ 9     24
+ 10    48
+ 11    24
+ 12    48
+ 13     8
+dtype: int64
+
+
+CELL 6
+Add the label mapping to the dataframe
+CELL 7
+# Add human-readable superpattern labels
+superpattern_map = {
+    -3: '-C', -2: '-B', -1: '-A',
+     1: 'A',   2: 'B',   3: 'C',
+     4: 'D',   5: 'E',   6: 'F',
+     7: 'G',   8: 'H',   9: 'I',
+    10: 'J',  11: 'K',  12: 'L',
+    13: 'M'
+}
+
+pattern_lib['superpattern_label'] = pattern_lib['superpattern_id'].map(superpattern_map)
+
+# For your analysis you only need connected patterns (A-M, IDs 1-13)
+connected_patterns = pattern_lib[pattern_lib['superpattern_id'] > 0].copy()
+connected_patterns = connected_patterns.reset_index(drop=True)
+
+# Also store adjacency matrices for connected patterns only
+connected_adj = adj_matrices[pattern_lib['superpattern_id'] > 0]
+
+print(f"Connected patterns: {len(connected_patterns)}")
+print(f"Adjacency matrices shape: {connected_adj.shape}")
+print(f"\nConnected pattern counts by superpattern:")
+print(connected_patterns.groupby(['superpattern_id', 'superpattern_label']).size())
+
+# Quick sanity check - superpattern G should have 4 patterns
+# (paper says only 4 feedback patterns due to rotational symmetry)
+# but we see 16 here - that's because 512 includes all permutations
+# The 16 = 4 patterns × 4 E/I node combinations
+g_patterns = connected_patterns[connected_patterns['superpattern_label'] == 'G']
+print(f"\nSuperpattern G breakdown:")
+print(g_patterns[['node1_ei', 'node2_ei', 'node3_ei', 'es_total']])
+Connected patterns: 432
+Adjacency matrices shape: (432, 3, 3)
+
+Connected pattern counts by superpattern:
+superpattern_id  superpattern_label
+1                A                     24
+2                B                     48
+3                C                     24
+4                D                     48
+5                E                     48
+6                F                     48
+7                G                     16
+8                H                     24
+9                I                     24
+10               J                     48
+11               K                     24
+12               L                     48
+13               M                      8
+dtype: int64
+
+Superpattern G breakdown:
+     node1_ei  node2_ei  node3_ei  es_total
+240         1         1         1       3.3
+241         1         1        -1       0.9
+242         1        -1         1       0.9
+243         1        -1        -1      -1.1
+244        -1         1         1       0.9
+245        -1         1        -1      -1.1
+246        -1        -1         1      -1.1
+247        -1        -1        -1      -2.7
+248         1         1         1       3.3
+249         1         1        -1       0.9
+250         1        -1         1       0.9
+251         1        -1        -1      -1.1
+252        -1         1         1       0.9
+253        -1         1        -1      -1.1
+254        -1        -1         1      -1.1
+255        -1        -1        -1      -2.7
+
+
+CELL 8
+Disconnected Superpatterns
+In a 3-node motif analysis you're looking at all possible ways 3 neuron types can relate to each other. A disconnected superpattern just means at least one of the three nodes has no connections to the others in that triad.
+CELL 9
+# Define all 13 connected superpatterns as directed edge lists
+# Nodes are 0, 1, 2
+superpatterns = {
+    'A': [(0,1)],                                    # Simple regulation
+    'B': [(0,1), (1,2)],                             # Three-node chain
+    'C': [(0,1), (0,2)],                             # Single input module
+    'D': [(0,1), (1,2), (2,1)],                      # Single downlink to mutual dyad
+    'E': [(0,1), (0,2), (1,2)],                      # Feedforward loop
+    'F': [(0,1), (1,0), (0,2)],                      # Single uplinked mutual dyad
+    'G': [(0,1), (1,2), (2,0)],                      # Feedback loop
+    'H': [(0,1), (0,2), (1,2), (2,1)],              # Double downlink to mutual dyad
+    'I': [(0,1), (1,0), (1,2), (2,1)],              # Chain of two mutual dyads
+    'J': [(0,1), (1,0), (0,2), (2,0)],              # Single point FF and FB
+    'K': [(0,1), (1,0), (0,2), (1,2)],              # Double uplinked mutual dyad
+    'L': [(0,1), (1,0), (1,2), (2,1), (0,2)],      # Feedback with two mutual dyads
+    'M': [(0,1), (1,0), (0,2), (2,0), (1,2), (2,1)] # Fully connected triad
+}
+
+descriptions = {
+    'A': 'Simple\nRegulation',
+    'B': 'Three-Node\nChain',
+    'C': 'Single Input\nModule',
+    'D': 'Single Downlink\nto Mutual Dyad',
+    'E': 'Feedforward\nLoop',
+    'F': 'Single Uplinked\nMutual Dyad',
+    'G': 'Feedback\nLoop',
+    'H': 'Double Downlink\nto Mutual Dyad',
+    'I': 'Chain of Two\nMutual Dyads',
+    'J': 'Single Point\nFF and FB',
+    'K': 'Double Uplinked\nMutual Dyad',
+    'L': 'Feedback with\nTwo Mutual Dyads',
+    'M': 'Fully Connected\nTriad'
+}
+
+# Fixed node positions for consistent layout
+node_positions = {
+    0: (0.5, 1.0),   # top
+    1: (0.0, 0.0),   # bottom left
+    2: (1.0, 0.0)    # bottom right
+}
+
+fig, axes = plt.subplots(3, 5, figsize=(18, 12))
+axes = axes.flatten()
+
+# Color scheme
+node_color = '#4A90D9'
+edge_color = '#2C3E50'
+bg_color   = '#F8F9FA'
+
+for idx, (label, edges) in enumerate(superpatterns.items()):
+    ax = axes[idx]
+    ax.set_facecolor(bg_color)
+    
+    G = nx.DiGraph()
+    G.add_nodes_from([0, 1, 2])
+    G.add_edges_from(edges)
+    
+    # Separate mutual (bidirectional) from unidirectional edges
+    mutual_edges = [(u,v) for (u,v) in edges if (v,u) in edges]
+    uni_edges    = [(u,v) for (u,v) in edges if (v,u) not in edges]
+    
+    # Draw nodes
+    nx.draw_networkx_nodes(G, node_positions, ax=ax,
+                           node_color=node_color,
+                           node_size=800,
+                           alpha=0.9)
+    
+    # Draw unidirectional edges
+    if uni_edges:
+        nx.draw_networkx_edges(G, node_positions, ax=ax,
+                               edgelist=uni_edges,
+                               edge_color=edge_color,
+                               arrows=True,
+                               arrowsize=25,
+                               arrowstyle='-|>',
+                               width=2.0,
+                               connectionstyle='arc3,rad=0.1',
+                               min_source_margin=20,
+                               min_target_margin=20)
+    
+    # Draw mutual edges with more curve to separate arrow directions
+    if mutual_edges:
+        nx.draw_networkx_edges(G, node_positions, ax=ax,
+                               edgelist=mutual_edges,
+                               edge_color='#E74C3C',
+                               arrows=True,
+                               arrowsize=25,
+                               arrowstyle='-|>',
+                               width=2.0,
+                               connectionstyle='arc3,rad=0.25',
+                               min_source_margin=20,
+                               min_target_margin=20)
+    
+    # Node labels
+    nx.draw_networkx_labels(G, node_positions, ax=ax,
+                            labels={0:'1', 1:'2', 2:'3'},
+                            font_color='white',
+                            font_size=11,
+                            font_weight='bold')
+    
+    # Titles
+    ax.set_title(f'Superpattern {label}\n{descriptions[label]}',
+                 fontsize=10, fontweight='bold', pad=8)
+    ax.set_xlim(-0.3, 1.3)
+    ax.set_ylim(-0.4, 1.4)
+    ax.axis('off')
+
+# Hide unused subplots (we have 15 slots, 13 patterns)
+for idx in range(13, len(axes)):
+    axes[idx].set_visible(False)
+
+# Legend
+mutual_patch = mpatches.Patch(color='#E74C3C', label='Reciprocal edge')
+uni_patch    = mpatches.Patch(color='#2C3E50', label='Unidirectional edge')
+fig.legend(handles=[uni_patch, mutual_patch],
+           loc='lower right',
+           fontsize=11,
+           framealpha=0.9)
+
+fig.suptitle('13 Connected Superpatterns (Rees et al. 2016)\nNodes = Neuron Types, Edges = Directed Connections',
+             fontsize=14, fontweight='bold', y=1.01)
+
+plt.tight_layout()
+plt.savefig('superpatterns.png', dpi=150, bbox_inches='tight',
+            facecolor='white')
+plt.show()
+print("Saved to superpatterns.png")
+
+<Figure size 1800x1200 with 15 Axes>
+Saved to superpatterns.png
+
+
+CELL 10
+Add E/I coloring
+CELL 11
+# Define all 13 connected superpatterns as directed edge lists
+superpatterns = {
+    'A': [(0,1)],
+    'B': [(0,1), (1,2)],
+    'C': [(0,1), (0,2)],
+    'D': [(0,1), (1,2), (2,1)],
+    'E': [(0,1), (0,2), (1,2)],
+    'F': [(0,1), (1,0), (0,2)],
+    'G': [(0,1), (1,2), (2,0)],
+    'H': [(0,1), (0,2), (1,2), (2,1)],
+    'I': [(0,1), (1,0), (1,2), (2,1)],
+    'J': [(0,1), (1,0), (0,2), (2,0)],
+    'K': [(0,1), (1,0), (0,2), (1,2)],
+    'L': [(0,1), (1,0), (1,2), (2,1), (0,2)],
+    'M': [(0,1), (1,0), (0,2), (2,0), (1,2), (2,1)]
+}
+
+descriptions = {
+    'A': 'Simple\nRegulation',
+    'B': 'Three-Node\nChain',
+    'C': 'Single Input\nModule',
+    'D': 'Single Downlink\nto Mutual Dyad',
+    'E': 'Feedforward\nLoop',
+    'F': 'Single Uplinked\nMutual Dyad',
+    'G': 'Feedback\nLoop',
+    'H': 'Double Downlink\nto Mutual Dyad',
+    'I': 'Chain of Two\nMutual Dyads',
+    'J': 'Single Point\nFF and FB',
+    'K': 'Double Uplinked\nMutual Dyad',
+    'L': 'Feedback with\nTwo Mutual Dyads',
+    'M': 'Fully Connected\nTriad'
+}
+
+# Fixed node positions
+node_positions = {
+    0: (0.5, 1.0),   # top
+    1: (0.0, 0.0),   # bottom left
+    2: (1.0, 0.0)    # bottom right
+}
+
+# E/I color scheme
+EI_COLORS = {
+    'E': '#E8A838',   # gold/amber for excitatory
+    'I': '#6B9DC2',   # steel blue for inhibitory
+}
+
+# For the base visualization show one representative E/I combo per superpattern
+# Using all-excitatory as the default topology display
+# We'll show mixed E/I in the weighted version
+representative_ei = {
+    'A': ['E', 'E', 'I'],
+    'B': ['E', 'I', 'E'],
+    'C': ['E', 'E', 'I'],
+    'D': ['E', 'E', 'I'],
+    'E': ['E', 'E', 'I'],
+    'F': ['E', 'E', 'I'],
+    'G': ['E', 'E', 'I'],
+    'H': ['E', 'E', 'I'],
+    'I': ['E', 'I', 'E'],
+    'J': ['E', 'E', 'I'],
+    'K': ['E', 'E', 'I'],
+    'L': ['E', 'I', 'E'],
+    'M': ['E', 'I', 'E'],
+}
+
+fig, axes = plt.subplots(3, 5, figsize=(20, 13))
+axes = axes.flatten()
+
+bg_color = '#F8F9FA'
+
+for idx, (label, edges) in enumerate(superpatterns.items()):
+    ax = axes[idx]
+    ax.set_facecolor(bg_color)
+
+    G = nx.DiGraph()
+    G.add_nodes_from([0, 1, 2])
+    G.add_edges_from(edges)
+
+    ei = representative_ei[label]
+    node_colors = [EI_COLORS[e] for e in ei]
+    node_labels = {i: f'{i+1}\n({ei[i]})' for i in range(3)}
+
+    # Separate mutual from unidirectional edges
+    mutual_edges = [(u,v) for (u,v) in edges if (v,u) in edges]
+    uni_edges    = [(u,v) for (u,v) in edges if (v,u) not in edges]
+
+    # Determine edge colors based on source node E/I
+    def get_edge_colors(edgelist, ei, mutual=False):
+        colors = []
+        for (u,v) in edgelist:
+            if ei[u] == 'E':
+                colors.append('#2ECC71')  # green for excitatory source
+            else:
+                colors.append('#E74C3C')  # red for inhibitory source
+        return colors
+
+    uni_colors    = get_edge_colors(uni_edges, ei)
+    mutual_colors = get_edge_colors(mutual_edges, ei)
+
+    # Draw nodes
+    nx.draw_networkx_nodes(G, node_positions, ax=ax,
+                           node_color=node_colors,
+                           node_size=900,
+                           alpha=0.95,
+                           edgecolors='white',
+                           linewidths=2)
+
+    # Draw unidirectional edges
+    if uni_edges:
+        for edge, color in zip(uni_edges, uni_colors):
+            nx.draw_networkx_edges(G, node_positions, ax=ax,
+                                   edgelist=[edge],
+                                   edge_color=color,
+                                   arrows=True,
+                                   arrowsize=22,
+                                   arrowstyle='-|>',
+                                   width=2.5,
+                                   connectionstyle='arc3,rad=0.1',
+                                   min_source_margin=22,
+                                   min_target_margin=22)
+
+    # Draw mutual edges with more curve
+    if mutual_edges:
+        for edge, color in zip(mutual_edges, mutual_colors):
+            nx.draw_networkx_edges(G, node_positions, ax=ax,
+                                   edgelist=[edge],
+                                   edge_color=color,
+                                   arrows=True,
+                                   arrowsize=22,
+                                   arrowstyle='-|>',
+                                   width=2.5,
+                                   connectionstyle='arc3,rad=0.3',
+                                   min_source_margin=22,
+                                   min_target_margin=22)
+
+    # Node labels
+    nx.draw_networkx_labels(G, node_positions, ax=ax,
+                            labels=node_labels,
+                            font_color='white',
+                            font_size=9,
+                            font_weight='bold')
+
+    ax.set_title(f'Superpattern {label}\n{descriptions[label]}',
+                 fontsize=10, fontweight='bold', pad=8)
+    ax.set_xlim(-0.35, 1.35)
+    ax.set_ylim(-0.5, 1.45)
+    ax.axis('off')
+
+# Hide unused subplots
+for idx in range(13, len(axes)):
+    axes[idx].set_visible(False)
+
+# Legend
+legend_elements = [
+    mpatches.Patch(color=EI_COLORS['E'],  label='Excitatory node'),
+    mpatches.Patch(color=EI_COLORS['I'],  label='Inhibitory node'),
+    mpatches.Patch(color='#2ECC71',        label='Excitatory connection'),
+    mpatches.Patch(color='#E74C3C',        label='Inhibitory connection'),
+]
+
+# Place legend in the empty subplot slots
+axes[13].axis('off')
+axes[14].axis('off')
+fig.legend(handles=legend_elements,
+           loc='lower right',
+           bbox_to_anchor=(0.98, 0.02),
+           fontsize=11,
+           framealpha=0.95,
+           title='Node & Edge Types',
+           title_fontsize=11)
+
+fig.suptitle('13 Connected Superpatterns with E/I Identity\n'
+             'Nodes colored by neurotransmitter type | '
+             'Edges colored by source neuron type',
+             fontsize=13, fontweight='bold', y=1.01)
+
+plt.tight_layout()
+plt.savefig('superpatterns_EI.png', dpi=150, bbox_inches='tight',
+            facecolor='white')
+plt.show()
+print("Saved to superpatterns_EI.png")
+
+<Figure size 2000x1300 with 15 Axes>
+Saved to superpatterns_EI.png
+
+
+CELL 12
+Antimotifs
+
+
+CELL 13
+# ── Load your two datasets ──────────────────────────────────────────
+w_ij = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+netlist = pd.read_csv('matrices/wij_netlist.csv')
+
+print("w_ij shape:", w_ij.shape)
+print("\nw_ij index (first 5):", w_ij.index[:5].tolist())
+print("\nnetlist columns:", netlist.columns.tolist())
+print("\nnetlist head:")
+print(netlist.head(10))
+print("\nnetlist weight range:")
+print(f"  min: {netlist['weight'].min():.4f}")
+print(f"  max: {netlist['weight'].max():.4f}")
+print(f"  non-zero edges: {(netlist['weight'] != 0).sum()}")
+print(f"\nSample of non-zero edges:")
+print(netlist[netlist['weight'] != 0].head(10))
+CELL 14
+# ── Load data ──────────────────────────────────────────────────────
+netlist = pd.read_csv('matrices/wij_netlist.csv')
+w_ij    = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+
+nodes = list(w_ij.index)
+n     = len(nodes)
+
+# ── Build adjacency and weight lookups ────────────────────────────
+# Binary adjacency matrix
+adj = (w_ij != 0).astype(int).values
+
+# Weight matrix as numpy array
+W = w_ij.values
+
+# Node index lookup
+node_idx = {name: i for i, name in enumerate(nodes)}
+
+# ── Derive E/I sign vector from weight signs ──────────────────────
+# A node is excitatory if its outgoing weights are predominantly positive
+# Use the sign of the row sum as a proxy
+row_sums = w_ij.sum(axis=1)
+ei_sign  = np.where(row_sums >= 0, 1, -1)   # +1 = E, -1 = I
+ei_label = np.where(row_sums >= 0, 'E', 'I')
+
+ei_df = pd.DataFrame({
+    'neuron_type': nodes,
+    'ei_sign':     ei_sign,
+    'ei_label':    ei_label,
+    'row_sum':     row_sums.values
+})
+
+print("E/I breakdown from weight row sums:")
+print(ei_df['ei_label'].value_counts())
+print(f"\nSample:")
+print(ei_df.head(10))
+
+# ── Count triads by connectivity class ───────────────────────────
+total_triads     = n*(n-1)*(n-2)//6
+print(f"\n=== Triad Census ===")
+print(f"Total possible triads C(72,3): {total_triads:,}")
+
+fully_disconnected = 0
+at_least_one_edge  = 0
+
+for i, j, k in combinations(range(n), 3):
+    has_edge = (adj[i,j] or adj[j,i] or
+                adj[i,k] or adj[k,i] or
+                adj[j,k] or adj[k,j])
+    if has_edge:
+        at_least_one_edge += 1
+    else:
+        fully_disconnected += 1
+
+print(f"Triads with ≥1 edge:      {at_least_one_edge:,}  ({100*at_least_one_edge/total_triads:.1f}%)")
+print(f"Fully disconnected triads: {fully_disconnected:,}  ({100*fully_disconnected/total_triads:.1f}%)")
+
+# ── Weight statistics ─────────────────────────────────────────────
+print(f"\n=== Weight Statistics ===")
+print(f"Total edges:              {len(netlist):,}")
+print(f"Positive (excitatory):    {(netlist['weight'] > 0).sum():,}")
+print(f"Negative (inhibitory):    {(netlist['weight'] < 0).sum():,}")
+print(f"Weight min:               {netlist['weight'].min():,.2f}")
+print(f"Weight max:               {netlist['weight'].max():,.2f}")
+print(f"Weight mean:              {netlist['weight'].mean():,.2f}")
+print(f"Weight median:            {netlist['weight'].median():,.2f}")
+CELL 15
+# Let's check what the actual balance looks like
+print("Edge sign breakdown:")
+print(f"  Positive edges: 523  (excitatory source neurons)")
+print(f"  Negative edges: 628  (inhibitory source neurons)")
+
+# This reflects neuron TYPE diversity, not neuron COUNT
+# The 628 inhibitory edges come from the many GABAergic interneuron types
+# but each represents a relatively small population
+
+# To verify - how many excitatory vs inhibitory node types do we have?
+print("\nRow sum sign as E/I proxy:")
+print(ei_df['ei_label'].value_counts())
+CELL 16
+Using the Izhikevich File...
+CELL 17
+# ── 1. Load all three files ────────────────────────────────────────
+netlist = pd.read_csv('matrices/wij_netlist.csv')
+w_ij    = pd.read_csv('matrices/w_ij_gaa.csv', index_col=0)
+izh     = pd.read_csv('matrices/izhikevich_72_v3.csv')
+
+nodes   = list(w_ij.index)
+n       = len(nodes)
+node_idx = {name: i for i, name in enumerate(nodes)}
+
+# ── 2. Normalize E/I labels to uppercase ──────────────────────────
+izh['E/I'] = izh['E/I'].str.upper().str.strip()
+izh_indexed = izh.set_index('Neuron Type')
+
+# ── 3. Build E/I vectors aligned to w_ij node order ───────────────
+ei_map  = {}
+missing = []
+for node in nodes:
+    if node in izh_indexed.index:
+        ei_map[node] = izh_indexed.loc[node, 'E/I']
+    else:
+        missing.append(node)
+
+ei_label = pd.Series(ei_map).reindex(nodes)
+ei_sign  = ei_label.map({'E': 1, 'I': -1})
+
+# ── 4. Verify ─────────────────────────────────────────────────────
+print("Ground truth E/I breakdown:")
+print(ei_label.value_counts())
+
+print(f"\nMissing E/I assignments: {ei_sign.isna().sum()}")
+if missing:
+    print(f"Unmatched nodes: {missing}")
+
+print("\nSanity check on known types:")
+check_nodes = ['DG Granule', 'CA3 Pyramidal', 'CA1 Pyramidal',
+               'DG Basket', 'CA1 Axo Axonic']
+for node in check_nodes:
+    if node in ei_label.index:
+        print(f"  {node}: {ei_label[node]}")
+
+# ── 5. Build weight matrix and adjacency ──────────────────────────
+W   = w_ij.values                        # (72x72) raw weights
+adj = (w_ij != 0).astype(int).values     # (72x72) binary adjacency
+CELL 18
+Let's look for the missing node...
+CELL 19
+# ── Find the missing node in Izhikevich file ──────────────────────
+missing_node = 'MEC LV Multipolar Pyramidal'
+
+# Search for partial matches
+print("Searching for close matches in Izhikevich file:")
+matches = [name for name in izh['Neuron Type'] 
+           if 'MEC' in name and 'LV' in name]
+print(matches)
+
+# Also try broader search
+print("\nAll MEC LV entries:")
+print(izh[izh['Neuron Type'].str.contains('MEC LV', na=False)]['Neuron Type'].tolist())
+CELL 20
+`MEC LV Multipolar Pyramidal` isn't in the Izhikevich file at all — it's a node in `w_ij_gaa.csv` that has no matching entry.
+
+Possible actions:
+Option 1: Infer from cell type name
+"Multipolar Pyramidal" suggests an excitatory principal cell — the name pattern matches other EC excitatory types in your dataset.
+Option 2: Infer from row sum
+Its row sum was positive (9.33e+05), also suggesting excitatory.
+CELL 21
+# ── Check Izhikevich file node count ──────────────────────────────
+print(f"Izhikevich file rows:     {len(izh)}")
+print(f"w_ij nodes:               {len(nodes)}")
+print(f"Difference:               {len(nodes) - len(izh)}")
+
+# Find which nodes are in w_ij but NOT in izhikevich
+izh_nodes = set(izh['Neuron Type'].str.strip())
+wij_nodes = set(nodes)
+
+in_wij_not_izh = wij_nodes - izh_nodes
+in_izh_not_wij = izh_nodes - wij_nodes
+
+print(f"\nIn w_ij but missing from Izhikevich: {len(in_wij_not_izh)}")
+for n in sorted(in_wij_not_izh):
+    print(f"  - {n}")
+
+print(f"\nIn Izhikevich but missing from w_ij: {len(in_izh_not_wij)}")
+for n in sorted(in_izh_not_wij):
+    print(f"  - {n}")
+CELL 22
+# ── Patch MEC LV Multipolar Pyramidal ─────────────────────────────
+# Inferred as excitatory based on:
+# 1. 'Pyramidal' in name → principal cell → excitatory
+# 2. Positive row sum (9.33e+05)
+# 3. Consistent with other EC LV pyramidal types in dataset
+
+missing_node = 'MEC LV Multipolar Pyramidal'
+ei_label[missing_node] = 'E'
+ei_sign[missing_node]  = 1
+
+# ── Final verification ─────────────────────────────────────────────
+print("Final E/I breakdown:")
+print(ei_label.value_counts())
+print(f"\nMissing assignments remaining: {ei_sign.isna().sum()}")
+
+# Document the manual assignment for reproducibility
+print("\nNOTE: MEC LV Multipolar Pyramidal not found in izhikevich_72_v3.csv")
+print("      Assigned E based on pyramidal morphology and positive row sum")
+CELL 23
+# ── Check what's in Izhikevich but not w_ij and vice versa ────────
+print("In Izhikevich but NOT in w_ij:")
+print(f"  - MEC LIII Multipolar Principal")
+
+print("\nIn w_ij but NOT in Izhikevich:")
+print(f"  - MEC LV Multipolar Pyramidal")
+
+# Cross-reference against Rees Table 1
+rees_table1 = {
+    'MEC LIII Multipolar Principal': '#99',
+    'MEC LV Multipolar Pyramidal':   '#109',
+}
+
+print("\nBoth exist as distinct types in Rees et al. Table 1:")
+for name, num in rees_table1.items():
+    print(f"  {num}: {name}")
+
+print("\nConclusion:")
+print("  w_ij_gaa.csv includes #109 but not #99")
+print("  izhikevich_72_v3.csv includes #99 but not #109")
+print("  These are NOT the same neuron type")
+print("  One file is missing a node the other has")
+CELL 24
+
+CELL 25

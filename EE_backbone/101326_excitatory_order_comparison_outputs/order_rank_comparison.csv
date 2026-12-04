@@ -1,0 +1,33 @@
+node,full_wij_max_global_position,full_wij_max_rank,full_wij_min_global_position,full_wij_min_rank,full_mij_max_global_position,full_mij_max_rank,full_mij_min_global_position,full_mij_min_rank,wij_EE_max_rank,wij_EE_min_rank,mij_EE_max_rank,mij_EE_min_rank
+CA1 Pyramidal,3,2,76,24,5,3,72,20,9.0,20.0,10,10
+CA1 Radiatum Giant,13,8,39,6,64,27,51,10,8.0,21.0,9,9
+CA2 Pyramidal,27,16,79,27,32,10,78,26,,,8,8
+CA3 Granule,80,31,10,2,83,32,11,2,17.0,12.0,32,32
+CA3 Pyramidal,10,7,85,32,3,2,80,28,5.0,24.0,6,6
+CA3c Pyramidal,14,9,81,29,13,5,75,23,6.0,23.0,7,7
+DG Granule,6,5,83,31,23,6,85,32,16.0,13.0,29,29
+DG Hilar Ectopic Granule,50,27,5,1,79,30,7,1,,,31,31
+DG Mossy,7,6,69,17,38,13,68,16,28.0,1.0,30,30
+DG Semilunar Granule,23,14,71,19,34,11,70,18,15.0,14.0,28,28
+EC LI II Multipolar Pyramidal,21,12,82,30,26,7,84,31,2.0,27.0,2,2
+EC LI II Pyramidal Fan,20,11,73,21,30,9,81,29,1.0,28.0,1,1
+EC LII III Pyramidal Tripolar,22,13,75,23,40,14,77,25,3.0,26.0,3,3
+EC LIII Pyramidal,41,24,68,16,49,23,73,21,7.0,22.0,25,25
+EC LIII Pyramidal Stellate,1,1,77,25,28,8,83,30,,,5,5
+EC LIII Stellate,72,30,33,4,66,28,41,7,26.0,3.0,24,24
+EC LIII V Bipolar Pyramidal,38,21,72,20,46,20,69,17,13.0,16.0,12,12
+EC LIV VI Deep Multipolar Principal,34,17,74,22,44,18,76,24,11.0,18.0,11,11
+EC LV Deep Pyramidal,4,3,60,13,82,31,39,6,21.0,8.0,15,15
+LEC LIII Complex Pyramidal,40,23,61,14,48,22,50,9,12.0,17.0,14,14
+LEC LIII Multipolar Principal,39,22,58,12,47,21,46,8,23.0,6.0,23,23
+LEC LVI Multipolar Pyramidal,35,18,47,7,45,19,28,4,22.0,7.0,22,22
+MEC LII III Pyramidal Multiform,36,19,70,18,42,16,67,15,10.0,19.0,13,13
+MEC LII Oblique Pyramidal,56,28,34,5,68,29,35,5,20.0,9.0,21,21
+MEC LII Stellate,26,15,80,28,1,1,74,22,4.0,25.0,4,4
+MEC LIII Bipolar Complex Pyramidal,43,25,54,10,57,24,60,13,18.0,11.0,19,19
+MEC LIII Complex Pyramidal,44,26,63,15,41,15,71,19,19.0,10.0,20,20
+MEC LV Multipolar Pyramidal,37,20,50,8,59,26,52,11,25.0,4.0,18,18
+MEC LV Pyramidal,5,4,78,26,36,12,79,27,14.0,15.0,16,16
+MEC LV Superficial Pyramidal,57,29,52,9,58,25,58,12,24.0,5.0,17,17
+MEC LV VI Pyramidal Polymorphic,83,32,29,3,43,17,18,3,27.0,2.0,27,27
+SUB CA1 Projecting Pyramidal,17,10,56,11,8,4,63,14,,,26,26

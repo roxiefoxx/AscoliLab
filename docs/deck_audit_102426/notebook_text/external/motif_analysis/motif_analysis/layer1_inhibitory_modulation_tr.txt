@@ -1,0 +1,1006 @@
+CELL 1
+# Layer 1 — Inhibitory Modulation of the Trimer-Based Excitatory Scaffold
+
+**Premise (from Ascoli's layered framework):**  
+Layer 0 identified 554 all-excitatory trimers forming regionally-isolated recurrent modules,  
+dominated by EC/MEC with CA3 and CA1 as rare but high-weight clusters.  
+
+Layer 1 asks: *how does inhibition reshape this picture?*  
+Inhibitory neurons are not passive — they are activated by excitatory drive and then  
+gate the excitatory scaffold multiplicatively.
+
+---
+
+## The Magnitude Problem — and Why It Doesn't Invalidate Inhibition
+
+From Layer 0 analysis:
+- Excitatory weights to excitatory targets: median ~21,000, max ~3×10⁶  
+- Inhibitory weights to excitatory targets: median ~-312, min ~-31,000  
+- Raw inhibitory input = **1–8% of total input** per excitatory neuron type
+
+Does this mean inhibition is negligible? **No**, for three reasons:
+
+1. **Amplification through inhibitory neuron activation:**  
+   Inhibitory neurons receive large excitatory inputs (median E→I weight ~69,000, much larger  
+   than E→E median ~21,000). They are strongly driven. Their output, even if small per synapse,  
+   is delivered at high activation. The product `activation × w_inh` is the relevant quantity.
+
+2. **Convergence and targeting:**  
+   A single basket cell contacts hundreds of pyramidal soma. A small per-synapse weight  
+   multiplied by a high-activation inhibitory neuron can suppress entire local populations.  
+   We model this via the **inhibitory suppression fraction** at each excitatory neuron.
+
+3. **Nonlinear gating, not linear subtraction:**  
+   1–8% raw magnitude difference can flip a neuron from above-threshold to below-threshold.  
+   We implement this as a **multiplicative gain modulation**, not additive weight subtraction.
+
+**Core equation:**
+```
+activation_inh(j) = max(0, Σ w_ej  for all e→j excitatory inputs)  [inhibitory neuron activation]
+inh_suppression(k) = Σ activation_inh(j) × |w_jk|  for all j→k inhibitory edges  [drive onto target]
+modulation_factor(k) = 1 - inh_suppression(k) / (exc_input(k) + inh_suppression(k))  [0=full suppress, 1=no effect]
+modulated_weight_score(trimer) = weight_score × min(modulation_factor per node in trimer)
+```
+
+---
+**Inputs (same directory as Layer 0):**
+- `022226_triad_enumeration.csv`
+- `022226_superpattern_counts_per_combination.csv`  
+- `022226_triad_spectral.csv`
+- `w_ij_gaa.csv`
+- `izhikevich_72_v3.csv`
+- `netlist_72_v7.csv`
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import matplotlib.pyplot as plt
+import matplotlib.gridspec as gridspec
+from collections import Counter, defaultdict
+import warnings
+warnings.filterwarnings('ignore')
+
+DATA_DIR   = 'matrices/'       
+INPUT_DIR = 'outputs/triads/' 
+OUTPUT_DIR = 'outputs/scaffolds/' 
+
+print('Libraries loaded.')
+Libraries loaded.
+
+
+CELL 3
+## 1. Load Data
+CELL 4
+triads   = pd.read_csv(INPUT_DIR + '022226_triad_enumeration.csv')
+superp   = pd.read_csv(INPUT_DIR + '022226_superpattern_counts_per_combination.csv')
+spectral = pd.read_csv(INPUT_DIR + '022226_triad_spectral.csv')
+netlist  = pd.read_csv(DATA_DIR  + 'netlist_72_v7.csv')
+netlist.columns = [c.strip() for c in netlist.columns]
+
+w_ij = pd.read_csv(DATA_DIR + 'w_ij_gaa.csv', index_col=0)
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+
+izh = pd.read_csv(DATA_DIR + 'izhikevich_72_v3.csv')
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+izh['E/I']         = izh['E/I'].str.upper().str.strip()
+ei_map  = izh.set_index('Neuron Type')['E/I'].to_dict()
+pop_map = izh.set_index('Neuron Type')['Population Size'].to_dict()
+
+e_neurons = [n for n, t in ei_map.items() if t == 'E' and n in w_ij.index]
+i_neurons = [n for n, t in ei_map.items() if t == 'I' and n in w_ij.index]
+
+print(f'Excitatory neuron types : {len(e_neurons)}')
+print(f'Inhibitory neuron types : {len(i_neurons)}')
+print(f'Weight matrix shape     : {w_ij.shape}')
+print(f'Netlist rows            : {len(netlist)}')
+Excitatory neuron types : 27
+Inhibitory neuron types : 44
+Weight matrix shape     : (72, 72)
+Netlist rows            : 1128
+
+
+CELL 5
+## 2. Reproduce Layer 0 All-Excitatory Trimers
+
+Re-filter and annotate the 554 all-excitatory trimers from Layer 0 as the scaffold baseline.
+CELL 6
+# Reconstruct Layer 0 all-excitatory trimer set
+all_exc = triads[
+    (triads['ei_1'] == 'E') & (triads['ei_2'] == 'E') & (triads['ei_3'] == 'E') &
+    (triads['w_12'] >= 0) & (triads['w_21'] >= 0) & (triads['w_13'] >= 0) &
+    (triads['w_31'] >= 0) & (triads['w_23'] >= 0) & (triads['w_32'] >= 0)
+].copy().reset_index(drop=True)
+
+superp_merge = superp[['node1','node2','node3','superpattern','weight_score']].copy()
+all_exc = all_exc.merge(superp_merge, on=['node1','node2','node3'], how='left')
+all_exc = all_exc.merge(
+    spectral[['node1','node2','node3','spectral_radius',
+               'has_complex_eig','dominant_neuron','hub_asymmetry']],
+    on=['node1','node2','node3'], how='left'
+)
+all_exc['trimer_id'] = all_exc.index
+all_exc['node_set']  = all_exc.apply(
+    lambda r: frozenset([r['node1'], r['node2'], r['node3']]), axis=1
+)
+
+print(f'Layer 0 all-excitatory trimers : {len(all_exc)}')
+print(f'Layer 0 superpatterns          : {all_exc["superpattern"].value_counts().to_dict()}')
+Layer 0 all-excitatory trimers : 554
+Layer 0 superpatterns          : {'M': 206, 'L': 176, 'K': 81, 'H': 48, 'E': 34, 'J*': 9}
+
+
+CELL 7
+## 3. Compute Inhibitory Neuron Activation Levels
+
+Each inhibitory neuron $j$ has an activation level equal to the total excitatory drive it receives.
+This is the key amplification step: inhibitory neurons are strongly excited before they inhibit.
+
+$$\text{activation}(j) = \max\left(0, \sum_{e \to j} w_{ej}\right) \quad \forall j \in \text{inhibitory}$$
+CELL 8
+# For each inhibitory neuron, sum all excitatory inputs it receives
+inh_activation = {}
+for j in i_neurons:
+    if j not in w_ij.columns:
+        inh_activation[j] = 0.0
+        continue
+    # w_ij: rows=pre, cols=post → column j = inputs TO j
+    col = w_ij[j]
+    exc_inputs = col[[n for n in e_neurons if n in col.index]]
+    total_exc = exc_inputs[exc_inputs > 0].sum()
+    inh_activation[j] = max(0.0, total_exc)
+
+act_series = pd.Series(inh_activation).sort_values(ascending=False)
+
+print('--- Inhibitory neuron activation levels (total excitatory drive received) ---')
+print(f'Max  : {act_series.max():.3e}')
+print(f'Median: {act_series.median():.3e}')
+print(f'Min  : {act_series.min():.3e}')
+print()
+print('Top 10 most-driven inhibitory neurons:')
+for neuron, act in act_series.head(10).items():
+    region = neuron.split()[0]
+    print(f'  {neuron:<40} activation={act:.3e}  [{region}]')
+--- Inhibitory neuron activation levels (total excitatory drive received) ---
+Max  : 3.591e+06
+Median: 9.765e+05
+Min  : 6.420e+04
+
+Top 10 most-driven inhibitory neurons:
+  CA1 OR LM                                activation=3.591e+06  [CA1]
+  CA1 Perforant Path Associated QuadD      activation=3.573e+06  [CA1]
+  CA1 Basket CCK+                          activation=3.194e+06  [CA1]
+  CA1 Recurrent O LM                       activation=2.531e+06  [CA1]
+  CA1 Basket                               activation=2.456e+06  [CA1]
+  CA1 Trilaminar                           activation=2.441e+06  [CA1]
+  CA1 Axo Axonic                           activation=2.415e+06  [CA1]
+  CA2 Basket                               activation=2.286e+06  [CA2]
+  CA1 R Receiving Apical Targeting         activation=2.236e+06  [CA1]
+  CA1 Oriens Alveus                        activation=2.024e+06  [CA1]
+
+
+CELL 9
+## 4. Compute Inhibitory Suppression per Excitatory Neuron
+
+For each excitatory target neuron $k$, the **effective inhibitory suppression** it receives is:
+
+$$\text{inh\_suppression}(k) = \sum_{j \in \text{inhibitory}} \text{activation}(j) \cdot |w_{jk}|$$
+
+The **modulation factor** compresses this onto [0, 1] as a fraction of total drive:
+
+$$\text{mod\_factor}(k) = 1 - \frac{\text{inh\_suppression}(k)}{\text{exc\_input}(k) + \text{inh\_suppression}(k)}$$
+
+This is the **key design choice**: we compare activated inhibitory output against raw excitatory input, not against raw inhibitory weight magnitudes. This preserves the functional effect of inhibition even when raw weights are small.
+CELL 10
+mod_factor = {}    # modulation factor per excitatory neuron
+exc_input_by_neuron = {}
+inh_suppression_by_neuron = {}
+
+for k in e_neurons:
+    if k not in w_ij.columns:
+        mod_factor[k] = 1.0
+        continue
+
+    col = w_ij[k]  # all inputs to neuron k
+
+    # Total raw excitatory input
+    exc_in = col[[n for n in e_neurons if n in col.index]]
+    exc_sum = exc_in[exc_in > 0].sum()
+
+    # Activated inhibitory suppression:
+    # activation(j) × |w_jk| for each inhibitory neuron j that projects to k
+    inh_sup = 0.0
+    for j in i_neurons:
+        if j not in col.index:
+            continue
+        w_jk = col[j]  # inhibitory weight arriving at k from j
+        if w_jk < 0:
+            inh_sup += inh_activation[j] * abs(w_jk)
+
+    total_drive = exc_sum + inh_sup
+    mf = 1.0 - (inh_sup / total_drive) if total_drive > 0 else 1.0
+    mf = max(0.0, min(1.0, mf))  # clamp to [0, 1]
+
+    mod_factor[k]                  = mf
+    exc_input_by_neuron[k]         = exc_sum
+    inh_suppression_by_neuron[k]   = inh_sup
+
+mod_df = pd.DataFrame({
+    'neuron'         : list(mod_factor.keys()),
+    'mod_factor'     : list(mod_factor.values()),
+    'exc_input'      : [exc_input_by_neuron.get(n, 0) for n in mod_factor],
+    'inh_suppression': [inh_suppression_by_neuron.get(n, 0) for n in mod_factor],
+}).sort_values('mod_factor')
+
+print('--- Modulation factors per excitatory neuron ---')
+print(f'Neurons with strong inhibitory suppression (mod_factor < 0.5): '
+      f'{(mod_df["mod_factor"] < 0.5).sum()}')
+print(f'Neurons with moderate suppression (0.5–0.9): '
+      f'{((mod_df["mod_factor"] >= 0.5) & (mod_df["mod_factor"] < 0.9)).sum()}')
+print(f'Neurons with weak suppression (> 0.9): '
+      f'{(mod_df["mod_factor"] >= 0.9).sum()}')
+print()
+print('Most inhibited excitatory neurons (lowest mod_factor):')
+for _, row in mod_df.head(10).iterrows():
+    region = row['neuron'].split()[0]
+    print(f"  {row['neuron']:<40} mod={row['mod_factor']:.4f}  "
+          f"exc={row['exc_input']:.2e}  inh_act={row['inh_suppression']:.2e}  [{region}]")
+print()
+print('Least inhibited excitatory neurons (highest mod_factor):')
+for _, row in mod_df.tail(10).iterrows():
+    region = row['neuron'].split()[0]
+    print(f"  {row['neuron']:<40} mod={row['mod_factor']:.4f}  [{region}]")
+--- Modulation factors per excitatory neuron ---
+Neurons with strong inhibitory suppression (mod_factor < 0.5): 22
+Neurons with moderate suppression (0.5–0.9): 0
+Neurons with weak suppression (> 0.9): 5
+
+Most inhibited excitatory neurons (lowest mod_factor):
+  DG Granule                               mod=0.0000  exc=5.61e+05  inh_act=4.49e+10  [DG]
+  CA1 Radiatum Giant                       mod=0.0000  exc=2.53e+06  inh_act=1.14e+11  [CA1]
+  CA3 Pyramidal                            mod=0.0000  exc=5.95e+05  inh_act=2.56e+10  [CA3]
+  DG Semilunar Granule                     mod=0.0000  exc=4.10e+05  inh_act=1.75e+10  [DG]
+  CA3c Pyramidal                           mod=0.0000  exc=5.50e+05  inh_act=2.05e+10  [CA3c]
+  CA1 Pyramidal                            mod=0.0001  exc=3.62e+06  inh_act=4.87e+10  [CA1]
+  DG Mossy                                 mod=0.0001  exc=1.82e+06  inh_act=1.80e+10  [DG]
+  MEC LII Stellate                         mod=0.0003  exc=3.51e+05  inh_act=1.27e+09  [MEC]
+  MEC LII Oblique Pyramidal                mod=0.0003  exc=2.38e+05  inh_act=7.54e+08  [MEC]
+  MEC LIII Complex Pyramidal               mod=0.0003  exc=3.40e+05  inh_act=1.07e+09  [MEC]
+
+Least inhibited excitatory neurons (highest mod_factor):
+  EC LIII Stellate                         mod=0.0011  [EC]
+  EC LIII Pyramidal                        mod=0.0019  [EC]
+  EC LV Deep Pyramidal                     mod=0.0020  [EC]
+  EC LII III Pyramidal Tripolar            mod=0.0025  [EC]
+  EC LIII V Bipolar Pyramidal              mod=0.0031  [EC]
+  LEC LIII Multipolar Principal            mod=1.0000  [LEC]
+  LEC LIII Complex Pyramidal               mod=1.0000  [LEC]
+  EC LIV VI Deep Multipolar Principal      mod=1.0000  [EC]
+  LEC LVI Multipolar Pyramidal             mod=1.0000  [LEC]
+  MEC LV VI Pyramidal Polymorphic          mod=1.0000  [MEC]
+
+
+CELL 11
+## 5. Why Small Inhibitory Weights Still Matter: A Diagnostic
+
+This section quantifies the *amplification mechanism* — why the 1–8% raw magnitude
+of inhibitory input translates into a meaningful modulation factor.
+CELL 12
+print('=== The Inhibitory Amplification Mechanism ===')
+print()
+print('Step 1: Raw inhibitory weight vs excitatory weight')
+e_weights_all = []
+i_weights_all = []
+for k in e_neurons:
+    if k not in w_ij.columns: continue
+    col = w_ij[k]
+    for e in e_neurons:
+        if e in col.index and col[e] > 0:
+            e_weights_all.append(col[e])
+    for j in i_neurons:
+        if j in col.index and col[j] < 0:
+            i_weights_all.append(abs(col[j]))
+
+print(f'  Median E→E weight  : {np.median(e_weights_all):.1f}')
+print(f'  Median I→E weight  : {np.median(i_weights_all):.1f}')
+print(f'  Raw I/E ratio      : {np.median(i_weights_all)/np.median(e_weights_all):.4f}  (< 2%)')
+print()
+
+print('Step 2: Excitatory drive received BY inhibitory neurons')
+e_to_i_weights = []
+for j in i_neurons:
+    if j not in w_ij.columns: continue
+    col = w_ij[j]
+    for e in e_neurons:
+        if e in col.index and col[e] > 0:
+            e_to_i_weights.append(col[e])
+print(f'  Median E→I weight  : {np.median(e_to_i_weights):.1f}')
+print(f'  vs E→E median      : {np.median(e_weights_all):.1f}')
+print(f'  → Inhibitory neurons receive {np.median(e_to_i_weights)/np.median(e_weights_all):.1f}× '
+      f'more excitatory drive than excitatory targets')
+print()
+
+print('Step 3: Activated inhibitory suppression vs raw weight comparison')
+for k in list(e_neurons)[:5]:
+    raw_inh = 0.0
+    act_inh = 0.0
+    if k not in w_ij.columns: continue
+    col = w_ij[k]
+    for j in i_neurons:
+        if j in col.index and col[j] < 0:
+            raw_inh += abs(col[j])
+            act_inh += inh_activation[j] * abs(col[j])
+    exc = exc_input_by_neuron.get(k, 1)
+    print(f'  {k:<40}'
+          f'  raw_inh/exc={raw_inh/exc:.4f}  '
+          f'activated_inh/exc={act_inh/exc:.4f}  '
+          f'amplification={act_inh/(raw_inh+1e-9):.0f}×')
+=== The Inhibitory Amplification Mechanism ===
+
+Step 1: Raw inhibitory weight vs excitatory weight
+  Median E→E weight  : 11291.0
+  Median I→E weight  : 485.4
+  Raw I/E ratio      : 0.0430  (< 2%)
+
+Step 2: Excitatory drive received BY inhibitory neurons
+  Median E→I weight  : 68943.0
+  vs E→E median      : 11291.0
+  → Inhibitory neurons receive 6.1× more excitatory drive than excitatory targets
+
+Step 3: Activated inhibitory suppression vs raw weight comparison
+  CA1 Pyramidal                             raw_inh/exc=0.0079  activated_inh/exc=13475.7120  amplification=1699212×
+  CA1 Radiatum Giant                        raw_inh/exc=0.0273  activated_inh/exc=45219.2649  amplification=1654027×
+  CA3 Granule                               raw_inh/exc=0.0115  activated_inh/exc=2244.9317  amplification=196026×
+  CA3 Pyramidal                             raw_inh/exc=0.0646  activated_inh/exc=43088.0366  amplification=666917×
+  CA3c Pyramidal                            raw_inh/exc=0.0514  activated_inh/exc=37361.0140  amplification=727485×
+
+
+CELL 13
+## 6. Apply Layer 1 Modulation to All-Excitatory Trimers
+
+The modulation factor for each trimer is the **geometric mean** of the modulation factors
+of its three constituent neurons. Geometric mean is used because:
+- It reflects multiplicative gating (not additive)
+- A single strongly-suppressed node drags the trimer down appropriately
+- It's bounded between 0 and 1 by construction
+CELL 14
+def trimer_mod_factor(row, mod_factor_dict):
+    """Geometric mean of modulation factors for the three nodes."""
+    mf1 = mod_factor_dict.get(row['node1'], 1.0)
+    mf2 = mod_factor_dict.get(row['node2'], 1.0)
+    mf3 = mod_factor_dict.get(row['node3'], 1.0)
+    return (mf1 * mf2 * mf3) ** (1/3)
+
+all_exc['mod_factor']          = all_exc.apply(trimer_mod_factor, axis=1,
+                                                mod_factor_dict=mod_factor)
+all_exc['node1_mod']           = all_exc['node1'].map(mod_factor)
+all_exc['node2_mod']           = all_exc['node2'].map(mod_factor)
+all_exc['node3_mod']           = all_exc['node3'].map(mod_factor)
+all_exc['weight_score_layer0'] = all_exc['weight_score']
+all_exc['weight_score_layer1'] = all_exc['weight_score'] * all_exc['mod_factor']
+
+# Suppression = 1 - mod_factor, as a percentage
+all_exc['suppression_pct'] = (1 - all_exc['mod_factor']) * 100
+
+print('--- Layer 1 modulation summary across 554 excitatory trimers ---')
+print(f"Modulation factor  — mean={all_exc['mod_factor'].mean():.4f}  "
+      f"median={all_exc['mod_factor'].median():.4f}  "
+      f"min={all_exc['mod_factor'].min():.4f}")
+print(f"Suppression (%)    — mean={all_exc['suppression_pct'].mean():.2f}%  "
+      f"max={all_exc['suppression_pct'].max():.2f}%")
+print()
+print(f"Weight score change:")
+print(f"  Layer 0 median : {all_exc['weight_score_layer0'].median():.4f}")
+print(f"  Layer 1 median : {all_exc['weight_score_layer1'].median():.4f}")
+pct_change = (all_exc['weight_score_layer1'] - all_exc['weight_score_layer0']) / \
+              (all_exc['weight_score_layer0'].abs() + 1e-12) * 100
+print(f"  Median % change : {pct_change.median():.2f}%")
+
+print()
+print('Most suppressed trimers (highest inhibitory modulation):')
+for _, row in all_exc.nlargest(8, 'suppression_pct').iterrows():
+    print(f"  [{row['superpattern']:>2}]  {row['node1']:<30} | {row['node2']:<30} | {row['node3']:<30}")
+    print(f"         mod={row['mod_factor']:.4f}  suppression={row['suppression_pct']:.2f}%  "
+          f"L0_score={row['weight_score_layer0']:.2e}  L1_score={row['weight_score_layer1']:.2e}")
+--- Layer 1 modulation summary across 554 excitatory trimers ---
+Modulation factor  — mean=0.0175  median=0.0009  min=0.0000
+Suppression (%)    — mean=98.25%  max=100.00%
+
+Weight score change:
+  Layer 0 median : 58.6169
+  Layer 1 median : 0.0571
+  Median % change : -99.91%
+
+Most suppressed trimers (highest inhibitory modulation):
+  [ E]  DG Granule                     | DG Semilunar Granule           | CA3 Pyramidal                 
+         mod=0.0000  suppression=100.00%  L0_score=5.68e+01  L1_score=1.08e-03
+  [ L]  DG Granule                     | CA3 Pyramidal                  | CA3c Pyramidal                
+         mod=0.0000  suppression=100.00%  L0_score=1.53e+02  L1_score=3.03e-03
+  [ L]  DG Granule                     | DG Semilunar Granule           | CA3c Pyramidal                
+         mod=0.0000  suppression=100.00%  L0_score=1.18e+02  L1_score=2.34e-03
+  [ K]  CA3 Pyramidal                  | CA3c Pyramidal                 | CA1 Radiatum Giant            
+         mod=0.0000  suppression=100.00%  L0_score=2.79e+02  L1_score=6.67e-03
+  [ L]  DG Semilunar Granule           | CA3 Pyramidal                  | CA3c Pyramidal                
+         mod=0.0000  suppression=100.00%  L0_score=1.20e+02  L1_score=2.92e-03
+  [ L]  DG Granule                     | DG Semilunar Granule           | DG Mossy                      
+         mod=0.0000  suppression=100.00%  L0_score=1.74e+02  L1_score=5.40e-03
+  [ L]  DG Granule                     | DG Mossy                       | CA3c Pyramidal                
+         mod=0.0000  suppression=100.00%  L0_score=1.98e+02  L1_score=6.41e-03
+  [ E]  CA3 Pyramidal                  | CA1 Pyramidal                  | CA1 Radiatum Giant            
+         mod=0.0000  suppression=100.00%  L0_score=1.59e+02  L1_score=5.34e-03
+
+
+CELL 15
+## 7. Rebuild the Trimer Graph with Layer 1 Weights
+CELL 16
+def build_trimer_graph(trimer_df, score_col):
+    """Build directed trimer graph using the specified score column as edge weight."""
+    TG = nx.DiGraph()
+
+    for _, row in trimer_df.iterrows():
+        tid = row['trimer_id']
+        TG.add_node(tid,
+            label           = f"{row['node1']} | {row['node2']} | {row['node3']}",
+            node1           = row['node1'],
+            node2           = row['node2'],
+            node3           = row['node3'],
+            superpattern    = row.get('superpattern', '?'),
+            weight_score    = row.get(score_col, 0),
+            mod_factor      = row.get('mod_factor', 1.0),
+            spectral_radius = row.get('spectral_radius', 0),
+            dominant_neuron = row.get('dominant_neuron', ''),
+        )
+
+    edge_count = 0
+    for i in range(len(trimer_df)):
+        for j in range(i + 1, len(trimer_df)):
+            ri = trimer_df.iloc[i]
+            rj = trimer_df.iloc[j]
+            shared = ri['node_set'] & rj['node_set']
+            if len(shared) == 2:
+                w_ij_val = abs(ri.get(score_col, 1))
+                w_ji_val = abs(rj.get(score_col, 1))
+                if w_ij_val > 0:
+                    TG.add_edge(ri['trimer_id'], rj['trimer_id'], weight=w_ij_val)
+                if w_ji_val > 0:
+                    TG.add_edge(rj['trimer_id'], ri['trimer_id'], weight=w_ji_val)
+                edge_count += 1
+
+    # Add log-cost for Dijkstra
+    for u, v, data in TG.edges(data=True):
+        data['log_cost'] = -np.log(data.get('weight', 1) + 1e-12)
+
+    return TG
+
+print('Building Layer 0 trimer graph...')
+TG0 = build_trimer_graph(all_exc, 'weight_score_layer0')
+print(f'  Nodes={TG0.number_of_nodes()}, Edges={TG0.number_of_edges()}')
+
+print('Building Layer 1 trimer graph...')
+TG1 = build_trimer_graph(all_exc, 'weight_score_layer1')
+print(f'  Nodes={TG1.number_of_nodes()}, Edges={TG1.number_of_edges()}')
+Building Layer 0 trimer graph...
+  Nodes=554, Edges=17524
+Building Layer 1 trimer graph...
+  Nodes=554, Edges=17524
+
+
+CELL 17
+## 8. PageRank Comparison: Layer 0 vs Layer 1
+CELL 18
+pr0 = pd.Series(nx.pagerank(TG0, weight='weight', alpha=0.85), name='pr_layer0')
+pr1 = pd.Series(nx.pagerank(TG1, weight='weight', alpha=0.85), name='pr_layer1')
+
+# Combine into comparison DataFrame
+cdf = all_exc[['trimer_id','node1','node2','node3','superpattern',
+               'mod_factor','suppression_pct',
+               'weight_score_layer0','weight_score_layer1',
+               'spectral_radius','dominant_neuron']].copy()
+
+cdf['pr_layer0'] = cdf['trimer_id'].map(pr0)
+cdf['pr_layer1'] = cdf['trimer_id'].map(pr1)
+cdf['pr_delta']  = cdf['pr_layer1'] - cdf['pr_layer0']
+cdf['pr_rank_L0'] = cdf['pr_layer0'].rank(ascending=False).astype(int)
+cdf['pr_rank_L1'] = cdf['pr_layer1'].rank(ascending=False).astype(int)
+cdf['rank_change'] = cdf['pr_rank_L0'] - cdf['pr_rank_L1']  # positive = moved up
+
+print('=== PageRank: Layer 0 vs Layer 1 ===')
+print(f"Rank correlation (Spearman): "
+      f"{cdf['pr_rank_L0'].corr(cdf['pr_rank_L1'], method='spearman'):.4f}")
+print(f"Trimers that moved UP   (rank improved by >10): {(cdf['rank_change'] > 10).sum()}")
+print(f"Trimers that moved DOWN (rank worsened by >10): {(cdf['rank_change'] < -10).sum()}")
+print(f"Trimers stable (|rank change| ≤ 10)          : {(cdf['rank_change'].abs() <= 10).sum()}")
+print()
+
+print('--- Top 10 trimers that ROSE most in Layer 1 (inhibition helped them) ---')
+for _, row in cdf.nlargest(10, 'rank_change').iterrows():
+    print(f"  [{row['superpattern']:>2}]  {row['node1']:<28} | {row['node2']:<28} | {row['node3']:<28}")
+    print(f"         mod={row['mod_factor']:.4f}  L0_rank={row['pr_rank_L0']}  "
+          f"L1_rank={row['pr_rank_L1']}  Δrank={row['rank_change']:+d}")
+
+print()
+print('--- Top 10 trimers that FELL most in Layer 1 (inhibition suppressed them) ---')
+for _, row in cdf.nsmallest(10, 'rank_change').iterrows():
+    print(f"  [{row['superpattern']:>2}]  {row['node1']:<28} | {row['node2']:<28} | {row['node3']:<28}")
+    print(f"         mod={row['mod_factor']:.4f}  L0_rank={row['pr_rank_L0']}  "
+          f"L1_rank={row['pr_rank_L1']}  Δrank={row['rank_change']:+d}")
+=== PageRank: Layer 0 vs Layer 1 ===
+Rank correlation (Spearman): 1.0000
+Trimers that moved UP   (rank improved by >10): 0
+Trimers that moved DOWN (rank worsened by >10): 0
+Trimers stable (|rank change| ≤ 10)          : 554
+
+--- Top 10 trimers that ROSE most in Layer 1 (inhibition helped them) ---
+  [ L]  DG Semilunar Granule         | DG Mossy                     | CA3c Pyramidal              
+         mod=0.0000  L0_rank=553  L1_rank=552  Δrank=+1
+  [ M]  EC LI II Multipolar Pyramidal | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal
+         mod=0.0010  L0_rank=226  L1_rank=225  Δrank=+1
+  [ M]  EC LI II Pyramidal Fan       | EC LII III Pyramidal Tripolar | MEC LIII Bipolar Complex Pyramidal
+         mod=0.0010  L0_rank=113  L1_rank=112  Δrank=+1
+  [ L]  EC LI II Pyramidal Fan       | EC LIII Pyramidal            | MEC LIII Complex Pyramidal  
+         mod=0.0007  L0_rank=196  L1_rank=195  Δrank=+1
+  [ K]  EC LI II Pyramidal Fan       | MEC LIII Complex Pyramidal   | EC LV Deep Pyramidal        
+         mod=0.0007  L0_rank=343  L1_rank=342  Δrank=+1
+  [ M]  EC LI II Pyramidal Fan       | MEC LIII Complex Pyramidal   | MEC LV Pyramidal            
+         mod=0.0004  L0_rank=168  L1_rank=167  Δrank=+1
+  [ L]  EC LI II Pyramidal Fan       | MEC LIII Bipolar Complex Pyramidal | EC LIII Stellate            
+         mod=0.0008  L0_rank=315  L1_rank=314  Δrank=+1
+  [ M]  MEC LII III Pyramidal Multiform | MEC LIII Complex Pyramidal   | EC LIII V Bipolar Pyramidal 
+         mod=0.0008  L0_rank=165  L1_rank=164  Δrank=+1
+  [ L]  MEC LII III Pyramidal Multiform | MEC LIII Complex Pyramidal   | EC LIV VI Deep Multipolar Principal
+         mod=0.0055  L0_rank=419  L1_rank=418  Δrank=+1
+  [ K]  MEC LII III Pyramidal Multiform | MEC LIII Complex Pyramidal   | EC LV Deep Pyramidal        
+         mod=0.0007  L0_rank=329  L1_rank=328  Δrank=+1
+
+--- Top 10 trimers that FELL most in Layer 1 (inhibition suppressed them) ---
+  [ K]  DG Granule                   | MEC LII Stellate             | EC LII III Pyramidal Tripolar
+         mod=0.0002  L0_rank=501  L1_rank=502  Δrank=-1
+  [ L]  EC LI II Multipolar Pyramidal | MEC LIII Complex Pyramidal   | EC LIII Stellate            
+         mod=0.0005  L0_rank=323  L1_rank=324  Δrank=-1
+  [ L]  EC LI II Multipolar Pyramidal | MEC LIII Bipolar Complex Pyramidal | EC LIII V Bipolar Pyramidal 
+         mod=0.0011  L0_rank=205  L1_rank=206  Δrank=-1
+  [ M]  EC LI II Pyramidal Fan       | MEC LII Stellate             | MEC LIII Bipolar Complex Pyramidal
+         mod=0.0005  L0_rank=158  L1_rank=159  Δrank=-1
+  [ M]  EC LI II Pyramidal Fan       | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal  
+         mod=0.0007  L0_rank=112  L1_rank=113  Δrank=-1
+  [ L]  EC LI II Pyramidal Fan       | MEC LIII Complex Pyramidal   | EC LIII Stellate            
+         mod=0.0006  L0_rank=314  L1_rank=315  Δrank=-1
+  [ K]  EC LI II Pyramidal Fan       | MEC LIII Bipolar Complex Pyramidal | EC LV Deep Pyramidal        
+         mod=0.0010  L0_rank=342  L1_rank=343  Δrank=-1
+  [ M]  EC LI II Pyramidal Fan       | MEC LIII Bipolar Complex Pyramidal | MEC LV Superficial Pyramidal
+         mod=0.0006  L0_rank=299  L1_rank=300  Δrank=-1
+  [ M]  MEC LII III Pyramidal Multiform | EC LII III Pyramidal Tripolar | MEC LIII Complex Pyramidal  
+         mod=0.0007  L0_rank=295  L1_rank=296  Δrank=-1
+  [ M]  MEC LII III Pyramidal Multiform | MEC LIII Bipolar Complex Pyramidal | MEC LV Pyramidal            
+         mod=0.0006  L0_rank=148  L1_rank=149  Δrank=-1
+
+
+CELL 19
+## 9. Regional PageRank: Layer 0 vs Layer 1
+CELL 20
+def get_region(neuron):
+    return neuron.split()[0]
+
+def trimer_region(row):
+    regions = [get_region(row['node1']), get_region(row['node2']), get_region(row['node3'])]
+    return Counter(regions).most_common(1)[0][0]
+
+cdf['region'] = cdf.apply(trimer_region, axis=1)
+
+region_summary = cdf.groupby('region').agg(
+    trimer_count   = ('trimer_id', 'count'),
+    pr_L0          = ('pr_layer0', 'sum'),
+    pr_L1          = ('pr_layer1', 'sum'),
+    mean_mod       = ('mod_factor', 'mean'),
+    mean_supp_pct  = ('suppression_pct', 'mean'),
+).sort_values('pr_L1', ascending=False)
+
+region_summary['pr_delta_pct'] = (
+    (region_summary['pr_L1'] - region_summary['pr_L0']) /
+     region_summary['pr_L0'] * 100
+)
+
+print('--- Regional PageRank: Layer 0 vs Layer 1 ---')
+print(region_summary.round(5).to_string())
+print()
+print('Interpretation:')
+for region, row in region_summary.iterrows():
+    direction = 'suppressed' if row['pr_delta_pct'] < 0 else 'enhanced'
+    print(f'  {region:<5}: {direction} by {abs(row["pr_delta_pct"]):.2f}%  '
+          f'(mean mod_factor={row["mean_mod"]:.4f}, '
+          f'mean suppression={row["mean_supp_pct"]:.2f}%)')
+--- Regional PageRank: Layer 0 vs Layer 1 ---
+        trimer_count    pr_L0    pr_L1  mean_mod  mean_supp_pct  pr_delta_pct
+region                                                                       
+EC               260  0.49214  0.49214   0.01049       98.95056           0.0
+MEC              224  0.41208  0.41208   0.00306       99.69418          -0.0
+CA1               23  0.03130  0.03130   0.00805       99.19541           0.0
+LEC               22  0.03041  0.03041   0.27729       72.27082           0.0
+DG                21  0.02902  0.02902   0.00010       99.98993           0.0
+CA3                4  0.00504  0.00504   0.00007       99.99333           0.0
+
+Interpretation:
+  EC   : enhanced by 0.00%  (mean mod_factor=0.0105, mean suppression=98.95%)
+  MEC  : suppressed by 0.00%  (mean mod_factor=0.0031, mean suppression=99.69%)
+  CA1  : enhanced by 0.00%  (mean mod_factor=0.0080, mean suppression=99.20%)
+  LEC  : enhanced by 0.00%  (mean mod_factor=0.2773, mean suppression=72.27%)
+  DG   : enhanced by 0.00%  (mean mod_factor=0.0001, mean suppression=99.99%)
+  CA3  : enhanced by 0.00%  (mean mod_factor=0.0001, mean suppression=99.99%)
+
+
+CELL 21
+## 10. Dijkstra Path Tracing: Layer 0 vs Layer 1
+
+Tracing paths between regions that exist within the all-excitatory trimer graph.
+Recall from Layer 0: cross-regional paths (EC→DG, DG→CA3) were absent because  
+the trisynaptic relay requires inhibitory mediation. This is confirmed here.  
+We trace the paths that *do* exist — intra-regional paths — and compare.
+CELL 22
+def trimers_for_region(region, trimer_df):
+    """Return trimer_ids whose majority region matches."""
+    mask = trimer_df.apply(trimer_region, axis=1) == region
+    return list(trimer_df[mask]['trimer_id'])
+
+def best_path(source_ids, target_ids, graph):
+    best_cost = np.inf
+    best_path = None
+    for src in source_ids:
+        try:
+            lengths, paths = nx.single_source_dijkstra(graph, src, weight='log_cost')
+        except Exception:
+            continue
+        for tgt in target_ids:
+            if tgt in lengths and lengths[tgt] < best_cost:
+                best_cost = lengths[tgt]
+                best_path = paths[tgt]
+    return best_path, best_cost
+
+def describe_path(path, graph, label):
+    if path is None:
+        print(f'    {label}: No path found')
+        return []
+    seq = []
+    for tid in path:
+        node = graph.nodes[tid]
+        seq.append(f"{node['node1']} | {node['node2']} | {node['node3']}")
+    print(f'    {label}: {len(path)} steps')
+    for step, (tid, label_str) in enumerate(zip(path, seq)):
+        node = graph.nodes[tid]
+        print(f'      Step {step+1:02d} [{node["superpattern"]:>2}]  {label_str}')
+        print(f'               score={node["weight_score"]:.2e}  mod={node["mod_factor"]:.4f}')
+    return seq
+
+# Intra-regional paths: within EC, within CA1
+INTRA_TESTS = [
+    ('EC',  'EC',  'EC LIII Pyramidal',            'EC LV Deep Pyramidal'),
+    ('CA1', 'CA1', 'CA1 Pyramidal',                'CA1 Radiatum Giant'),
+    ('DG',  'DG',  'DG Granule',                   'DG Mossy'),
+]
+
+for src_region, tgt_region, src_neuron, tgt_neuron in INTRA_TESTS:
+    print(f'\n=== {src_neuron} → {tgt_neuron} ===')
+
+    src_ids = [row['trimer_id'] for _, row in all_exc.iterrows()
+               if src_neuron in [row['node1'], row['node2'], row['node3']]]
+    tgt_ids = [row['trimer_id'] for _, row in all_exc.iterrows()
+               if tgt_neuron in [row['node1'], row['node2'], row['node3']]]
+
+    if not src_ids or not tgt_ids:
+        print('  Insufficient trimers')
+        continue
+
+    path0, cost0 = best_path(src_ids, tgt_ids, TG0)
+    path1, cost1 = best_path(src_ids, tgt_ids, TG1)
+
+    print(f'  Layer 0: log-cost={cost0:.4f}  |  Layer 1: log-cost={cost1:.4f}')
+    if path0 and path1 and path0 == path1:
+        print('  → Same path in both layers')
+    elif path0 and path1:
+        print('  → DIFFERENT path selected after inhibitory modulation')
+
+    print()
+    describe_path(path0, TG0, 'Layer 0')
+    print()
+    describe_path(path1, TG1, 'Layer 1')
+
+=== EC LIII Pyramidal → EC LV Deep Pyramidal ===
+  Layer 0: log-cost=inf  |  Layer 1: log-cost=inf
+
+    Layer 0: No path found
+
+    Layer 1: No path found
+
+=== CA1 Pyramidal → CA1 Radiatum Giant ===
+  Layer 0: log-cost=inf  |  Layer 1: log-cost=inf
+
+    Layer 0: No path found
+
+    Layer 1: No path found
+
+=== DG Granule → DG Mossy ===
+  Layer 0: log-cost=inf  |  Layer 1: log-cost=inf
+
+    Layer 0: No path found
+
+    Layer 1: No path found
+
+
+CELL 23
+## 11. Inhibitory Modulation by Superpattern
+
+Do specific circuit topologies receive more or less inhibitory suppression?  
+This reveals whether inhibition preferentially targets certain motif classes.
+CELL 24
+sp_mod = cdf.groupby('superpattern').agg(
+    count         = ('trimer_id', 'count'),
+    mean_mod      = ('mod_factor', 'mean'),
+    mean_supp_pct = ('suppression_pct', 'mean'),
+    pr_L0_total   = ('pr_layer0', 'sum'),
+    pr_L1_total   = ('pr_layer1', 'sum'),
+    mean_rank_change = ('rank_change', 'mean'),
+).sort_values('mean_supp_pct', ascending=False)
+
+sp_mod['pr_change_pct'] = (
+    (sp_mod['pr_L1_total'] - sp_mod['pr_L0_total']) /
+     sp_mod['pr_L0_total'] * 100
+)
+
+print('--- Inhibitory modulation by superpattern ---')
+print(sp_mod.round(4).to_string())
+print()
+print('Interpretation by topology:')
+sp_descriptions = {
+    'M' : 'Fully connected (6 edges) — all reciprocal',
+    'L' : 'Near-fully connected (5 edges)',
+    'K' : 'Mixed feedforward/recurrent (4 edges)',
+    'H' : 'Hub-and-spoke (4 edges, one node receives from both)',
+    'E' : 'Feedforward loop (3 edges)',
+    'J*': 'Custom pattern — amplifying oscillator',
+}
+for sp, row in sp_mod.iterrows():
+    desc = sp_descriptions.get(sp, '')
+    direction = 'suppressed' if row['pr_change_pct'] < 0 else 'enhanced'
+    print(f'  [{sp:>2}] {desc}')
+    print(f'       suppression={row["mean_supp_pct"]:.2f}%  '
+          f'PageRank {direction} by {abs(row["pr_change_pct"]):.2f}%')
+--- Inhibitory modulation by superpattern ---
+              count  mean_mod  mean_supp_pct  pr_L0_total  pr_L1_total  mean_rank_change  pr_change_pct
+superpattern                                                                                           
+E                34    0.0021        99.7878       0.0543       0.0543            0.0000            0.0
+K                81    0.0032        99.6822       0.1409       0.1409            0.0000           -0.0
+J*                9    0.0040        99.6047       0.0151       0.0151            0.0000           -0.0
+L               176    0.0117        98.8265       0.3202       0.3202            0.0057            0.0
+H                48    0.0128        98.7180       0.0805       0.0805           -0.0208           -0.0
+M               206    0.0323        96.7691       0.3891       0.3891           -0.0388           -0.0
+
+Interpretation by topology:
+  [ E] Feedforward loop (3 edges)
+       suppression=99.79%  PageRank enhanced by 0.00%
+  [ K] Mixed feedforward/recurrent (4 edges)
+       suppression=99.68%  PageRank suppressed by 0.00%
+  [J*] Custom pattern — amplifying oscillator
+       suppression=99.60%  PageRank suppressed by 0.00%
+  [ L] Near-fully connected (5 edges)
+       suppression=98.83%  PageRank enhanced by 0.00%
+  [ H] Hub-and-spoke (4 edges, one node receives from both)
+       suppression=98.72%  PageRank suppressed by 0.00%
+  [ M] Fully connected (6 edges) — all reciprocal
+       suppression=96.77%  PageRank suppressed by 0.00%
+
+
+CELL 25
+## 12. Top Neurons: Do the Hub Rankings Change?
+CELL 26
+def neuron_pagerank_contribution(trimer_df, pr_col):
+    """Aggregate trimer PageRank by individual neuron type participation."""
+    neuron_pr = defaultdict(float)
+    for _, row in trimer_df.iterrows():
+        pr = row[pr_col]
+        neuron_pr[row['node1']] += pr / 3
+        neuron_pr[row['node2']] += pr / 3
+        neuron_pr[row['node3']] += pr / 3
+    return pd.Series(neuron_pr).sort_values(ascending=False)
+
+neuron_pr0 = neuron_pagerank_contribution(cdf, 'pr_layer0')
+neuron_pr1 = neuron_pagerank_contribution(cdf, 'pr_layer1')
+
+neuron_compare = pd.DataFrame({
+    'pr_L0': neuron_pr0,
+    'pr_L1': neuron_pr1,
+}).fillna(0)
+neuron_compare['rank_L0'] = neuron_compare['pr_L0'].rank(ascending=False).astype(int)
+neuron_compare['rank_L1'] = neuron_compare['pr_L1'].rank(ascending=False).astype(int)
+neuron_compare['rank_change'] = neuron_compare['rank_L0'] - neuron_compare['rank_L1']
+neuron_compare['mod_factor'] = neuron_compare.index.map(lambda n: mod_factor.get(n, np.nan))
+neuron_compare = neuron_compare.sort_values('pr_L1', ascending=False)
+
+print('--- Top 20 neurons by Layer 1 PageRank contribution ---')
+print(f'{"Neuron":<45} {"L0_rank":>7} {"L1_rank":>7} {"Δrank":>7} {"mod_factor":>10}')
+print('-' * 80)
+for neuron, row in neuron_compare.head(20).iterrows():
+    region = neuron.split()[0]
+    mf_str = f"{row['mod_factor']:.4f}" if not np.isnan(row['mod_factor']) else '  N/A '
+    delta_str = f"{row['rank_change']:+d}"
+    print(f'{neuron:<45} {row["rank_L0"]:>7} {row["rank_L1"]:>7} {delta_str:>7} {mf_str:>10}')
+
+print()
+print('--- Neurons that changed rank the most ---')
+big_movers = neuron_compare[neuron_compare['rank_change'].abs() > 3].sort_values('rank_change', ascending=False)
+if len(big_movers) > 0:
+    for neuron, row in big_movers.iterrows():
+        direction = 'ROSE' if row['rank_change'] > 0 else 'FELL'
+        mf_str = f"{row['mod_factor']:.4f}" if not np.isnan(row['mod_factor']) else 'N/A'
+        print(f'  {direction} {abs(row["rank_change"]):>3} places: {neuron:<45} '
+              f'mod={mf_str}')
+else:
+    print('  No neurons moved more than 3 places — rankings are stable.')
+--- Top 20 neurons by Layer 1 PageRank contribution ---
+Neuron                                        L0_rank L1_rank   Δrank mod_factor
+--------------------------------------------------------------------------------
+
+
+
+
+CELL 27
+## 13. Visualization: Layer 0 vs Layer 1 Comparison
+CELL 28
+fig = plt.figure(figsize=(20, 14))
+gs  = gridspec.GridSpec(3, 3, figure=fig, hspace=0.4, wspace=0.35)
+fig.suptitle('Layer 1 — Inhibitory Modulation of Excitatory Trimer Scaffold',
+             fontsize=14, fontweight='bold')
+
+# --- Panel 1: Modulation factor distribution ---
+ax1 = fig.add_subplot(gs[0, 0])
+ax1.hist(all_exc['mod_factor'], bins=30, color='steelblue', edgecolor='white', alpha=0.85)
+ax1.axvline(all_exc['mod_factor'].median(), color='red', linestyle='--',
+            label=f"median={all_exc['mod_factor'].median():.3f}")
+ax1.set_title('Modulation Factor\nDistribution (per trimer)')
+ax1.set_xlabel('Modulation factor (1=no suppression)')
+ax1.set_ylabel('Trimer count')
+ax1.legend(fontsize=8)
+ax1.grid(True, alpha=0.3)
+
+# --- Panel 2: Modulation factor per neuron ---
+ax2 = fig.add_subplot(gs[0, 1])
+mod_df_plot = mod_df.sort_values('mod_factor')
+colors_mod = ['tomato' if r in ['CA3','CA1'] else
+              'seagreen' if r == 'DG' else 'orchid'
+              for r in mod_df_plot['neuron'].apply(lambda n: n.split()[0])]
+ax2.barh(range(len(mod_df_plot)), mod_df_plot['mod_factor'], color=colors_mod, height=0.7)
+ax2.set_yticks(range(len(mod_df_plot)))
+ax2.set_yticklabels(mod_df_plot['neuron'], fontsize=6)
+ax2.set_title('Modulation Factor\nper Excitatory Neuron')
+ax2.set_xlabel('Modulation factor')
+ax2.axvline(1.0, color='gray', linestyle='--', alpha=0.5)
+ax2.grid(True, alpha=0.3, axis='x')
+
+# --- Panel 3: Modulation by superpattern ---
+ax3 = fig.add_subplot(gs[0, 2])
+sp_order = sp_mod.index.tolist()
+ax3.bar(sp_order,
+        sp_mod.loc[sp_order, 'mean_supp_pct'],
+        color='coral', edgecolor='white')
+ax3.set_title('Mean Inhibitory Suppression\nby Superpattern (%)')
+ax3.set_xlabel('Superpattern')
+ax3.set_ylabel('Suppression (%)')
+ax3.grid(True, alpha=0.3, axis='y')
+
+# --- Panel 4: Layer 0 vs Layer 1 PageRank scatter ---
+ax4 = fig.add_subplot(gs[1, 0])
+sc = ax4.scatter(cdf['pr_layer0'], cdf['pr_layer1'],
+                 c=cdf['mod_factor'], cmap='RdYlGn',
+                 alpha=0.6, s=20, vmin=0.5, vmax=1.0)
+lim = max(cdf['pr_layer0'].max(), cdf['pr_layer1'].max()) * 1.05
+ax4.plot([0, lim], [0, lim], 'k--', alpha=0.4, lw=1)
+ax4.set_title('PageRank: Layer 0 vs Layer 1\n(color = modulation factor)')
+ax4.set_xlabel('Layer 0 PageRank')
+ax4.set_ylabel('Layer 1 PageRank')
+plt.colorbar(sc, ax=ax4, label='mod factor')
+ax4.grid(True, alpha=0.3)
+
+# --- Panel 5: Regional PageRank comparison ---
+ax5 = fig.add_subplot(gs[1, 1])
+regions_plot = region_summary.index.tolist()
+x = np.arange(len(regions_plot))
+w = 0.35
+b1 = ax5.bar(x - w/2, region_summary.loc[regions_plot, 'pr_L0'],
+             width=w, label='Layer 0', color='steelblue', alpha=0.85)
+b2 = ax5.bar(x + w/2, region_summary.loc[regions_plot, 'pr_L1'],
+             width=w, label='Layer 1', color='coral', alpha=0.85)
+ax5.set_xticks(x)
+ax5.set_xticklabels(regions_plot, rotation=30)
+ax5.set_title('Regional PageRank\nLayer 0 vs Layer 1')
+ax5.set_ylabel('Total PageRank')
+ax5.legend(fontsize=8)
+ax5.grid(True, alpha=0.3, axis='y')
+
+# --- Panel 6: Rank change distribution ---
+ax6 = fig.add_subplot(gs[1, 2])
+ax6.hist(cdf['rank_change'], bins=40, color='mediumpurple', edgecolor='white', alpha=0.85)
+ax6.axvline(0, color='black', linestyle='--', lw=1)
+ax6.set_title('Trimer Rank Change\n(Layer 0 → Layer 1)')
+ax6.set_xlabel('Rank change (positive = moved up)')
+ax6.set_ylabel('Count')
+ax6.grid(True, alpha=0.3)
+
+# --- Panel 7: Amplification mechanism bar chart ---
+ax7 = fig.add_subplot(gs[2, 0])
+sample_neurons = mod_df.head(10)['neuron'].tolist()
+raw_ratios = []
+act_ratios = []
+for k in sample_neurons:
+    raw_i = 0.0; act_i = 0.0; exc_i = exc_input_by_neuron.get(k, 1)
+    if k in w_ij.columns:
+        col = w_ij[k]
+        for j in i_neurons:
+            if j in col.index and col[j] < 0:
+                raw_i += abs(col[j])
+                act_i += inh_activation[j] * abs(col[j])
+    raw_ratios.append(raw_i / (exc_i + 1e-12))
+    act_ratios.append(act_i / (exc_i + 1e-12))
+short_names = [n.replace('CA3 ','CA3:').replace('CA1 ','CA1:').replace('DG ','DG:')
+               .replace('MEC ','MEC:').replace('EC ','EC:') for n in sample_neurons]
+x = np.arange(len(sample_neurons))
+ax7.bar(x - 0.2, raw_ratios, width=0.35, label='Raw I/E ratio', color='steelblue', alpha=0.8)
+ax7.bar(x + 0.2, act_ratios, width=0.35, label='Activated I/E ratio', color='coral', alpha=0.8)
+ax7.set_xticks(x)
+ax7.set_xticklabels(short_names, rotation=45, ha='right', fontsize=6)
+ax7.set_title('Raw vs Activated I/E Ratio\n(most inhibited neurons)')
+ax7.set_ylabel('I/E ratio')
+ax7.legend(fontsize=7)
+ax7.grid(True, alpha=0.3, axis='y')
+
+# --- Panel 8: Weight score L0 vs L1 per superpattern ---
+ax8 = fig.add_subplot(gs[2, 1])
+for sp in sp_order:
+    sub = all_exc[all_exc['superpattern'] == sp]
+    ax8.scatter(sub['weight_score_layer0'], sub['weight_score_layer1'],
+                label=sp, alpha=0.5, s=15)
+ax8.set_xscale('symlog'); ax8.set_yscale('symlog')
+x_lim = ax8.get_xlim(); ax8.plot(x_lim, x_lim, 'k--', alpha=0.3, lw=1)
+ax8.set_title('Weight Score L0 vs L1\nby Superpattern (symlog)')
+ax8.set_xlabel('Layer 0 weight score')
+ax8.set_ylabel('Layer 1 weight score')
+ax8.legend(fontsize=7)
+ax8.grid(True, alpha=0.3)
+
+# --- Panel 9: Neuron rank change ---
+ax9 = fig.add_subplot(gs[2, 2])
+nc_plot = neuron_compare.sort_values('rank_change')
+colors_nc = ['tomato' if r < 0 else 'seagreen' if r > 0 else 'gray'
+             for r in nc_plot['rank_change']]
+ax9.barh(range(len(nc_plot)), nc_plot['rank_change'], color=colors_nc, height=0.7)
+ax9.set_yticks(range(len(nc_plot)))
+ax9.set_yticklabels(nc_plot.index, fontsize=6)
+ax9.axvline(0, color='black', lw=1)
+ax9.set_title('Neuron Rank Change\n(Layer 0 → Layer 1)')
+ax9.set_xlabel('Rank change (green=rose, red=fell)')
+ax9.grid(True, alpha=0.3, axis='x')
+
+plt.savefig('layer1_inhibitory_modulation_summary.png', dpi=200, bbox_inches='tight')
+plt.show()
+print('Figure saved.')
+CELL 29
+## 14. Save Outputs
+CELL 30
+# Full trimer comparison table
+cdf.to_csv('layer1_trimer_modulation.csv', index=False)
+print(f'Saved: layer1_trimer_modulation.csv  ({len(cdf)} rows)')
+
+# Neuron-level modulation and rank comparison
+neuron_compare.to_csv('layer1_neuron_modulation.csv')
+print(f'Saved: layer1_neuron_modulation.csv  ({len(neuron_compare)} rows)')
+
+# Inhibitory neuron activation levels
+act_df = pd.DataFrame({
+    'inhibitory_neuron': list(inh_activation.keys()),
+    'activation': list(inh_activation.values()),
+}).sort_values('activation', ascending=False)
+act_df.to_csv('layer1_inhibitory_activations.csv', index=False)
+print(f'Saved: layer1_inhibitory_activations.csv  ({len(act_df)} rows)')
+
+# Per-neuron modulation factors
+mod_df.to_csv('layer1_modulation_factors.csv', index=False)
+print(f'Saved: layer1_modulation_factors.csv  ({len(mod_df)} rows)')
+
+print('\nDone.')

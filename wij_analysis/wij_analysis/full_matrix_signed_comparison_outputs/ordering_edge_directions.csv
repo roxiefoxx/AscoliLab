@@ -1,0 +1,1571 @@
+sender,receiver,weight,displacement,direction
+CA3c Pyramidal,CA1 OR LM,2982732.150530972,55,forward
+CA3c Pyramidal,CA1 Pyramidal,2946974.5185329346,10,forward
+CA3c Pyramidal,CA1 Basket CCK+,2795834.074983893,65,forward
+CA3c Pyramidal,CA1 Perforant Path Associated QuadD,2795497.155275865,35,forward
+CA3c Pyramidal,CA1 Radiatum Giant,2221043.9720433573,27,forward
+CA3c Pyramidal,CA1 Bistratified,2179251.9896411938,62,forward
+CA3c Pyramidal,CA1 Basket,2116029.980411057,64,forward
+CA3 Pyramidal,CA1 Recurrent O LM,2081164.3484694457,60,forward
+CA3c Pyramidal,CA1 Schaffer Collateral Associated,2069167.2803931967,73,forward
+CA3 Pyramidal,CA1 Trilaminar,2030611.1265128767,72,forward
+CA3c Pyramidal,CA1 R Receiving Apical Targeting,2023667.388273065,57,forward
+CA3c Pyramidal,CA1 Axo Axonic,2006266.478154768,28,forward
+CA3c Pyramidal,CA1 Quadrilaminar,1908198.67785086,30,forward
+CA3c Pyramidal,CA1 Ivy,1842331.581818685,61,forward
+CA3c Pyramidal,CA1 Oriens Alveus,1743888.3093962292,50,forward
+CA3c Pyramidal,CA2 Pyramidal,1662664.1129644967,5,forward
+DG Granule,DG Mossy,1548576.2061576212,2,forward
+CA3c Pyramidal,CA1 Radiatum,1362763.212436586,56,forward
+CA3c Pyramidal,CA1 Perforant Path Associated,1334059.6116201745,53,forward
+CA3c Pyramidal,CA2 Basket,1119782.6687443724,68,forward
+CA3c Pyramidal,CA1 Radial Trilaminar,1107880.820651227,49,forward
+CA3 Pyramidal,CA1 SO SO,1082066.7210632826,73,forward
+DG Granule,DG HIPROM,1008478.4073152256,20,forward
+CA3c Pyramidal,CA2 Bistratified,1005433.8114323212,66,forward
+CA3 Pyramidal,CA1 O LM,1000047.2060714312,55,forward
+DG Granule,DG Hilar Ectopic Granule,989157.7112523052,14,forward
+DG Granule,DG AIPRIM,896639.1990388761,40,forward
+DG Granule,DG HIPP,895441.2950256229,38,forward
+CA3 Pyramidal,CA2 Pyramidal,848693.1287684537,6,forward
+CA3 Pyramidal,CA1 Back Projection,843714.0348847887,80,forward
+CA3c Pyramidal,CA1 LMR,826291.8395654251,51,forward
+CA3 Pyramidal,CA1 Horizontal Basket,755237.5847063188,64,forward
+DG Granule,DG Axo Axonic,708529.9461439403,15,forward
+CA3 Pyramidal,CA1 O LMR,673425.8315303042,59,forward
+CA3c Pyramidal,CA2 SP SR,636442.6318356859,67,forward
+DG Granule,DG MOLAX,627179.024910298,36,forward
+DG Granule,DG Total Molecular Layer,601011.3620444787,37,forward
+CA3 Pyramidal,CA1 Perforant Path Associated QuadD,584453.5674132234,36,forward
+CA3c Pyramidal,CA2 Wide Arbor Basket,541851.3914313504,70,forward
+CA3 Pyramidal,CA1 OR LM,530494.5777978556,56,forward
+DG Granule,CA2 Basket,520440.6141559855,64,forward
+EC LI II Multipolar Pyramidal,EC LII III Pyramidal Tripolar,495186.0715231031,1,forward
+CA3 Pyramidal,CA2 Basket,485909.8258273281,69,forward
+CA3 Pyramidal,CA1 Oriens Bistratified,476142.3704537304,61,forward
+CA3 Pyramidal,CA2 Bistratified,468952.73982715176,67,forward
+EC LI II Multipolar Pyramidal,EC LIII Pyramidal,457228.6134206416,13,forward
+EC LI II Multipolar Pyramidal,MEC LIII Superficial Multipolar Interneuron,454021.4724656621,49,forward
+EC LIII Pyramidal Stellate,CA1 Neurogliaform,423904.0354914476,44,forward
+DG Granule,DG HICAP,418316.0675269433,21,forward
+MEC LII Stellate,CA2 Pyramidal,411540.53663516726,7,forward
+EC LI II Multipolar Pyramidal,EC LIII Pyramidal Stellate,400546.0726342824,12,forward
+EC LI II Multipolar Pyramidal,MEC LIII Superficial Trilayered Interneuron,397502.8194914244,50,forward
+CA3 Pyramidal,CA3c Pyramidal,395693.84575883904,1,forward
+EC LI II Multipolar Pyramidal,MEC LII III Pyramidal Multiform,392297.275674549,5,forward
+DG Granule,DG Basket,381384.7396357308,39,forward
+CA3 Pyramidal,CA1 Pyramidal,380827.98284731206,11,forward
+EC LI II Multipolar Pyramidal,LEC LIII Complex Pyramidal,368742.2194593228,16,forward
+CA3 Pyramidal,CA1 Horizontal Axo Axonic,330795.00477235904,30,forward
+EC LI II Multipolar Pyramidal,EC LIII V Bipolar Pyramidal,321940.9836875456,17,forward
+EC LI II Multipolar Pyramidal,MEC LIII Bipolar Complex Pyramidal,320940.944753492,18,forward
+MEC LII Stellate,CA3 Pyramidal,318996.667213036,1,forward
+CA1 Pyramidal,EC LV Deep Pyramidal,312912.2223900131,6,forward
+EC LI II Multipolar Pyramidal,EC LIII Stellate,306846.417578064,42,forward
+CA1 Pyramidal,EC LIII V Bipolar Pyramidal,287297.4243556144,3,forward
+CA3 Pyramidal,CA2 SP SR,278151.1628942592,68,forward
+CA3c Pyramidal,CA1 Recurrent O LM,274726.7904544783,59,forward
+CA3c Pyramidal,CA1 Trilaminar,274426.1152931656,71,forward
+CA2 Pyramidal,CA1 R Receiving Apical Targeting,271292.6045769688,52,forward
+CA2 Pyramidal,CA1 OR LM,271267.4894236993,50,forward
+MEC LII Stellate,CA3 Granule,266639.6492658472,23,forward
+CA1 Pyramidal,LEC LVI Multipolar Pyramidal,264688.4365162759,7,forward
+DG Semilunar Granule,DG HIPROM,245668.80320107125,21,forward
+EC LI II Multipolar Pyramidal,MEC LII Stellate,241611.07233899788,2,forward
+CA1 Pyramidal,EC LIV VI Deep Multipolar Principal,239839.62870244664,1,forward
+EC LI II Pyramidal Fan,DG Axo Axonic,236409.33442351577,24,forward
+DG Granule,CA2 Bistratified,234548.9368489773,62,forward
+DG Granule,CA2 Wide Arbor Basket,228861.1304857256,66,forward
+DG Granule,CA2 Pyramidal,228776.9384270294,1,forward
+CA3 Pyramidal,CA1 Basket,228141.63568381788,65,forward
+CA2 Pyramidal,CA1 Perforant Path Associated QuadD,217306.0095494793,30,forward
+MEC LV Pyramidal,DG Granule,214401.4541035981,2,forward
+CA3 Pyramidal,CA1 R Receiving Apical Targeting,212463.5635637109,58,forward
+CA1 Pyramidal,MEC LV VI Pyramidal Polymorphic,209589.6910113961,29,forward
+CA3 Pyramidal,CA3 Mossy Fiber Associated ORDEN,203028.41063409072,48,forward
+CA1 Pyramidal,SUB CA1 Projecting Pyramidal,201320.5528006127,16,forward
+EC LI II Multipolar Pyramidal,LEC LIII Multipolar Principal,199992.3131815124,38,forward
+CA3 Pyramidal,CA2 Wide Arbor Basket,196409.19270127884,71,forward
+EC LIII Pyramidal Stellate,CA1 Axo Axonic,190946.22898888652,20,forward
+CA2 Pyramidal,CA1 Pyramidal,190449.679492576,5,forward
+CA3 Pyramidal,CA3 Trilaminar,185716.6008594153,78,forward
+EC LIII Pyramidal Stellate,CA1 Pyramidal,184216.6647380285,2,forward
+EC LIII Pyramidal Stellate,CA1 Basket CCK+,183063.75041882004,57,forward
+CA3c Pyramidal,DG Hilar Ectopic Granule,180998.3853176121,18,forward
+DG Semilunar Granule,DG Hilar Ectopic Granule,180734.243386928,15,forward
+CA2 Pyramidal,CA2 Basket,179764.61481418752,63,forward
+CA3 Pyramidal,CA3 Basket,177868.63874469043,49,forward
+DG Semilunar Granule,DG Mossy,177762.26892369404,3,forward
+CA3 Pyramidal,CA3 Axo Axonic,175688.4680010275,23,forward
+DG Semilunar Granule,DG AIPRIM,175502.85009078524,41,forward
+CA1 Pyramidal,MEC LV Multipolar Pyramidal,173947.05585647878,27,forward
+CA1 Pyramidal,CA1 Recurrent O LM,172923.81420279422,49,forward
+CA2 Pyramidal,DG Mossy,166772.89226404476,1,forward
+CA3 Pyramidal,CA1 Radiatum Giant,165936.03817408613,28,forward
+CA3c Pyramidal,DG HIPROM,164558.27937797178,24,forward
+CA2 Pyramidal,CA1 Recurrent O LM,164199.62216817323,54,forward
+CA3c Pyramidal,DG Granule,160418.7566737335,4,forward
+EC LI II Multipolar Pyramidal,MEC LII Oblique Pyramidal,160408.4870247552,11,forward
+MEC LII Stellate,CA2 Basket,159516.23252329289,70,forward
+CA3 Pyramidal,CA1 Axo Axonic,159502.00832572696,29,forward
+MEC LII Stellate,CA3 Basket,159021.02869810164,50,forward
+CA3 Pyramidal,CA1 Basket CCK+,156057.75447742542,66,forward
+CA1 Pyramidal,MEC LV Pyramidal,154668.50466462746,-8,feedback
+DG Granule,CA3 Mossy Fiber Associated,154426.1818540976,71,forward
+CA3c Pyramidal,CA1 SO SO,154057.07098671794,72,forward
+EC LI II Pyramidal Fan,DG Granule,150836.97559437464,9,forward
+CA2 Pyramidal,CA1 Trilaminar,149389.29334053132,66,forward
+MEC LII Stellate,CA3 LMR Targeting,146487.2618284637,78,forward
+EC LI II Multipolar Pyramidal,MEC LIII Complex Pyramidal,145068.77664229058,19,forward
+CA2 Pyramidal,CA1 Schaffer Collateral Associated,144883.15589626142,68,forward
+EC LI II Pyramidal Fan,DG Semilunar Granule,144865.26716751014,8,forward
+MEC LV Pyramidal,DG Hilar Ectopic Granule,144531.22194816626,16,forward
+CA3c Pyramidal,CA1 O LM,144040.2728645148,54,forward
+CA3c Pyramidal,DG Axo Axonic,143794.61716747435,19,forward
+CA2 Pyramidal,CA1 Radiatum Giant,143751.09639017002,22,forward
+CA2 Pyramidal,CA2 Bistratified,143583.496707043,61,forward
+CA3 Pyramidal,CA1 Bistratified,139888.41086861314,63,forward
+EC LIII Pyramidal Stellate,CA1 Radiatum Giant,138467.35893446184,19,forward
+EC LI II Pyramidal Fan,EC LI II Multipolar Pyramidal,137058.64099133536,1,forward
+EC LIII Pyramidal Stellate,CA1 Perforant Path Associated QuadD,137013.15820290684,27,forward
+EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,135890.6828359121,-1,feedback
+CA3 Pyramidal,CA1 Quadrilaminar,135430.70471760212,31,forward
+CA2 Pyramidal,DG HIPROM,133938.29864952073,19,forward
+MEC LV Pyramidal,DG Axo Axonic,133401.09477352846,17,forward
+CA1 Pyramidal,CA1 Trilaminar,133386.20012865638,61,forward
+MEC LV Pyramidal,DG Semilunar Granule,131030.96781092668,1,forward
+CA2 Pyramidal,CA3c Pyramidal,129221.16909989643,-5,feedback
+MEC LII Stellate,CA3 Axo Axonic,129029.8455899854,24,forward
+EC LIII Pyramidal Stellate,CA1 Neurogliaform Projecting,128820.7189033971,23,forward
+DG Semilunar Granule,DG Axo Axonic,128067.62295686032,16,forward
+EC LI II Multipolar Pyramidal,EC LV Deep Pyramidal,127246.0525840919,20,forward
+CA3 Pyramidal,CA1 Schaffer Collateral Associated,127083.09531676587,74,forward
+CA3c Pyramidal,CA1 Back Projection,126018.48160114558,79,forward
+CA3 Pyramidal,CA1 Oriens Alveus,124756.44190094133,51,forward
+MEC LV Pyramidal,DG HIPROM,121967.71167382316,22,forward
+DG Semilunar Granule,DG MOLAX,118054.76483116006,37,forward
+CA3c Pyramidal,CA1 O LMR,115467.08815002012,58,forward
+CA3c Pyramidal,CA1 Horizontal Basket,111868.5426625028,63,forward
+CA1 Pyramidal,CA1 Horizontal Basket,111130.94343586842,53,forward
+CA3 Pyramidal,CA3 Basket CCK+,109382.14134671038,70,forward
+CA3c Pyramidal,DG MOLAX,108931.58216187556,40,forward
+CA3c Pyramidal,DG AIPRIM,108136.77620246162,44,forward
+EC LI II Pyramidal Fan,DG MOPP,108057.22502831796,38,forward
+CA2 Pyramidal,DG HIPP,107625.6998132426,37,forward
+CA2 Pyramidal,DG AIPRIM,107377.78544555353,39,forward
+CA3 Pyramidal,CA3 Mossy Fiber Associated,106324.98761268418,76,forward
+DG Granule,CA3c Pyramidal,105286.88541901702,-4,feedback
+EC LI II Multipolar Pyramidal,MEC LV Pyramidal,105271.3598729232,6,forward
+MEC LII Stellate,CA2 Wide Arbor Basket,103327.4390926026,72,forward
+EC LIII Pyramidal Stellate,CA1 Oriens Alveus,102657.25494013868,42,forward
+CA2 Pyramidal,CA1 Perforant Path Associated,101553.92830126226,48,forward
+CA3 Pyramidal,CA3 Horizontal Axo Axonic,101282.4280301904,21,forward
+DG Semilunar Granule,DG HIPP,100437.40385577992,39,forward
+EC LI II Pyramidal Fan,DG Basket,100283.00110150588,48,forward
+EC LIII Pyramidal Stellate,CA1 Perforant Path Associated,100124.72207829427,45,forward
+CA2 Pyramidal,CA1 Radiatum,99332.67112739132,51,forward
+EC LII III Pyramidal Tripolar,DG Axo Axonic,98332.22716273698,22,forward
+DG Semilunar Granule,DG HICAP,98020.43648096238,22,forward
+CA2 Pyramidal,CA1 Basket,97607.05448525614,59,forward
+EC LIII Pyramidal Stellate,CA1 Quadrilaminar,97390.96664391652,22,forward
+CA3c Pyramidal,DG Basket,96808.27901181996,43,forward
+CA2 Pyramidal,CA3 Pyramidal,96622.6483330502,-6,feedback
+CA3 Pyramidal,CA3 Lucidum ORAX,96208.96061487972,24,forward
+CA2 Pyramidal,CA2 Wide Arbor Basket,94736.6674750576,65,forward
+CA2 Pyramidal,CA1 Axo Axonic,94187.19382724448,23,forward
+CA2 Pyramidal,CA3 Basket,92673.44196645782,43,forward
+CA1 Pyramidal,CA1 SO SO,92632.40646962484,62,forward
+EC LI II Pyramidal Fan,DG Hilar Ectopic Granule,92086.02558328352,23,forward
+DG Semilunar Granule,DG Basket,90708.451058524,40,forward
+CA2 Pyramidal,DG Hilar Ectopic Granule,88629.65246917283,13,forward
+CA3c Pyramidal,DG Semilunar Granule,87352.46675373509,3,forward
+CA3 Pyramidal,CA3 O LM,86845.92434621646,79,forward
+DG Granule,CA3 Axo Axonic,84424.96800175622,18,forward
+DG Mossy,DG Hilar Ectopic Granule,83487.7625175405,12,forward
+DG Mossy,DG HIPROM,82589.59285223401,18,forward
+CA3c Pyramidal,DG HICAP,82111.44264625497,25,forward
+CA3c Pyramidal,CA1 Oriens Bistratified,81403.51344598243,60,forward
+CA2 Pyramidal,CA1 SO SO,81285.05246100693,67,forward
+CA2 Pyramidal,CA1 Basket CCK+,80091.9557527811,60,forward
+MEC LV Pyramidal,DG MOLAX,79960.38580846952,38,forward
+MEC LV Pyramidal,DG Basket,79119.6494328399,41,forward
+CA3 Pyramidal,CA1 Perforant Path Associated,78833.5618303563,54,forward
+CA1 Pyramidal,CA1 Ivy,78455.60288830579,51,forward
+CA3 Pyramidal,CA1 Radiatum,77702.49045034703,57,forward
+EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,77336.67835013902,-1,feedback
+CA1 Pyramidal,CA1 OR LM,76314.98468901217,45,forward
+CA2 Pyramidal,CA1 Bistratified,75855.14627028363,57,forward
+CA1 Pyramidal,CA1 Bistratified,75625.76819063886,52,forward
+DG Granule,CA3 Basket,72274.03331240187,44,forward
+CA3c Pyramidal,DG Total Molecular Layer,72103.63782101168,41,forward
+CA1 Pyramidal,CA1 Back Projection,70681.71990070409,69,forward
+CA2 Pyramidal,CA1 O LM,70443.3946383042,49,forward
+EC LIII Pyramidal Stellate,CA1 Schaffer Collateral Associated,70048.71399103873,65,forward
+CA2 Pyramidal,CA1 Ivy,69231.03908010862,56,forward
+CA3 Pyramidal,CA1 Ivy,69076.63514988721,62,forward
+DG Semilunar Granule,DG Total Molecular Layer,68942.98489200667,38,forward
+MEC LII Stellate,MEC LV Pyramidal,68250.30627407398,4,forward
+CA2 Pyramidal,CA3 Axo Axonic,67833.28376638966,17,forward
+CA2 Pyramidal,DG Axo Axonic,67449.33224344137,14,forward
+CA2 Pyramidal,CA3 Mossy Fiber Associated ORDEN,67056.41054810608,42,forward
+EC LIII Pyramidal Stellate,CA1 Basket,66529.69193039142,56,forward
+CA1 Pyramidal,LEC LIII Multipolar Principal,66524.38652066834,24,forward
+CA2 Pyramidal,CA1 Quadrilaminar,66410.44448576619,25,forward
+EC LIII Pyramidal Stellate,CA1 LMR,66324.52941582358,43,forward
+DG Mossy,DG Axo Axonic,65354.973760062,13,forward
+MEC LV Pyramidal,DG AIPRIM,64242.76075211425,42,forward
+MEC LII Stellate,CA3 Basket CCK+,63996.4984833928,71,forward
+CA2 Pyramidal,CA2 SP SR,63637.56046373856,62,forward
+DG Mossy,DG AIPRIM,63309.34563408001,38,forward
+EC LII III Pyramidal Tripolar,DG Granule,62906.88601300147,7,forward
+CA2 Pyramidal,CA1 Oriens Alveus,60795.19462842028,45,forward
+CA2 Pyramidal,DG Total Molecular Layer,60043.32026271068,36,forward
+EC LIV VI Deep Multipolar Principal,EC LV Deep Pyramidal,59641.2310099648,5,forward
+CA1 Pyramidal,MEC LV Superficial Pyramidal,59451.75528655248,26,forward
+EC LII III Pyramidal Tripolar,DG Semilunar Granule,58949.3873572154,6,forward
+CA1 Pyramidal,CA1 O LM,57943.448955756,44,forward
+MEC LV Pyramidal,DG HICAP,57901.13715854701,23,forward
+DG Granule,CA3 Mossy Fiber Associated ORDEN,57172.64003963106,43,forward
+EC LIV VI Deep Multipolar Principal,LEC LVI Multipolar Pyramidal,56257.5410565934,6,forward
+EC LI II Multipolar Pyramidal,MEC LV Superficial Pyramidal,55913.64716363581,40,forward
+CA1 Pyramidal,CA1 Quadrilaminar,54869.18212827653,20,forward
+DG Mossy,DG MOLAX,54425.65314522149,34,forward
+CA1 Pyramidal,CA1 Oriens Bistratified,54313.14416010604,50,forward
+DG Granule,CA3 Spiny Lucidum,53212.60849785681,70,forward
+EC LIV VI Deep Multipolar Principal,MEC LV Multipolar Pyramidal,53038.934253213774,26,forward
+EC LIV VI Deep Multipolar Principal,EC LIII V Bipolar Pyramidal,52872.38912395442,2,forward
+CA3c Pyramidal,CA1 Horizontal Axo Axonic,52687.91822002493,29,forward
+CA1 Pyramidal,CA1 Basket CCK+,52663.470341011525,55,forward
+CA3c Pyramidal,SUB CA1 Projecting Pyramidal,52188.35537470404,26,forward
+CA2 Pyramidal,CA1 O LMR,51643.53244749384,53,forward
+EC LIV VI Deep Multipolar Principal,SUB CA1 Projecting Pyramidal,51311.64873376389,15,forward
+MEC LII Stellate,MEC LV Superficial Pyramidal,51171.257153604,38,forward
+CA1 Pyramidal,CA1 Axo Axonic,50979.62872911275,18,forward
+MEC LII Stellate,MEC LV Multipolar Pyramidal,50972.30139203125,39,forward
+CA1 Pyramidal,CA1 Perforant Path Associated QuadD,50774.80379330661,25,forward
+CA2 Pyramidal,DG MOLAX,49646.03947226277,35,forward
+CA2 Pyramidal,CA1 Horizontal Basket,49160.07375106088,58,forward
+EC LI II Pyramidal Fan,MEC LIII Superficial Multipolar Interneuron,48957.02616309121,50,forward
+EC LI II Pyramidal Fan,MEC LII Stellate,48948.58745995679,3,forward
+CA1 Pyramidal,CA1 Oriens Alveus,48773.83945202497,40,forward
+DG Mossy,DG Total Molecular Layer,48730.418053606576,35,forward
+MEC LII Stellate,MEC LV VI Pyramidal Polymorphic,48648.5576692983,41,forward
+CA3 Pyramidal,CA1 Radial Trilaminar,48612.11039390058,50,forward
+CA2 Pyramidal,CA1 Back Projection,47830.79730897814,74,forward
+CA1 Pyramidal,CA1 O LMR,45331.42551755646,48,forward
+DG Mossy,DG Basket,44703.7167300156,37,forward
+EC LII III Pyramidal Tripolar,DG MOPP,44677.86627047443,36,forward
+MEC LII Stellate,MEC LIII Superficial Multipolar Interneuron,44585.8713862848,47,forward
+EC LI II Pyramidal Fan,DG Neurogliaform,42935.29752295023,37,forward
+CA1 Pyramidal,CA1 Basket,42387.40709254397,54,forward
+EC LIV VI Deep Multipolar Principal,LEC LIII Multipolar Principal,41790.7245802601,23,forward
+EC LII III Pyramidal Tripolar,DG Basket,41698.796237961695,46,forward
+CA2 Pyramidal,CA1 LMR,41673.63231484375,46,forward
+CA3 Pyramidal,CA3 Granule,41592.496640621466,22,forward
+MEC LV Pyramidal,DG Total Molecular Layer,41553.83457524197,39,forward
+CA2 Pyramidal,DG Basket,41162.47019260612,38,forward
+EC LI II Pyramidal Fan,EC LIII Pyramidal Stellate,40945.92304494509,13,forward
+CA3c Pyramidal,CA3 Trilaminar,40886.40713210424,77,forward
+EC LI II Pyramidal Fan,MEC LIII Superficial Trilayered Interneuron,40543.0387878411,51,forward
+MEC LII Stellate,MEC LIII Superficial Trilayered Interneuron,40392.24114294,48,forward
+EC LIV VI Deep Multipolar Principal,MEC LV VI Pyramidal Polymorphic,39895.29329897916,28,forward
+MEC LII Stellate,MEC LII III Pyramidal Multiform,39846.431817675,3,forward
+EC LI II Pyramidal Fan,MEC LII III Pyramidal Multiform,39692.19529359,6,forward
+EC LIII Pyramidal Stellate,CA1 Radial Trilaminar,38955.51052440688,41,forward
+EC LII III Pyramidal Tripolar,MEC LIII Superficial Multipolar Interneuron,38880.1622616,48,forward
+DG Mossy,DG HIPP,38774.4143439042,36,forward
+CA2 Pyramidal,CA3 Mossy Fiber Associated,38248.401687534526,70,forward
+DG Mossy,DG HICAP,37769.105436227546,19,forward
+EC LII III Pyramidal Tripolar,DG Hilar Ectopic Granule,37749.179804518,21,forward
+EC LI II Pyramidal Fan,LEC LIII Complex Pyramidal,36640.95344088101,17,forward
+EC LI II Pyramidal Fan,EC LII III Pyramidal Tripolar,36616.84395766204,2,forward
+EC LI II Pyramidal Fan,DG AIPRIM,36591.91822255496,49,forward
+EC LII III Pyramidal Tripolar,MEC LII III Pyramidal Multiform,36533.6110884276,4,forward
+EC LII III Pyramidal Tripolar,EC LIII Pyramidal Stellate,35373.501929636644,11,forward
+CA2 Pyramidal,DG HICAP,35161.503840972495,20,forward
+EC LII III Pyramidal Tripolar,MEC LIII Superficial Trilayered Interneuron,35152.7796781056,49,forward
+CA1 Pyramidal,CA1 Radial Trilaminar,35009.97556462689,39,forward
+EC LI II Pyramidal Fan,EC LIII V Bipolar Pyramidal,34791.03195635339,18,forward
+CA2 Pyramidal,CA3 Trilaminar,34566.71573536322,72,forward
+CA2 Pyramidal,CA3 Basket CCK+,34299.94608199589,64,forward
+CA1 Pyramidal,CA1 Horizontal Axo Axonic,34139.20669267882,19,forward
+MEC LII III Pyramidal Multiform,MEC LV Multipolar Pyramidal,33908.9600890215,36,forward
+EC LI II Pyramidal Fan,DG HICAP,33515.46298406432,30,forward
+EC LI II Pyramidal Fan,CA1 Neurogliaform Projecting,33430.43508511669,36,forward
+MEC LII Stellate,MEC LIII Complex Pyramidal,33420.1948157539,17,forward
+CA3c Pyramidal,DG Mossy,33393.42821681123,6,forward
+CA3 Pyramidal,CA1 LMR,32725.76193319608,52,forward
+EC LII III Pyramidal Tripolar,EC LIII V Bipolar Pyramidal,32238.57826455552,16,forward
+EC LI II Pyramidal Fan,SUB CA1 Projecting Pyramidal,32044.34748656936,31,forward
+EC LII III Pyramidal Tripolar,MEC LII Stellate,31925.578683463933,1,forward
+DG Granule,CA3 LMR Targeting,31784.513863372915,72,forward
+EC LII III Pyramidal Tripolar,LEC LIII Complex Pyramidal,31671.01226029642,15,forward
+EC LI II Pyramidal Fan,MEC LIII Complex Pyramidal,31668.932570626264,20,forward
+CA2 Pyramidal,CA1 Radial Trilaminar,31583.439997483834,44,forward
+EC LIII Pyramidal,CA1 Neurogliaform,31583.40369943385,43,forward
+EC LII III Pyramidal Tripolar,EC LIII Pyramidal,31577.569424004872,12,forward
+EC LI II Pyramidal Fan,EC LIII Pyramidal,31502.804783899686,14,forward
+EC LI II Pyramidal Fan,MEC LV Pyramidal,31115.863137146,7,forward
+CA3c Pyramidal,CA3 Pyramidal,31089.11555366892,-1,feedback
+EC LI II Pyramidal Fan,EC LIII Stellate,30940.808490364503,43,forward
+DG Granule,CA3 Lucidum ORAX,30282.85444549081,19,forward
+MEC LV Pyramidal,MEC LV Multipolar Pyramidal,29919.956640000004,35,forward
+CA3 Pyramidal,CA3 LMR Targeting,29902.143850072167,77,forward
+EC LIV VI Deep Multipolar Principal,MEC LV Superficial Pyramidal,29858.521317959265,25,forward
+EC LII III Pyramidal Tripolar,EC LIII Stellate,28855.30789974628,41,forward
+EC LIV VI Deep Multipolar Principal,LEC LIII Complex Pyramidal,28354.696766759524,1,forward
+CA2 Pyramidal,CA1 Oriens Bistratified,28221.857504341024,55,forward
+EC LI II Pyramidal Fan,DG MOLAX,27780.766393923463,45,forward
+MEC LII III Pyramidal Multiform,MEC LV Superficial Pyramidal,26638.982605368004,35,forward
+EC LII III Pyramidal Tripolar,MEC LIII Complex Pyramidal,26013.027138860743,18,forward
+MEC LII Stellate,DG Axo Axonic,25977.370035379867,21,forward
+MEC LII III Pyramidal Multiform,MEC LV Pyramidal,24788.02921456596,1,forward
+EC LIII V Bipolar Pyramidal,LEC LIII Multipolar Principal,24189.455248241924,21,forward
+EC LI II Pyramidal Fan,MEC LII Oblique Pyramidal,24009.682691374383,12,forward
+MEC LII Stellate,MEC LIII Bipolar Complex Pyramidal,23557.379549634003,16,forward
+CA2 Pyramidal,CA3 Lucidum ORAX,23059.714589457966,18,forward
+EC LIII V Bipolar Pyramidal,EC LIV VI Deep Multipolar Principal,22795.43220985212,-2,feedback
+EC LI II Pyramidal Fan,LEC LIII Multipolar Principal,22434.36749428991,39,forward
+EC LIV VI Deep Multipolar Principal,EC LIII Pyramidal Stellate,21744.318866860627,-3,feedback
+MEC LII Stellate,EC LV Deep Pyramidal,21732.149511072,18,forward
+DG Mossy,DG Granule,21695.054873577752,-2,feedback
+MEC LII Stellate,EC LI II Multipolar Pyramidal,21641.041799244,-2,feedback
+EC LIV VI Deep Multipolar Principal,MEC LV Pyramidal,21638.54083528847,-9,feedback
+EC LI II Pyramidal Fan,MEC LIII Bipolar Complex Pyramidal,21473.2463275512,19,forward
+MEC LII Stellate,MEC LII Oblique Pyramidal,21471.686026476844,9,forward
+MEC LII Stellate,EC LIII V Bipolar Pyramidal,21451.925303595,15,forward
+EC LII III Pyramidal Tripolar,MEC LV Pyramidal,21246.86167602616,5,forward
+MEC LV Pyramidal,MEC LV Superficial Pyramidal,20473.359149449712,34,forward
+EC LII III Pyramidal Tripolar,SUB CA1 Projecting Pyramidal,20349.77965783223,29,forward
+MEC LII III Pyramidal Multiform,MEC LV VI Pyramidal Polymorphic,20148.5072225745,38,forward
+CA3c Pyramidal,DG HIPP,20095.79671391292,42,forward
+CA3c Pyramidal,CA3 Mossy Fiber Associated ORDEN,19935.28605240792,47,forward
+EC LII III Pyramidal Tripolar,MEC LV Superficial Pyramidal,19795.518419235217,39,forward
+CA3c Pyramidal,CA3 Basket,19491.962611968,48,forward
+EC LIII V Bipolar Pyramidal,EC LV Deep Pyramidal,19455.032798347056,3,forward
+CA2 Pyramidal,CA1 Horizontal Axo Axonic,19443.58080619737,24,forward
+CA2 Pyramidal,CA3 O LM,19424.195603172528,73,forward
+CA3c Pyramidal,CA3 Axo Axonic,19320.7649099472,22,forward
+EC LI II Pyramidal Fan,EC LV Deep Pyramidal,19250.900103626096,21,forward
+DG Granule,CA3 Pyramidal,19094.65915724406,-5,feedback
+EC LII III Pyramidal Tripolar,EC LI II Pyramidal Fan,18827.748042067968,-2,feedback
+EC LII III Pyramidal Tripolar,MEC LII Oblique Pyramidal,18337.84404080714,10,forward
+EC LII III Pyramidal Tripolar,EC LV Deep Pyramidal,18188.39824676406,19,forward
+EC LIII Pyramidal Stellate,SUB CA1 Projecting Pyramidal,18172.24074160014,18,forward
+LEC LIII Complex Pyramidal,LEC LIII Multipolar Principal,18041.159977416577,22,forward
+DG Granule,CA3 Basket CCK+,17751.839032304833,65,forward
+EC LII III Pyramidal Tripolar,DG Neurogliaform,17690.39374932756,35,forward
+EC LI II Pyramidal Fan,DG Total Molecular Layer,17658.946764467408,46,forward
+EC LI II Pyramidal Fan,MEC LV Superficial Pyramidal,17570.49646924688,41,forward
+EC LIII V Bipolar Pyramidal,MEC LV Superficial Pyramidal,17344.67654732467,23,forward
+EC LIII V Bipolar Pyramidal,LEC LVI Multipolar Pyramidal,17261.04368661504,4,forward
+MEC LII Stellate,DG Granule,16736.462556296352,6,forward
+CA3c Pyramidal,CA3 Horizontal Axo Axonic,16555.0318658361,20,forward
+LEC LIII Complex Pyramidal,EC LIII V Bipolar Pyramidal,16451.639891628045,1,forward
+MEC LV Pyramidal,MEC LV VI Pyramidal Polymorphic,16345.020192905247,37,forward
+EC LIII V Bipolar Pyramidal,MEC LV Multipolar Pyramidal,16129.218276029042,24,forward
+CA3c Pyramidal,CA3 O LM,15971.373086796002,78,forward
+MEC LII Stellate,DG Semilunar Granule,15834.575091116463,5,forward
+CA2 Pyramidal,CA3 Horizontal Axo Axonic,15807.104667428172,15,forward
+MEC LII Stellate,EC LIII Pyramidal Stellate,15542.06587394202,10,forward
+EC LV Deep Pyramidal,LEC LVI Multipolar Pyramidal,15248.954929112577,1,forward
+EC LII III Pyramidal Tripolar,DG AIPRIM,15109.320266620372,47,forward
+MEC LV Pyramidal,MEC LIII Complex Pyramidal,15063.141308384402,13,forward
+EC LIV VI Deep Multipolar Principal,MEC LIII Complex Pyramidal,14924.373513522622,4,forward
+EC LV Deep Pyramidal,EC LIV VI Deep Multipolar Principal,14554.730021045762,-5,feedback
+EC LIII V Bipolar Pyramidal,MEC LV VI Pyramidal Polymorphic,14337.238675434948,26,forward
+EC LII III Pyramidal Tripolar,MEC LIII Bipolar Complex Pyramidal,14242.06117503855,17,forward
+EC LIII Pyramidal,CA1 Axo Axonic,14236.478168585169,19,forward
+EC LII III Pyramidal Tripolar,DG HICAP,13922.543433947549,28,forward
+EC LII III Pyramidal Tripolar,CA1 Neurogliaform Projecting,13907.09195259268,34,forward
+EC LIII Pyramidal,CA1 Pyramidal,13763.104815389612,1,forward
+EC LII III Pyramidal Tripolar,LEC LIII Multipolar Principal,13694.270012902922,37,forward
+EC LIII Pyramidal,CA1 Basket CCK+,13598.96991540523,56,forward
+MEC LII III Pyramidal Multiform,MEC LIII Complex Pyramidal,13433.54615288,14,forward
+MEC LII Stellate,EC LII III Pyramidal Tripolar,13369.989240837898,-1,feedback
+EC LIII V Bipolar Pyramidal,EC LIII Pyramidal Stellate,12926.813869521824,-5,feedback
+DG Semilunar Granule,CA3 Spiny Lucidum,12892.184705267491,71,forward
+MEC LII Stellate,EC LIII Pyramidal,12807.86800412007,11,forward
+DG Mossy,DG Semilunar Granule,12630.59148671424,-3,feedback
+CA3c Pyramidal,CA3 Lucidum ORAX,12467.0614729374,23,forward
+EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,12436.344065343745,-1,feedback
+LEC LIII Multipolar Principal,LEC LIII Complex Pyramidal,11953.215801988776,-22,feedback
+MEC LIII Complex Pyramidal,MEC LII Stellate,11943.98558728188,-17,feedback
+MEC LII Stellate,EC LIV VI Deep Multipolar Principal,11938.210516874304,13,forward
+MEC LII Stellate,DG MOPP,11842.3895820954,35,forward
+DG Semilunar Granule,CA3 Lucidum ORAX,11783.986569101344,20,forward
+MEC LIII Complex Pyramidal,MEC LIII Superficial Multipolar Interneuron,11683.137802442496,30,forward
+LEC LIII Complex Pyramidal,EC LIII Pyramidal Stellate,11567.0694803664,-4,feedback
+EC LII III Pyramidal Tripolar,DG MOLAX,11565.44761594319,43,forward
+DG Semilunar Granule,CA3c Pyramidal,11545.91769716424,-3,feedback
+EC LIII V Bipolar Pyramidal,MEC LIII Complex Pyramidal,11036.10794814216,2,forward
+DG Semilunar Granule,DG Granule,10939.477860675,1,forward
+MEC LII Stellate,DG Basket,10939.031737534757,45,forward
+LEC LIII Multipolar Principal,EC LIII V Bipolar Pyramidal,10633.01180912755,-21,feedback
+MEC LII Stellate,EC LIII Stellate,10627.74698789286,40,forward
+EC LIII Pyramidal,CA1 Radiatum Giant,10343.563728771458,18,forward
+DG Semilunar Granule,CA3 Axo Axonic,10268.8263070212,19,forward
+EC LIII V Bipolar Pyramidal,MEC LV Pyramidal,10208.7515693592,-11,feedback
+EC LIII Pyramidal,CA1 Perforant Path Associated QuadD,10203.234356284773,26,forward
+MEC LII Stellate,DG Hilar Ectopic Granule,10128.52691199346,20,forward
+MEC LIII Complex Pyramidal,EC LI II Multipolar Pyramidal,10125.70150402944,-19,feedback
+LEC LIII Multipolar Principal,EC LI II Multipolar Pyramidal,9894.567638517912,-38,feedback
+MEC LV Superficial Pyramidal,MEC LV Multipolar Pyramidal,9869.51880077184,1,forward
+EC LV Deep Pyramidal,MEC LV VI Pyramidal Polymorphic,9789.211073540053,23,forward
+EC LIII Pyramidal,CA1 Neurogliaform Projecting,9618.06307942848,22,forward
+CA3c Pyramidal,CA3 Mossy Fiber Associated,9490.240453686438,75,forward
+MEC LV Pyramidal,DG MOPP,9379.302062826724,31,forward
+MEC LIII Complex Pyramidal,MEC LIII Superficial Trilayered Interneuron,9253.64853144576,31,forward
+EC LV Deep Pyramidal,EC LIII V Bipolar Pyramidal,9157.388271811416,-3,feedback
+MEC LIII Complex Pyramidal,MEC LII III Pyramidal Multiform,9113.20304167728,-14,feedback
+MEC LV Pyramidal,MEC LIII Superficial Multipolar Interneuron,9106.0125032448,43,forward
+MEC LV Pyramidal,MEC LII Stellate,9015.91881835876,-4,feedback
+MEC LIII Bipolar Complex Pyramidal,MEC LIII Complex Pyramidal,9003.569463790402,1,forward
+EC LIII Pyramidal Stellate,LEC LIII Multipolar Principal,8857.25795529523,26,forward
+SUB CA1 Projecting Pyramidal,CA1 Perforant Path Associated QuadD,8838.111819755519,9,forward
+LEC LIII Multipolar Principal,EC LIII Pyramidal Stellate,8728.5817919846,-26,feedback
+LEC LIII Complex Pyramidal,EC LV Deep Pyramidal,8393.478744887827,4,forward
+CA3c Pyramidal,CA3 Basket CCK+,8301.174242138999,69,forward
+LEC LIII Complex Pyramidal,EC LIV VI Deep Multipolar Principal,8112.004762856905,-1,feedback
+CA2 Pyramidal,CA3 Granule,8050.31678792453,16,forward
+EC LV Deep Pyramidal,MEC LV Pyramidal,7786.634975401413,-14,feedback
+EC LV Deep Pyramidal,MEC LV Multipolar Pyramidal,7634.568455971183,21,forward
+EC LIII Pyramidal,CA1 Oriens Alveus,7619.904881046958,41,forward
+EC LIII Pyramidal Stellate,MEC LIII Superficial Multipolar Interneuron,7615.628030754817,37,forward
+MEC LII III Pyramidal Multiform,MEC LIII Superficial Multipolar Interneuron,7526.870261971199,44,forward
+EC LIII Pyramidal,CA1 Perforant Path Associated,7455.365568318294,44,forward
+EC LII III Pyramidal Tripolar,DG Total Molecular Layer,7347.737586423314,44,forward
+MEC LV Pyramidal,EC LI II Multipolar Pyramidal,7287.820682688,-6,feedback
+MEC LIII Complex Pyramidal,MEC LV Superficial Pyramidal,7287.243514507879,21,forward
+MEC LII III Pyramidal Multiform,EC LIII V Bipolar Pyramidal,7262.665097184001,12,forward
+EC LIII Pyramidal,CA1 Quadrilaminar,7249.75466983697,21,forward
+MEC LIII Complex Pyramidal,MEC LV Multipolar Pyramidal,7220.592400894739,22,forward
+MEC LV Pyramidal,MEC LIII Superficial Trilayered Interneuron,7168.654250334719,44,forward
+EC LIII V Bipolar Pyramidal,MEC LIII Superficial Multipolar Interneuron,7080.338450575103,32,forward
+DG Semilunar Granule,CA3 Basket,6934.086015248449,45,forward
+MEC LV Pyramidal,MEC LII III Pyramidal Multiform,6811.548011212895,-1,feedback
+EC LIII Pyramidal Stellate,MEC LIII Complex Pyramidal,6768.76548372316,7,forward
+LEC LVI Multipolar Pyramidal,LEC LIII Multipolar Principal,6730.83360175275,17,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LV Superficial Pyramidal,6611.57488399954,22,forward
+LEC LIII Complex Pyramidal,EC LII III Pyramidal Tripolar,6287.331061935,-15,feedback
+MEC LV Pyramidal,EC LIII V Bipolar Pyramidal,6273.280217352288,11,forward
+MEC LV Superficial Pyramidal,MEC LV Pyramidal,6254.642574240605,-34,feedback
+MEC LV Multipolar Pyramidal,MEC LV Superficial Pyramidal,6253.279778163601,-1,feedback
+MEC LIII Complex Pyramidal,MEC LV Pyramidal,6217.956198509413,-13,feedback
+MEC LII Stellate,EC LI II Pyramidal Fan,6188.429776809499,-3,feedback
+LEC LVI Multipolar Pyramidal,EC LIV VI Deep Multipolar Principal,6149.43014629632,-6,feedback
+MEC LV Pyramidal,EC LV Deep Pyramidal,6085.033809146879,14,forward
+MEC LII III Pyramidal Multiform,EC LV Deep Pyramidal,5981.216396512841,15,forward
+CA2 Pyramidal,CA3 LMR Targeting,5902.116751303301,71,forward
+EC LIII V Bipolar Pyramidal,EC LII III Pyramidal Tripolar,5842.383676415,-16,feedback
+MEC LII III Pyramidal Multiform,EC LIV VI Deep Multipolar Principal,5838.751829278367,10,forward
+EC LIII V Bipolar Pyramidal,EC LIII Pyramidal,5794.578726543361,-4,feedback
+LEC LIII Complex Pyramidal,EC LIII Pyramidal,5792.644579746419,-3,feedback
+MEC LIII Complex Pyramidal,MEC LII Oblique Pyramidal,5698.416470127892,-8,feedback
+DG Semilunar Granule,CA3 Mossy Fiber Associated,5612.704099907561,72,forward
+DG Semilunar Granule,CA3 Mossy Fiber Associated ORDEN,5552.233677577349,44,forward
+LEC LIII Multipolar Principal,EC LV Deep Pyramidal,5510.1422033750405,-18,feedback
+MEC LIII Complex Pyramidal,MEC LIII Bipolar Complex Pyramidal,5474.179993366561,-1,feedback
+EC LIII V Bipolar Pyramidal,MEC LII III Pyramidal Multiform,5436.8851431258,-12,feedback
+MEC LII Stellate,SUB CA1 Projecting Pyramidal,5429.742328105029,28,forward
+MEC LV Pyramidal,EC LIV VI Deep Multipolar Principal,5368.495239146259,9,forward
+LEC LIII Multipolar Principal,EC LII III Pyramidal Tripolar,5365.58770784322,-37,feedback
+MEC LV Multipolar Pyramidal,MEC LV Pyramidal,5226.221826025198,-35,feedback
+DG Semilunar Granule,CA3 Pyramidal,5221.038911896258,-4,feedback
+EC LIII V Bipolar Pyramidal,MEC LIII Bipolar Complex Pyramidal,5213.52951090244,1,forward
+MEC LV Superficial Pyramidal,MEC LIII Complex Pyramidal,5185.17776685636,-21,feedback
+EC LIII Pyramidal,CA1 Schaffer Collateral Associated,5169.363250206938,64,forward
+LEC LVI Multipolar Pyramidal,EC LIII V Bipolar Pyramidal,5129.4303605532,-4,feedback
+CA3c Pyramidal,CA3 Granule,5108.88681916704,21,forward
+MEC LII III Pyramidal Multiform,MEC LIII Bipolar Complex Pyramidal,5047.3074085952,13,forward
+LEC LVI Multipolar Pyramidal,EC LV Deep Pyramidal,5030.030336213663,-1,feedback
+EC LIII Pyramidal,CA1 LMR,4948.161886502374,42,forward
+EC LIII Pyramidal,CA1 Basket,4924.201788873578,55,forward
+LEC LIII Multipolar Principal,EC LIII Pyramidal,4835.721613177712,-25,feedback
+MEC LV Multipolar Pyramidal,MEC LV VI Pyramidal Polymorphic,4790.628658015199,2,forward
+MEC LV Multipolar Pyramidal,MEC LIII Complex Pyramidal,4780.347932672001,-22,feedback
+MEC LII Oblique Pyramidal,MEC LIII Complex Pyramidal,4761.525294981,8,forward
+MEC LII Stellate,DG Neurogliaform,4737.104401760149,34,forward
+EC LIII Pyramidal Stellate,EC LIII Pyramidal,4597.951652678861,1,forward
+SUB CA1 Projecting Pyramidal,CA1 Radiatum Giant,4528.8120423031205,1,forward
+LEC LIII Complex Pyramidal,EC LI II Multipolar Pyramidal,4486.718086982209,-16,feedback
+EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,4431.484132046899,-7,feedback
+EC LIII Pyramidal Stellate,LEC LIII Complex Pyramidal,4414.658708886451,4,forward
+LEC LIII Complex Pyramidal,EC LIII Stellate,4412.752477521695,26,forward
+EC LIII Pyramidal Stellate,MEC LIII Bipolar Complex Pyramidal,4379.685180436685,6,forward
+EC LV Deep Pyramidal,LEC LIII Multipolar Principal,4372.424863340489,18,forward
+EC LIII Pyramidal Stellate,EC LII III Pyramidal Tripolar,4370.014730352833,-11,feedback
+MEC LIII Complex Pyramidal,EC LIII Pyramidal Stellate,4354.383151505184,-7,feedback
+MEC LII III Pyramidal Multiform,MEC LIII Superficial Trilayered Interneuron,4328.393772342641,45,forward
+LEC LIII Multipolar Principal,EC LIV VI Deep Multipolar Principal,4293.876969216016,-23,feedback
+LEC LIII Multipolar Principal,EC LIII Stellate,4257.262441353492,4,forward
+CA2 Pyramidal,CA3 Spiny Lucidum,4192.342639914439,69,forward
+CA3c Pyramidal,CA3 LMR Targeting,4152.834730963475,76,forward
+MEC LV Pyramidal,MEC LIII Bipolar Complex Pyramidal,4056.948539123424,12,forward
+MEC LII Stellate,DG AIPRIM,4011.044507179968,46,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LV Multipolar Pyramidal,3981.030559097761,23,forward
+EC LIII V Bipolar Pyramidal,MEC LIII Superficial Trilayered Interneuron,3979.6959440394,33,forward
+MEC LV Pyramidal,EC LIII Pyramidal Stellate,3948.01372897344,6,forward
+MEC LV Pyramidal,MEC LII Oblique Pyramidal,3886.06082756892,5,forward
+MEC LV VI Pyramidal Polymorphic,EC LIV VI Deep Multipolar Principal,3867.021652558802,-28,feedback
+SUB CA1 Projecting Pyramidal,CA1 Quadrilaminar,3846.64062908736,4,forward
+LEC LVI Multipolar Pyramidal,LEC LIII Complex Pyramidal,3781.8665078150257,-5,feedback
+MEC LII Stellate,DG HICAP,3767.2213314521214,27,forward
+MEC LII III Pyramidal Multiform,EC LIII Pyramidal Stellate,3765.2250410138704,7,forward
+MEC LII Stellate,CA1 Neurogliaform Projecting,3713.124589105612,33,forward
+SUB CA1 Projecting Pyramidal,CA1 Schaffer Collateral Associated,3699.815545176882,47,forward
+MEC LV Pyramidal,DG Neurogliaform,3673.097114845407,30,forward
+SUB CA1 Projecting Pyramidal,CA1 Pyramidal,3656.060709133248,-16,feedback
+MEC LIII Complex Pyramidal,EC LIII V Bipolar Pyramidal,3587.653486362625,-2,feedback
+EC LIII V Bipolar Pyramidal,EC LIII Stellate,3540.2054605632,25,forward
+MEC LV VI Pyramidal Polymorphic,EC LV Deep Pyramidal,3533.356249384122,-23,feedback
+MEC LIII Bipolar Complex Pyramidal,MEC LIII Superficial Multipolar Interneuron,3478.5484846848,31,forward
+DG Semilunar Granule,CA3 LMR Targeting,3374.7560060192,73,forward
+MEC LII Oblique Pyramidal,MEC LV Superficial Pyramidal,3325.8867929279995,29,forward
+MEC LV Superficial Pyramidal,MEC LIII Superficial Multipolar Interneuron,3288.000011921856,9,forward
+EC LIII Pyramidal Stellate,EC LIII V Bipolar Pyramidal,3262.054661180621,5,forward
+EC LV Deep Pyramidal,MEC LV Superficial Pyramidal,3228.585362122781,20,forward
+SUB CA1 Projecting Pyramidal,CA1 OR LM,3215.409742656,29,forward
+MEC LII Stellate,DG MOLAX,3115.5560994381726,42,forward
+MEC LII III Pyramidal Multiform,MEC LII Stellate,3084.3218290500004,-3,feedback
+LEC LVI Multipolar Pyramidal,EC LIII Pyramidal Stellate,2987.83754405325,-9,feedback
+SUB CA1 Projecting Pyramidal,CA2 Wide Arbor Basket,2949.2223694746385,44,forward
+MEC LII Oblique Pyramidal,MEC LV Multipolar Pyramidal,2899.5512789880004,30,forward
+EC LIII Pyramidal,CA1 Radial Trilaminar,2895.0779942492395,40,forward
+MEC LV Pyramidal,CA1 Neurogliaform Projecting,2878.0806403569004,29,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LII III Pyramidal Multiform,2863.22870187144,-13,feedback
+MEC LIII Bipolar Complex Pyramidal,MEC LIII Superficial Trilayered Interneuron,2790.2404263322164,32,forward
+MEC LV Pyramidal,SUB CA1 Projecting Pyramidal,2737.614739252829,24,forward
+MEC LIII Complex Pyramidal,EC LII III Pyramidal Tripolar,2712.297989939126,-18,feedback
+MEC LIII Bipolar Complex Pyramidal,MEC LII Stellate,2688.7275748806,-16,feedback
+CA1 Radiatum Giant,CA1 Recurrent O LM,2623.70166767136,32,forward
+SUB CA1 Projecting Pyramidal,CA1 Basket CCK+,2546.0112106206,39,forward
+SUB CA1 Projecting Pyramidal,CA1 Back Projection,2462.3075053780194,53,forward
+SUB CA1 Projecting Pyramidal,CA1 Perforant Path Associated,2399.2622927973,27,forward
+CA1 Radiatum Giant,CA1 Trilaminar,2390.54634602496,44,forward
+SUB CA1 Projecting Pyramidal,CA1 Axo Axonic,2389.43693353365,2,forward
+EC LIII Pyramidal Stellate,EC LIII Stellate,2349.208035592704,30,forward
+EC LIII Stellate,LEC LIII Multipolar Principal,2274.8601446247594,-4,feedback
+MEC LIII Complex Pyramidal,EC LIII Stellate,2270.0925091398744,23,forward
+MEC LIII Complex Pyramidal,EC LIII Pyramidal,2263.442345026245,-6,feedback
+MEC LV Multipolar Pyramidal,MEC LIII Superficial Multipolar Interneuron,2257.481627401728,8,forward
+MEC LV Superficial Pyramidal,MEC LII III Pyramidal Multiform,2188.245157191324,-35,feedback
+EC LIII Pyramidal Stellate,MEC LV Superficial Pyramidal,2137.5780859762563,28,forward
+EC LIII Pyramidal Stellate,MEC LIII Superficial Trilayered Interneuron,2131.538321997005,38,forward
+MEC LIII Bipolar Complex Pyramidal,EC LIII Pyramidal Stellate,2096.4125172900003,-6,feedback
+SUB CA1 Projecting Pyramidal,CA1 Radial Trilaminar,2060.7218039736003,23,forward
+MEC LV Pyramidal,EC LII III Pyramidal Tripolar,2034.47926773696,-5,feedback
+MEC LIII Bipolar Complex Pyramidal,EC LI II Multipolar Pyramidal,2033.0230997349,-18,feedback
+MEC LV Superficial Pyramidal,EC LIII V Bipolar Pyramidal,2027.89845025488,-23,feedback
+DG Semilunar Granule,CA3 Basket CCK+,1994.5523857896,66,forward
+EC LIII Stellate,MEC LIII Superficial Multipolar Interneuron,1977.428928448512,7,forward
+MEC LV Superficial Pyramidal,MEC LIII Bipolar Complex Pyramidal,1973.7403914468243,-22,feedback
+EC LIII Stellate,EC LIII Pyramidal Stellate,1965.8234920787231,-30,feedback
+MEC LII Stellate,DG Total Molecular Layer,1960.778023098145,43,forward
+EC LIII Pyramidal,EC LIV VI Deep Multipolar Principal,1934.2658568519,2,forward
+MEC LII III Pyramidal Multiform,EC LI II Multipolar Pyramidal,1904.3382715812,-5,feedback
+SUB CA1 Projecting Pyramidal,CA1 Oriens Alveus,1875.1628695259703,24,forward
+EC LIII Pyramidal,LEC LIII Multipolar Principal,1848.337821219708,25,forward
+CA1 Radiatum Giant,CA1 Pyramidal,1808.126274584448,-17,feedback
+MEC LII III Pyramidal Multiform,MEC LII Oblique Pyramidal,1803.987626222628,6,forward
+SUB CA1 Projecting Pyramidal,CA1 R Receiving Apical Targeting,1774.218080588688,31,forward
+EC LIII Pyramidal,EC LIII V Bipolar Pyramidal,1746.3433786676997,4,forward
+MEC LII III Pyramidal Multiform,EC LII III Pyramidal Tripolar,1734.3210782054848,-4,feedback
+EC LIII Stellate,MEC LIII Complex Pyramidal,1733.53088418378,-23,feedback
+MEC LIII Bipolar Complex Pyramidal,EC LIII V Bipolar Pyramidal,1699.4601532496,-1,feedback
+MEC LV Pyramidal,EC LIII Pyramidal,1692.1461723588104,7,forward
+MEC LII III Pyramidal Multiform,EC LIII Pyramidal,1619.8060070911602,8,forward
+MEC LV Multipolar Pyramidal,EC LIII V Bipolar Pyramidal,1618.6681007777277,-24,feedback
+LEC LIII Multipolar Principal,EC LI II Pyramidal Fan,1613.42081052243,-39,feedback
+SUB CA1 Projecting Pyramidal,CA1 Bistratified,1596.334812120576,36,forward
+MEC LV Multipolar Pyramidal,MEC LII III Pyramidal Multiform,1587.18311807328,-36,feedback
+MEC LV Pyramidal,EC LIII Stellate,1579.234100943952,36,forward
+MEC LV Multipolar Pyramidal,MEC LIII Bipolar Complex Pyramidal,1558.52223495696,-23,feedback
+MEC LV Superficial Pyramidal,MEC LIII Superficial Trilayered Interneuron,1553.774689527858,10,forward
+LEC LIII Complex Pyramidal,LEC LVI Multipolar Pyramidal,1549.9705618606465,5,forward
+MEC LV Multipolar Pyramidal,EC LIV VI Deep Multipolar Principal,1534.7480454310476,-26,feedback
+MEC LV Superficial Pyramidal,MEC LV VI Pyramidal Polymorphic,1529.484520291875,3,forward
+MEC LV Superficial Pyramidal,EC LIII Pyramidal Stellate,1527.6819196809452,-28,feedback
+CA1 Radiatum Giant,CA1 SO SO,1478.02807798512,45,forward
+SUB CA1 Projecting Pyramidal,CA1 Basket,1470.5731704259256,38,forward
+SUB CA1 Projecting Pyramidal,CA1 Neurogliaform,1465.5112777608192,26,forward
+EC LIII Pyramidal,EC LV Deep Pyramidal,1421.968475597691,7,forward
+MEC LIII Complex Pyramidal,EC LV Deep Pyramidal,1382.953670691488,1,forward
+MEC LV Superficial Pyramidal,MEC LII Stellate,1351.61161379244,-38,feedback
+EC LIII Pyramidal,SUB CA1 Projecting Pyramidal,1350.1874581786028,17,forward
+MEC LII III Pyramidal Multiform,EC LIII Stellate,1348.90364749266,37,forward
+MEC LIII Complex Pyramidal,EC LI II Pyramidal Fan,1348.85781543744,-20,feedback
+EC LIII Pyramidal,MEC LV Multipolar Pyramidal,1311.532103331975,28,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LII Oblique Pyramidal,1295.3653254289438,-7,feedback
+MEC LV Multipolar Pyramidal,EC LV Deep Pyramidal,1279.9790553164162,-21,feedback
+SUB CA1 Projecting Pyramidal,CA1 LMR,1275.4235255785875,25,forward
+EC LIII Stellate,EC LIII Pyramidal,1243.017459091584,-29,feedback
+MEC LV Superficial Pyramidal,EC LV Deep Pyramidal,1234.58882990625,-20,feedback
+EC LIII Pyramidal,LEC LIII Complex Pyramidal,1230.583571098875,3,forward
+CA1 Radiatum Giant,CA1 OR LM,1217.9702732666112,28,forward
+EC LIII Stellate,EC LII III Pyramidal Tripolar,1198.146565002816,-41,feedback
+EC LIII Pyramidal,EC LIII Pyramidal Stellate,1188.8664493736624,-1,feedback
+EC LIII Stellate,MEC LII III Pyramidal Multiform,1177.763926301424,-37,feedback
+SUB CA1 Projecting Pyramidal,CA1 Radiatum,1175.4709999408549,30,forward
+LEC LIII Complex Pyramidal,EC LI II Pyramidal Fan,1170.4289599679028,-17,feedback
+CA1 Radiatum Giant,CA1 Horizontal Basket,1168.9013802282343,36,forward
+EC LIII Stellate,LEC LIII Complex Pyramidal,1160.795323551864,-26,feedback
+EC LIII Stellate,MEC LIII Bipolar Complex Pyramidal,1155.16026651828,-24,feedback
+MEC LV Multipolar Pyramidal,EC LIII Pyramidal Stellate,1146.27304591527,-29,feedback
+EC LIII Pyramidal,LEC LVI Multipolar Pyramidal,1141.109976434688,8,forward
+MEC LV Superficial Pyramidal,EC LIV VI Deep Multipolar Principal,1128.712474306053,-25,feedback
+CA1 Radiatum Giant,CA1 Ivy,1110.7505226554883,34,forward
+MEC LV Multipolar Pyramidal,MEC LIII Superficial Trilayered Interneuron,1071.468316764456,9,forward
+CA1 Radiatum Giant,CA1 Back Projection,1043.4261958778875,52,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LV Pyramidal,1033.622174671758,-12,feedback
+CA1 Radiatum Giant,CA1 Axo Axonic,1022.707708512376,1,forward
+SUB CA1 Projecting Pyramidal,CA1 Neurogliaform Projecting,999.5926923867456,5,forward
+EC LIII Pyramidal,MEC LIII Complex Pyramidal,997.2191858538,6,forward
+CA1 Radiatum Giant,CA1 O LM,990.0511658999995,27,forward
+MEC LII Oblique Pyramidal,MEC LIII Superficial Multipolar Interneuron,944.5217367168,38,forward
+MEC LII Oblique Pyramidal,EC LIII Pyramidal Stellate,942.97746449466,1,forward
+MEC LIII Bipolar Complex Pyramidal,EC LII III Pyramidal Tripolar,897.8498190301857,-17,feedback
+CA1 Radiatum Giant,CA1 Bistratified,895.2399478041601,35,forward
+MEC LV Pyramidal,EC LI II Pyramidal Fan,883.8135547738068,-7,feedback
+MEC LIII Complex Pyramidal,EC LIV VI Deep Multipolar Principal,880.8524826077702,-4,feedback
+LEC LVI Multipolar Pyramidal,EC LIII Pyramidal,875.9650730863502,-8,feedback
+EC LIII Stellate,EC LIII V Bipolar Pyramidal,873.258533082144,-25,feedback
+CA1 Radiatum Giant,CA1 O LMR,846.0242332026314,31,forward
+CA1 Radiatum Giant,CA1 Basket CCK+,842.7368119442688,38,forward
+LEC LVI Multipolar Pyramidal,EC LII III Pyramidal Tripolar,840.7068499479375,-20,feedback
+LEC LIII Multipolar Principal,LEC LVI Multipolar Pyramidal,817.2360433315584,-17,feedback
+EC LIII Pyramidal,MEC LV Superficial Pyramidal,793.259935812519,27,forward
+MEC LIII Bipolar Complex Pyramidal,EC LIII Pyramidal,791.619310075584,-5,feedback
+MEC LV Superficial Pyramidal,EC LI II Multipolar Pyramidal,749.6833818411002,-40,feedback
+EC LIII Pyramidal,MEC LV VI Pyramidal Polymorphic,740.1247902146702,30,forward
+MEC LV Superficial Pyramidal,EC LII III Pyramidal Tripolar,723.2629238714879,-39,feedback
+MEC LV Superficial Pyramidal,MEC LII Oblique Pyramidal,705.9759752707199,-29,feedback
+CA1 Radiatum Giant,CA1 Basket,702.487195640568,37,forward
+MEC LIII Bipolar Complex Pyramidal,EC LIII Stellate,689.6506326838241,24,forward
+CA1 Radiatum Giant,CA1 Oriens Bistratified,666.6998045368321,33,forward
+SUB CA1 Projecting Pyramidal,CA1 Ivy,651.5739051192,35,forward
+CA1 Radiatum Giant,CA1 Quadrilaminar,637.0945491731185,3,forward
+MEC LV Superficial Pyramidal,EC LIII Pyramidal,635.664177902754,-27,feedback
+MEC LII Oblique Pyramidal,MEC LII III Pyramidal Multiform,628.8219653032801,-6,feedback
+MEC LII Oblique Pyramidal,EC LIII V Bipolar Pyramidal,623.60285516672,6,forward
+EC LIII Stellate,MEC LIII Superficial Trilayered Interneuron,617.5361356910593,8,forward
+MEC LII Oblique Pyramidal,MEC LIII Bipolar Complex Pyramidal,601.5577032486001,7,forward
+CA1 Radiatum Giant,CA1 Perforant Path Associated QuadD,596.7808386048,8,forward
+EC LIII Stellate,MEC LV Superficial Pyramidal,578.0810890828511,-2,feedback
+EC LIII Pyramidal,MEC LV Pyramidal,576.3369403003212,-7,feedback
+MEC LIII Bipolar Complex Pyramidal,EC LIV VI Deep Multipolar Principal,554.4914130826198,-3,feedback
+EC LIII Pyramidal,MEC LIII Superficial Multipolar Interneuron,552.2581592735999,36,forward
+CA1 Radiatum Giant,CA1 Oriens Alveus,549.5984967949057,23,forward
+MEC LV Multipolar Pyramidal,EC LII III Pyramidal Tripolar,509.50097085888,-40,feedback
+MEC LV Multipolar Pyramidal,EC LIII Pyramidal,504.172313048196,-28,feedback
+MEC LV Superficial Pyramidal,EC LIII Stellate,455.8654892171771,2,forward
+LEC LVI Multipolar Pyramidal,EC LIII Stellate,454.1538316574701,21,forward
+MEC LII III Pyramidal Multiform,EC LI II Pyramidal Fan,451.0219131319999,-6,feedback
+CA1 Radiatum Giant,CA1 Horizontal Axo Axonic,430.4094116038891,2,forward
+MEC LII Oblique Pyramidal,MEC LIII Superficial Trilayered Interneuron,413.98734304728,39,forward
+CA1 Radiatum Giant,CA1 Radial Trilaminar,392.77359470950273,22,forward
+MEC LII Oblique Pyramidal,EC LIV VI Deep Multipolar Principal,384.7664450123,4,forward
+MEC LV Multipolar Pyramidal,EC LIII Stellate,336.76088240496006,1,forward
+MEC LIII Bipolar Complex Pyramidal,EC LV Deep Pyramidal,326.3117044732651,2,forward
+MEC LIII Bipolar Complex Pyramidal,EC LI II Pyramidal Fan,325.8739337511959,-19,feedback
+EC LIII Pyramidal,MEC LII III Pyramidal Multiform,321.60293311233784,-8,feedback
+EC LIII Pyramidal,EC LII III Pyramidal Tripolar,319.3110824536083,-12,feedback
+EC LIII Pyramidal,MEC LIII Bipolar Complex Pyramidal,316.2119960242319,5,forward
+MEC LII Oblique Pyramidal,EC LIII Pyramidal,227.7542037249,2,forward
+MEC LII Oblique Pyramidal,EC LII III Pyramidal Tripolar,205.48095399136795,-10,feedback
+EC LIII Pyramidal,EC LIII Stellate,168.542970659427,29,forward
+MEC LV Superficial Pyramidal,EC LI II Pyramidal Fan,153.7346154751344,-41,feedback
+EC LIII Pyramidal,MEC LIII Superficial Trilayered Interneuron,153.559740831048,37,forward
+CA3 Granule,CA3c Pyramidal,133.22495805696,-21,feedback
+MEC LII Oblique Pyramidal,EC LIII Stellate,107.952083400616,31,forward
+CA3 Granule,CA3 Lucidum ORAX,80.26403533702398,2,forward
+CA3 Granule,CA3 Pyramidal,76.58690108091,-22,feedback
+CA3 Granule,CA3 Spiny Lucidum,72.92673555817505,53,forward
+CA3 Granule,CA3 Axo Axonic,68.727183686112,1,forward
+CA3 Granule,CA3 Mossy Fiber Associated,62.42631801930974,54,forward
+CA3 Granule,CA3 Basket,58.49439487262401,27,forward
+CA3 Granule,CA3 Mossy Fiber Associated ORDEN,57.562403784192014,26,forward
+DG Hilar Ectopic Granule,DG Mossy,55.65027212412001,-12,feedback
+CA3 Granule,CA3 LMR Targeting,53.25509613324,55,forward
+DG Hilar Ectopic Granule,DG HIPROM,36.74013136469001,6,forward
+DG Hilar Ectopic Granule,DG HIPP,33.0826227615,24,forward
+DG Hilar Ectopic Granule,DG AIPRIM,32.258082690048,26,forward
+CA3 Granule,CA3 Basket CCK+,21.86879860848,48,forward
+DG Hilar Ectopic Granule,DG MOLAX,21.070177923307504,22,forward
+DG Hilar Ectopic Granule,DG Axo Axonic,20.703174296805003,1,forward
+DG Hilar Ectopic Granule,DG Total Molecular Layer,20.139190526124004,23,forward
+DG Hilar Ectopic Granule,DG Basket,13.97108332568,25,forward
+DG Hilar Ectopic Granule,DG HICAP,13.051269097680002,7,forward
+DG Hilar Ectopic Granule,CA3 Axo Axonic,5.947252494326641,4,forward
+DG Hilar Ectopic Granule,CA3 Basket,5.892007634630496,30,forward
+DG Hilar Ectopic Granule,CA3 Spiny Lucidum,5.232342806847204,56,forward
+DG Hilar Ectopic Granule,CA3 Lucidum ORAX,4.774658693042158,5,forward
+DG Hilar Ectopic Granule,CA3c Pyramidal,3.215933878920049,-18,feedback
+DG Hilar Ectopic Granule,CA3 Mossy Fiber Associated ORDEN,3.1031150507166783,29,forward
+DG Hilar Ectopic Granule,CA3 Mossy Fiber Associated,1.7710538635066737,57,forward
+DG Hilar Ectopic Granule,CA3 Pyramidal,1.0815884977755004,-19,feedback
+DG Hilar Ectopic Granule,CA3 Basket CCK+,0.98643748647528,51,forward
+DG Hilar Ectopic Granule,CA3 LMR Targeting,0.6936896282839999,58,forward
+DG HIPROM,CA3 Granule,-0.1820942389925999,-3,feedback
+CA1 Quadrilaminar,CA2 Wide Arbor Basket,-0.3246643554754499,40,forward
+CA3 Lucidum ORAX,CA3 Granule,-0.5047551916279198,-2,feedback
+DG HIPROM,CA2 Wide Arbor Basket,-0.7107580985639679,46,forward
+CA3 Lucidum ORAX,CA2 Wide Arbor Basket,-0.8005727042060797,47,forward
+CA1 Quadrilaminar,CA1 Horizontal Axo Axonic,-1.20304130688,-1,feedback
+CA1 Quadrilaminar,CA1 Oriens Bistratified,-1.3207342491,30,forward
+DG HIPROM,CA3 LMR Targeting,-1.405551099456,52,forward
+CA3 Lucidum ORAX,CA3 LMR Targeting,-1.5267116390399995,53,forward
+CA1 Quadrilaminar,CA1 O LMR,-2.1424735378872,28,forward
+CA1 Quadrilaminar,CA1 O LM,-2.17037146688208,24,forward
+DG HIPROM,CA3 Horizontal Axo Axonic,-2.3841735359040004,-4,feedback
+DG HIPROM,DG Neurogliaform,-2.5642720667200005,8,forward
+DG HIPROM,CA3 Lucidum ORAX,-2.6136706527360003,-1,feedback
+CA2 Bistratified,CA1 LMR,-2.634804801862656,-15,feedback
+CA1 Quadrilaminar,CA1 Back Projection,-2.694881244258001,49,forward
+CA2 Bistratified,CA1 Perforant Path Associated,-2.7001571437363205,-13,feedback
+CA3 Lucidum ORAX,CA3 Horizontal Axo Axonic,-2.70318407744,-3,feedback
+DG HIPROM,CA3 O LM,-3.0569612468720004,54,forward
+CA3 Lucidum ORAX,CA3 O LM,-3.235891743096,55,forward
+CA1 Quadrilaminar,CA1 Recurrent O LM,-3.414703041,29,forward
+CA2 Bistratified,CA1 Horizontal Axo Axonic,-3.4514053563023994,-37,feedback
+DG HIPROM,CA3 Basket CCK+,-3.4995499721856005,45,forward
+DG HIPROM,DG MOPP,-3.530191984000001,9,forward
+DG HIPROM,CA3 Trilaminar,-3.543581723136,53,forward
+DG HIPROM,CA1 Neurogliaform Projecting,-3.5809123712831994,7,forward
+CA3 Lucidum ORAX,CA3 Spiny Lucidum,-3.733716612306769,51,forward
+CA3 Lucidum ORAX,CA3 Trilaminar,-3.7729219347455993,54,forward
+CA1 Quadrilaminar,CA1 Neurogliaform Projecting,-3.8072340878616,1,forward
+CA1 Quadrilaminar,CA1 SO SO,-3.821845680891,42,forward
+CA1 Quadrilaminar,CA1 Neurogliaform,-3.960290368889999,22,forward
+CA3 Lucidum ORAX,CA3 Basket CCK+,-4.0369942474336,46,forward
+CA1 Quadrilaminar,CA1 Trilaminar,-4.3279191648,41,forward
+CA2 Bistratified,CA1 Oriens Bistratified,-4.729814630217601,-6,feedback
+DG HIPROM,CA3 Axo Axonic,-4.73223125925,-2,feedback
+CA2 Bistratified,CA1 Radiatum,-4.749411117696,-10,feedback
+DG HIPROM,CA3 Spiny Lucidum,-4.800530427901959,50,forward
+CA2 Bistratified,CA1 Schaffer Collateral Associated,-4.804407492272207,7,forward
+CA3 Lucidum ORAX,CA3 Axo Axonic,-4.95162840942,-1,feedback
+DG HIPROM,CA3 Mossy Fiber Associated,-5.001931573316776,51,forward
+CA1 Quadrilaminar,CA1 Horizontal Basket,-5.1435951928578,33,forward
+CA2 Bistratified,CA1 O LMR,-5.183377197653491,-8,feedback
+DG HIPROM,DG HIPP,-5.363385439104,18,forward
+CA2 Bistratified,CA1 Back Projection,-5.465473263417889,13,forward
+CA2 Bistratified,CA1 Ivy,-5.6698359102,-5,feedback
+CA3 Lucidum ORAX,CA3 Mossy Fiber Associated,-5.693170119883896,52,forward
+CA1 Quadrilaminar,CA1 Radiatum,-6.075828665424001,26,forward
+CA1 Quadrilaminar,CA1 Perforant Path Associated,-6.247483249203001,23,forward
+CA2 Bistratified,CA1 O LM,-6.447021570913996,-12,feedback
+CA1 Quadrilaminar,CA1 OR LM,-6.7144945982562,25,forward
+CA2 Bistratified,CA1 Axo Axonic,-6.865304195711694,-38,feedback
+DG HIPROM,DG Semilunar Granule,-7.083911847743999,-21,feedback
+DG HIPROM,DG Granule,-7.1978899792696005,-20,feedback
+DG HIPROM,CA3 Basket,-7.307887427568001,24,forward
+CA2 Bistratified,CA1 Radiatum Giant,-7.34134338561792,-39,feedback
+DG HIPROM,CA3c Pyramidal,-7.819844383472001,-24,feedback
+DG HIPROM,CA3 Mossy Fiber Associated ORDEN,-7.843745092919999,23,forward
+CA1 Quadrilaminar,CA1 Schaffer Collateral Associated,-7.891610165200621,43,forward
+DG HIPROM,CA3 Pyramidal,-8.449511820749997,-25,feedback
+CA3 Lucidum ORAX,CA3 Basket,-8.52475372736,25,forward
+CA2 Bistratified,CA1 Oriens Alveus,-8.59939849849293,-16,feedback
+CA3 Lucidum ORAX,CA3 Mossy Fiber Associated ORDEN,-8.659663626239999,24,forward
+CA1 Quadrilaminar,CA1 Bistratified,-8.676854555148001,32,forward
+CA3 Lucidum ORAX,CA3c Pyramidal,-8.74190284704,-23,feedback
+CA1 Quadrilaminar,CA1 R Receiving Apical Targeting,-8.859463012620001,27,forward
+CA3 Mossy Fiber Associated ORDEN,DG Axo Axonic,-8.877043565208002,-28,feedback
+CA1 Quadrilaminar,CA1 Ivy,-9.457347306771,31,forward
+CA1 Quadrilaminar,CA1 Axo Axonic,-9.5034092972544,-2,feedback
+CA2 Bistratified,CA1 R Receiving Apical Targeting,-9.506003523140736,-9,feedback
+CA3 Mossy Fiber Associated ORDEN,DG Basket,-9.7184450808424,-4,feedback
+CA3 Lucidum ORAX,CA3 Pyramidal,-9.745853616,-24,feedback
+CA1 Quadrilaminar,CA1 Basket,-10.050359516064,34,forward
+CA2 Bistratified,CA1 Bistratified,-10.4722955970192,-4,feedback
+CA1 Quadrilaminar,CA1 LMR,-10.5673107282912,21,forward
+CA1 Quadrilaminar,CA1 Oriens Alveus,-10.841224797,20,forward
+CA1 Radial Trilaminar,CA2 Wide Arbor Basket,-10.851077946239997,21,forward
+DG HIPROM,DG Mossy,-10.8700582906608,-18,feedback
+CA3 Mossy Fiber Associated ORDEN,DG HICAP,-11.243805914376,-22,feedback
+CA2 Bistratified,CA1 Pyramidal,-11.396674469311998,-56,feedback
+DG HIPROM,DG Axo Axonic,-12.128599230400004,-5,feedback
+CA2 Bistratified,CA1 Radial Trilaminar,-12.43369948586496,-17,feedback
+CA2 Bistratified,CA1 OR LM,-12.465886354758146,-11,feedback
+DG Neurogliaform,DG MOPP,-12.598702910112005,1,forward
+CA1 Quadrilaminar,CA1 Basket CCK+,-12.6425378981088,35,forward
+DG HIPROM,DG Total Molecular Layer,-12.994857704267998,17,forward
+CA1 Quadrilaminar,CA1 Pyramidal,-13.142854294732798,-20,feedback
+CA2 Bistratified,CA1 Basket,-13.24449342160896,-2,feedback
+DG HIPROM,DG Basket,-13.702803714431996,19,forward
+CA2 Bistratified,CA1 Basket CCK+,-14.454535016527872,-1,feedback
+DG HIPROM,DG HICAP,-14.56176411648,1,forward
+CA1 Quadrilaminar,CA1 Radial Trilaminar,-15.13793484288,19,forward
+CA2 Bistratified,CA1 Recurrent O LM,-15.65555933436288,-7,feedback
+DG Neurogliaform,DG Total Molecular Layer,-15.685178136465602,9,forward
+DG HIPROM,DG AIPRIM,-16.4379653856,20,forward
+DG Neurogliaform,DG AIPRIM,-16.4847001493328,12,forward
+DG HIPROM,DG MOLAX,-16.76995865136,16,forward
+CA2 Bistratified,CA1 SO SO,-16.859526437644803,6,forward
+CA2 Bistratified,CA1 Trilaminar,-16.906057070031363,5,forward
+CA1 Neurogliaform Projecting,DG AIPRIM,-17.24014423296,13,forward
+DG HIPROM,DG Hilar Ectopic Granule,-17.330626404,-6,feedback
+CA2 Bistratified,CA1 Quadrilaminar,-17.720184688615795,-36,feedback
+CA3 Mossy Fiber Associated ORDEN,DG AIPRIM,-18.0196559928,-3,feedback
+DG Neurogliaform,DG HICAP,-18.19643688513252,-7,feedback
+CA3 Mossy Fiber Associated ORDEN,DG Total Molecular Layer,-18.933122988256404,-6,feedback
+CA1 Neurogliaform Projecting,DG HICAP,-18.946092816504,-6,feedback
+CA1 Neurogliaform Projecting,DG Basket,-19.070699519136,12,forward
+DG Neurogliaform,DG Basket,-19.15346085054624,11,forward
+CA1 Neurogliaform Projecting,DG Total Molecular Layer,-19.6696727578368,10,forward
+CA3 Mossy Fiber Associated ORDEN,DG HIPP,-20.100070601856,-5,feedback
+CA1 Neurogliaform Projecting,DG Neurogliaform,-20.965446925824,1,forward
+CA1 Quadrilaminar,CA1 Perforant Path Associated QuadD,-22.776458379147,5,forward
+CA1 Neurogliaform Projecting,CA1 Schaffer Collateral Associated,-22.825711873355512,42,forward
+CA3 Mossy Fiber Associated,CA3 Granule,-22.82591603913712,-54,feedback
+CA3 Mossy Fiber Associated ORDEN,DG MOLAX,-22.970378251772004,-7,feedback
+CA3 Mossy Fiber Associated ORDEN,CA2 Wide Arbor Basket,-23.68286694737717,23,forward
+CA1 Perforant Path Associated QuadD,CA1 Schaffer Collateral Associated,-23.940307300713744,38,forward
+CA1 Neurogliaform Projecting,CA1 Basket,-23.966066835456004,33,forward
+CA1 Recurrent O LM,CA1 OR LM,-24.012596853,-4,feedback
+CA1 Neurogliaform Projecting,DG MOPP,-25.3960768512,2,forward
+CA1 Neurogliaform Projecting,DG Axo Axonic,-25.946011003776007,-12,feedback
+CA3 Mossy Fiber Associated ORDEN,DG HIPROM,-26.718983279788805,-23,feedback
+CA1 Neurogliaform Projecting,CA1 Perforant Path Associated,-26.90824772689921,22,forward
+CA1 Perforant Path Associated QuadD,CA1 Perforant Path Associated,-28.478401734076805,18,forward
+CA1 Radial Trilaminar,CA1 Perforant Path Associated,-29.255114009097905,4,forward
+CA2 Bistratified,CA1 Perforant Path Associated QuadD,-29.96979308907091,-31,feedback
+CA1 Perforant Path Associated QuadD,CA1 Basket,-29.978863292928004,29,forward
+CA3 Mossy Fiber Associated ORDEN,DG Hilar Ectopic Granule,-30.204015382800005,-29,feedback
+CA1 Neurogliaform Projecting,CA1 Oriens Alveus,-30.710629407360003,19,forward
+CA1 Recurrent O LM,CA1 Back Projection,-30.9152309088,20,forward
+CA1 Neurogliaform Projecting,CA1 Axo Axonic,-31.38250077331201,-3,feedback
+DG Neurogliaform,CA1 Neurogliaform Projecting,-32.1361704991404,-1,feedback
+CA1 Recurrent O LM,CA1 Bistratified,-32.3195855192,3,forward
+CA2 Bistratified,CA1 Horizontal Basket,-32.372136360598,-3,feedback
+CA1 Recurrent O LM,CA1 Horizontal Axo Axonic,-32.3929094832,-30,feedback
+CA3 Mossy Fiber Associated ORDEN,CA3 LMR Targeting,-32.58919175232,29,forward
+CA1 Recurrent O LM,CA1 Oriens Bistratified,-33.3172035,1,forward
+CA3 Spiny Lucidum,DG HIPROM,-34.07591967584834,-50,feedback
+CA1 Neurogliaform Projecting,DG Granule,-34.782278294016,-27,feedback
+CA1 Neurogliaform Projecting,CA1 Radial Trilaminar,-34.796833623552,18,forward
+CA1 Perforant Path Associated QuadD,CA1 Axo Axonic,-34.886486464117205,-7,feedback
+CA1 Perforant Path Associated QuadD,CA1 Radial Trilaminar,-35.02076963616,14,forward
+CA1 Oriens Bistratified,CA1 Horizontal Axo Axonic,-35.178616403424,-31,feedback
+CA1 Radial Trilaminar,CA1 Horizontal Axo Axonic,-35.4899563404414,-20,feedback
+CA1 Neurogliaform Projecting,CA1 Basket CCK+,-35.8642895176512,34,forward
+CA1 Neurogliaform Projecting,DG MOLAX,-36.0649063466496,9,forward
+CA1 Perforant Path Associated QuadD,CA1 Oriens Alveus,-36.7560000112272,15,forward
+CA3 Axo Axonic,CA3c Pyramidal,-36.819662761444086,-22,feedback
+CA1 Neurogliaform Projecting,DG Semilunar Granule,-37.18527730176,-28,feedback
+CA1 Neurogliaform Projecting,CA1 Pyramidal,-37.258782879744,-21,feedback
+CA1 Radial Trilaminar,CA1 Oriens Bistratified,-37.39440662685001,11,forward
+CA1 Recurrent O LM,CA1 Ivy,-37.870761198186,2,forward
+DG Neurogliaform,DG Axo Axonic,-39.49972998325202,-13,feedback
+CA1 Neurogliaform Projecting,DG Hilar Ectopic Granule,-39.55498971840001,-13,feedback
+CA1 Perforant Path Associated QuadD,CA1 Basket CCK+,-39.8704604210748,30,forward
+CA1 Radial Trilaminar,CA1 Schaffer Collateral Associated,-40.60397249156092,24,forward
+CA1 Neurogliaform Projecting,CA1 Quadrilaminar,-40.961044988064,-1,feedback
+CA1 Perforant Path Associated QuadD,CA1 Quadrilaminar,-41.52939552505921,-5,feedback
+DG Neurogliaform,DG MOLAX,-42.370045961546886,8,forward
+CA1 Radial Trilaminar,CA1 LMR,-43.27466965482024,2,forward
+CA1 Recurrent O LM,CA1 O LM,-43.914657074715,-5,feedback
+CA1 Radiatum,CA1 Perforant Path Associated,-44.05437391041505,-3,feedback
+CA3 Mossy Fiber Associated ORDEN,DG Mossy,-44.509869557916,-41,feedback
+CA3 Spiny Lucidum,CA3 Granule,-45.29354319476758,-53,feedback
+CA1 Neurogliaform Projecting,CA1 LMR,-46.10614966387199,20,forward
+CA1 Radiatum,CA1 Axo Axonic,-46.49493507120002,-28,feedback
+CA1 Oriens Bistratified,CA1 Back Projection,-47.05204834473,19,forward
+CA1 Radial Trilaminar,CA1 Radiatum,-47.443997966736,7,forward
+CA1 Neurogliaform Projecting,CA1 Radiatum Giant,-48.361118747136,-4,feedback
+DG Neurogliaform,DG Granule,-48.70676802368521,-28,feedback
+CA1 Radiatum,CA1 Ivy,-49.41774055548,5,forward
+CA3 Axo Axonic,CA3 Pyramidal,-50.17163437535287,-23,feedback
+CA1 Recurrent O LM,CA1 O LMR,-51.932885508504,-1,feedback
+DG Neurogliaform,DG Semilunar Granule,-52.294380089592,-29,feedback
+CA1 Radiatum,CA1 OR LM,-52.519852806651365,-1,feedback
+CA1 Radiatum,CA1 Pyramidal,-53.54274287673791,-46,feedback
+CA1 Radiatum,CA1 Bistratified,-53.877642485184005,6,forward
+CA1 Neurogliaform Projecting,CA1 Perforant Path Associated QuadD,-54.343067999616,4,forward
+CA1 Radiatum,CA1 Oriens Alveus,-55.27097397761147,-6,feedback
+CA1 Radiatum,CA1 Basket,-55.4046601248,8,forward
+DG Neurogliaform,DG Hilar Ectopic Granule,-55.48440426480001,-14,feedback
+CA1 Radiatum,CA1 Schaffer Collateral Associated,-55.73908998877218,17,forward
+CA3 Mossy Fiber Associated ORDEN,CA3 Lucidum ORAX,-56.55274498641601,-24,feedback
+CA1 Perforant Path Associated QuadD,CA1 LMR,-57.32426433359999,16,forward
+CA1 Oriens Bistratified,CA1 O LMR,-59.366465733770994,-2,feedback
+CA1 Recurrent O LM,CA1 SO SO,-60.100227373725,13,forward
+CA1 Radiatum,CA1 Basket CCK+,-60.220737926037,9,forward
+CA1 Radial Trilaminar,CA1 O LM,-61.64320682675231,5,forward
+CA1 Neurogliaform Projecting,CA1 Neurogliaform,-63.80739579110401,21,forward
+CA1 Radial Trilaminar,CA1 Recurrent O LM,-65.58008432639998,10,forward
+CA1 Radiatum,CA1 Radial Trilaminar,-65.74362196032001,-7,feedback
+CA1 Oriens Alveus,CA2 Wide Arbor Basket,-66.54118425724748,20,forward
+CA1 Recurrent O LM,CA1 Schaffer Collateral Associated,-66.60970519549802,14,forward
+CA1 Recurrent O LM,CA1 Trilaminar,-66.6476239968,12,forward
+DG HICAP,DG Axo Axonic,-67.32888292304713,-6,feedback
+CA1 Oriens Bistratified,CA1 O LM,-67.33758303295198,-6,feedback
+CA1 Radial Trilaminar,CA1 Radiatum Giant,-67.97182818316801,-22,feedback
+CA1 Radial Trilaminar,CA1 Back Projection,-68.82613286169601,30,forward
+CA3 Mossy Fiber Associated ORDEN,CA3 Basket CCK+,-69.59508659935999,22,forward
+CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,-69.66819600048,17,forward
+DG HICAP,DG AIPRIM,-70.6828635016812,19,forward
+CA1 Radial Trilaminar,CA1 O LMR,-71.7462053498736,9,forward
+CA1 Perforant Path Associated QuadD,CA1 Neurogliaform Projecting,-71.909730464418,-4,feedback
+CA3 Spiny Lucidum,CA3 LMR Targeting,-72.18101807485812,2,forward
+CA1 Radiatum,CA1 Quadrilaminar,-72.72673863334201,-26,feedback
+DG HICAP,DG Basket,-74.92934951603009,18,forward
+CA1 Recurrent O LM,CA1 Perforant Path Associated,-75.22675807852801,-6,feedback
+CA3 Mossy Fiber Associated,CA2 Wide Arbor Basket,-75.73835545046059,-5,feedback
+CA1 Radial Trilaminar,CA1 SO SO,-76.2342334105275,23,forward
+DG MOPP,DG AIPRIM,-76.56289324101002,11,forward
+CA1 LMR,CA1 Ivy,-78.1434658984176,10,forward
+CA1 Radial Trilaminar,CA1 R Receiving Apical Targeting,-78.59515673038398,8,forward
+CA1 LMR,CA1 Neurogliaform,-78.7826655366576,1,forward
+CA1 Radiatum,CA1 LMR,-79.28456652096335,-5,feedback
+CA1 LMR,CA1 Neurogliaform Projecting,-79.92915441184078,-20,feedback
+DG MOPP,DG HICAP,-81.33840568853999,-8,feedback
+CA1 Oriens Bistratified,CA1 Perforant Path Associated,-82.23968588563604,-7,feedback
+CA1 LMR,CA1 Bistratified,-85.825820916864,11,forward
+DG HICAP,DG Total Molecular Layer,-86.2667051610375,16,forward
+CA3 Mossy Fiber Associated ORDEN,CA3 Axo Axonic,-87.086706525,-25,feedback
+DG MOPP,DG Axo Axonic,-87.67444964396104,-14,feedback
+CA1 Radial Trilaminar,CA1 OR LM,-89.34415112597942,6,forward
+DG MOPP,DG Basket,-89.79318890380797,10,forward
+CA1 LMR,CA1 OR LM,-90.2086449378048,4,forward
+DG MOPP,DG Total Molecular Layer,-90.384323968575,8,forward
+CA1 O LMR,CA1 Ivy,-90.9927726349824,3,forward
+CA1 Radiatum,CA1 Radiatum Giant,-92.0461787200464,-29,feedback
+CA1 Radial Trilaminar,CA1 Trilaminar,-94.47194714958002,22,forward
+CA1 Radiatum,CA1 R Receiving Apical Targeting,-95.8572664086996,1,forward
+CA1 Bistratified,CA2 Wide Arbor Basket,-101.74836997979132,8,forward
+DG HICAP,DG Semilunar Granule,-103.010062187448,-22,feedback
+CA2 SP SR,CA2 Wide Arbor Basket,-106.085202261714,3,forward
+CA1 Radial Trilaminar,CA1 Horizontal Basket,-109.698492552768,14,forward
+CA1 Recurrent O LM,CA1 Horizontal Basket,-112.31661396957404,4,forward
+CA1 LMR,CA1 Radiatum,-112.44052054609924,5,forward
+CA1 Horizontal Axo Axonic,CA1 Pyramidal,-112.54813712407984,-19,feedback
+CA1 Radial Trilaminar,CA1 Axo Axonic,-112.87490165427,-21,feedback
+CA1 LMR,CA1 Perforant Path Associated,-113.44000012800004,2,forward
+CA3 Mossy Fiber Associated,CA3 LMR Targeting,-113.66738982144,1,forward
+CA1 Oriens Bistratified,CA1 LMR,-114.5641332769024,-9,feedback
+CA1 Oriens Bistratified,CA1 Recurrent O LM,-118.9602083584,-1,feedback
+CA1 LMR,CA1 Axo Axonic,-118.96955400903845,-23,feedback
+DG MOPP,DG MOLAX,-119.167081191215,7,forward
+DG MOPP,DG Neurogliaform,-119.88691528800004,-1,feedback
+CA1 LMR,CA1 Basket,-120.720389494272,13,forward
+CA3 Spiny Lucidum,CA3 Axo Axonic,-121.4074428296974,-52,feedback
+CA1 Oriens Bistratified,CA1 Schaffer Collateral Associated,-121.96235185956584,13,forward
+CA3 Trilaminar,CA1 Perforant Path Associated,-122.69805776836613,-24,feedback
+DG HICAP,DG Hilar Ectopic Granule,-122.781875814864,-7,feedback
+CA1 Radial Trilaminar,CA1 Bistratified,-124.860409480548,13,forward
+DG HICAP,DG Granule,-125.960144472,-21,feedback
+CA1 Radial Trilaminar,CA1 Oriens Alveus,-127.05505936730876,1,forward
+CA1 Radiatum,CA1 Perforant Path Associated QuadD,-127.634881376574,-21,feedback
+CA1 Oriens Bistratified,CA1 Radiatum,-128.3691443664,-4,feedback
+CA1 Radial Trilaminar,CA1 Basket,-129.84255198275198,15,forward
+CA1 Recurrent O LM,CA1 Basket,-130.07679255648,5,forward
+CA2 SP SR,CA2 Pyramidal,-130.07752401150006,-62,feedback
+DG MOPP,DG Semilunar Granule,-130.09502718,-30,feedback
+CA1 Oriens Bistratified,CA1 SO SO,-131.24962865090998,12,forward
+CA1 O LMR,CA1 Bistratified,-131.9917899664,4,forward
+DG MOPP,DG Hilar Ectopic Granule,-132.66519157125,-15,feedback
+CA1 Recurrent O LM,CA1 Axo Axonic,-133.13336516928,-31,feedback
+CA3 Mossy Fiber Associated ORDEN,CA3 Spiny Lucidum,-133.27417596040732,27,forward
+CA1 Horizontal Axo Axonic,CA1 Radiatum Giant,-133.8797986962677,-2,feedback
+CA1 LMR,CA1 Oriens Alveus,-134.26057765519357,-1,feedback
+CA1 OR LM,CA1 Schaffer Collateral Associated,-134.84868281670717,18,forward
+CA1 Recurrent O LM,CA1 Radiatum Giant,-135.37205470516,-32,feedback
+CA1 LMR,CA1 Schaffer Collateral Associated,-136.1088971311808,22,forward
+CA1 Oriens Bistratified,CA1 Ivy,-138.13987365360003,1,forward
+CA3 Spiny Lucidum,DG Total Molecular Layer,-138.6707865399021,-33,feedback
+CA3 Mossy Fiber Associated ORDEN,CA3 Mossy Fiber Associated,-139.04815458701268,28,forward
+CA3 Spiny Lucidum,DG Neurogliaform,-139.73308553853784,-42,feedback
+CA1 Oriens Bistratified,CA1 Axo Axonic,-140.10645063340402,-32,feedback
+DG MOPP,DG Granule,-141.22529697224,-29,feedback
+CA1 Oriens Alveus,CA1 OR LM,-141.7302150082992,5,forward
+CA1 Oriens Bistratified,CA1 Trilaminar,-143.11365057528,11,forward
+CA3 Mossy Fiber Associated ORDEN,CA3 Pyramidal,-144.96456240000003,-48,feedback
+CA1 OR LM,CA1 Basket,-146.4235324463808,9,forward
+CA1 LMR,CA1 Basket CCK+,-147.6333370213984,14,forward
+CA3 Mossy Fiber Associated ORDEN,CA3 Basket,-148.42525497856002,1,forward
+CA1 Recurrent O LM,CA1 Oriens Alveus,-148.93042332168,-9,feedback
+CA3 Mossy Fiber Associated ORDEN,CA3c Pyramidal,-149.23378355508004,-47,feedback
+CA1 Recurrent O LM,CA1 LMR,-149.66859292862395,-8,feedback
+CA3 Spiny Lucidum,CA3 Basket CCK+,-151.35706178951867,-5,feedback
+CA1 Radial Trilaminar,CA1 Basket CCK+,-151.4109638687184,16,forward
+CA1 Radial Trilaminar,CA1 Ivy,-154.67523812181005,12,forward
+CA1 LMR,CA1 R Receiving Apical Targeting,-155.514063224,6,forward
+CA2 SP SR,CA2 Basket,-156.67222431744,1,forward
+CA3 Spiny Lucidum,DG AIPRIM,-157.25613901475907,-30,feedback
+DG HICAP,DG MOLAX,-157.5078306872915,15,forward
+CA3 Trilaminar,CA1 LMR,-158.70251779459,-26,feedback
+CA1 R Receiving Apical Targeting,CA1 Ivy,-158.83870516400643,4,forward
+CA1 Recurrent O LM,CA1 Basket CCK+,-158.93630813281194,6,forward
+CA1 Schaffer Collateral Associated,CA1 Horizontal Axo Axonic,-160.18571757264016,-44,feedback
+CA1 LMR,CA1 Pyramidal,-162.25474999552,-41,feedback
+CA1 R Receiving Apical Targeting,CA1 OR LM,-162.529135473024,-2,feedback
+CA1 Schaffer Collateral Associated,CA1 Oriens Bistratified,-163.7587754245372,-13,feedback
+CA1 Perforant Path Associated,DG Total Molecular Layer,-165.0215454428213,-12,feedback
+CA1 Recurrent O LM,CA1 Radial Trilaminar,-165.06175620480002,-10,feedback
+CA1 Ivy,CA1 Perforant Path Associated,-165.183397187832,-8,feedback
+CA1 Radial Trilaminar,CA1 Pyramidal,-165.94514470726918,-39,feedback
+CA1 R Receiving Apical Targeting,CA1 Bistratified,-166.93229483519997,5,forward
+CA3 Trilaminar,CA2 Wide Arbor Basket,-171.03619277471998,-7,feedback
+CA1 Radial Trilaminar,CA1 Quadrilaminar,-171.503146674608,-19,feedback
+CA1 Oriens Bistratified,CA1 Oriens Alveus,-171.555363385824,-10,feedback
+CA1 Perforant Path Associated,DG AIPRIM,-173.00326051548666,-9,feedback
+CA1 Oriens Bistratified,CA1 Bistratified,-173.16548568,2,forward
+CA1 Recurrent O LM,CA1 Neurogliaform,-173.29304463113996,-7,feedback
+CA3 Spiny Lucidum,CA1 Neurogliaform Projecting,-173.40685220571874,-43,feedback
+CA3 Spiny Lucidum,DG HICAP,-174.75144750117542,-49,feedback
+CA1 Recurrent O LM,CA1 Quadrilaminar,-175.64728048140003,-29,feedback
+CA1 Recurrent O LM,CA1 Pyramidal,-176.79635128848,-49,feedback
+CA1 O LM,CA1 Schaffer Collateral Associated,-178.2874718077864,19,forward
+CA1 LMR,CA1 Radial Trilaminar,-179.98520503807995,-2,feedback
+CA1 Recurrent O LM,CA1 Neurogliaform Projecting,-181.37312776428303,-28,feedback
+CA1 R Receiving Apical Targeting,CA1 Neurogliaform Projecting,-182.159234422272,-26,feedback
+DG MOPP,CA1 Neurogliaform Projecting,-184.73964355255492,-2,feedback
+CA1 Oriens Bistratified,CA1 Basket,-185.1820716256,4,forward
+CA3 Spiny Lucidum,CA3 Mossy Fiber Associated,-185.92549313675687,1,forward
+CA1 O LM,CA1 Basket,-186.24243259664004,10,forward
+CA1 Oriens Bistratified,CA1 Horizontal Basket,-187.398916904352,3,forward
+CA1 Recurrent O LM,CA1 Perforant Path Associated QuadD,-188.77435450104,-24,feedback
+CA1 OR LM,CA1 Perforant Path Associated,-188.81570103669003,-2,feedback
+CA1 Oriens Bistratified,CA1 Basket CCK+,-189.088974677732,5,forward
+CA1 SO SO,CA1 OR LM,-189.26370370257845,-17,feedback
+CA1 Oriens Bistratified,CA1 OR LM,-190.61662631616,-5,feedback
+CA1 Oriens Alveus,CA1 Horizontal Axo Axonic,-191.122956239886,-21,feedback
+CA1 Oriens Bistratified,CA1 Radial Trilaminar,-195.31065456576,-11,feedback
+CA1 R Receiving Apical Targeting,CA1 Neurogliaform,-196.0825120128,-5,feedback
+CA1 O LMR,CA1 OR LM,-197.0286903268992,-3,feedback
+CA1 OR LM,CA1 Oriens Alveus,-197.3118682255104,-5,feedback
+CA1 LMR,CA1 Quadrilaminar,-197.372629099776,-21,feedback
+CA1 Schaffer Collateral Associated,CA2 Wide Arbor Basket,-198.1683332450986,-3,feedback
+CA1 Ivy,CA2 Wide Arbor Basket,-198.3027301680509,9,forward
+DG HICAP,DG HIPROM,-198.4055371170163,-1,feedback
+CA1 O LMR,CA1 Radiatum,-199.187669576448,-2,feedback
+CA1 OR LM,CA1 Axo Axonic,-200.45041506986408,-27,feedback
+CA3 Trilaminar,CA3 Granule,-201.8507866561536,-56,feedback
+CA3 Spiny Lucidum,CA3 Mossy Fiber Associated ORDEN,-203.1835900327372,-27,feedback
+CA1 Perforant Path Associated,DG HICAP,-203.48005832836057,-28,feedback
+CA1 Oriens Alveus,CA1 Oriens Bistratified,-204.9978543837,10,forward
+CA1 O LM,CA1 Perforant Path Associated,-205.41408287217928,-1,feedback
+CA1 R Receiving Apical Targeting,CA1 Radiatum,-205.67189489172483,-1,feedback
+CA3 Spiny Lucidum,CA3c Pyramidal,-207.723809960859,-74,feedback
+CA1 Trilaminar,CA1 Perforant Path Associated,-208.14001531190164,-18,feedback
+CA3 Spiny Lucidum,DG MOLAX,-213.23379020683177,-34,feedback
+CA1 Oriens Bistratified,CA1 R Receiving Apical Targeting,-220.511377772,-3,feedback
+CA1 Axo Axonic,CA1 Pyramidal,-223.8647726273265,-18,feedback
+CA1 O LM,CA1 Axo Axonic,-225.2116951148033,-26,feedback
+CA1 OR LM,CA1 Basket CCK+,-226.15379685602372,10,forward
+CA1 O LMR,CA1 Neurogliaform,-227.7021322465344,-6,feedback
+CA1 Ivy,CA1 LMR,-227.81205306561057,-10,feedback
+CA1 Oriens Bistratified,CA1 Pyramidal,-227.91123184999992,-50,feedback
+CA1 OR LM,CA1 Pyramidal,-228.00957513062403,-45,feedback
+CA1 LMR,CA1 Radiatum Giant,-228.10518639360004,-24,feedback
+CA3 Trilaminar,CA1 Schaffer Collateral Associated,-230.07581979430068,-4,feedback
+CA1 Radial Trilaminar,CA1 Perforant Path Associated QuadD,-230.44271043024003,-14,feedback
+CA3 Mossy Fiber Associated,CA3 Axo Axonic,-233.55247099275005,-53,feedback
+CA3 Trilaminar,CA1 Radiatum,-233.895389112,-21,feedback
+CA1 O LMR,CA1 Neurogliaform Projecting,-235.2231048920558,-27,feedback
+CA1 Perforant Path Associated,DG MOLAX,-235.489837590986,-13,feedback
+CA1 O LM,CA1 Oriens Alveus,-236.203281920736,-4,feedback
+CA3 Spiny Lucidum,CA3 Basket,-237.5451400249592,-26,feedback
+CA1 OR LM,CA1 Radial Trilaminar,-242.85711631104,-6,feedback
+CA1 SO SO,CA1 Axo Axonic,-243.0433344801472,-44,feedback
+CA1 SO SO,CA1 Back Projection,-243.4875178629855,7,forward
+CA3 Spiny Lucidum,CA3 Pyramidal,-244.51697829333048,-75,feedback
+CA3 Mossy Fiber Associated,CA3 Basket CCK+,-244.80444084096,-6,feedback
+CA1 Oriens Alveus,CA1 O LM,-245.0273345727281,4,forward
+CA1 SO SO,CA1 Bistratified,-248.95184019255,-10,feedback
+CA3 Mossy Fiber Associated,CA3 Lucidum ORAX,-251.617632382116,-52,feedback
+CA3 Spiny Lucidum,CA3 Lucidum ORAX,-251.73987115465937,-51,feedback
+CA1 O LMR,CA1 Basket,-254.44940136,6,forward
+CA1 Axo Axonic,CA1 Radiatum Giant,-257.3165617746797,-1,feedback
+CA1 Oriens Bistratified,CA1 Quadrilaminar,-258.66955384008,-30,feedback
+CA1 SO SO,CA1 Oriens Alveus,-258.66974503532794,-22,feedback
+CA1 R Receiving Apical Targeting,CA1 Perforant Path Associated,-258.7916192153601,-4,feedback
+CA1 O LM,CA1 Basket CCK+,-262.8342914026272,11,forward
+CA3 Mossy Fiber Associated,DG Axo Axonic,-263.03853267914235,-56,feedback
+CA1 SO SO,CA1 Horizontal Axo Axonic,-264.0743927478721,-43,feedback
+CA1 R Receiving Apical Targeting,CA1 Schaffer Collateral Associated,-264.863572168142,16,forward
+CA1 SO SO,CA1 Basket,-266.078244679296,-8,feedback
+CA1 Ivy,CA1 Schaffer Collateral Associated,-266.4776559324284,12,forward
+CA3 Spiny Lucidum,DG MOPP,-268.50718916299644,-41,feedback
+CA1 O LMR,CA1 Axo Axonic,-269.2380959750273,-30,feedback
+CA1 O LMR,CA1 Perforant Path Associated,-269.76363032819205,-5,feedback
+CA1 SO SO,CA1 Oriens Bistratified,-271.31387165315994,-12,feedback
+CA1 Ivy,CA1 Radiatum,-273.01937584649284,-5,feedback
+CA1 O LM,CA1 Pyramidal,-274.8424173018012,-44,feedback
+CA1 O LM,CA1 Radial Trilaminar,-276.7348443216,-5,feedback
+DG Axo Axonic,DG Hilar Ectopic Granule,-279.33669893877413,-1,feedback
+CA1 SO SO,CA1 Basket CCK+,-281.13921814797,-7,feedback
+CA1 SO SO,CA1 Perforant Path Associated QuadD,-285.20768746899,-37,feedback
+DG Neurogliaform,SUB CA1 Projecting Pyramidal,-285.546931192908,-6,feedback
+CA1 Trilaminar,CA1 Horizontal Axo Axonic,-287.4419314767,-42,feedback
+CA1 R Receiving Apical Targeting,CA1 Axo Axonic,-287.66137616640003,-29,feedback
+CA1 O LMR,CA1 Oriens Alveus,-288.69021962922955,-8,feedback
+CA1 OR LM,CA1 Quadrilaminar,-289.13334112060204,-25,feedback
+CA1 Oriens Alveus,CA1 O LMR,-289.35997437244794,8,forward
+CA1 Trilaminar,CA2 Wide Arbor Basket,-289.6362162280187,-1,feedback
+DG Axo Axonic,DG Granule,-290.3527656912882,-15,feedback
+CA1 Trilaminar,CA1 Oriens Bistratified,-292.22850205368,-11,feedback
+CA1 R Receiving Apical Targeting,CA1 Basket,-293.721611264,7,forward
+CA3 Mossy Fiber Associated,DG Basket,-294.8683168745125,-32,feedback
+CA1 Trilaminar,CA1 Schaffer Collateral Associated,-296.318830818937,2,forward
+CA1 Oriens Alveus,CA1 Axo Axonic,-297.6269223530311,-22,feedback
+CA3 Mossy Fiber Associated,CA3 Spiny Lucidum,-297.9301048197955,-1,feedback
+CA3 Spiny Lucidum,DG Basket,-298.0205343531258,-31,feedback
+CA1 SO SO,CA1 Radial Trilaminar,-300.16737617592,-23,feedback
+CA1 Perforant Path Associated,DG Neurogliaform,-300.6638341159681,-21,feedback
+CA3 Horizontal Axo Axonic,CA3c Pyramidal,-301.2173642982967,-20,feedback
+CA1 Perforant Path Associated,DG Basket,-302.91502392844865,-10,feedback
+CA1 OR LM,CA1 LMR,-304.46106343536235,-4,feedback
+DG Axo Axonic,DG Mossy,-307.6364004443646,-13,feedback
+CA1 Schaffer Collateral Associated,CA1 O LM,-307.7678655675784,-19,feedback
+CA1 Trilaminar,CA1 O LM,-308.3731316306783,-17,feedback
+CA1 SO SO,CA1 Quadrilaminar,-308.506210707856,-42,feedback
+CA1 O LM,CA1 Quadrilaminar,-311.16953821220204,-24,feedback
+CA3 Spiny Lucidum,DG Axo Axonic,-313.0787505564543,-55,feedback
+CA3 Trilaminar,CA1 Radiatum Giant,-313.61632727039995,-50,feedback
+CA1 Schaffer Collateral Associated,CA1 O LMR,-313.7036508123294,-15,feedback
+CA1 LMR,CA1 Perforant Path Associated QuadD,-313.882761277008,-16,feedback
+CA1 SO SO,CA1 Recurrent O LM,-314.7203896012,-13,feedback
+CA1 O LMR,CA1 R Receiving Apical Targeting,-316.129573761456,-1,feedback
+CA1 Oriens Alveus,CA1 Back Projection,-316.981847842932,29,forward
+CA3 Trilaminar,CA1 Horizontal Axo Axonic,-317.05590493584,-48,feedback
+CA2 Bistratified,CA2 SP SR,-317.2433699635199,1,forward
+CA1 SO SO,CA1 Ivy,-319.1981692914,-11,feedback
+CA1 Perforant Path Associated,DG Axo Axonic,-321.1879150621536,-34,feedback
+CA3 Mossy Fiber Associated,DG HICAP,-325.4927809983923,-50,feedback
+CA1 O LMR,CA1 Schaffer Collateral Associated,-325.59661660490843,15,forward
+CA1 OR LM,CA1 Radiatum Giant,-325.745520320304,-28,feedback
+CA1 Oriens Alveus,CA1 Recurrent O LM,-329.94030882384,9,forward
+MEC LIII Superficial Multipolar Interneuron,EC LV Deep Pyramidal,-331.988901090798,-29,feedback
+CA1 Trilaminar,CA1 Recurrent O LM,-332.4078515808,-12,feedback
+CA1 Trilaminar,CA1 Radiatum,-333.300761219328,-15,feedback
+CA1 R Receiving Apical Targeting,CA1 Radial Trilaminar,-334.41966538752,-8,feedback
+CA1 R Receiving Apical Targeting,CA1 Oriens Alveus,-335.30599842508803,-7,feedback
+CA1 Neurogliaform,CA1 Schaffer Collateral Associated,-336.9988757910745,21,forward
+CA1 Neurogliaform,CA1 Basket,-338.97546169088,12,forward
+CA1 O LMR,CA1 Basket CCK+,-339.65571729488,7,forward
+CA1 Back Projection,CA2 Wide Arbor Basket,-340.05904038797587,-9,feedback
+MEC LIII Superficial Multipolar Interneuron,EC LI II Pyramidal Fan,-340.14305896786794,-50,feedback
+CA3 Trilaminar,CA1 Oriens Bistratified,-342.3900395412,-17,feedback
+CA1 Oriens Alveus,CA1 Basket,-346.219724889792,14,forward
+CA1 SO SO,CA1 Pyramidal,-346.568758800336,-62,feedback
+CA1 R Receiving Apical Targeting,CA1 Basket CCK+,-346.63266785792007,8,forward
+CA1 SO SO,CA1 O LM,-346.98191250809697,-18,feedback
+CA3 Spiny Lucidum,DG Hilar Ectopic Granule,-351.9288247314467,-56,feedback
+CA3 Trilaminar,CA1 R Receiving Apical Targeting,-354.31826656844794,-20,feedback
+CA1 OR LM,CA1 Neurogliaform,-354.92864844833275,-3,feedback
+CA1 O LM,CA1 Radiatum Giant,-361.24886881422,-27,feedback
+CA3 Horizontal Axo Axonic,CA3 Pyramidal,-363.5447053416256,-21,feedback
+CA1 O LMR,CA1 Pyramidal,-363.749794820412,-48,feedback
+CA1 O LM,CA1 LMR,-367.9852080888324,-3,feedback
+CA1 Oriens Alveus,CA1 Bistratified,-368.443855708992,12,forward
+CA1 O LMR,CA1 Radial Trilaminar,-370.6145855104001,-9,feedback
+CA1 Neurogliaform,CA1 Perforant Path Associated,-372.3887003015007,1,forward
+CA3 Spiny Lucidum,DG Granule,-375.7964667797133,-70,feedback
+CA1 Oriens Alveus,CA1 Pyramidal,-377.00647036975,-40,feedback
+CA3 LMR Targeting,CA3 Mossy Fiber Associated ORDEN,-377.582895024192,-29,feedback
+CA2 SP SR,CA2 Bistratified,-378.2645885241599,-1,feedback
+CA1 Perforant Path Associated,DG Hilar Ectopic Granule,-380.5410889218456,-35,feedback
+CA1 OR LM,CA1 Perforant Path Associated QuadD,-382.390976154825,-20,feedback
+CA1 Trilaminar,CA1 LMR,-386.5629212370179,-20,feedback
+CA1 Trilaminar,CA1 O LMR,-387.89349710312246,-13,feedback
+CA1 OR LM,CA1 Neurogliaform Projecting,-390.1575251577689,-24,feedback
+CA1 O LM,CA1 Neurogliaform,-392.3943689955303,-2,feedback
+CA1 O LM,CA1 Perforant Path Associated QuadD,-393.239439764325,-19,feedback
+CA1 Perforant Path Associated,CA1 Schaffer Collateral Associated,-393.684995146804,20,forward
+CA1 Schaffer Collateral Associated,CA1 Perforant Path Associated,-394.39165184226187,-20,feedback
+CA1 Schaffer Collateral Associated,CA1 Recurrent O LM,-397.8327575348746,-14,feedback
+CA3 Spiny Lucidum,DG Semilunar Granule,-397.880525275425,-71,feedback
+CA3 Trilaminar,CA3 LMR Targeting,-401.39896882176,-1,feedback
+CA1 Oriens Alveus,CA1 SO SO,-401.628562772976,22,forward
+CA1 R Receiving Apical Targeting,CA1 Quadrilaminar,-402.88791640832,-27,feedback
+CA1 R Receiving Apical Targeting,CA1 Pyramidal,-404.556774158848,-47,feedback
+CA1 Schaffer Collateral Associated,CA1 SO SO,-405.87409137115856,-1,feedback
+CA1 Oriens Alveus,CA1 Perforant Path Associated QuadD,-407.47607126424,-15,feedback
+CA1 Ivy,CA1 Radiatum Giant,-410.039748942912,-34,feedback
+CA1 Perforant Path Associated,DG Granule,-410.1623955455958,-49,feedback
+CA1 Oriens Alveus,CA1 Basket CCK+,-410.29888866249007,15,forward
+CA1 O LMR,CA1 LMR,-413.1850402095501,-7,feedback
+CA3 O LM,CA3 Mossy Fiber Associated,-413.789733718144,-3,feedback
+CA3 O LM,CA3 Lucidum ORAX,-415.6658528671153,-55,feedback
+CA1 Neurogliaform,CA1 Axo Axonic,-416.79829476322806,-24,feedback
+CA3 LMR Targeting,CA3 Mossy Fiber Associated,-416.9114405781122,-1,feedback
+CA3 Mossy Fiber Associated,CA3 Basket,-419.0911920310752,-27,feedback
+CA1 Trilaminar,CA1 SO SO,-419.209389289152,1,forward
+CA3 Trilaminar,CA1 O LM,-419.9716123386839,-23,feedback
+CA3 Mossy Fiber Associated,DG AIPRIM,-420.80768929751554,-31,feedback
+CA1 Oriens Alveus,CA1 Trilaminar,-422.9570484433801,21,forward
+CA1 Perforant Path Associated,DG Semilunar Granule,-425.6154273912112,-50,feedback
+CA3 Mossy Fiber Associated,CA3c Pyramidal,-426.7273091783521,-75,feedback
+CA1 Bistratified,CA1 Horizontal Axo Axonic,-428.2009709291999,-33,feedback
+CA1 Neurogliaform,CA1 Oriens Alveus,-429.8353025026112,-2,feedback
+CA1 SO SO,CA1 O LMR,-433.553327539605,-14,feedback
+CA3 Mossy Fiber Associated,DG HIPP,-435.8921505484552,-33,feedback
+CA1 Trilaminar,CA1 Radiatum Giant,-438.20874026397007,-44,feedback
+CA1 Bistratified,CA1 Oriens Bistratified,-438.7577070042001,-2,feedback
+CA3 LMR Targeting,CA3c Pyramidal,-440.6883700128,-76,feedback
+CA1 Oriens Alveus,CA1 Radial Trilaminar,-440.77331649728,-1,feedback
+CA1 Oriens Alveus,CA1 Quadrilaminar,-442.3663805617729,-20,feedback
+CA1 O LM,CA1 Neurogliaform Projecting,-446.2729184920644,-23,feedback
+CA1 Oriens Bistratified,CA1 Perforant Path Associated QuadD,-447.000314805,-25,feedback
+CA1 Ivy,CA1 R Receiving Apical Targeting,-448.9042363798081,-4,feedback
+CA1 Trilaminar,CA1 R Receiving Apical Targeting,-449.823535252,-14,feedback
+CA1 Trilaminar,CA1 OR LM,-450.7104248342389,-16,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LII III Pyramidal Tripolar,-453.3228520128001,-49,feedback
+CA3 LMR Targeting,CA3 Lucidum ORAX,-466.11866121626895,-53,feedback
+CA3 Mossy Fiber Associated,CA3 Mossy Fiber Associated ORDEN,-466.989275520768,-28,feedback
+CA1 Ivy,CA1 Horizontal Axo Axonic,-469.6637354347499,-32,feedback
+CA1 Ivy,CA1 Oriens Bistratified,-473.475061449,-1,feedback
+CA1 Perforant Path Associated,DG MOPP,-476.0878666499468,-20,feedback
+CA1 SO SO,CA1 Trilaminar,-478.440272172753,-1,feedback
+CA1 O LMR,CA1 Quadrilaminar,-478.66074696296647,-28,feedback
+CA1 Back Projection,CA1 Horizontal Axo Axonic,-479.01983748075605,-50,feedback
+CA1 Oriens Alveus,CA1 Ivy,-482.04864271265126,11,forward
+CA1 Neurogliaform,CA1 Basket CCK+,-486.2117791790688,13,forward
+CA1 Back Projection,CA1 Oriens Bistratified,-486.67215066288,-19,feedback
+CA1 Back Projection,CA1 Radiatum,-487.5228731646,-23,feedback
+CA3 Trilaminar,CA1 O LMR,-497.6728460594099,-19,feedback
+CA1 Perforant Path Associated,CA1 Basket,-497.778578567424,11,forward
+CA1 Neurogliaform,CA1 Pyramidal,-498.7138342441787,-42,feedback
+CA3 Mossy Fiber Associated,DG Total Molecular Layer,-499.03870437625113,-34,feedback
+CA1 R Receiving Apical Targeting,CA1 Radiatum Giant,-501.16800419840007,-30,feedback
+CA3 Mossy Fiber Associated,CA3 Pyramidal,-501.80138988525,-76,feedback
+CA1 Schaffer Collateral Associated,CA1 Trilaminar,-503.80223647419706,-2,feedback
+CA3 Mossy Fiber Associated,DG MOLAX,-507.05741520563816,-35,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LV Pyramidal,-507.13933294824807,-43,feedback
+CA1 R Receiving Apical Targeting,CA1 LMR,-514.5635425357824,-6,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LIII V Bipolar Pyramidal,-520.0073196262559,-33,feedback
+CA3 Trilaminar,CA1 OR LM,-528.7711221821953,-22,feedback
+CA1 Bistratified,CA1 Perforant Path Associated,-531.5957651221993,-9,feedback
+CA3 Trilaminar,CA1 Recurrent O LM,-533.44122368768,-18,feedback
+CA1 R Receiving Apical Targeting,CA1 Perforant Path Associated QuadD,-533.85101662464,-22,feedback
+CA1 Neurogliaform,CA1 Radial Trilaminar,-539.1641100552,-3,feedback
+CA2 Bistratified,CA2 Wide Arbor Basket,-544.7024079955198,4,forward
+CA1 Ivy,CA1 O LM,-547.6707664724016,-7,feedback
+CA1 O LMR,CA1 Radiatum Giant,-550.7607959531999,-31,feedback
+CA1 Perforant Path Associated,CA1 Radial Trilaminar,-553.4112840278401,-4,feedback
+CA3 Trilaminar,CA1 Back Projection,-567.15671808432,2,forward
+CA1 Schaffer Collateral Associated,CA1 Back Projection,-569.6104131673967,6,forward
+CA1 Neurogliaform,CA1 Quadrilaminar,-577.477069946952,-22,feedback
+CA1 Schaffer Collateral Associated,CA1 Horizontal Basket,-588.6357613274599,-10,feedback
+CA3 Mossy Fiber Associated,DG Hilar Ectopic Granule,-591.3146043317713,-57,feedback
+CA1 Bistratified,CA1 O LM,-600.8522971724658,-8,feedback
+CA1 Perforant Path Associated,CA1 Axo Axonic,-603.813611268322,-25,feedback
+CA2 Bistratified,CA2 Pyramidal,-606.6751808458241,-61,feedback
+CA1 Perforant Path Associated,CA1 Oriens Alveus,-608.026993246176,-3,feedback
+CA3 Trilaminar,CA1 SO SO,-611.5928071991921,-5,feedback
+CA1 Back Projection,CA1 O LM,-622.311153734942,-25,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LV Deep Pyramidal,-632.1073700203417,-30,feedback
+CA1 Ivy,CA1 Recurrent O LM,-633.4016482079999,-2,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LIII Pyramidal,-634.834540333368,-37,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LI II Pyramidal Fan,-643.9387919240061,-51,feedback
+CA1 Bistratified,CA1 Back Projection,-652.3295734031999,17,forward
+CA1 Back Projection,CA1 Recurrent O LM,-657.4649611467601,-20,feedback
+CA3 Mossy Fiber Associated,DG HIPROM,-657.7612335451436,-51,feedback
+CA1 Neurogliaform,CA1 LMR,-661.6301293107439,-1,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LIII Stellate,-664.3395879144961,-8,feedback
+CA1 SO SO,CA1 Horizontal Basket,-672.6813269216541,-9,feedback
+CA1 Schaffer Collateral Associated,CA1 Radiatum,-673.2428769202274,-17,feedback
+CA1 Trilaminar,CA1 Back Projection,-673.9741875900879,8,forward
+CA1 Neurogliaform,CA1 Radiatum Giant,-678.0620351275761,-25,feedback
+CA1 Bistratified,CA1 Recurrent O LM,-678.7481561783999,-3,feedback
+CA1 Schaffer Collateral Associated,CA1 LMR,-679.197181137493,-22,feedback
+CA1 Perforant Path Associated,CA1 Basket CCK+,-685.0015287678091,12,forward
+CA1 Ivy,CA1 OR LM,-685.3316670086544,-6,feedback
+CA1 Perforant Path Associated,CA1 Pyramidal,-685.5232627540223,-43,feedback
+CA3 Trilaminar,CA3 Spiny Lucidum,-687.3818302679434,-3,feedback
+CA1 Ivy,CA1 O LMR,-687.9370462721065,-3,feedback
+CA1 Perforant Path Associated,CA1 Quadrilaminar,-696.0017666472768,-23,feedback
+CA2 Bistratified,CA2 Basket,-701.2677084241919,2,forward
+CA3 Trilaminar,CA1 Axo Axonic,-704.3595131944562,-49,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LIII Pyramidal Stellate,-708.3808741301762,-38,feedback
+CA3 Trilaminar,CA1 Trilaminar,-709.75535915592,-6,feedback
+CA1 Bistratified,CA1 O LMR,-727.0325775072358,-4,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LII Oblique Pyramidal,-734.8055678236001,-38,feedback
+CA1 Bistratified,CA1 Schaffer Collateral Associated,-738.4940233895467,11,forward
+CA1 Back Projection,DG Axo Axonic,-738.8721308051722,-60,feedback
+CA1 Back Projection,CA3 Spiny Lucidum,-741.0652755645469,-5,feedback
+CA1 Ivy,CA1 Back Projection,-741.4329953608201,18,forward
+CA1 Back Projection,CA1 R Receiving Apical Targeting,-751.96080813568,-22,feedback
+CA1 Schaffer Collateral Associated,CA1 OR LM,-756.7131035841239,-18,feedback
+CA1 Neurogliaform,CA1 Perforant Path Associated QuadD,-759.6526148639999,-17,feedback
+MEC LIII Superficial Multipolar Interneuron,EC LI II Multipolar Pyramidal,-771.8233421009201,-49,feedback
+CA1 Ivy,CA1 SO SO,-777.7708166619722,11,forward
+CA1 Back Projection,CA1 O LMR,-778.1301243206399,-21,feedback
+CA3 O LM,CA3 Horizontal Axo Axonic,-779.1892652751199,-58,feedback
+CA3 Trilaminar,CA3 Horizontal Axo Axonic,-785.3823811125601,-57,feedback
+CA1 Back Projection,CA1 SO SO,-799.1812457679961,-7,feedback
+CA1 Bistratified,CA1 SO SO,-800.3602600812,10,forward
+CA3 Trilaminar,CA1 Basket,-801.2179108828161,-13,feedback
+CA1 Perforant Path Associated,CA1 Perforant Path Associated QuadD,-801.9042632092801,-18,feedback
+CA1 Back Projection,CA1 Perforant Path Associated,-806.8093364377697,-26,feedback
+CA3 Mossy Fiber Associated,DG Mossy,-813.6746196068501,-69,feedback
+CA1 Oriens Alveus,CA1 Horizontal Basket,-827.7800344077599,13,forward
+CA3 Trilaminar,CA1 Oriens Alveus,-833.3650758909057,-27,feedback
+CA1 Trilaminar,SUB CA1 Projecting Pyramidal,-838.78146697254,-45,feedback
+CA1 Bistratified,CA1 Radiatum,-840.2772502139903,-6,feedback
+CA1 Back Projection,DG Basket,-842.6493941943166,-36,feedback
+CA1 Ivy,CA1 Trilaminar,-844.7123803179602,10,forward
+MEC LIII Superficial Trilayered Interneuron,MEC LIII Bipolar Complex Pyramidal,-855.85793241677,-32,feedback
+CA1 Back Projection,CA1 Neurogliaform Projecting,-859.520882899879,-48,feedback
+CA1 Perforant Path Associated,CA1 Radiatum Giant,-860.1806414215981,-26,feedback
+CA1 Back Projection,CA1 OR LM,-861.7617151116364,-24,feedback
+CA3 Trilaminar,CA3 O LM,-864.7142663073599,1,forward
+CA1 Back Projection,DG HICAP,-873.1419572625749,-54,feedback
+CA1 Bistratified,CA1 LMR,-886.4325667671935,-11,feedback
+CA1 O LMR,CA1 Perforant Path Associated QuadD,-886.6163945668259,-23,feedback
+CA1 Back Projection,CA1 Schaffer Collateral Associated,-902.1654360778016,-6,feedback
+CA3 O LM,CA3 Mossy Fiber Associated ORDEN,-904.0737054389044,-31,feedback
+CA3 Trilaminar,CA1 Bistratified,-912.401957203968,-15,feedback
+CA1 Back Projection,CA1 Trilaminar,-922.959604961823,-8,feedback
+CA1 Bistratified,CA1 Trilaminar,-922.96410470946,9,forward
+CA1 Schaffer Collateral Associated,CA1 Radiatum Giant,-929.0478187360616,-46,feedback
+CA1 Schaffer Collateral Associated,CA1 R Receiving Apical Targeting,-934.1028809075584,-16,feedback
+CA1 Trilaminar,CA1 Horizontal Basket,-938.1924892820482,-8,feedback
+CA3 Trilaminar,CA3 Lucidum ORAX,-941.3588400063122,-54,feedback
+CA1 Perforant Path Associated,CA1 LMR,-946.62985075604,-2,feedback
+MEC LIII Superficial Multipolar Interneuron,EC LII III Pyramidal Tripolar,-957.14368949493,-48,feedback
+CA1 Back Projection,CA1 Neurogliaform,-964.6518575944536,-27,feedback
+CA1 Neurogliaform,CA1 Neurogliaform Projecting,-967.0348573058878,-21,feedback
+CA3 Trilaminar,CA1 Pyramidal,-969.113620583539,-67,feedback
+CA1 Ivy,CA1 Axo Axonic,-988.823342475332,-33,feedback
+CA3 Trilaminar,CA1 Basket CCK+,-999.3735315127874,-12,feedback
+CA3 O LM,CA3 Trilaminar,-1021.164472990771,-1,feedback
+MEC LIII Superficial Multipolar Interneuron,EC LIII V Bipolar Pyramidal,-1026.784574179056,-32,feedback
+CA3 Trilaminar,CA3 Axo Axonic,-1040.6253247790396,-55,feedback
+CA3 Trilaminar,CA1 Ivy,-1050.9643338963554,-16,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LII Stellate,-1072.76215812255,-47,feedback
+CA1 Trilaminar,CA1 Axo Axonic,-1090.9432517695802,-43,feedback
+CA3 Trilaminar,CA3 Basket CCK+,-1099.010698050989,-8,feedback
+CA1 Bistratified,CA1 OR LM,-1115.3461404132,-7,feedback
+CA1 Trilaminar,CA1 Basket,-1154.2308150048,-7,feedback
+CA1 Ivy,CA1 Basket,-1159.1158767621123,3,forward
+CA1 Ivy,CA1 Oriens Alveus,-1161.0757193639554,-11,feedback
+CA3 Trilaminar,CA1 Radial Trilaminar,-1162.1359459557118,-28,feedback
+CA1 Bistratified,CA1 Radiatum Giant,-1179.062196136104,-35,feedback
+CA1 Bistratified,CA1 R Receiving Apical Targeting,-1189.7743170636718,-5,feedback
+CA1 Trilaminar,CA1 Bistratified,-1191.9307010432,-9,feedback
+CA1 Back Projection,DG AIPRIM,-1195.606136325744,-35,feedback
+CA1 Schaffer Collateral Associated,CA1 Axo Axonic,-1203.580807272546,-45,feedback
+CA3 Trilaminar,CA1 Horizontal Basket,-1205.3811158849153,-14,feedback
+CA3 O LM,CA3c Pyramidal,-1209.918388975296,-78,feedback
+CA1 Perforant Path Associated,CA1 Neurogliaform Projecting,-1228.2452297282375,-22,feedback
+CA3 Trilaminar,CA1 Quadrilaminar,-1228.6242147664466,-47,feedback
+CA1 Perforant Path Associated,CA1 Neurogliaform,-1230.7753726347285,-1,feedback
+CA1 Trilaminar,CA1 Oriens Alveus,-1232.649303118968,-21,feedback
+CA3 Trilaminar,CA3 Mossy Fiber Associated,-1256.605933448546,-2,feedback
+CA1 Ivy,CA1 Bistratified,-1260.767320733778,1,forward
+CA1 Back Projection,DG HIPP,-1262.3735508384002,-37,feedback
+CA1 Back Projection,CA3 Granule,-1318.4752954673663,-58,feedback
+CA1 Ivy,CA1 Pyramidal,-1319.0943716717757,-51,feedback
+CA1 Schaffer Collateral Associated,CA1 Bistratified,-1320.6906301596794,-11,feedback
+MEC LIII Superficial Multipolar Interneuron,EC LIII Stellate,-1323.496993309848,-7,feedback
+CA1 Schaffer Collateral Associated,CA1 Oriens Alveus,-1333.8261248573815,-23,feedback
+DG MOLAX,DG Neurogliaform,-1340.9534767075204,-8,feedback
+CA1 Schaffer Collateral Associated,CA1 Basket,-1346.1241772467708,-9,feedback
+CA1 Bistratified,CA1 Axo Axonic,-1362.0617055252485,-34,feedback
+CA1 Ivy,CA1 Basket CCK+,-1365.5618006518805,4,forward
+MEC LIII Superficial Trilayered Interneuron,MEC LV Superficial Pyramidal,-1374.680935466849,-10,feedback
+MEC LIII Superficial Trilayered Interneuron,MEC LII Oblique Pyramidal,-1382.5080692325,-39,feedback
+CA1 Trilaminar,CA1 Pyramidal,-1386.79553811582,-61,feedback
+CA1 Back Projection,DG Total Molecular Layer,-1396.6737349435311,-38,feedback
+CA1 Trilaminar,CA1 Basket CCK+,-1398.38351515016,-6,feedback
+DG Total Molecular Layer,DG Neurogliaform,-1405.9007232900003,-9,feedback
+CA1 Back Projection,CA1 Horizontal Basket,-1447.7441526730624,-16,feedback
+CA1 Bistratified,CA1 Horizontal Basket,-1452.32267736713,1,forward
+MEC LIII Superficial Multipolar Interneuron,EC LIII Pyramidal Stellate,-1455.5126267613507,-37,feedback
+MEC LIII Superficial Multipolar Interneuron,EC LIII Pyramidal,-1460.10647200833,-36,feedback
+CA1 Back Projection,CA1 LMR,-1463.1690085692965,-28,feedback
+CA1 Back Projection,DG MOLAX,-1496.50108256298,-39,feedback
+CA1 Trilaminar,CA1 Quadrilaminar,-1509.9548613962163,-41,feedback
+CA1 Schaffer Collateral Associated,CA1 Basket CCK+,-1515.4467559925547,-8,feedback
+CA1 Trilaminar,CA1 Ivy,-1522.39875416937,-10,feedback
+CA1 Trilaminar,CA1 Radial Trilaminar,-1561.7802244968,-22,feedback
+CA1 Bistratified,CA1 Basket,-1572.0135945039362,2,forward
+CA1 Bistratified,CA1 Oriens Alveus,-1588.974931698739,-12,feedback
+CA1 Ivy,CA1 Quadrilaminar,-1593.6225808973184,-31,feedback
+CA1 Back Projection,CA1 Radiatum Giant,-1603.9442042325002,-52,feedback
+CA3 Trilaminar,CA1 Perforant Path Associated QuadD,-1637.045385389568,-42,feedback
+CA1 Schaffer Collateral Associated,CA1 Ivy,-1655.6542214811004,-12,feedback
+DG MOLAX,DG HIPROM,-1657.5868676203204,-16,feedback
+CA1 Ivy,CA1 Horizontal Basket,-1660.8417874561694,2,forward
+CA1 Ivy,CA1 Radial Trilaminar,-1679.646855372448,-12,feedback
+CA1 Schaffer Collateral Associated,CA1 Radial Trilaminar,-1692.4782870523368,-24,feedback
+CA1 Schaffer Collateral Associated,CA1 Pyramidal,-1695.9048277761597,-63,feedback
+CA1 Schaffer Collateral Associated,CA1 Quadrilaminar,-1724.3375396241554,-43,feedback
+CA1 Back Projection,CA1 Bistratified,-1744.7238414777598,-17,feedback
+DG Total Molecular Layer,DG MOPP,-1769.66012552,-8,feedback
+CA3 Trilaminar,CA3c Pyramidal,-1777.69547802,-77,feedback
+CA1 Back Projection,CA3 Lucidum ORAX,-1778.637586347508,-56,feedback
+CA1 Back Projection,DG Hilar Ectopic Granule,-1788.7691255616,-61,feedback
+CA1 Trilaminar,CA1 Perforant Path Associated QuadD,-1795.4540159001604,-36,feedback
+DG MOLAX,DG MOPP,-1795.9360443570004,-7,feedback
+CA3 Trilaminar,CA3 Basket,-1799.1837100281855,-29,feedback
+CA1 Back Projection,CA3 Trilaminar,-1812.04244178048,-2,feedback
+CA1 Back Projection,DG HIPROM,-1840.9809325438443,-55,feedback
+DG MOLAX,DG AIPRIM,-1899.055877004,4,forward
+DG MOLAX,CA1 Neurogliaform Projecting,-1904.106605960637,-9,feedback
+CA1 Bistratified,CA1 Basket CCK+,-1932.442741273652,3,forward
+CA1 Bistratified,CA1 Ivy,-1938.121192265933,-1,feedback
+MEC LIII Superficial Trilayered Interneuron,MEC LIII Complex Pyramidal,-1952.434496304504,-31,feedback
+MEC LIII Superficial Trilayered Interneuron,MEC LII III Pyramidal Multiform,-1958.9893363888,-45,feedback
+MEC LIII Superficial Trilayered Interneuron,MEC LV Pyramidal,-1975.057523452104,-44,feedback
+CA1 Horizontal Basket,CA1 OR LM,-1981.976524148504,-8,feedback
+CA1 Bistratified,CA1 Pyramidal,-1992.0890333808568,-52,feedback
+DG MOLAX,DG Total Molecular Layer,-1995.5460354155348,1,forward
+DG MOLAX,DG Axo Axonic,-2035.04661041966,-21,feedback
+CA1 Back Projection,CA3 Horizontal Axo Axonic,-2038.360650081756,-59,feedback
+CA1 Ivy,CA1 Perforant Path Associated QuadD,-2052.3086014285795,-26,feedback
+CA1 Back Projection,CA3 Mossy Fiber Associated,-2063.991995595526,-4,feedback
+DG Total Molecular Layer,DG HIPP,-2067.333444099,1,forward
+CA1 Bistratified,CA1 Quadrilaminar,-2104.116245545348,-32,feedback
+DG MOLAX,DG Basket,-2118.6820999485644,3,forward
+DG Total Molecular Layer,CA1 Neurogliaform Projecting,-2118.724266658365,-10,feedback
+CA3 Trilaminar,CA3 Pyramidal,-2136.4730641338,-78,feedback
+CA1 Back Projection,CA1 Ivy,-2138.6762283980806,-18,feedback
+CA1 Back Projection,CA1 Axo Axonic,-2183.276690346115,-51,feedback
+CA1 Bistratified,CA1 Radial Trilaminar,-2197.37334611808,-13,feedback
+DG MOLAX,DG HICAP,-2198.1558503677497,-15,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LIII Superficial Trilayered Interneuron,-2200.5252160560003,1,forward
+CA1 Back Projection,CA1 Basket,-2223.03625021504,-15,feedback
+CA3 Trilaminar,CA3 Mossy Fiber Associated ORDEN,-2236.154940923904,-30,feedback
+DG HIPP,DG AIPRIM,-2244.4833874161595,2,forward
+CA1 Back Projection,CA3 O LM,-2280.92930434824,-1,feedback
+MEC LIII Superficial Trilayered Interneuron,MEC LII Stellate,-2324.9235135294,-48,feedback
+MEC LIII Superficial Trilayered Interneuron,EC LI II Multipolar Pyramidal,-2372.498740424376,-50,feedback
+CA1 Back Projection,DG Mossy,-2390.6632042285205,-73,feedback
+CA1 Schaffer Collateral Associated,CA1 Perforant Path Associated QuadD,-2391.9986363669886,-38,feedback
+DG HIPP,DG Total Molecular Layer,-2415.9540026948066,-1,feedback
+CA3 LMR Targeting,CA3 Axo Axonic,-2438.593872624,-54,feedback
+CA2 Basket,CA2 SP SR,-2453.7603815894936,-1,feedback
+CA1 Back Projection,CA1 Oriens Alveus,-2494.558289313792,-29,feedback
+DG HIPP,DG HICAP,-2581.48996575624,-17,feedback
+CA1 Basket,CA1 OR LM,-2633.5779957736863,-9,feedback
+CA1 Back Projection,CA3 LMR Targeting,-2674.47409449792,-3,feedback
+CA2 Wide Arbor Basket,CA2 SP SR,-2735.036449203952,-3,feedback
+CA1 Back Projection,CA3 Basket CCK+,-2744.569457272499,-10,feedback
+CA1 Horizontal Basket,CA1 Axo Axonic,-2745.978179093751,-35,feedback
+CA1 Back Projection,CA1 Pyramidal,-2752.07743762848,-69,feedback
+CA1 Bistratified,CA1 Perforant Path Associated QuadD,-2756.534500482048,-27,feedback
+CA1 Back Projection,CA1 Basket CCK+,-2763.5599751855684,-14,feedback
+CA3 O LM,CA3 Granule,-2802.898052709888,-57,feedback
+MEC LIII Superficial Trilayered Interneuron,MEC LIII Superficial Multipolar Interneuron,-2840.5728637809607,-1,feedback
+CA3 LMR Targeting,CA3 Granule,-2862.1156771584,-55,feedback
+CA3 O LM,CA3 Axo Axonic,-2874.037059621,-56,feedback
+DG Basket,DG Axo Axonic,-2895.9885754967745,-24,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LV Superficial Pyramidal,-2896.120181094336,-9,feedback
+CA1 Horizontal Basket,CA1 Basket,-2902.329525121336,1,forward
+CA1 Horizontal Basket,CA1 Pyramidal,-2941.988764712657,-53,feedback
+CA1 Back Projection,CA1 Radial Trilaminar,-3082.4085094400007,-30,feedback
+CA1 Back Projection,CA1 Quadrilaminar,-3135.90470466273,-49,feedback
+DG HIPP,DG MOLAX,-3142.6274015190106,-2,feedback
+DG MOLAX,DG Semilunar Granule,-3165.375503996901,-37,feedback
+DG HIPP,DG Axo Axonic,-3199.135215302203,-23,feedback
+CA3 LMR Targeting,CA3 Basket CCK+,-3248.4399480832,-7,feedback
+DG HIPP,DG Basket,-3295.452961004138,1,forward
+DG Basket,DG HIPP,-3307.448188474505,-1,feedback
+CA1 Horizontal Basket,CA1 Basket CCK+,-3348.933598973451,2,forward
+DG MOLAX,DG Hilar Ectopic Granule,-3355.3768550094,-22,feedback
+CA1 Basket,CA1 Bistratified,-3377.598787123974,-2,feedback
+DG MOLAX,DG Granule,-3449.792252552701,-36,feedback
+DG Total Molecular Layer,DG Axo Axonic,-3496.8655103965066,-22,feedback
+CA3 O LM,CA3 Basket CCK+,-3516.2456296609603,-9,feedback
+DG Total Molecular Layer,DG Basket,-3556.4824762152066,2,forward
+CA1 Back Projection,CA3 Axo Axonic,-3560.2277174100004,-57,feedback
+CA1 Basket,CA1 Axo Axonic,-3684.105878699405,-36,feedback
+CA1 Horizontal Basket,CA1 Bistratified,-3748.977590857872,-1,feedback
+CA1 Back Projection,CA1 Perforant Path Associated QuadD,-3817.2207387600006,-44,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LII III Pyramidal Multiform,-3829.731826782912,-44,feedback
+DG AIPRIM,DG HIPP,-3846.2820257664,-2,feedback
+CA1 Back Projection,CA3 Mossy Fiber Associated ORDEN,-3849.1907083944593,-32,feedback
+DG HIPP,DG Neurogliaform,-3892.431415672801,-10,feedback
+DG Total Molecular Layer,DG Semilunar Granule,-3909.870444812125,-38,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LIII Complex Pyramidal,-4032.66957412176,-30,feedback
+DG HIPP,DG Hilar Ectopic Granule,-4067.710538962801,-24,feedback
+DG Total Molecular Layer,DG Granule,-4088.470679875126,-37,feedback
+DG Basket,DG HICAP,-4100.037675563964,-18,feedback
+CA1 Basket,CA1 Basket CCK+,-4105.228870604433,1,forward
+CA2 Wide Arbor Basket,CA1 OR LM,-4128.6102833959085,-15,feedback
+MEC LIII Superficial Multipolar Interneuron,MEC LIII Bipolar Complex Pyramidal,-4202.789849936128,-31,feedback
+DG AIPRIM,DG Semilunar Granule,-4221.690276727242,-41,feedback
+DG Total Molecular Layer,DG HICAP,-4280.481320425538,-16,feedback
+CA3 O LM,CA3 LMR Targeting,-4414.5294707808,-2,feedback
+DG HIPP,DG Semilunar Granule,-4421.758812885792,-39,feedback
+CA2 Basket,CA2 Wide Arbor Basket,-4425.022201373292,2,forward
+CA1 Horizontal Basket,CA1 Radiatum Giant,-4464.090320450762,-36,feedback
+CA2 Wide Arbor Basket,CA3 Axo Axonic,-4497.171197412319,-48,feedback
+DG HIPP,DG Granule,-4519.965682348033,-38,feedback
+CA2 Basket,CA2 Pyramidal,-4620.858338011908,-63,feedback
+CA1 Basket,CA1 Horizontal Basket,-4629.172014796329,-1,feedback
+DG Total Molecular Layer,DG AIPRIM,-4666.19683674375,3,forward
+CA1 Basket,CA1 Ivy,-4705.464689871405,-3,feedback
+CA3 LMR Targeting,CA3 Basket,-4829.456375029759,-28,feedback
+CA1 Horizontal Basket,CA1 Ivy,-4893.405686188446,-2,feedback
+CA2 Wide Arbor Basket,CA2 Pyramidal,-4990.534861964166,-65,feedback
+DG Basket,DG MOLAX,-4992.880041672147,-3,feedback
+DG Total Molecular Layer,DG Mossy,-5027.841134178721,-35,feedback
+CA1 Basket,CA1 Radial Trilaminar,-5058.244394227261,-15,feedback
+DG AIPRIM,DG Granule,-5198.70757223961,-40,feedback
+CA3 O LM,CA3 Basket,-5229.67281673984,-30,feedback
+CA1 Back Projection,CA3c Pyramidal,-5258.993736087001,-79,feedback
+DG HIPP,DG MOPP,-5264.097257229121,-9,feedback
+CA3 Basket,CA3 Axo Axonic,-5265.150495764399,-26,feedback
+DG Basket,DG Granule,-5317.503508323121,-39,feedback
+DG Basket,DG Total Molecular Layer,-5419.586277233849,-2,feedback
+DG HIPP,CA1 Neurogliaform Projecting,-5463.381349298198,-11,feedback
+CA1 Horizontal Basket,CA1 Radial Trilaminar,-5525.324154429722,-14,feedback
+CA2 Wide Arbor Basket,CA1 Axo Axonic,-5560.169291760153,-42,feedback
+CA1 Basket CCK+,CA1 OR LM,-5586.5795707610505,-10,feedback
+CA2 Wide Arbor Basket,CA2 Basket,-5778.399772405079,-2,feedback
+CA2 Wide Arbor Basket,CA1 Basket,-5832.53777003356,-6,feedback
+CA2 Wide Arbor Basket,CA1 Bistratified,-5880.391759337851,-8,feedback
+CA1 Basket,CA1 Radiatum Giant,-5897.135275231496,-37,feedback
+CA1 Back Projection,CA3 Basket,-5943.780451808782,-31,feedback
+CA3 LMR Targeting,CA3 Pyramidal,-6333.728912114999,-77,feedback
+DG Total Molecular Layer,DG HIPROM,-6450.741499644001,-17,feedback
+CA1 Basket,CA1 Pyramidal,-6486.070905251756,-54,feedback
+CA2 Wide Arbor Basket,CA3 Basket CCK+,-6711.4482894629855,-1,feedback
+CA2 Wide Arbor Basket,CA1 Basket CCK+,-6731.2694816324665,-5,feedback
+CA2 Wide Arbor Basket,CA1 Pyramidal,-6788.104812510384,-60,feedback
+CA2 Wide Arbor Basket,CA1 Horizontal Basket,-7146.016107589707,-7,feedback
+DG Total Molecular Layer,DG MOLAX,-7452.51861466125,-1,feedback
+CA2 Wide Arbor Basket,CA3 Basket,-7573.167658355239,-22,feedback
+DG AIPRIM,DG Axo Axonic,-7725.744949203603,-25,feedback
+CA2 Wide Arbor Basket,CA3 Mossy Fiber Associated ORDEN,-7756.807153145767,-23,feedback
+CA1 Basket CCK+,CA1 Axo Axonic,-7911.277379999589,-37,feedback
+CA3 O LM,CA3 Pyramidal,-7956.640481999999,-79,feedback
+CA2 Wide Arbor Basket,CA1 Ivy,-7998.132405850585,-9,feedback
+CA1 Basket CCK+,CA1 Basket,-8008.7869568620035,-1,feedback
+DG AIPRIM,DG Mossy,-8299.567272988299,-38,feedback
+CA1 Basket CCK+,CA1 Bistratified,-8342.406396585975,-3,feedback
+CA2 Wide Arbor Basket,CA3c Pyramidal,-8422.618638958242,-70,feedback
+DG Total Molecular Layer,DG Hilar Ectopic Granule,-8514.869900625,-23,feedback
+CA2 Wide Arbor Basket,CA1 Radial Trilaminar,-8595.631380358649,-21,feedback
+CA3 Basket,CA3 Basket CCK+,-8714.271657318712,21,forward
+DG AIPRIM,DG Basket,-8921.306258922023,-1,feedback
+CA2 Basket,CA2 Bistratified,-8982.065675607737,-2,feedback
+DG AIPRIM,DG Total Molecular Layer,-9047.047449782944,-3,feedback
+CA3 Basket,CA3 Mossy Fiber Associated ORDEN,-9496.35352203238,-1,feedback
+CA1 Back Projection,CA3 Pyramidal,-9551.4468621,-80,feedback
+CA2 Wide Arbor Basket,CA1 Radiatum Giant,-9646.297609975492,-43,feedback
+CA1 Basket CCK+,CA1 Horizontal Basket,-9651.142763438538,-2,feedback
+DG AIPRIM,DG HICAP,-9756.98468499447,-19,feedback
+CA2 Wide Arbor Basket,CA2 Bistratified,-9875.04578100517,-4,feedback
+CA2 Wide Arbor Basket,CA3 Pyramidal,-10657.681816103595,-71,feedback
+CA1 Basket CCK+,CA1 Pyramidal,-10764.81158251388,-55,feedback
+CA1 Basket CCK+,CA1 Ivy,-11018.06518205932,-4,feedback
+CA1 Basket CCK+,CA1 Radial Trilaminar,-12095.67810522002,-16,feedback
+DG AIPRIM,DG MOLAX,-12163.428213615163,-4,feedback
+CA3 Basket,CA3c Pyramidal,-12332.37144815058,-48,feedback
+DG AIPRIM,DG Hilar Ectopic Granule,-12455.029083218698,-26,feedback
+CA1 Basket CCK+,CA1 Radiatum Giant,-12502.9311757017,-38,feedback
+CA3 Basket,CA3 Pyramidal,-13694.304060989987,-49,feedback
+CA3 Basket CCK+,CA3 Axo Axonic,-14340.514846752882,-47,feedback
+DG AIPRIM,DG HIPROM,-21429.71713918465,-20,feedback
+CA3 Basket CCK+,CA3 Mossy Fiber Associated ORDEN,-22938.076513784763,-22,feedback
+CA3 Basket CCK+,CA3 Basket,-24135.47962231189,-21,feedback
+CA3 Basket CCK+,CA3c Pyramidal,-25331.28423556513,-69,feedback
+CA3 Basket CCK+,CA3 Pyramidal,-34966.80758014469,-70,feedback
+CA1 Perforant Path Associated,SUB CA1 Projecting Pyramidal,-88240.648965,-27,feedback

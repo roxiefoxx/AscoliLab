@@ -1,0 +1,643 @@
+CELL 1
+# Layer 0 — Trimer-Based Excitatory Scaffold
+
+**Concept:** Instead of tracing information flow through individual neuron types (the standard Layer 0),
+this notebook builds an excitatory scaffold where the **nodes are all-excitatory trimers** and
+**edges connect trimers that share two neuron types** (i.e., adjacent, overlapping circuits).
+
+Each step in the path encodes not just *which* neuron is active, but *what local circuit motif*
+is propagating the signal — a richer description of information flow.
+
+**Expected validation:** The dominant path through this trimer scaffold should still recapitulate
+the trisynaptic loop (EC → DG → CA3 → CA1 → EC), but now expressed as a sequence of
+overlapping three-node excitatory circuits.
+
+---
+**Inputs required (update paths as needed):**
+- `022226_triad_enumeration.csv`
+- `022226_superpattern_counts_per_combination.csv`  
+- `022226_triad_spectral.csv`
+- `w_ij_gaa.csv`
+- `izhikevich_72_v3.csv`
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import matplotlib.pyplot as plt
+import matplotlib.cm as cm
+from itertools import combinations
+from collections import Counter, defaultdict
+import warnings
+warnings.filterwarnings('ignore')
+
+# ── Update these paths to match your environment ──────────────────
+DATA_DIR = 'matrices/'   # or your local path e.g. '../data/'
+OUTPUT_DIR = 'outputs/triads/'
+
+print('Libraries loaded.')
+Libraries loaded.
+
+
+CELL 3
+## 1. Load Data
+CELL 4
+# Core triad files
+triads   = pd.read_csv(OUTPUT_DIR + '022226_triad_enumeration.csv')
+superp   = pd.read_csv(OUTPUT_DIR + '022226_superpattern_counts_per_combination.csv')
+spectral = pd.read_csv(OUTPUT_DIR + '022226_triad_spectral.csv')
+
+# Full weight matrix and neuron metadata
+w_ij = pd.read_csv(DATA_DIR + 'w_ij_gaa.csv', index_col=0)
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+
+izh = pd.read_csv(DATA_DIR + 'izhikevich_72_v3.csv')
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+izh['E/I']         = izh['E/I'].str.upper().str.strip()
+ei_map = izh.set_index('Neuron Type')['E/I'].to_dict()
+
+print(f'Triad enumeration rows : {len(triads)}')
+print(f'Superpattern rows      : {len(superp)}')
+print(f'Spectral rows          : {len(spectral)}')
+print(f'Weight matrix shape    : {w_ij.shape}')
+print(f'Neuron types           : {len(izh)}')
+Triad enumeration rows : 4048
+Superpattern rows      : 4048
+Spectral rows          : 4048
+Weight matrix shape    : (72, 72)
+Neuron types           : 72
+
+
+CELL 5
+## 2. Filter to All-Excitatory Trimers
+
+Criteria:
+- All three nodes are excitatory (E/I label = 'E')
+- All present edge weights are non-negative (no inhibitory edges within the trimer)
+CELL 6
+all_exc = triads[
+    (triads['ei_1'] == 'E') &
+    (triads['ei_2'] == 'E') &
+    (triads['ei_3'] == 'E') &
+    (triads['w_12'] >= 0) &
+    (triads['w_21'] >= 0) &
+    (triads['w_13'] >= 0) &
+    (triads['w_31'] >= 0) &
+    (triads['w_23'] >= 0) &
+    (triads['w_32'] >= 0)
+].copy().reset_index(drop=True)
+
+print(f'Total trimers          : {len(triads)}')
+print(f'All-excitatory trimers : {len(all_exc)} ({100*len(all_exc)/len(triads):.1f}%)')
+
+# Drop n_edges from superp before merging to avoid collision
+# (triads already has n_edges from the enumeration)
+superp_merge = superp[['node1','node2','node3','superpattern','weight_score']].copy()
+
+all_exc = all_exc.merge(superp_merge, on=['node1','node2','node3'], how='left')
+
+# Merge spectral data
+all_exc = all_exc.merge(
+    spectral[['node1','node2','node3','spectral_radius',
+               'has_complex_eig','dominant_neuron','hub_asymmetry']],
+    on=['node1','node2','node3'],
+    how='left'
+)
+
+print('\n--- Superpattern breakdown ---')
+sp_counts = all_exc['superpattern'].value_counts()
+print(sp_counts)
+
+print('\n--- Edge density (n_edges from triad enumeration) ---')
+print(all_exc['n_edges'].value_counts().sort_index())
+Total trimers          : 4048
+All-excitatory trimers : 554 (13.7%)
+
+--- Superpattern breakdown ---
+superpattern
+M     206
+L     176
+K      81
+H      48
+E      34
+J*      9
+Name: count, dtype: int64
+
+--- Edge density (n_edges from triad enumeration) ---
+n_edges
+3     34
+4    138
+5    176
+6    206
+Name: count, dtype: int64
+
+
+CELL 7
+# Which excitatory neuron types appear most frequently across all-excitatory trimers?
+node_counts = Counter(
+    list(all_exc['node1']) +
+    list(all_exc['node2']) +
+    list(all_exc['node3'])
+)
+
+print('--- Top 20 excitatory neurons by trimer participation ---')
+for neuron, count in node_counts.most_common(20):
+    region = neuron.split()[0]
+    print(f'  {neuron:<45} {count:>4}  [{region}]')
+--- Top 20 excitatory neurons by trimer participation ---
+  EC LIII Pyramidal                              123  [EC]
+  EC LIII V Bipolar Pyramidal                    122  [EC]
+  MEC LV Pyramidal                               105  [MEC]
+  MEC LII Stellate                               102  [MEC]
+  EC LII III Pyramidal Tripolar                  102  [EC]
+  MEC LV Superficial Pyramidal                    98  [MEC]
+  EC LV Deep Pyramidal                            97  [EC]
+  EC LI II Pyramidal Fan                          96  [EC]
+  MEC LII III Pyramidal Multiform                 92  [MEC]
+  EC LI II Multipolar Pyramidal                   89  [EC]
+  MEC LIII Complex Pyramidal                      85  [MEC]
+  MEC LIII Bipolar Complex Pyramidal              85  [MEC]
+  EC LIII Stellate                                82  [EC]
+  MEC LII Oblique Pyramidal                       74  [MEC]
+  EC LIV VI Deep Multipolar Principal             71  [EC]
+  LEC LIII Multipolar Principal                   43  [LEC]
+  LEC LIII Complex Pyramidal                      38  [LEC]
+  CA1 Pyramidal                                   34  [CA1]
+  MEC LV VI Pyramidal Polymorphic                 34  [MEC]
+  LEC LVI Multipolar Pyramidal                    30  [LEC]
+
+
+CELL 8
+## 3. Build the Trimer Graph
+
+**Nodes** = all-excitatory trimers (554 of them)  
+**Edges** = two trimers are connected if they share exactly two neuron types (overlapping circuits)  
+**Edge weight** = mean of the two trimers' `weight_score` values (combined excitatory drive)
+
+This is analogous to the edge-centric network concept from Betzel et al. — each trimer
+is treated as an entity, and connectivity between trimers encodes how circuits chain together.
+CELL 9
+# Represent each trimer as a frozenset of its three nodes
+# Two trimers are adjacent if they share exactly 2 nodes
+
+all_exc['trimer_id'] = all_exc.index  # integer ID for each trimer
+all_exc['node_set']  = all_exc.apply(
+    lambda r: frozenset([r['node1'], r['node2'], r['node3']]), axis=1
+)
+
+# Build trimer graph
+TG = nx.DiGraph()
+
+# Add nodes with metadata
+for _, row in all_exc.iterrows():
+    tid   = row['trimer_id']
+    label = f"{row['node1']} | {row['node2']} | {row['node3']}"
+    TG.add_node(tid,
+        label        = label,
+        node1        = row['node1'],
+        node2        = row['node2'],
+        node3        = row['node3'],
+        superpattern = row.get('superpattern', '?'),
+        weight_score = row.get('weight_score', 0),
+        n_edges      = row.get('n_edges', 0),
+        spectral_radius = row.get('spectral_radius', 0),
+        dominant_neuron = row.get('dominant_neuron', ''),
+    )
+
+# Add edges between trimers sharing exactly 2 nodes
+# Use w_ij to weight the transition: mean weight of the shared-pair connection
+nodes_list = list(all_exc.itertuples())
+edge_count = 0
+
+for i in range(len(all_exc)):
+    for j in range(i + 1, len(all_exc)):
+        ri = all_exc.iloc[i]
+        rj = all_exc.iloc[j]
+        shared = ri['node_set'] & rj['node_set']
+        if len(shared) == 2:
+            # The unique node in each trimer is the one being stepped into
+            unique_i = list(ri['node_set'] - shared)[0]   # node leaving trimer i
+            unique_j = list(rj['node_set'] - shared)[0]   # node entering trimer j
+            
+            tid_i = ri['trimer_id']
+            tid_j = rj['trimer_id']
+            
+            # Edge weight = excitatory connection from unique_i's trimer
+            # to unique_j's trimer via the shared pair
+            # Use the source trimer's weight_score as the drive
+            w_ij_val = abs(ri.get('weight_score', 1))   # forward: i -> j
+            w_ji_val = abs(rj.get('weight_score', 1))   # backward: j -> i
+            
+            if w_ij_val > 0:
+                TG.add_edge(tid_i, tid_j, weight=w_ij_val)
+            if w_ji_val > 0:
+                TG.add_edge(tid_j, tid_i, weight=w_ji_val)
+            edge_count += 1
+
+print(f'Trimer graph nodes : {TG.number_of_nodes()}')
+print(f'Trimer graph edges : {TG.number_of_edges()}')
+print(f'Trimer pairs checked : {edge_count}')
+
+# Density compared to a fully connected directed graph
+n = TG.number_of_nodes()
+max_edges = n * (n - 1)
+print(f'Graph density      : {TG.number_of_edges() / max_edges:.4f}')
+Trimer graph nodes : 554
+Trimer graph edges : 17524
+Trimer pairs checked : 8762
+Graph density      : 0.0572
+
+
+CELL 10
+## 4. Dominant Path — Log-Transformed Dijkstra
+
+Same approach as the neuron-type Layer 0: convert weights to log-costs
+so that Dijkstra finds the **maximum-weight path** (strongest excitatory flow)
+rather than the shortest path.
+
+`log_cost = -log(weight)` → minimizing this maximizes the product of weights along the path.
+CELL 11
+# Add log-transformed cost for Dijkstra
+for u, v, data in TG.edges(data=True):
+    w = data.get('weight', 1)
+    data['log_cost'] = -np.log(w + 1e-12)   # +epsilon to avoid log(0)
+
+# Find trimers that contain key trisynaptic circuit neurons
+# as potential source/target nodes
+TSL_NEURONS = {
+    'EC'  : ['EC LI II Multipolar Pyramidal', 'EC LII III Pyramidal Tripolar',
+             'MEC LII Stellate', 'EC LIII Pyramidal', 'MEC LV Pyramidal'],
+    'DG'  : ['DG Granule', 'DG Semilunar Granule', 'DG Mossy'],
+    'CA3' : ['CA3 Pyramidal', 'CA3c Pyramidal', 'CA3 Granule'],
+    'CA2' : ['CA2 SP SR'],
+    'CA1' : ['CA1 Pyramidal', 'CA1 Radiatum Giant'],
+}
+
+def trimers_containing(neuron_list, trimer_df):
+    """Return trimer IDs that contain any neuron in neuron_list."""
+    mask = (
+        trimer_df['node1'].isin(neuron_list) |
+        trimer_df['node2'].isin(neuron_list) |
+        trimer_df['node3'].isin(neuron_list)
+    )
+    return list(trimer_df[mask]['trimer_id'])
+
+region_trimer_ids = {}
+for region, neurons in TSL_NEURONS.items():
+    ids = trimers_containing(neurons, all_exc)
+    ids_in_graph = [t for t in ids if t in TG.nodes]
+    region_trimer_ids[region] = ids_in_graph
+    print(f'{region:4} : {len(ids_in_graph)} trimers')
+EC   : 391 trimers
+DG   : 25 trimers
+CA3  : 14 trimers
+CA2  : 0 trimers
+CA1  : 35 trimers
+
+
+CELL 12
+def best_path_between_regions(source_ids, target_ids, graph, weight_key='log_cost'):
+    """
+    Find the minimum log-cost path (= maximum weight path) between
+    any source trimer and any target trimer.
+    Returns (path, total_cost, path_trimers_labels).
+    """
+    best_cost = np.inf
+    best_path = None
+
+    for src in source_ids:
+        try:
+            lengths, paths = nx.single_source_dijkstra(
+                graph, src, weight=weight_key
+            )
+        except Exception:
+            continue
+        for tgt in target_ids:
+            if tgt in lengths and lengths[tgt] < best_cost:
+                best_cost = lengths[tgt]
+                best_path = paths[tgt]
+
+    return best_path, best_cost
+
+
+def describe_path(path, graph, all_exc_df):
+    """Print a human-readable description of a trimer path."""
+    if path is None:
+        print('  No path found.')
+        return
+    print(f'  Path length: {len(path)} trimers\n')
+    for step, tid in enumerate(path):
+        node = graph.nodes[tid]
+        sp   = node.get('superpattern', '?')
+        ws   = node.get('weight_score', 0)
+        dom  = node.get('dominant_neuron', '')
+        n1, n2, n3 = node['node1'], node['node2'], node['node3']
+        print(f'  Step {step+1:02d} [{sp}]  {n1} | {n2} | {n3}')
+        print(f'          weight_score={ws:.2e}  dominant={dom}')
+
+
+# --- Trace the trisynaptic loop step by step ---
+TSL_STEPS = [
+    ('EC',  'DG'),
+    ('DG',  'CA3'),
+    ('CA3', 'CA2'),
+    ('CA2', 'CA1'),
+    ('CA1', 'EC'),
+]
+
+for src_region, tgt_region in TSL_STEPS:
+    src_ids = region_trimer_ids.get(src_region, [])
+    tgt_ids = region_trimer_ids.get(tgt_region, [])
+    print(f'\n=== {src_region} → {tgt_region} ===')
+    if not src_ids or not tgt_ids:
+        print('  Insufficient trimers for one or both regions.')
+        continue
+    path, cost = best_path_between_regions(src_ids, tgt_ids, TG)
+    if path:
+        print(f'  Log-cost: {cost:.4f}   (lower = stronger excitatory drive)')
+        describe_path(path, TG, all_exc)
+    else:
+        print('  No path found between these regions in the trimer graph.')
+
+=== EC → DG ===
+  No path found between these regions in the trimer graph.
+
+=== DG → CA3 ===
+  No path found between these regions in the trimer graph.
+
+=== CA3 → CA2 ===
+  Insufficient trimers for one or both regions.
+
+=== CA2 → CA1 ===
+  Insufficient trimers for one or both regions.
+
+=== CA1 → EC ===
+  No path found between these regions in the trimer graph.
+
+
+CELL 13
+## 5. Trimer Centrality — Which Trimers Dominate Information Flow?
+CELL 14
+# PageRank on the trimer graph — high PageRank = trimer receives
+# strong excitatory flow from many other well-connected trimers
+pagerank = nx.pagerank(TG, weight='weight', alpha=0.85)
+pr_series = pd.Series(pagerank, name='pagerank')
+
+# Annotate with trimer metadata
+centrality_df = all_exc[['trimer_id','node1','node2','node3',
+                          'superpattern','n_edges','weight_score',
+                          'spectral_radius','dominant_neuron']].copy()
+centrality_df['pagerank'] = centrality_df['trimer_id'].map(pr_series)
+centrality_df = centrality_df.sort_values('pagerank', ascending=False)
+
+print('--- Top 20 Trimers by PageRank (dominant information flow nodes) ---\n')
+for _, row in centrality_df.head(20).iterrows():
+    print(f"  [{row['superpattern']:>2}]  {row['node1']:<30} | {row['node2']:<30} | {row['node3']:<30}")
+    print(f"        PageRank={row['pagerank']:.5f}   weight_score={row['weight_score']:.2e}   dom={row['dominant_neuron']}")
+--- Top 20 Trimers by PageRank (dominant information flow nodes) ---
+
+  [ L]  EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal    | EC LV Deep Pyramidal          
+        PageRank=0.00248   weight_score=6.42e+01   dom=EC LIII Pyramidal
+  [ M]  EC LII III Pyramidal Tripolar  | EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal   
+        PageRank=0.00236   weight_score=6.48e+01   dom=EC LII III Pyramidal Tripolar
+  [ M]  EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal    | MEC LV Pyramidal              
+        PageRank=0.00235   weight_score=4.97e+01   dom=EC LIII Pyramidal
+  [ M]  EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal    | MEC LV Superficial Pyramidal  
+        PageRank=0.00235   weight_score=4.89e+01   dom=EC LIII Pyramidal
+  [ L]  EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal    | EC LIV VI Deep Multipolar Principal
+        PageRank=0.00234   weight_score=7.93e+01   dom=EC LIII Pyramidal
+  [ M]  EC LIII Pyramidal              | EC LIII Stellate               | EC LIII V Bipolar Pyramidal   
+        PageRank=0.00228   weight_score=3.81e+01   dom=EC LIII Pyramidal
+  [ M]  EC LI II Pyramidal Fan         | MEC LII Stellate               | EC LII III Pyramidal Tripolar 
+        PageRank=0.00227   weight_score=7.89e+01   dom=EC LI II Pyramidal Fan
+  [ H]  EC LI II Pyramidal Fan         | EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal   
+        PageRank=0.00226   weight_score=7.76e+01   dom=EC LI II Pyramidal Fan
+  [ H]  EC LI II Multipolar Pyramidal  | EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal   
+        PageRank=0.00226   weight_score=1.67e+02   dom=EC LI II Multipolar Pyramidal
+  [ M]  EC LI II Pyramidal Fan         | MEC LII Stellate               | MEC LV Pyramidal              
+        PageRank=0.00226   weight_score=7.33e+01   dom=EC LI II Pyramidal Fan
+  [ M]  MEC LII Stellate               | EC LII III Pyramidal Tripolar  | MEC LV Pyramidal              
+        PageRank=0.00226   weight_score=7.22e+01   dom=EC LII III Pyramidal Tripolar
+  [ L]  EC LI II Pyramidal Fan         | EC LII III Pyramidal Tripolar  | EC LIII Pyramidal             
+        PageRank=0.00225   weight_score=7.84e+01   dom=EC LI II Pyramidal Fan
+  [ L]  EC LI II Pyramidal Fan         | EC LII III Pyramidal Tripolar  | EC LIII V Bipolar Pyramidal   
+        PageRank=0.00225   weight_score=7.91e+01   dom=EC LI II Pyramidal Fan
+  [ M]  EC LI II Pyramidal Fan         | EC LII III Pyramidal Tripolar  | MEC LV Pyramidal              
+        PageRank=0.00225   weight_score=6.32e+01   dom=EC LI II Pyramidal Fan
+  [ H]  MEC LII Stellate               | EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal   
+        PageRank=0.00225   weight_score=6.57e+01   dom=MEC LII Stellate
+  [ M]  MEC LII III Pyramidal Multiform | EC LIII Pyramidal              | EC LIII V Bipolar Pyramidal   
+        PageRank=0.00224   weight_score=4.61e+01   dom=EC LIII Pyramidal
+  [ M]  MEC LII Stellate               | MEC LV Pyramidal               | MEC LV Superficial Pyramidal  
+        PageRank=0.00224   weight_score=7.18e+01   dom=MEC LII Stellate
+  [ H]  EC LIII Pyramidal              | EC LIV VI Deep Multipolar Principal | EC LV Deep Pyramidal          
+        PageRank=0.00224   weight_score=8.43e+01   dom=EC LIV VI Deep Multipolar Principal
+  [ L]  MEC LII Stellate               | EC LIII Pyramidal              | MEC LV Pyramidal              
+        PageRank=0.00224   weight_score=6.32e+01   dom=MEC LII Stellate
+  [ M]  EC LIII V Bipolar Pyramidal    | EC LIV VI Deep Multipolar Principal | EC LV Deep Pyramidal          
+        PageRank=0.00224   weight_score=8.32e+01   dom=EC LIV VI Deep Multipolar Principal
+
+
+CELL 15
+# Which individual neuron types appear most in the high-PageRank trimers?
+top_trimers = centrality_df.head(50)
+hub_neurons = Counter(
+    list(top_trimers['node1']) +
+    list(top_trimers['node2']) +
+    list(top_trimers['node3'])
+)
+
+print('--- Neuron types most represented in top-50 trimers by PageRank ---')
+for neuron, count in hub_neurons.most_common(15):
+    region = neuron.split()[0]
+    print(f'  {neuron:<45} {count:>3}  [{region}]')
+--- Neuron types most represented in top-50 trimers by PageRank ---
+  EC LIII Pyramidal                              27  [EC]
+  EC LIII V Bipolar Pyramidal                    26  [EC]
+  EC LII III Pyramidal Tripolar                  18  [EC]
+  MEC LV Pyramidal                               18  [MEC]
+  EC LI II Pyramidal Fan                         12  [EC]
+  MEC LII Stellate                               12  [MEC]
+  EC LV Deep Pyramidal                           11  [EC]
+  MEC LV Superficial Pyramidal                    9  [MEC]
+  EC LI II Multipolar Pyramidal                   4  [EC]
+  MEC LII III Pyramidal Multiform                 4  [MEC]
+  EC LIII Stellate                                4  [EC]
+  EC LIV VI Deep Multipolar Principal             3  [EC]
+  MEC LIII Complex Pyramidal                      1  [MEC]
+  MEC LIII Bipolar Complex Pyramidal              1  [MEC]
+
+
+CELL 16
+## 6. Regional Flow Summary
+
+Aggregate trimer-level flow into region-to-region excitatory drive,
+analogous to the region-level pathway map from the neuron-type Layer 0.
+CELL 17
+def get_region(neuron):
+    """Extract subregion from neuron type name (first word)."""
+    parts = neuron.split()
+    if parts[0] in ('MEC', 'LEC'):
+        return parts[0]
+    return parts[0]   # DG, CA3, CA2, CA1, EC, etc.
+
+# Assign each trimer a dominant region (majority vote of its 3 nodes)
+def trimer_region(row):
+    regions = [get_region(row['node1']),
+               get_region(row['node2']),
+               get_region(row['node3'])]
+    return Counter(regions).most_common(1)[0][0]
+
+centrality_df['region'] = centrality_df.apply(
+    lambda r: trimer_region(r), axis=1
+)
+
+region_pr = centrality_df.groupby('region')['pagerank'].sum().sort_values(ascending=False)
+
+print('--- Total PageRank mass by region (excitatory flow dominance) ---')
+print(region_pr.round(4).to_string())
+--- Total PageRank mass by region (excitatory flow dominance) ---
+region
+EC     0.4921
+MEC    0.4121
+CA1    0.0313
+LEC    0.0304
+DG     0.0290
+CA3    0.0050
+
+
+CELL 18
+## 7. Visualization
+CELL 19
+fig, axes = plt.subplots(1, 3, figsize=(18, 6))
+fig.suptitle('Layer 0 — Trimer-Based Excitatory Scaffold', fontsize=14, fontweight='bold')
+
+# Panel 1: Superpattern distribution of all-excitatory trimers
+ax = axes[0]
+sp_counts.plot(kind='bar', ax=ax, color='steelblue', edgecolor='white')
+ax.set_title('Superpattern Distribution\n(all-excitatory trimers)')
+ax.set_xlabel('Superpattern')
+ax.set_ylabel('Count')
+ax.tick_params(axis='x', rotation=0)
+ax.grid(True, alpha=0.3, axis='y')
+
+# Panel 2: Top 20 neurons by participation in all-excitatory trimers
+ax = axes[1]
+top_neurons = pd.Series(node_counts).nlargest(20)
+colors = ['tomato' if 'CA3' in n else
+          'steelblue' if 'CA1' in n else
+          'seagreen' if 'DG' in n else
+          'orchid' if 'EC' in n or 'MEC' in n or 'LEC' in n else
+          'gold'
+          for n in top_neurons.index]
+short_names = [n.replace('CA3 ', 'CA3:').replace('CA1 ', 'CA1:').replace('DG ', 'DG:')
+               .replace('MEC ', 'MEC:').replace('LEC ', 'LEC:').replace('EC ', 'EC:')
+               for n in top_neurons.index]
+ax.barh(short_names[::-1], top_neurons.values[::-1], color=colors[::-1])
+ax.set_title('Top 20 Neurons by\nTrimer Participation')
+ax.set_xlabel('Number of trimers')
+ax.tick_params(axis='y', labelsize=7)
+ax.grid(True, alpha=0.3, axis='x')
+
+# Legend
+from matplotlib.patches import Patch
+legend_elements = [
+    Patch(facecolor='tomato',    label='CA3'),
+    Patch(facecolor='steelblue', label='CA1'),
+    Patch(facecolor='seagreen',  label='DG'),
+    Patch(facecolor='orchid',    label='EC/MEC/LEC'),
+    Patch(facecolor='gold',      label='Other'),
+]
+ax.legend(handles=legend_elements, fontsize=7, loc='lower right')
+
+# Panel 3: PageRank by region
+ax = axes[2]
+region_colors = {'DG': 'seagreen', 'CA3': 'tomato', 'CA1': 'steelblue',
+                 'CA2': 'gold', 'EC': 'orchid', 'MEC': 'orchid', 'LEC': 'orchid'}
+bar_colors = [region_colors.get(r, 'gray') for r in region_pr.index]
+region_pr.plot(kind='bar', ax=ax, color=bar_colors, edgecolor='white')
+ax.set_title('Excitatory Flow Dominance\nby Region (PageRank sum)')
+ax.set_xlabel('Region')
+ax.set_ylabel('Total PageRank')
+ax.tick_params(axis='x', rotation=45)
+ax.grid(True, alpha=0.3, axis='y')
+
+plt.tight_layout()
+plt.savefig('layer0_trimer_scaffold_summary.png', dpi=200, bbox_inches='tight')
+plt.show()
+print('Figure saved.')
+
+<Figure size 1800x600 with 3 Axes>
+Figure saved.
+
+
+CELL 20
+## 8. Comparison: Does the Trimer Scaffold Recapitulate the Trisynaptic Loop?
+
+Check whether the dominant flow path through trimers mirrors the neuron-type Level 0 scaffold.
+CELL 21
+# Assign region to each trimer and aggregate PageRank in TSL order
+TSL_ORDER = ['EC', 'MEC', 'LEC', 'DG', 'CA3', 'CA2', 'CA1']
+
+centrality_df['is_TSL_region'] = centrality_df['region'].isin(TSL_ORDER)
+tsl_trimers = centrality_df[centrality_df['is_TSL_region']].copy()
+
+print('--- TSL region trimer counts and mean PageRank ---')
+summary = tsl_trimers.groupby('region').agg(
+    trimer_count=('trimer_id', 'count'),
+    mean_pagerank=('pagerank', 'mean'),
+    total_pagerank=('pagerank', 'sum'),
+    mean_weight_score=('weight_score', 'mean'),
+).reindex([r for r in TSL_ORDER if r in tsl_trimers['region'].unique()])
+
+print(summary.round(5).to_string())
+
+print('\n--- Interpretation ---')
+top_region = summary['total_pagerank'].idxmax()
+print(f'Dominant region in trimer scaffold : {top_region}')
+print(f'Expected from TSL                  : CA3 (recurrent hub of excitatory circuit)')
+print()
+if top_region == 'CA3':
+    print('✓ Trimer scaffold validates: CA3 is the dominant excitatory hub, consistent')
+    print('  with the neuron-type Layer 0 and the known biology.')
+else:
+    print(f'Note: {top_region} dominates — inspect whether this is driven by population')
+    print('size weighting in the weight_score or by genuine topological centrality.')
+--- TSL region trimer counts and mean PageRank ---
+        trimer_count  mean_pagerank  total_pagerank  mean_weight_score
+region                                                                
+EC               260        0.00189         0.49214           77.76357
+MEC              224        0.00184         0.41208           54.41779
+LEC               22        0.00138         0.03041           54.70676
+DG                21        0.00138         0.02902          112.10582
+CA3                4        0.00126         0.00504          204.81408
+CA1               23        0.00136         0.03130          145.02880
+
+--- Interpretation ---
+Dominant region in trimer scaffold : EC
+Expected from TSL                  : CA3 (recurrent hub of excitatory circuit)
+
+Note: EC dominates — inspect whether this is driven by population
+size weighting in the weight_score or by genuine topological centrality.
+
+
+CELL 22
+## 9. Save Outputs
+CELL 23
+# Save the all-excitatory trimer table with centrality scores
+out = centrality_df[['trimer_id','node1','node2','node3',
+                      'superpattern','n_edges','weight_score',
+                      'spectral_radius','dominant_neuron',
+                      'pagerank','region']].copy()
+
+out.to_csv('layer0_trimer_scaffold_centrality.csv', index=False)
+print('Saved: layer0_trimer_scaffold_centrality.csv')
+print(f'Rows: {len(out)}')
+print('\nDone.')
+Saved: layer0_trimer_scaffold_centrality.csv
+Rows: 554
+
+Done.
+
+
+CELL 24

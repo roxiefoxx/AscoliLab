@@ -1,0 +1,5 @@
+colored_identity,Rees,legacy_id,wiring,current_distinct_type_triples
+M:1E2I,M,300.2,E <-> I1; E <-> I2; I1 <-> I2,210
+F:E-I-I,F,111U.2,E <-> I1; E -> I2,971
+D:I-E-I,D,111D.3,I1 <-> E; I2 -> I1,41
+F:E-I-E,F,111U.6,E1 <-> I; E1 -> E2,326

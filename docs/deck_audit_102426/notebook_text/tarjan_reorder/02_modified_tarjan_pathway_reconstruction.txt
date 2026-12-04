@@ -1,0 +1,632 @@
+CELL 1 [None]
+# Modified Tarjan pathway reconstruction
+
+This focused notebook tests pathway reconstruction using threshold stability, SCC-condensation DAG path enumeration, degree-preserving nulls, and downstream Schur/eigenmode analysis. Candidate paths are structural hypotheses, not proof of physiological propagation.
+CELL 2 [None]
+## Convention Lock
+
+Every calculation follows Borst & Leibold:
+
+$$\boxed{M_{ij}=\text{weight from presynaptic cell }j\text{ to postsynaptic cell }i}.$$
+
+Rows are postsynaptic targets, columns are presynaptic sources, and feedforward ordering is lower triangular. If your CSV rows are presynaptic/source and columns are postsynaptic/target, set `MATRIX_ORIENTATION = "pre_rows_post_columns"`; the loader will transpose it once for analysis. If the CSV is already rows=post and columns=pre, set `MATRIX_ORIENTATION = "post_rows_pre_columns"`. Use `NORMALIZATION = "none"` to skip spectral-radius scaling.
+CELL 3 [None]
+## tl;dr
+
+The canonical EC → DG → CA3c → CA1 paths are strong and survive through Q80, but modified Tarjan never places the top paths in that complete cell order. Degree-preserving nulls do not show significant enrichment of their scores or SCC separation. Stable paths nonetheless participate substantially in selected eigenmodes and Schur coordinates, and three-edge lesions rotate the slow Schur subspace more than they shift the leading eigenvalue.
+CELL 4 [None]
+## Setup and Data Checks
+
+The setup cell below is the runtime control panel. Change `INPUT_MATRIX_PATH`, `INPUT_NETLIST_PATH`, `MATRIX_ORIENTATION`, and `NORMALIZATION` for each dataset. `INPUT_NETLIST_PATH` may be `None`; in that case orientation comes entirely from `MATRIX_ORIENTATION`.
+
+The threshold grid is $q=0,5,\ldots,90$:
+
+$$\theta_q=Q_q(\{|M_{ij}|:M_{ij}\ne0\}),\qquad M^{(q)}_{ij}=M_{ij}\mathbf 1(|M_{ij}|\ge\theta_q).$$
+
+Null testing uses Q25, Q50, and Q75 with 100 directed degree-preserving rewires per level. Seeds are fixed.
+CELL 5 [1]
+from pathlib import Path
+import pandas as pd
+from IPython.display import display, Image
+from modified_tarjan_pathway_analysis_script import run_analysis
+
+# Runtime dataset controls
+INPUT_MATRIX_PATH = "mij_matrix.csv"
+INPUT_NETLIST_PATH = "mij_netlist.csv"  # Set to None if no netlist is available.
+
+# Choose one:
+# - "pre_rows_post_columns": input CSV rows are presynaptic/source, columns are postsynaptic/target.
+# - "post_rows_pre_columns": input CSV rows are postsynaptic/target, columns are presynaptic/source.
+# - "auto_from_netlist": use the optional netlist to choose the lower-residual orientation.
+MATRIX_ORIENTATION = "pre_rows_post_columns"
+
+# Choose "spectral_radius" or "none".
+NORMALIZATION = "spectral_radius"
+SPECTRAL_RADIUS_TARGET = 1.0
+NETLIST_ORIENTATION_TOLERANCE = 1e-10
+
+OUTPUT_DIR = Path("outputs/modified_tarjan_pathways")
+N_NULL = 100
+
+result = run_analysis(
+    matrix_path=INPUT_MATRIX_PATH,
+    netlist_path=INPUT_NETLIST_PATH,
+    output_dir=OUTPUT_DIR,
+    n_null=N_NULL,
+    matrix_orientation=MATRIX_ORIENTATION,
+    normalization=NORMALIZATION,
+    spectral_radius_target=SPECTRAL_RADIUS_TARGET,
+    netlist_orientation_tolerance=NETLIST_ORIENTATION_TOLERANCE,
+)
+display(pd.Series(result["run_summary"]["audit"], name="input audit").to_frame())
+
+                                                                                          input audit
+matrix_path                                                                            mij_matrix.csv
+netlist_path                                                                          mij_netlist.csv
+n_nodes                                                                                            85
+matrix_orientation_requested                                                    pre_rows_post_columns
+analysis_orientation                                                           rows=post, columns=pre
+matrix_entry_definition                             M[post, pre] is the weight from presynaptic so...
+netlist_rows                                                                                     1641
+unknown_netlist_rows                                                                                0
+relative_error_matrix_as_is_vs_netlist_post_pre                                              1.414095
+relative_error_matrix_transposed_vs_netlist_pos...                                                0.0
+input_matrix_orientation                                                        pre_rows_post_columns
+input_matrix_transposed_for_analysis                                                             True
+selected_orientation_residual_vs_netlist_post_pre                                                 0.0
+selected_orientation                                input rows=pre, columns=post; transposed to ro...
+normalization                                                                         spectral_radius
+raw_spectral_radius                                                                      26213.130121
+spectral_radius_target                                                                            1.0
+analysis_spectral_radius                                                                          1.0
+CELL 6 [None]
+### Executed Result
+
+The audit table above is computed from the runtime inputs in the setup cell. It records the matrix file, optional netlist file, requested input orientation, whether the matrix was transposed for analysis, and whether weights were normalized.
+CELL 7 [None]
+## 1. Modified-Tarjan threshold stability
+
+At each threshold, Tarjan partitions the graph into maximal SCCs and contraction produces a DAG:
+
+$$G^{(q)}\longrightarrow\mathcal C^{(q)}=G^{(q)}/\mathrm{SCC}.$$
+
+Modified Tarjan orders cells inside recurrent blocks by reducing
+
+$$\left(N_{\mathrm{upper}},\ \sum_{i<j}|M'_{ij}|(j-i)\right).$$
+
+Path stability is
+
+$$S(p)=\frac{\#\{q:p\text{ appears among the top paths at }q\}}{\#\{q\}}.$$
+
+High stability means robustness to cutoff, not uniqueness or causality.
+CELL 8 [2]
+summary = result["summary"]
+display(summary)
+display(Image(filename=str(OUTPUT_DIR/"figures/threshold_pathway_stability.png")))
+
+    percentile     theta  edges  n_scc  largest_scc  condensation_edges  \
+0            0  0.000000   1570      1           85                   0   
+1            5  0.000024   1489      1           85                   0   
+2           10  0.000068   1415      3           83                   2   
+3           15  0.000184   1335      5           81                   4   
+4           20  0.000369   1254     10           76                  10   
+5           25  0.000607   1174     12           74                  12   
+6           30  0.000865   1097     16           70                  17   
+7           35  0.001312   1015     18           68                  18   
+8           40  0.002018    936     20           66                  21   
+9           45  0.002975    858     24           62                  27   
+10          50  0.004270    780     28           58                  30   
+11          55  0.005938    699     30           56                  31   
+12          60  0.008336    624     36           50                  43   
+13          65  0.012084    545     45           36                  66   
+14          70  0.018446    472     60           21                 118   
+15          75  0.029167    396     68           17                 124   
+16          80  0.057645    319     79            5                 191   
+17          85  0.121658    244     81            4                 195   
+18          90  0.288086    164     85            1                 164   
+
+    enumerated_top_paths  canonical_paths_retained  best_dag_path_score  \
+0                      0                       100                  NaN   
+1                      0                       100                  NaN   
+2                      2                       100             2.303788   
+3                      4                       100             5.677195   
+4                     11                       100             7.393582   
+5                     13                       100            16.816304   
+6                     19                       100            16.814703   
+7                     19                       100            49.378940   
+8                     23                       100            49.378940   
+9                     31                       100            49.369475   
+10                    33                       100            49.355085   
+11                    33                       100            49.337856   
+12                    61                       100            59.762542   
+13                   100                       100            59.693798   
+14                   100                       100            59.672515   
+15                   100                        78            59.672515   
+16                   100                        75            46.823973   
+17                   100                         0            46.823973   
+18                   100                         0            46.823973   
+
+    best_canonical_score  canonical_fraction_top_dag  \
+0               0.967603                         NaN   
+1               0.967603                         NaN   
+2               0.967603                         0.0   
+3               0.967603                         0.0   
+4               0.967603                         0.0   
+5               0.967603                         0.0   
+6               0.967603                         0.0   
+7               0.967603                         0.0   
+8               0.967603                         0.0   
+9               0.967603                         0.0   
+10              0.967603                         0.0   
+11              0.967603                         0.0   
+12              0.967603                         0.0   
+13              0.967603                         0.0   
+14              0.967603                         0.0   
+15              0.967603                         0.0   
+16              0.967603                         0.0   
+17                   NaN                         0.0   
+18                   NaN                         0.0   
+
+    canonical_fraction_modified_order  
+0                                 0.0  
+1                                 0.0  
+2                                 0.0  
+3                                 0.0  
+4                                 0.0  
+5                                 0.0  
+6                                 0.0  
+7                                 0.0  
+8                                 0.0  
+9                                 0.0  
+10                                0.0  
+11                                0.0  
+12                                0.0  
+13                                0.0  
+14                                0.0  
+15                                0.0  
+16                                0.0  
+17                                NaN  
+18                                NaN  
+
+<IPython.core.display.Image object>
+CELL 9 [None]
+### Observed result
+
+The network remains one 85-cell SCC through Q5. The largest recurrent block declines to 74 cells at Q25, 58 at Q50, 17 at Q75, 5 at Q80, and singleton SCCs at Q90. Canonical three-edge paths survive through Q80 and disappear at Q85. Their best score remains 0.968 while all constituent edges survive because thresholding removes rather than rescales retained weights.
+CELL 10 [None]
+## 2. Condensation-DAG path enumeration
+
+For inter-SCC edge $a\rightarrow b$,
+
+$$W_{ab}=\sum_{j\in a}\sum_{i\in b}|M_{ij}|.$$
+
+For DAG path $p=(c_0,\ldots,c_L)$,
+
+$$s_{\mathrm{DAG}}(p)=\left(\prod_{\ell=0}^{L-1}W_{c_\ell c_{\ell+1}}\right)^{1/L}.$$
+
+A dynamic-programming beam search retains the 100 highest-scoring paths of at most eight modules. EC → DG → CA3 → CA1 is annotated only afterward. Canonical cell paths use
+
+$$s_{\mathrm{cell}}=(|w_{\mathrm{EC,DG}}w_{\mathrm{DG,CA3}}w_{\mathrm{CA3,CA1}}|)^{1/3}.$$
+
+If pathway cells share an SCC, their internal sequence is unresolved by condensation topology.
+CELL 11 [3]
+print("Stable unbiased condensation transitions/paths")
+display(result["dag_stability"].head(20))
+print("Stable canonical paths evaluated after discovery")
+display(result["canonical_stability"].head(20))
+display(Image(filename=str(OUTPUT_DIR/"figures/q50_condensation_dag.png")))
+Stable unbiased condensation transitions/paths
+
+
+
+                             representative_cell_edges  threshold_count  \
+53          CA3 Pyramidal -> CA1 Horizontal Axo Axonic               16   
+124                   CA3c Pyramidal -> CA1 Axo Axonic               15   
+201                CA3c Pyramidal -> CA1 Quadrilaminar               15   
+104                  CA3 Pyramidal -> CA3 Lucidum ORAX               15   
+254                        DG Granule -> DG Axo Axonic               14   
+98                     CA3 Pyramidal -> CA3 Axo Axonic               14   
+266                            DG Granule -> DG HIPROM               14   
+258                             DG Granule -> DG HICAP               13   
+161  CA3c Pyramidal -> CA1 Perforant Path Associate...               12   
+207                     CA3c Pyramidal -> CA1 Radiatum               12   
+267             DG Granule -> DG Hilar Ectopic Granule               12   
+388                    MEC LII Stellate -> CA3 Granule               12   
+103         CA3 Pyramidal -> CA3 Horizontal Axo Axonic               11   
+152                          CA3c Pyramidal -> CA1 LMR               10   
+221                 CA3c Pyramidal -> CA2 Bistratified               10   
+205            CA3c Pyramidal -> CA1 Radial Trilaminar               10   
+65                 CA3 Pyramidal -> CA1 Recurrent O LM               10   
+105  CA3 Pyramidal -> CA3 Mossy Fiber Associated ORDEN               10   
+154                        CA3c Pyramidal -> CA1 OR LM                9   
+202  CA3c Pyramidal -> CA1 R Receiving Apical Targe...                8   
+
+     first_percentile  last_percentile  median_score  \
+53                 15               90      5.654596   
+124                20               90      7.366935   
+201                20               90      6.507377   
+104                10               90      2.101119   
+254                25               90     16.801622   
+98                 10               75      2.301530   
+266                15               90      2.173712   
+258                30               90      6.582452   
+161                35               90     49.223491   
+207                35               90      6.307074   
+267                20               75      1.774651   
+388                20               75      0.920895   
+103                20               70      0.405137   
+152                45               90     15.383832   
+221                45               90      6.772069   
+205                45               90      6.041785   
+65                 45               90      3.339926   
+105                30               75      1.886796   
+154                50               90     17.635944   
+202                55               90     24.809146   
+
+     canonical_region_progression  threshold_stability  
+53                          False             0.842105  
+124                         False             0.789474  
+201                         False             0.789474  
+104                         False             0.789474  
+254                         False             0.736842  
+98                          False             0.736842  
+266                         False             0.736842  
+258                         False             0.684211  
+161                         False             0.631579  
+207                         False             0.631579  
+267                         False             0.631579  
+388                         False             0.631579  
+103                         False             0.578947  
+152                         False             0.526316  
+221                         False             0.526316  
+205                         False             0.526316  
+65                          False             0.526316  
+105                         False             0.526316  
+154                         False             0.473684  
+202                         False             0.421053  
+Stable canonical paths evaluated after discovery
+
+
+
+                                        path_signature  \
+109  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+108  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+21   EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+20   EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+112  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+24   EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+105  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+96   MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+97   MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+102  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+50   EC LII III Pyramidal Tripolar -> DG Granule ->...   
+106  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+17   EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+8    EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+9    EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+14   EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+49   EC LII III Pyramidal Tripolar -> DG Granule ->...   
+98   MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+18   EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+119  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+
+                                EC          DG             CA3  \
+109               MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+108               MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+21          EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+20          EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+112               MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+24          EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+105               MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+96                MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+97                MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+102               MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+50   EC LII III Pyramidal Tripolar  DG Granule  CA3c Pyramidal   
+106               MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+17          EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+8           EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+9           EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+14          EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+49   EC LII III Pyramidal Tripolar  DG Granule  CA3c Pyramidal   
+98                MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+18          EC LI II Pyramidal Fan  DG Granule  CA3c Pyramidal   
+119               MEC LV Pyramidal  DG Granule  CA3c Pyramidal   
+
+                                     CA1  threshold_count  first_percentile  \
+109  CA1 Perforant Path Associated QuadD               17                 0   
+108        CA1 Perforant Path Associated               17                 0   
+21   CA1 Perforant Path Associated QuadD               17                 0   
+20         CA1 Perforant Path Associated               17                 0   
+112     CA1 R Receiving Apical Targeting               17                 0   
+24      CA1 R Receiving Apical Targeting               17                 0   
+105                            CA1 OR LM               17                 0   
+96                            CA1 Basket               17                 0   
+97                       CA1 Basket CCK+               17                 0   
+102                              CA1 LMR               17                 0   
+50   CA1 Perforant Path Associated QuadD               17                 0   
+106                    CA1 Oriens Alveus               17                 0   
+17                             CA1 OR LM               17                 0   
+8                             CA1 Basket               17                 0   
+9                        CA1 Basket CCK+               17                 0   
+14                               CA1 LMR               17                 0   
+49         CA1 Perforant Path Associated               17                 0   
+98                      CA1 Bistratified               17                 0   
+18                     CA1 Oriens Alveus               17                 0   
+119                       CA1 Trilaminar               17                 0   
+
+     last_percentile  median_score  min_score  sign_product  \
+109               80      0.967603   0.967603             1   
+108               80      0.904874   0.904874             1   
+21                80      0.860578   0.860578             1   
+20                80      0.804788   0.804788             1   
+112               80      0.795071   0.795071             1   
+24                80      0.707130   0.707130             1   
+105               80      0.699321   0.699321             1   
+96                80      0.696291   0.696291             1   
+97                80      0.693962   0.693962             1   
+102               80      0.689988   0.689988             1   
+50                80      0.642965   0.642965             1   
+106               80      0.637845   0.637845             1   
+17                80      0.621971   0.621971             1   
+8                 80      0.619276   0.619276             1   
+9                 80      0.617204   0.617204             1   
+14                80      0.613670   0.613670             1   
+49                80      0.601282   0.601282             1   
+98                80      0.571016   0.571016             1   
+18                80      0.567295   0.567295             1   
+119               80      0.541569   0.541569             1   
+
+     modified_order_fraction  threshold_stability  
+109                      0.0             0.894737  
+108                      0.0             0.894737  
+21                       0.0             0.894737  
+20                       0.0             0.894737  
+112                      0.0             0.894737  
+24                       0.0             0.894737  
+105                      0.0             0.894737  
+96                       0.0             0.894737  
+97                       0.0             0.894737  
+102                      0.0             0.894737  
+50                       0.0             0.894737  
+106                      0.0             0.894737  
+17                       0.0             0.894737  
+8                        0.0             0.894737  
+9                        0.0             0.894737  
+14                       0.0             0.894737  
+49                       0.0             0.894737  
+98                       0.0             0.894737  
+18                       0.0             0.894737  
+119                      0.0             0.894737  
+
+<IPython.core.display.Image object>
+CELL 12 [None]
+### Observed result
+
+The most stable inter-SCC transition is **CA3 Pyramidal → CA1 Horizontal Axo Axonic**, appearing at 16 of 19 thresholds. Persistent transitions prominently involve CA3/CA3c pyramidal output to CA1 interneurons and DG Granule output to DG interneurons. The strongest canonical route is **MEC LV Pyramidal → DG Granule → CA3c Pyramidal → CA1 Perforant Path Associated QuadD**, with score 0.968 and stability 17/19 = 0.895.
+
+None of the top canonical paths follows the full modified-Tarjan cell order at any retained threshold. The pathway is present as a weighted path but is not recovered as the network’s global cell-level ordering.
+CELL 13 [None]
+## 3. Degree-preserving pathway null tests
+
+Each null uses directed double-edge swaps
+
+$$a\rightarrow b,\ c\rightarrow d\mapsto a\rightarrow d,\ c\rightarrow b,$$
+
+preserving in-degree, out-degree, edge count, and density. Signed weights are shuffled over rewired edges. For a larger-is-better statistic,
+
+$$p=\frac{1+\sum_{b=1}^{B}\mathbf 1(T_b\ge T_{\mathrm{obs}})}{B+1},$$
+
+with reversed inequality for smaller-is-better statistics. The tests cover SCC fragmentation, DAG-path score, canonical score, canonical SCC separation, and modified-Tarjan agreement. They test degree-sequence expectations, not physiological causality.
+CELL 14 [4]
+null_tests = result["null_tests"]
+display(null_tests)
+display(Image(filename=str(OUTPUT_DIR/"figures/pathway_null_tests.png")))
+
+    percentile                             metric better_direction   observed  \
+0           25                        largest_scc            lower  74.000000   
+1           25                              n_scc           higher  12.000000   
+2           25                best_dag_path_score           higher  16.816304   
+3           25         canonical_fraction_top_dag           higher   0.000000   
+4           25               best_canonical_score           higher   0.967603   
+5           25     best_canonical_cross_scc_steps           higher   0.000000   
+6           25  canonical_fraction_modified_order           higher   0.000000   
+7           50                        largest_scc            lower  58.000000   
+8           50                              n_scc           higher  28.000000   
+9           50                best_dag_path_score           higher  49.355085   
+10          50         canonical_fraction_top_dag           higher   0.000000   
+11          50               best_canonical_score           higher   0.967603   
+12          50     best_canonical_cross_scc_steps           higher   1.000000   
+13          50  canonical_fraction_modified_order           higher   0.000000   
+14          75                        largest_scc            lower  17.000000   
+15          75                              n_scc           higher  68.000000   
+16          75                best_dag_path_score           higher  59.672515   
+17          75         canonical_fraction_top_dag           higher   0.000000   
+18          75               best_canonical_score           higher   0.967603   
+19          75     best_canonical_cross_scc_steps           higher   1.000000   
+20          75  canonical_fraction_modified_order           higher   0.000000   
+
+    null_mean    null_sd   z_score  empirical_p_one_sided  n_null  
+0   74.720000   0.514045 -1.400655               0.257426     100  
+1   11.280000   0.514045  1.400655               0.257426     100  
+2   23.289854  14.887277 -0.434838               0.544554     100  
+3    0.000000   0.000000       NaN               1.000000     100  
+4    0.809412   0.850993  0.185889               0.267327     100  
+5    0.110000   0.373220 -0.294733               1.000000     100  
+6    0.002426   0.009652 -0.251305               1.000000     100  
+7   58.840000   0.981856 -0.855523               0.346535     100  
+8   27.160000   0.981856  0.855523               0.346535     100  
+9   36.491498  15.161237  0.848452               0.217822     100  
+10   0.000000   0.000000       NaN               1.000000     100  
+11   0.995825   0.947335 -0.029791               0.376238     100  
+12   0.370000   0.485237  1.298336               0.376238     100  
+13   0.007794   0.026113 -0.298474               1.000000     100  
+14  21.490000   4.693634 -0.956615               0.217822     100  
+15  64.190000   4.412322  0.863491               0.247525     100  
+16  49.431237   9.620390  1.064539               0.069307     100  
+17   0.000400   0.002814 -0.142141               1.000000     100  
+18   0.619519   0.747377  0.465740               0.267327     100  
+19   0.920000   0.906542  0.088247               0.613861     100  
+20   0.157365   0.316231 -0.497627               1.000000     100  
+
+<IPython.core.display.Image object>
+CELL 15 [None]
+### Observed result
+
+No pathway-reconstruction statistic reached one-sided p < 0.05 at Q25, Q50, or Q75. At Q75, the observed largest SCC was 17 versus null mean 20.94 (p=0.248); best DAG-path score was 59.67 versus 50.36 (p=0.119); and the strongest canonical score was 0.968 versus 0.868 (p=0.307). Modified-Tarjan agreement for top canonical paths was zero and no better than null.
+
+The pathway is therefore threshold-stable but not exceptional under this degree-preserving, weight-shuffled null. Stability and null enrichment answer different questions.
+CELL 16 [None]
+## 4. Downstream Schur and eigenmode relevance
+
+For $A=M-I$, $Av_k=\lambda_kv_k$. Pathway participation is
+
+$$\Pi_k^{\mathrm{eig}}(P)=\frac{\sum_{i\in P}|v_{ik}|^2}{\sum_i|v_{ik}|^2},\qquad
+\Pi_k^{\mathrm{Schur}}(P)=\sum_{i\in P}|u_{ik}|^2.$$
+
+After deleting the three pathway edges to form $A_{-P}$, we report
+
+$$\Delta\alpha=\max\operatorname{Re}\lambda(A_{-P})-\max\operatorname{Re}\lambda(A),$$
+
+plus the largest principal angle between baseline and lesioned six-dimensional slow Schur subspaces. Participation is association; edge deletion is a model perturbation, not a biological intervention.
+CELL 17 [5]
+participation = result["participation"]
+top_eigen = participation[(participation.path_rank==1)&(participation.basis=="eigen")].sort_values("participation",ascending=False)
+top_schur = participation[(participation.path_rank==1)&(participation.basis=="schur")].sort_values("participation",ascending=False)
+print("Strongest pathway: eigenmode participation")
+display(top_eigen.head(8))
+print("Strongest pathway: Schur-coordinate participation")
+display(top_schur.head(8))
+display(result["lesions"].head(20))
+display(Image(filename=str(OUTPUT_DIR/"figures/pathway_modal_participation.png")))
+Strongest pathway: eigenmode participation
+
+
+
+    path_rank                                     path_signature  basis  mode  \
+1           1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen     2   
+6           1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen     7   
+7           1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen     8   
+8           1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen     9   
+10          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen    11   
+11          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen    12   
+0           1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen     1   
+4           1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  eigen     5   
+
+    eigenvalue_real  participation  
+1     -6.104635e-01       0.200523  
+6     -9.516747e-01       0.142637  
+7     -9.702254e-01       0.125602  
+8     -9.702254e-01       0.125602  
+10    -9.928228e-01       0.110272  
+11    -9.928228e-01       0.110272  
+0     -9.992007e-16       0.082889  
+4     -9.487609e-01       0.066286  
+Strongest pathway: Schur-coordinate participation
+
+
+
+    path_rank                                     path_signature  basis  mode  \
+16          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur     5   
+15          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur     4   
+13          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur     2   
+23          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur    12   
+12          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur     1   
+22          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur    11   
+21          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur    10   
+14          1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...  schur     3   
+
+    eigenvalue_real  participation  
+16    -1.326617e+00       0.192169  
+15    -9.702254e-01       0.158256  
+13    -6.104635e-01       0.118090  
+23    -1.064173e+00       0.097469  
+12    -1.221245e-15       0.082889  
+22    -1.064173e+00       0.043980  
+21    -1.044874e+00       0.031680  
+14    -9.702254e-01       0.031150  
+
+    path_rank                                     path_signature  \
+0           1  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+1           2  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+2           3  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+3           4  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+4           5  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+5           6  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+6           7  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+7           8  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+8           9  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+9          10  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+10         11  EC LII III Pyramidal Tripolar -> DG Granule ->...   
+11         12  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+12         13  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+13         14  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+14         15  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+15         16  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+16         17  EC LII III Pyramidal Tripolar -> DG Granule ->...   
+17         18  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+18         19  EC LI II Pyramidal Fan -> DG Granule -> CA3c P...   
+19         20  MEC LV Pyramidal -> DG Granule -> CA3c Pyramid...   
+
+    baseline_spectral_abscissa  lesioned_spectral_abscissa  \
+0                -9.992007e-16                   -0.000493   
+1                -9.992007e-16                   -0.000481   
+2                -9.992007e-16                   -0.000473   
+3                -9.992007e-16                   -0.000461   
+4                -9.992007e-16                   -0.000490   
+5                -9.992007e-16                   -0.000470   
+6                -9.992007e-16                   -0.000492   
+7                -9.992007e-16                   -0.000456   
+8                -9.992007e-16                   -0.000434   
+9                -9.992007e-16                   -0.000492   
+10               -9.992007e-16                   -0.000502   
+11               -9.992007e-16                   -0.000492   
+12               -9.992007e-16                   -0.000472   
+13               -9.992007e-16                   -0.000436   
+14               -9.992007e-16                   -0.000413   
+15               -9.992007e-16                   -0.000472   
+16               -9.992007e-16                   -0.000490   
+17               -9.992007e-16                   -0.000487   
+18               -9.992007e-16                   -0.000472   
+19               -9.992007e-16                   -0.000490   
+
+    spectral_abscissa_shift  max_slow_subspace_angle_deg  
+0                 -0.000493                    72.282153  
+1                 -0.000481                    82.476060  
+2                 -0.000473                    49.301816  
+3                 -0.000461                    81.677589  
+4                 -0.000490                    80.325064  
+5                 -0.000470                    33.130507  
+6                 -0.000492                    79.648316  
+7                 -0.000456                    75.609753  
+8                 -0.000434                    77.698665  
+9                 -0.000492                    77.293086  
+10                -0.000502                    49.153924  
+11                -0.000492                    77.783826  
+12                -0.000472                    23.443848  
+13                -0.000436                    86.124275  
+14                -0.000413                    79.911039  
+15                -0.000472                    20.340030  
+16                -0.000490                    81.533579  
+17                -0.000487                    78.804176  
+18                -0.000472                    19.046964  
+19                -0.000490                    79.024839  
+
+<IPython.core.display.Image object>
+CELL 18 [None]
+### Observed result
+
+The strongest canonical path contributes 20.1% of eigenmode 2, 14.3% of eigenmode 7, and 12.6% of each member of eigenmode pair 8/9. Its largest Schur-coordinate participation is 19.2% in coordinate 5, followed by 15.8% in coordinate 4 and 11.8% in coordinate 2. Removing its three edges shifts the spectral abscissa only to approximately $-4.93\times10^{-4}$ but rotates the slow Schur subspace by as much as 72.3°. Stable variants yield maximum rotations of roughly 19°–86°.
+
+Thus these paths overlap meaningfully with several population patterns. Their edges alter slow-subspace orientation far more than the leading eigenvalue, although the marginal normalization and aggregate edge deletion require cautious interpretation.
+CELL 19 [None]
+## Takeaways
+
+- Modified Tarjan identifies where direction is resolvable **between SCCs**; it cannot establish a total order inside recurrent blocks.
+- The canonical trisynaptic path is strong and threshold-stable through Q80.
+- Its full cell sequence is not reproduced by modified-Tarjan ordering.
+- Degree-preserving nulls do not show exceptional path score or SCC separation.
+- Stable condensation transitions emphasize CA3/CA3c-to-CA1 and DG-to-DG-interneuron edges.
+- Stable canonical paths participate substantially in selected eigenmodes and Schur coordinates.
+- Three-edge lesions rotate slow invariant subspaces much more than they shift the leading eigenvalue.
+
+**Overall assessment: structurally reproducible but not null-enriched; dynamically associated but not uniquely established as the global information-flow ordering.**

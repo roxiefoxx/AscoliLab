@@ -1,0 +1,595 @@
+seed,method,method_summed_weight,milp_summed_weight,weight_gap_to_milp_incumbent,milp_proven_optimal,gap_is_certified,method_length_edges,milp_length_edges,method_terminus,milp_terminus,milp_status
+CA1 Axo Axonic,beam_path_plus_local,7310926.315558721,8900716.141194269,1589789.8256355477,True,True,27,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Axo Axonic,branch_and_bound,5551033.950763294,8900716.141194269,3349682.1904309755,True,True,26,47,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Axo Axonic,dynamic_programming,7282405.194937591,8900716.141194269,1618310.9462566776,True,True,21,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Axo Axonic,feedback_arc_ordering,0.0,8900716.141194269,8900716.141194269,True,True,0,47,CA1 Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Axo Axonic,greedy_tree_path,5542554.743921611,8900716.141194269,3358161.3972726576,True,True,35,47,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Axo Axonic,maximum_spanning_tree,0.0,8900716.141194269,8900716.141194269,True,True,0,47,CA1 Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,8857760.270885687,8900716.141194269,42955.87030858174,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Back Projection,beam_path_plus_local,8726385.37004018,8900594.550000604,174209.17996042408,True,True,45,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Back Projection,branch_and_bound,4621264.538682177,8900594.550000604,4279330.0113184275,True,True,47,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Back Projection,dynamic_programming,7635070.990854405,8900594.550000604,1265523.5591461994,True,True,20,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Back Projection,feedback_arc_ordering,0.0,8900594.550000604,8900594.550000604,True,True,0,48,CA1 Back Projection,CA1 Neurogliaform,Optimal solution certified
+CA1 Back Projection,greedy_tree_path,4615728.199142761,8900594.550000604,4284866.350857844,True,True,35,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Back Projection,maximum_spanning_tree,4228249.591929197,8900594.550000604,4672344.958071407,True,True,5,48,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA1 Back Projection,maximum_weight_asymmetric_hamiltonian_path,8858273.139107194,8900594.550000604,42321.410893410444,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Basket,beam_path_plus_local,7307242.209680022,0.0,-7307242.209680022,False,False,28,0,CA1 Perforant Path Associated QuadD,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,branch_and_bound,5353578.899712866,0.0,-5353578.899712866,False,False,28,0,CA1 R Receiving Apical Targeting,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,dynamic_programming,7276142.988804966,0.0,-7276142.988804966,False,False,21,0,CA1 Perforant Path Associated QuadD,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA1 Basket,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,greedy_tree_path,5345099.692871184,0.0,-5345099.692871184,False,False,37,0,DG Axo Axonic,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,maximum_spanning_tree,0.0,0.0,0.0,False,False,0,0,CA1 Basket,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket,maximum_weight_asymmetric_hamiltonian_path,8857857.30597176,0.0,-8857857.30597176,False,False,84,0,CA3 Basket CCK+,CA1 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,beam_path_plus_local,7303015.038178722,0.0,-7303015.038178722,False,False,28,0,CA1 Perforant Path Associated QuadD,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,branch_and_bound,5341299.121950457,0.0,-5341299.121950457,False,False,49,0,CA1 Quadrilaminar,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,dynamic_programming,7271864.2481277045,0.0,-7271864.2481277045,False,False,21,0,CA1 Perforant Path Associated QuadD,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA1 Basket CCK+,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,greedy_tree_path,5079593.691230434,0.0,-5079593.691230434,False,False,28,0,DG Axo Axonic,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,maximum_spanning_tree,0.0,0.0,0.0,False,False,0,0,CA1 Basket CCK+,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Basket CCK+,maximum_weight_asymmetric_hamiltonian_path,8858362.751814777,0.0,-8858362.751814777,False,False,84,0,CA3 Basket CCK+,CA1 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Bistratified,beam_path_plus_local,8725899.56028483,8900832.860671012,174933.3003861811,True,True,47,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Bistratified,branch_and_bound,4621251.286743025,8900832.860671012,4279581.573927986,True,True,48,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Bistratified,dynamic_programming,7634418.661281002,8900832.860671012,1266414.19939001,True,True,21,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Bistratified,feedback_arc_ordering,0.0,8900832.860671012,8900832.860671012,True,True,0,48,CA1 Bistratified,CA1 Neurogliaform,Optimal solution certified
+CA1 Bistratified,greedy_tree_path,4615966.509813169,8900832.860671012,4284866.350857843,True,True,35,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Bistratified,maximum_spanning_tree,0.0,8900832.860671012,8900832.860671012,True,True,0,48,CA1 Bistratified,CA1 Neurogliaform,Optimal solution certified
+CA1 Bistratified,maximum_weight_asymmetric_hamiltonian_path,8857576.279962132,8900832.860671012,43256.58070887998,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Axo Axonic,beam_path_plus_local,7311037.632194225,8900839.577957347,1589801.9457631223,True,True,27,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Axo Axonic,branch_and_bound,5548635.735654534,8900839.577957347,3352203.842302813,True,True,24,47,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Axo Axonic,dynamic_programming,7282516.511573094,8900839.577957347,1618323.066384253,True,True,21,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Axo Axonic,feedback_arc_ordering,0.0,8900839.577957347,8900839.577957347,True,True,0,47,CA1 Horizontal Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Axo Axonic,greedy_tree_path,5540156.528812852,8900839.577957347,3360683.0491444953,True,True,33,47,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Axo Axonic,maximum_spanning_tree,0.0,8900839.577957347,8900839.577957347,True,True,0,47,CA1 Horizontal Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,8858331.304368032,8900839.577957347,42508.27358931489,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Horizontal Basket,beam_path_plus_local,7308208.191566636,0.0,-7308208.191566636,False,False,27,0,CA1 Perforant Path Associated QuadD,CA1 Horizontal Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,branch_and_bound,5354230.501184491,0.0,-5354230.501184491,False,False,28,0,CA1 R Receiving Apical Targeting,CA1 Horizontal Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,dynamic_programming,7279687.070945506,0.0,-7279687.070945506,False,False,21,0,CA1 Perforant Path Associated QuadD,CA1 Horizontal Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA1 Horizontal Basket,CA1 Horizontal Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,greedy_tree_path,5345751.294342809,0.0,-5345751.294342809,False,False,37,0,DG Axo Axonic,CA1 Horizontal Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,maximum_spanning_tree,0.0,0.0,0.0,False,False,0,0,CA1 Horizontal Basket,CA1 Horizontal Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Horizontal Basket,maximum_weight_asymmetric_hamiltonian_path,8858402.241575396,0.0,-8858402.241575396,False,False,84,0,CA3 Basket CCK+,CA1 Horizontal Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Ivy,beam_path_plus_local,8725908.081560478,8900743.049959652,174834.9683991745,True,True,48,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Ivy,branch_and_bound,4621241.319476495,8900743.049959652,4279501.730483158,True,True,47,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Ivy,dynamic_programming,7634329.557859044,8900743.049959652,1266413.4921006085,True,True,21,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Ivy,feedback_arc_ordering,0.0,8900743.049959652,8900743.049959652,True,True,0,48,CA1 Ivy,CA1 Neurogliaform,Optimal solution certified
+CA1 Ivy,greedy_tree_path,4347799.60628456,8900743.049959652,4552943.443675092,True,True,30,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Ivy,maximum_spanning_tree,0.0,8900743.049959652,8900743.049959652,True,True,0,48,CA1 Ivy,CA1 Neurogliaform,Optimal solution certified
+CA1 Ivy,maximum_weight_asymmetric_hamiltonian_path,8858210.839886483,8900743.049959652,42532.21007316932,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 LMR,beam_path_plus_local,8044427.651498893,8900794.793356711,856367.1418578178,True,True,43,48,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 LMR,branch_and_bound,4621481.188463907,8900794.793356711,4279313.604892804,True,True,48,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 LMR,dynamic_programming,7030513.615089666,8900794.793356711,1870281.178267045,True,True,21,48,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 LMR,feedback_arc_ordering,0.0,8900794.793356711,8900794.793356711,True,True,0,48,CA1 LMR,CA1 Neurogliaform,Optimal solution certified
+CA1 LMR,greedy_tree_path,4347721.462818661,8900794.793356711,4553073.33053805,True,True,31,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 LMR,maximum_spanning_tree,0.0,8900794.793356711,8900794.793356711,True,True,0,48,CA1 LMR,CA1 Neurogliaform,Optimal solution certified
+CA1 LMR,maximum_weight_asymmetric_hamiltonian_path,8858367.960262127,8900794.793356711,42426.833094583824,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Neurogliaform,beam_path_plus_local,8044005.61111522,8832610.90206943,788605.2909542108,False,False,44,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,branch_and_bound,5545198.498918594,8832610.90206943,3287412.403150837,False,False,25,44,CA1 R Receiving Apical Targeting,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,dynamic_programming,7030128.059206929,8832610.90206943,1802482.8428625017,False,False,21,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,feedback_arc_ordering,0.0,8832610.90206943,8832610.90206943,False,False,0,44,CA1 Neurogliaform,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,greedy_tree_path,5536719.292076912,8832610.90206943,3295891.609992519,False,False,34,44,DG Axo Axonic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,maximum_spanning_tree,0.0,8832610.90206943,8832610.90206943,False,False,0,44,CA1 Neurogliaform,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform,maximum_weight_asymmetric_hamiltonian_path,8787118.446779842,8832610.90206943,45492.45528958924,False,False,84,44,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Neurogliaform Projecting,beam_path_plus_local,8406130.74563514,8900870.371827584,494739.6261924431,True,True,36,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Neurogliaform Projecting,branch_and_bound,4631989.2858450515,8900870.371827584,4268881.085982532,True,True,52,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Neurogliaform Projecting,dynamic_programming,7051037.113098229,8900870.371827584,1849833.2587293545,True,True,13,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Neurogliaform Projecting,feedback_arc_ordering,0.0,8900870.371827584,8900870.371827584,True,True,0,48,CA1 Neurogliaform Projecting,CA1 Neurogliaform,Optimal solution certified
+CA1 Neurogliaform Projecting,greedy_tree_path,4348077.826739103,8900870.371827584,4552792.545088481,True,True,28,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Neurogliaform Projecting,maximum_spanning_tree,0.0,8900870.371827584,8900870.371827584,True,True,0,48,CA1 Neurogliaform Projecting,CA1 Neurogliaform,Optimal solution certified
+CA1 Neurogliaform Projecting,maximum_weight_asymmetric_hamiltonian_path,8858295.522122957,8900870.371827584,42574.84970462695,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 O LM,beam_path_plus_local,8044172.58573265,8900702.819273967,856530.2335413173,True,True,44,48,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 O LM,branch_and_bound,5545357.2103225775,8900702.819273967,3355345.60895139,True,True,25,48,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 O LM,dynamic_programming,7030295.033824359,8900702.819273967,1870407.7854496082,True,True,21,48,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 O LM,feedback_arc_ordering,0.0,8900702.819273967,8900702.819273967,True,True,0,48,CA1 O LM,CA1 Neurogliaform,Optimal solution certified
+CA1 O LM,greedy_tree_path,5536878.003480895,8900702.819273967,3363824.815793072,True,True,34,48,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 O LM,maximum_spanning_tree,0.0,8900702.819273967,8900702.819273967,True,True,0,48,CA1 O LM,CA1 Neurogliaform,Optimal solution certified
+CA1 O LM,maximum_weight_asymmetric_hamiltonian_path,8858384.734255582,8900702.819273967,42318.0850183852,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 O LMR,beam_path_plus_local,8044272.357548413,8900700.868881045,856428.511332632,True,True,43,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 O LMR,branch_and_bound,4621160.610948193,8900700.868881045,4279540.257932852,True,True,47,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 O LMR,dynamic_programming,7315858.899006755,8900700.868881045,1584841.9698742898,True,True,22,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 O LMR,feedback_arc_ordering,0.0,8900700.868881045,8900700.868881045,True,True,0,49,CA1 O LMR,CA1 Neurogliaform,Optimal solution certified
+CA1 O LMR,greedy_tree_path,4347708.613511925,8900700.868881045,4552992.25536912,True,True,31,49,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 O LMR,maximum_spanning_tree,0.0,8900700.868881045,8900700.868881045,True,True,0,49,CA1 O LMR,CA1 Neurogliaform,Optimal solution certified
+CA1 O LMR,maximum_weight_asymmetric_hamiltonian_path,8858377.237629065,8900700.868881045,42323.63125197962,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 OR LM,beam_path_plus_local,8008659.5616915785,8865189.795232896,856530.2335413173,True,True,43,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 OR LM,branch_and_bound,5356212.47770864,8865189.795232896,3508977.317524256,True,True,27,47,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 OR LM,dynamic_programming,7315812.210073763,8865189.795232896,1549377.5851591332,True,True,22,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 OR LM,feedback_arc_ordering,0.0,8865189.795232896,8865189.795232896,True,True,0,47,CA1 OR LM,CA1 Neurogliaform,Optimal solution certified
+CA1 OR LM,greedy_tree_path,5347733.2708669575,8865189.795232896,3517456.5243659383,True,True,36,47,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 OR LM,maximum_spanning_tree,0.0,8865189.795232896,8865189.795232896,True,True,0,47,CA1 OR LM,CA1 Neurogliaform,Optimal solution certified
+CA1 OR LM,maximum_weight_asymmetric_hamiltonian_path,8805381.464133393,8865189.795232896,59808.33109950274,True,True,84,47,CA1 Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Alveus,beam_path_plus_local,8673177.49832007,8900868.067856735,227690.56953666545,True,True,46,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Alveus,branch_and_bound,4621605.698625095,8900868.067856735,4279262.369231639,True,True,47,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Alveus,dynamic_programming,7545541.662828442,8900868.067856735,1355326.405028293,True,True,20,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Alveus,feedback_arc_ordering,0.0,8900868.067856735,8900868.067856735,True,True,0,48,CA1 Oriens Alveus,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Alveus,greedy_tree_path,4616001.716998892,8900868.067856735,4284866.350857843,True,True,35,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Alveus,maximum_spanning_tree,0.0,8900868.067856735,8900868.067856735,True,True,0,48,CA1 Oriens Alveus,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Alveus,maximum_weight_asymmetric_hamiltonian_path,8858334.384376936,8900868.067856735,42533.68347979896,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Bistratified,beam_path_plus_local,8726338.317991836,8900825.993670953,174487.67567911744,True,True,46,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Bistratified,branch_and_bound,5548953.258569042,8900825.993670953,3351872.7351019112,True,True,23,48,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Bistratified,dynamic_programming,7635023.93880606,8900825.993670953,1265802.0548648937,True,True,21,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Bistratified,feedback_arc_ordering,0.0,8900825.993670953,8900825.993670953,True,True,0,48,CA1 Oriens Bistratified,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Bistratified,greedy_tree_path,5540474.05172736,8900825.993670953,3360351.9419435933,True,True,32,48,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Bistratified,maximum_spanning_tree,0.0,8900825.993670953,8900825.993670953,True,True,0,48,CA1 Oriens Bistratified,CA1 Neurogliaform,Optimal solution certified
+CA1 Oriens Bistratified,maximum_weight_asymmetric_hamiltonian_path,8858334.402935103,8900825.993670953,42491.590735850856,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated,beam_path_plus_local,8405861.440791925,8900908.233356839,495046.79256491363,True,True,37,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated,branch_and_bound,4621538.325326551,8900908.233356839,4279369.908030288,True,True,48,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated,dynamic_programming,7050648.68294814,8900908.233356839,1850259.5504086986,True,True,13,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated,feedback_arc_ordering,0.0,8900908.233356839,8900908.233356839,True,True,0,47,CA1 Perforant Path Associated,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated,greedy_tree_path,4347964.789681748,8900908.233356839,4552943.4436750915,True,True,29,47,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated,maximum_spanning_tree,0.0,8900908.233356839,8900908.233356839,True,True,0,47,CA1 Perforant Path Associated,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated,maximum_weight_asymmetric_hamiltonian_path,8858305.806097036,8900908.233356839,42602.42725980282,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated QuadD,beam_path_plus_local,8040255.936844059,8896274.006243097,856018.0693990374,True,True,42,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated QuadD,branch_and_bound,5545511.557487084,8896274.006243097,3350762.448756013,True,True,25,49,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated QuadD,dynamic_programming,7026315.327333981,8896274.006243097,1869958.6789091155,True,True,19,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated QuadD,feedback_arc_ordering,0.0,8896274.006243097,8896274.006243097,True,True,0,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated QuadD,greedy_tree_path,5537032.3506454015,8896274.006243097,3359241.655597695,True,True,34,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated QuadD,maximum_spanning_tree,0.0,8896274.006243097,8896274.006243097,True,True,0,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Perforant Path Associated QuadD,maximum_weight_asymmetric_hamiltonian_path,8853373.193375437,8896274.006243097,42900.812867660075,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Pyramidal,beam_path_plus_local,7311150.180331348,8900739.562465247,1589589.3821338983,False,False,26,46,CA1 Perforant Path Associated QuadD,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Pyramidal,branch_and_bound,5551257.815535922,8900739.562465247,3349481.746929325,False,False,25,46,CA1 R Receiving Apical Targeting,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Pyramidal,dynamic_programming,7282629.059710219,8900739.562465247,1618110.5027550282,False,False,20,46,CA1 Perforant Path Associated QuadD,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Pyramidal,feedback_arc_ordering,341126.70229068043,8900739.562465247,8559612.860174567,False,False,5,46,MEC LIII Superficial Multipolar Interneuron,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Pyramidal,greedy_tree_path,5542778.6086942395,8900739.562465247,3357960.9537710072,False,False,34,46,DG Axo Axonic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Pyramidal,maximum_spanning_tree,312912.2223900131,8900739.562465247,8587827.340075234,False,False,1,46,EC LV Deep Pyramidal,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,8841148.094837097,8900739.562465247,59591.467628149316,False,False,84,46,CA1 Axo Axonic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Quadrilaminar,beam_path_plus_local,8726380.756545741,8900926.363453208,174545.60690746643,True,True,45,46,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Quadrilaminar,branch_and_bound,4621616.205810903,8900926.363453208,4279310.157642305,True,True,47,46,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Quadrilaminar,dynamic_programming,7635068.29597316,8900926.363453208,1265858.0674800472,True,True,21,46,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Quadrilaminar,feedback_arc_ordering,0.0,8900926.363453208,8900926.363453208,True,True,0,46,CA1 Quadrilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Quadrilaminar,greedy_tree_path,4616067.933518793,8900926.363453208,4284858.429934414,True,True,35,46,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Quadrilaminar,maximum_spanning_tree,0.0,8900926.363453208,8900926.363453208,True,True,0,46,CA1 Quadrilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Quadrilaminar,maximum_weight_asymmetric_hamiltonian_path,8858366.25910982,8900926.363453208,42560.10434338823,True,True,84,46,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 R Receiving Apical Targeting,beam_path_plus_local,8044325.421418883,8865169.759182204,820844.3377633207,True,True,43,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 R Receiving Apical Targeting,branch_and_bound,4562682.4088734845,8865169.759182204,4302487.350308719,True,True,47,46,CA1 Quadrilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 R Receiving Apical Targeting,dynamic_programming,7030411.385009656,8865169.759182204,1834758.3741725478,True,True,21,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 R Receiving Apical Targeting,feedback_arc_ordering,0.0,8865169.759182204,8865169.759182204,True,True,0,46,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 R Receiving Apical Targeting,greedy_tree_path,4347640.767579395,8865169.759182204,4517528.991602808,True,True,31,46,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 R Receiving Apical Targeting,maximum_spanning_tree,0.0,8865169.759182204,8865169.759182204,True,True,0,46,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 R Receiving Apical Targeting,maximum_weight_asymmetric_hamiltonian_path,8805354.75443641,8865169.759182204,59815.00474579446,True,True,84,46,CA1 Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Radial Trilaminar,beam_path_plus_local,8726316.543907318,8900923.757963045,174607.2140557263,True,True,46,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Radial Trilaminar,branch_and_bound,4621661.388731406,8900923.757963045,4279262.3692316385,True,True,47,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Radial Trilaminar,dynamic_programming,7635002.164721543,8900923.757963045,1265921.5932415016,True,True,21,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Radial Trilaminar,feedback_arc_ordering,0.0,8900923.757963045,8900923.757963045,True,True,0,48,CA1 Radial Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Radial Trilaminar,greedy_tree_path,4616057.407105203,8900923.757963045,4284866.350857842,True,True,35,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Radial Trilaminar,maximum_spanning_tree,0.0,8900923.757963045,8900923.757963045,True,True,0,48,CA1 Radial Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Radial Trilaminar,maximum_weight_asymmetric_hamiltonian_path,8858358.155940216,8900923.757963045,42565.602022828534,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum,beam_path_plus_local,8695287.40600602,8900881.411577323,205594.0055713039,True,True,43,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum,branch_and_bound,4621305.426747355,8900881.411577323,4279575.984829969,True,True,48,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum,dynamic_programming,7904121.43609527,8900881.411577323,996759.9754820531,True,True,22,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum,feedback_arc_ordering,0.0,8900881.411577323,8900881.411577323,True,True,0,47,CA1 Radiatum,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum,greedy_tree_path,4347920.735307837,8900881.411577323,4552960.676269487,True,True,30,47,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum,maximum_spanning_tree,0.0,8900881.411577323,8900881.411577323,True,True,0,47,CA1 Radiatum,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum,maximum_weight_asymmetric_hamiltonian_path,8858318.560292637,8900881.411577323,42562.851284686476,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum Giant,beam_path_plus_local,8726636.945223827,8900973.457756042,174336.51253221557,True,True,44,46,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum Giant,branch_and_bound,5353239.899210893,8900973.457756042,3547733.55854515,True,True,27,46,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum Giant,dynamic_programming,7626022.258425087,8900973.457756042,1274951.1993309557,True,True,16,46,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum Giant,feedback_arc_ordering,2623.70166767136,8900973.457756042,8898349.75608837,True,True,1,46,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum Giant,greedy_tree_path,5088389.265341106,8900973.457756042,3812584.1924149366,True,True,22,46,CA1 Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum Giant,maximum_spanning_tree,0.0,8900973.457756042,8900973.457756042,True,True,0,46,CA1 Radiatum Giant,CA1 Neurogliaform,Optimal solution certified
+CA1 Radiatum Giant,maximum_weight_asymmetric_hamiltonian_path,8841167.215579523,8900973.457756042,59806.24217651971,True,True,84,46,CA1 Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Recurrent O LM,beam_path_plus_local,8674812.230493432,8849751.95076419,174939.7202707585,False,False,46,48,CA1 SO SO,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Recurrent O LM,branch_and_bound,6416860.831579846,8849751.95076419,2432891.119184344,False,False,52,48,CA1 SO SO,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Recurrent O LM,dynamic_programming,7575240.055761748,8849751.95076419,1274511.8950024424,False,False,19,48,CA1 SO SO,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Recurrent O LM,feedback_arc_ordering,0.0,8849751.95076419,8849751.95076419,False,False,0,48,CA1 Recurrent O LM,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Recurrent O LM,greedy_tree_path,5079535.468703044,8849751.95076419,3770216.4820611468,False,False,31,48,DG Axo Axonic,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Recurrent O LM,maximum_spanning_tree,0.0,8849751.95076419,8849751.95076419,False,False,0,48,CA1 Recurrent O LM,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 Recurrent O LM,maximum_weight_asymmetric_hamiltonian_path,8806935.654092057,8849751.95076419,42816.29667213373,False,False,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA1 SO SO,beam_path_plus_local,8726141.882522317,8900623.590586869,174481.7080645524,True,True,46,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 SO SO,branch_and_bound,5356023.214004938,8900623.590586869,3544600.3765819315,True,True,28,49,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 SO SO,dynamic_programming,7634827.503336541,8900623.590586869,1265796.0872503277,True,True,21,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 SO SO,feedback_arc_ordering,0.0,8900623.590586869,8900623.590586869,True,True,0,49,CA1 SO SO,CA1 Neurogliaform,Optimal solution certified
+CA1 SO SO,greedy_tree_path,5347544.0071632555,8900623.590586869,3553079.5834236136,True,True,37,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 SO SO,maximum_spanning_tree,0.0,8900623.590586869,8900623.590586869,True,True,0,49,CA1 SO SO,CA1 Neurogliaform,Optimal solution certified
+CA1 SO SO,maximum_weight_asymmetric_hamiltonian_path,8858357.988392022,8900623.590586869,42265.60219484754,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Schaffer Collateral Associated,beam_path_plus_local,8726174.559216412,8900736.440707747,174561.8814913351,True,True,47,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Schaffer Collateral Associated,branch_and_bound,5545535.497794385,8900736.440707747,3355200.942913362,True,True,24,48,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA1 Schaffer Collateral Associated,dynamic_programming,7634501.380441237,8900736.440707747,1266235.0602665097,True,True,21,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA1 Schaffer Collateral Associated,feedback_arc_ordering,0.0,8900736.440707747,8900736.440707747,True,True,0,48,CA1 Schaffer Collateral Associated,CA1 Neurogliaform,Optimal solution certified
+CA1 Schaffer Collateral Associated,greedy_tree_path,5537056.290952703,8900736.440707747,3363680.149755044,True,True,33,48,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA1 Schaffer Collateral Associated,maximum_spanning_tree,0.0,8900736.440707747,8900736.440707747,True,True,0,48,CA1 Schaffer Collateral Associated,CA1 Neurogliaform,Optimal solution certified
+CA1 Schaffer Collateral Associated,maximum_weight_asymmetric_hamiltonian_path,8858269.941781737,8900736.440707747,42466.49892600998,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA1 Trilaminar,beam_path_plus_local,8729958.312157214,8900365.00715949,170406.69500227645,True,True,44,47,CA1 SO SO,CA1 Neurogliaform,Optimal solution certified
+CA1 Trilaminar,branch_and_bound,4614184.051133134,8900365.00715949,4286180.956026356,True,True,41,47,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+CA1 Trilaminar,dynamic_programming,7895083.727857197,8900365.00715949,1005281.2793022934,True,True,20,47,CA1 SO SO,CA1 Neurogliaform,Optimal solution certified
+CA1 Trilaminar,feedback_arc_ordering,0.0,8900365.00715949,8900365.00715949,True,True,0,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Trilaminar,greedy_tree_path,4347756.649666435,8900365.00715949,4552608.357493055,True,True,30,47,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA1 Trilaminar,maximum_spanning_tree,0.0,8900365.00715949,8900365.00715949,True,True,0,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA1 Trilaminar,maximum_weight_asymmetric_hamiltonian_path,8857488.401557842,8900365.00715949,42876.60560164787,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA2 Basket,beam_path_plus_local,8590093.924389973,8901215.885108605,311121.96071863174,True,True,42,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Basket,branch_and_bound,5087012.397783041,8901215.885108605,3814203.487325564,True,True,22,47,CA1 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA2 Basket,dynamic_programming,7523684.480502072,8901215.885108605,1377531.4046065332,True,True,20,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Basket,feedback_arc_ordering,0.0,8901215.885108605,8901215.885108605,True,True,0,47,CA2 Basket,CA1 Neurogliaform,Optimal solution certified
+CA2 Basket,greedy_tree_path,5072479.19075248,8901215.885108605,3828736.694356125,True,True,37,47,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA2 Basket,maximum_spanning_tree,0.0,8901215.885108605,8901215.885108605,True,True,0,47,CA2 Basket,CA1 Neurogliaform,Optimal solution certified
+CA2 Basket,maximum_weight_asymmetric_hamiltonian_path,8859085.32800787,8901215.885108605,42130.557100735605,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA2 Bistratified,beam_path_plus_local,8592230.441401599,8903352.402120233,311121.9607186336,True,True,42,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Bistratified,branch_and_bound,4621561.714570416,8903352.402120233,4281790.687549816,True,True,49,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA2 Bistratified,dynamic_programming,7527698.663659238,8903352.402120233,1375653.7384609943,True,True,20,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Bistratified,feedback_arc_ordering,0.0,8903352.402120233,8903352.402120233,True,True,0,47,CA2 Bistratified,CA1 Neurogliaform,Optimal solution certified
+CA2 Bistratified,greedy_tree_path,4347718.828013859,8903352.402120233,4555633.574106374,True,True,32,47,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA2 Bistratified,maximum_spanning_tree,0.0,8903352.402120233,8903352.402120233,True,True,0,47,CA2 Bistratified,CA1 Neurogliaform,Optimal solution certified
+CA2 Bistratified,maximum_weight_asymmetric_hamiltonian_path,8859301.147306642,8903352.402120233,44051.25481359102,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA2 Pyramidal,beam_path_plus_local,8592677.762295574,8903799.723014208,311121.9607186336,True,True,40,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Pyramidal,branch_and_bound,4620856.549461844,8903799.723014208,4282943.173552363,True,True,30,45,DG MOLAX,CA1 Neurogliaform,Optimal solution certified
+CA2 Pyramidal,dynamic_programming,7528305.338840083,8903799.723014208,1375494.3841741243,True,True,19,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Pyramidal,feedback_arc_ordering,531576.3817832564,8903799.723014208,8372223.341230951,True,True,6,45,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+CA2 Pyramidal,greedy_tree_path,4618933.372156364,8903799.723014208,4284866.350857844,True,True,32,45,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA2 Pyramidal,maximum_spanning_tree,3389107.910022844,8903799.723014208,5514691.812991364,True,True,3,45,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA2 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,8858209.062641092,8903799.723014208,45590.66037311591,True,True,84,45,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA2 SP SR,beam_path_plus_local,8592547.684771564,8903669.645490196,311121.96071863174,True,True,41,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 SP SR,branch_and_bound,5089466.15816463,8903669.645490196,3814203.487325566,True,True,21,46,CA1 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA2 SP SR,dynamic_programming,7528175.261316072,8903669.645490196,1375494.3841741234,True,True,20,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 SP SR,feedback_arc_ordering,0.0,8903669.645490196,8903669.645490196,True,True,0,46,CA2 SP SR,CA1 Neurogliaform,Optimal solution certified
+CA2 SP SR,greedy_tree_path,5074932.951134069,8903669.645490196,3828736.6943561267,True,True,36,46,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA2 SP SR,maximum_spanning_tree,0.0,8903669.645490196,8903669.645490196,True,True,0,46,CA2 SP SR,CA1 Neurogliaform,Optimal solution certified
+CA2 SP SR,maximum_weight_asymmetric_hamiltonian_path,8856036.191619234,8903669.645490196,47633.45387096144,True,True,84,46,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA2 Wide Arbor Basket,beam_path_plus_local,8648089.120090688,8900934.609040992,252845.4889503047,True,True,42,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Wide Arbor Basket,branch_and_bound,4620997.087477776,8900934.609040992,4279937.521563216,True,True,48,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA2 Wide Arbor Basket,dynamic_programming,7390661.551101229,8900934.609040992,1510273.0579397632,True,True,19,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA2 Wide Arbor Basket,feedback_arc_ordering,0.0,8900934.609040992,8900934.609040992,True,True,0,47,CA2 Wide Arbor Basket,CA1 Neurogliaform,Optimal solution certified
+CA2 Wide Arbor Basket,greedy_tree_path,4616068.258183149,8900934.609040992,4284866.350857844,True,True,34,47,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA2 Wide Arbor Basket,maximum_spanning_tree,3832028.491128034,8900934.609040992,5068906.117912958,True,True,4,47,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+CA2 Wide Arbor Basket,maximum_weight_asymmetric_hamiltonian_path,8858004.3772763,8900934.609040992,42930.23176469281,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Axo Axonic,beam_path_plus_local,8727001.68423812,8901209.041482687,174207.35724456608,True,True,43,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Axo Axonic,branch_and_bound,5548935.838642933,8901209.041482687,3352273.2028397536,True,True,24,49,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 Axo Axonic,dynamic_programming,7640293.16492773,8901209.041482687,1260915.8765549567,True,True,20,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Axo Axonic,feedback_arc_ordering,0.0,8901209.041482687,8901209.041482687,True,True,0,49,CA3 Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Axo Axonic,greedy_tree_path,5540456.631801251,8901209.041482687,3360752.4096814357,True,True,33,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Axo Axonic,maximum_spanning_tree,4237750.867156923,8901209.041482687,4663458.174325764,True,True,5,49,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA3 Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,8855264.744911216,8901209.041482687,45944.2965714708,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Basket,beam_path_plus_local,8721736.533742357,0.0,-8721736.533742357,False,False,44,0,CA1 Perforant Path Associated QuadD,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,branch_and_bound,5543670.68814717,0.0,-5543670.68814717,False,False,25,0,CA1 R Receiving Apical Targeting,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,dynamic_programming,7627997.613142341,0.0,-7627997.613142341,False,False,20,0,CA1 Perforant Path Associated QuadD,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA3 Basket,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,greedy_tree_path,5535191.481305487,0.0,-5535191.481305487,False,False,34,0,DG Axo Axonic,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,maximum_spanning_tree,4224106.734730308,0.0,-4224106.734730308,False,False,5,0,EC LV Deep Pyramidal,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket,maximum_weight_asymmetric_hamiltonian_path,8858743.83905956,0.0,-8858743.83905956,False,False,84,0,CA3 Basket CCK+,CA3 Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,beam_path_plus_local,8712661.169391368,0.0,-8712661.169391368,False,False,44,0,CA1 Perforant Path Associated QuadD,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,branch_and_bound,5534595.323796181,0.0,-5534595.323796181,False,False,25,0,CA1 R Receiving Apical Targeting,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,dynamic_programming,7614998.700354926,0.0,-7614998.700354926,False,False,20,0,CA1 Perforant Path Associated QuadD,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,CA3 Basket CCK+,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,greedy_tree_path,5526116.116954499,0.0,-5526116.116954499,False,False,34,0,DG Axo Axonic,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Basket CCK+,maximum_spanning_tree,4202834.231211153,0.0,-4202834.231211153,False,False,5,0,EC LV Deep Pyramidal,CA3 Basket CCK+,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+CA3 Granule,beam_path_plus_local,8727171.72885894,8901217.507992988,174045.77913404815,True,True,43,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Granule,branch_and_bound,5549025.89113726,8901217.507992988,3352191.6168557284,True,True,22,48,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 Granule,dynamic_programming,7640463.209548549,8901217.507992988,1260754.2984444397,True,True,20,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Granule,feedback_arc_ordering,80.26403533702398,8901217.507992988,8901137.243957652,True,True,1,48,CA3 Lucidum ORAX,CA1 Neurogliaform,Optimal solution certified
+CA3 Granule,greedy_tree_path,5540546.684295578,8901217.507992988,3360670.8236974105,True,True,31,48,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Granule,maximum_spanning_tree,0.0,8901217.507992988,8901217.507992988,True,True,0,48,CA3 Granule,CA1 Neurogliaform,Optimal solution certified
+CA3 Granule,maximum_weight_asymmetric_hamiltonian_path,8858530.302441223,8901217.507992988,42687.20555176586,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Horizontal Axo Axonic,beam_path_plus_local,8652321.893586563,8900895.66841172,248573.7748251576,True,True,41,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA3 Horizontal Axo Axonic,branch_and_bound,5548671.440941397,8900895.66841172,3352224.2274703234,True,True,24,49,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 Horizontal Axo Axonic,dynamic_programming,7398782.952375889,8900895.66841172,1502112.7160358317,True,True,19,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA3 Horizontal Axo Axonic,feedback_arc_ordering,0.0,8900895.66841172,8900895.66841172,True,True,0,49,CA3 Horizontal Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Horizontal Axo Axonic,greedy_tree_path,5540192.234099715,8900895.66841172,3360703.4343120055,True,True,33,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Horizontal Axo Axonic,maximum_spanning_tree,4237437.494085956,8900895.66841172,4663458.174325764,True,True,5,49,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA3 Horizontal Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,8859113.359544892,8900895.66841172,41782.30886682868,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 LMR Targeting,beam_path_plus_local,8726597.81553087,8900790.006857758,174192.19132688828,True,True,43,51,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 LMR Targeting,branch_and_bound,6971752.963338924,8900790.006857758,1929037.0435188347,True,True,50,51,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA3 LMR Targeting,dynamic_programming,7639889.296220479,8900790.006857758,1260900.7106372798,True,True,20,51,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 LMR Targeting,feedback_arc_ordering,0.0,8900790.006857758,8900790.006857758,True,True,0,51,CA3 LMR Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 LMR Targeting,greedy_tree_path,6954626.841363066,8900790.006857758,1946163.1654946925,True,True,60,51,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 LMR Targeting,maximum_spanning_tree,0.0,8900790.006857758,8900790.006857758,True,True,0,51,CA3 LMR Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 LMR Targeting,maximum_weight_asymmetric_hamiltonian_path,8858621.09350529,8900790.006857758,42168.91335246898,True,True,84,51,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Lucidum ORAX,beam_path_plus_local,8727171.224103749,8901224.142497769,174052.91839401983,True,True,44,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Lucidum ORAX,branch_and_bound,5549025.3863820685,8901224.142497769,3352198.7561157,True,True,23,49,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 Lucidum ORAX,dynamic_programming,7640321.242687644,8901224.142497769,1260902.8998101242,True,True,20,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Lucidum ORAX,feedback_arc_ordering,0.0,8901224.142497769,8901224.142497769,True,True,0,49,CA3 Lucidum ORAX,CA1 Neurogliaform,Optimal solution certified
+CA3 Lucidum ORAX,greedy_tree_path,5540546.179540386,8901224.142497769,3360677.962957382,True,True,32,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Lucidum ORAX,maximum_spanning_tree,4237791.292937682,8901224.142497769,4663432.849560087,True,True,5,49,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA3 Lucidum ORAX,maximum_weight_asymmetric_hamiltonian_path,8858730.546377089,8901224.142497769,42493.59612067975,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated,beam_path_plus_local,8727148.9029429,8901194.68207695,174045.77913405,True,True,44,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated,branch_and_bound,5549003.065221221,8901194.68207695,3352191.6168557284,True,True,23,49,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated,dynamic_programming,7639903.257281313,8901194.68207695,1261291.424795637,True,True,20,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated,feedback_arc_ordering,0.0,8901194.68207695,8901194.68207695,True,True,0,49,CA3 Mossy Fiber Associated,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated,greedy_tree_path,5540523.858379539,8901194.68207695,3360670.8236974105,True,True,32,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated,maximum_spanning_tree,0.0,8901194.68207695,8901194.68207695,True,True,0,49,CA3 Mossy Fiber Associated,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated,maximum_weight_asymmetric_hamiltonian_path,8858748.434504122,8901194.68207695,42446.247572828084,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,beam_path_plus_local,8727114.671358762,8901167.589752782,174052.91839401983,True,True,45,50,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,branch_and_bound,6971529.308747131,8901167.589752782,1929638.2810056508,True,True,51,50,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,dynamic_programming,7640180.750806936,8901167.589752782,1260986.838945846,True,True,20,50,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,feedback_arc_ordering,0.0,8901167.589752782,8901167.589752782,True,True,0,50,CA3 Mossy Fiber Associated ORDEN,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,greedy_tree_path,6954403.186771274,8901167.589752782,1946764.4029815085,True,True,61,50,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,maximum_spanning_tree,4237656.074228898,8901167.589752782,4663511.515523884,True,True,5,50,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA3 Mossy Fiber Associated ORDEN,maximum_weight_asymmetric_hamiltonian_path,8858657.144951263,8901167.589752782,42510.44480151869,True,True,84,50,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 O LM,beam_path_plus_local,8726755.55825088,8900808.476644902,174052.9183940217,True,True,45,50,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 O LM,branch_and_bound,5548589.275487503,8900808.476644902,3352219.2011573985,True,True,24,50,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 O LM,dynamic_programming,7639120.066201516,8900808.476644902,1261688.4104433851,True,True,20,50,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 O LM,feedback_arc_ordering,0.0,8900808.476644902,8900808.476644902,True,True,0,50,CA3 O LM,CA1 Neurogliaform,Optimal solution certified
+CA3 O LM,greedy_tree_path,5540110.068645821,8900808.476644902,3360698.4079990806,True,True,33,50,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 O LM,maximum_spanning_tree,4229844.398309298,8900808.476644902,4670964.078335604,True,True,5,50,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA3 O LM,maximum_weight_asymmetric_hamiltonian_path,8859114.366743345,8900808.476644902,41694.109901556745,True,True,84,50,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Pyramidal,beam_path_plus_local,7299419.823556696,8901259.213117061,1601839.3895603651,True,True,38,48,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+CA3 Pyramidal,branch_and_bound,7418719.407438077,8901259.213117061,1482539.8056789842,True,True,40,48,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3 Pyramidal,dynamic_programming,6324401.79712215,8901259.213117061,2576857.4159949115,True,True,17,48,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+CA3 Pyramidal,feedback_arc_ordering,3683795.066582454,8901259.213117061,5217464.146534607,True,True,7,48,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+CA3 Pyramidal,greedy_tree_path,7160699.817172489,8901259.213117061,1740559.395944572,True,True,32,48,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Pyramidal,maximum_spanning_tree,4237801.038791298,8901259.213117061,4663458.174325763,True,True,4,48,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA3 Pyramidal,maximum_weight_asymmetric_hamiltonian_path,8841236.58848123,8901259.213117061,60022.62463583052,True,True,84,48,CA3 Horizontal Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Spiny Lucidum,beam_path_plus_local,8731225.908716692,8901172.214449793,169946.30573310144,True,True,44,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Spiny Lucidum,branch_and_bound,5656536.239531846,8901172.214449793,3244635.9749179473,True,True,49,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Spiny Lucidum,dynamic_programming,7664432.409147628,8901172.214449793,1236739.8053021654,True,True,21,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Spiny Lucidum,feedback_arc_ordering,0.0,8901172.214449793,8901172.214449793,True,True,0,49,CA3 Spiny Lucidum,CA1 Neurogliaform,Optimal solution certified
+CA3 Spiny Lucidum,greedy_tree_path,5402162.645061805,8901172.214449793,3499009.569387988,True,True,23,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3 Spiny Lucidum,maximum_spanning_tree,1548200.4096908416,8901172.214449793,7352971.804758951,True,True,2,49,DG Mossy,CA1 Neurogliaform,Optimal solution certified
+CA3 Spiny Lucidum,maximum_weight_asymmetric_hamiltonian_path,8858549.893471759,8901172.214449793,42622.32097803429,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3 Trilaminar,beam_path_plus_local,8731069.35147323,8901015.657206332,169946.30573310144,True,True,44,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Trilaminar,branch_and_bound,4621332.4663574705,8901015.657206332,4279683.190848862,True,True,49,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Trilaminar,dynamic_programming,7662862.437479569,8901015.657206332,1238153.2197267637,True,True,21,49,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+CA3 Trilaminar,feedback_arc_ordering,0.0,8901015.657206332,8901015.657206332,True,True,0,49,CA3 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA3 Trilaminar,greedy_tree_path,4347842.091623979,8901015.657206332,4553173.565582354,True,True,30,49,DG Basket,CA1 Neurogliaform,Optimal solution certified
+CA3 Trilaminar,maximum_spanning_tree,4235664.565727164,8901015.657206332,4665351.091479168,True,True,5,49,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+CA3 Trilaminar,maximum_weight_asymmetric_hamiltonian_path,8859114.993443865,8901015.657206332,41900.66376246698,True,True,84,49,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+CA3c Pyramidal,beam_path_plus_local,8652623.110950861,8901164.058251016,248540.94730015472,True,True,40,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA3c Pyramidal,branch_and_bound,5548972.658305695,8901164.058251016,3352191.3999453206,True,True,23,49,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+CA3c Pyramidal,dynamic_programming,7399084.169740187,8901164.058251016,1502079.8885108288,True,True,18,49,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+CA3c Pyramidal,feedback_arc_ordering,3288101.220823615,8901164.058251016,5613062.837427401,True,True,6,49,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+CA3c Pyramidal,greedy_tree_path,5540493.451464013,8901164.058251016,3360670.6067870026,True,True,32,49,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+CA3c Pyramidal,maximum_spanning_tree,3840451.1097669927,8901164.058251016,5060712.948484023,True,True,3,49,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+CA3c Pyramidal,maximum_weight_asymmetric_hamiltonian_path,8841225.447428765,8901164.058251016,59938.61082225107,True,True,84,49,CA3 Horizontal Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+DG AIPRIM,beam_path_plus_local,8401946.240635714,8205359.945075918,-196586.29555979557,False,False,36,55,CA1 Perforant Path Associated QuadD,DG HIPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG AIPRIM,branch_and_bound,6706978.7441869,8205359.945075918,1498381.2008890184,False,False,50,55,CA1 Trilaminar,DG HIPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG AIPRIM,dynamic_programming,7046852.608098804,8205359.945075918,1158507.336977114,False,False,13,55,CA1 Perforant Path Associated QuadD,DG HIPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG AIPRIM,feedback_arc_ordering,0.0,8205359.945075918,8205359.945075918,False,False,0,55,DG AIPRIM,DG HIPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG AIPRIM,greedy_tree_path,4348290.571677804,8205359.945075918,3857069.373398114,False,False,28,55,DG Basket,DG HIPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG AIPRIM,maximum_spanning_tree,1543377.4985853815,8205359.945075918,6661982.446490536,False,False,2,55,DG Mossy,DG HIPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG AIPRIM,maximum_weight_asymmetric_hamiltonian_path,8858634.053352209,8205359.945075918,-653274.1082762908,False,False,84,55,CA3 Basket CCK+,DG HIPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Axo Axonic,beam_path_plus_local,8327470.805175357,8900971.477501586,573500.6723262295,True,True,43,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Axo Axonic,branch_and_bound,6971438.437807213,8900971.477501586,1929533.0396943735,True,True,51,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Axo Axonic,dynamic_programming,7206546.328074316,8900971.477501586,1694425.1494272705,True,True,20,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Axo Axonic,feedback_arc_ordering,0.0,8900971.477501586,8900971.477501586,True,True,0,47,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+DG Axo Axonic,greedy_tree_path,6954312.315831355,8900971.477501586,1946659.1616702313,True,True,61,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG Axo Axonic,maximum_spanning_tree,1548285.85339193,8900971.477501586,7352685.624109656,True,True,2,47,DG Mossy,CA1 Neurogliaform,Optimal solution certified
+DG Axo Axonic,maximum_weight_asymmetric_hamiltonian_path,8858088.0338475,8900971.477501586,42883.44365408644,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+DG Basket,beam_path_plus_local,8041521.098677134,0.0,-8041521.098677134,False,False,43,0,CA1 Trilaminar,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,branch_and_bound,5006327.494656754,0.0,-5006327.494656754,False,False,49,0,CA1 Perforant Path Associated QuadD,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,dynamic_programming,7025593.106794453,0.0,-7025593.106794453,False,False,20,0,CA1 Trilaminar,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,feedback_arc_ordering,0.0,0.0,0.0,False,False,0,0,DG Basket,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,greedy_tree_path,4987753.04183019,0.0,-4987753.04183019,False,False,50,0,CA1 Horizontal Basket,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,maximum_spanning_tree,1543258.7026492981,0.0,-1543258.7026492981,False,False,2,0,DG Mossy,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Basket,maximum_weight_asymmetric_hamiltonian_path,8858667.368668415,0.0,-8858667.368668415,False,False,84,0,CA3 Basket CCK+,DG Basket,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Granule,beam_path_plus_local,8044707.440018322,8901261.830267278,856554.3902489562,True,True,41,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Granule,branch_and_bound,5631431.886212436,8901261.830267278,3269829.944054843,True,True,48,46,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG Granule,dynamic_programming,7030910.610302776,8901261.830267278,1870351.2199645024,True,True,19,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Granule,feedback_arc_ordering,1632100.7088065264,8901261.830267278,7269161.121460753,True,True,3,46,DG HIPROM,CA1 Neurogliaform,Optimal solution certified
+DG Granule,greedy_tree_path,5199598.569867296,8901261.830267278,3701663.2603999823,True,True,19,46,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+DG Granule,maximum_spanning_tree,1548576.2061576212,8901261.830267278,7352685.6241096575,True,True,1,46,DG Mossy,CA1 Neurogliaform,Optimal solution certified
+DG Granule,maximum_weight_asymmetric_hamiltonian_path,8841214.582830159,8901261.830267278,60047.247437119484,True,True,84,46,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+DG HICAP,beam_path_plus_local,8406064.920850255,8901156.14410152,495091.22325126454,True,True,36,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG HICAP,branch_and_bound,6971437.583490591,8901156.14410152,1929718.5606109286,True,True,51,48,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG HICAP,dynamic_programming,7050971.288313344,8901156.14410152,1850184.855788175,True,True,13,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG HICAP,feedback_arc_ordering,0.0,8901156.14410152,8901156.14410152,True,True,0,48,DG HICAP,CA1 Neurogliaform,Optimal solution certified
+DG HICAP,greedy_tree_path,6954311.461514733,8901156.14410152,1946844.6825867863,True,True,61,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG HICAP,maximum_spanning_tree,1548450.2460131492,8901156.14410152,7352705.8980883695,True,True,2,48,DG Mossy,CA1 Neurogliaform,Optimal solution certified
+DG HICAP,maximum_weight_asymmetric_hamiltonian_path,8858661.124804348,8901156.14410152,42495.019297171384,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+DG HIPP,beam_path_plus_local,8403483.430884497,8894888.199391522,491404.7685070243,False,False,37,47,CA1 Perforant Path Associated QuadD,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HIPP,branch_and_bound,5784172.341376593,8894888.199391522,3110715.858014928,False,False,48,47,CA1 Perforant Path Associated QuadD,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HIPP,dynamic_programming,7046652.539562645,8894888.199391522,1848235.6598288761,False,False,13,47,CA1 Perforant Path Associated QuadD,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HIPP,feedback_arc_ordering,0.0,8894888.199391522,8894888.199391522,False,False,0,47,DG HIPP,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HIPP,greedy_tree_path,5518283.669312623,8894888.199391522,3376604.530078898,False,False,26,47,DG Axo Axonic,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HIPP,maximum_spanning_tree,1544056.2404752732,8894888.199391522,7350831.958916249,False,False,2,47,DG Mossy,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HIPP,maximum_weight_asymmetric_hamiltonian_path,8858501.704379626,8894888.199391522,36386.495011895895,False,False,84,47,CA3 Basket CCK+,CA1 Perforant Path Associated,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG HIPROM,beam_path_plus_local,8574924.628224708,8830369.891546248,255445.2633215394,True,True,44,48,CA1 Trilaminar,DG AIPRIM,Optimal solution certified
+DG HIPROM,branch_and_bound,5656570.315451521,8830369.891546248,3173799.576094726,True,True,48,48,CA1 Perforant Path Associated QuadD,DG AIPRIM,Optimal solution certified
+DG HIPROM,dynamic_programming,7321244.824305833,8830369.891546248,1509125.0672404142,True,True,21,48,CA1 Trilaminar,DG AIPRIM,Optimal solution certified
+DG HIPROM,feedback_arc_ordering,0.0,8830369.891546248,8830369.891546248,True,True,0,48,DG HIPROM,DG AIPRIM,Optimal solution certified
+DG HIPROM,greedy_tree_path,5402196.720981481,8830369.891546248,3428173.170564767,True,True,22,48,DG Axo Axonic,DG AIPRIM,Optimal solution certified
+DG HIPROM,maximum_spanning_tree,1548569.008267642,8830369.891546248,7281800.8832786055,True,True,2,48,DG Mossy,DG AIPRIM,Optimal solution certified
+DG HIPROM,maximum_weight_asymmetric_hamiltonian_path,8788468.574732708,8830369.891546248,41901.31681353971,True,True,84,48,CA3 Basket CCK+,DG AIPRIM,Optimal solution certified
+DG Hilar Ectopic Granule,beam_path_plus_local,8706831.04486861,8882403.055899056,175572.01103044488,True,True,42,48,CA1 Perforant Path Associated QuadD,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,branch_and_bound,6971717.774506152,8882403.055899056,1910685.281392904,True,True,50,48,CA1 Trilaminar,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,dynamic_programming,7640333.20052437,8882403.055899056,1242069.8553746855,True,True,20,48,CA1 Perforant Path Associated QuadD,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,feedback_arc_ordering,36.74013136469001,8882403.055899056,8882366.31576769,True,True,1,48,DG HIPROM,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,greedy_tree_path,4619953.259810801,8882403.055899056,4262449.796088255,True,True,25,48,DG Axo Axonic,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,maximum_spanning_tree,0.0,8882403.055899056,8882403.055899056,True,True,0,48,DG Hilar Ectopic Granule,DG Axo Axonic,Optimal solution certified
+DG Hilar Ectopic Granule,maximum_weight_asymmetric_hamiltonian_path,8838449.817572506,8882403.055899056,43953.23832654953,True,True,84,48,CA3 Basket CCK+,DG Axo Axonic,Optimal solution certified
+DG MOLAX,beam_path_plus_local,8404774.683055645,8897939.711136995,493165.02808135,False,False,37,50,CA1 Perforant Path Associated QuadD,CA1 Trilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,branch_and_bound,6404914.256296338,8897939.711136995,2493025.4548406573,False,False,40,50,DG Basket,CA1 Trilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,dynamic_programming,7047908.922871535,8897939.711136995,1850030.7882654602,False,False,13,50,CA1 Perforant Path Associated QuadD,CA1 Trilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,feedback_arc_ordering,0.0,8897939.711136995,8897939.711136995,False,False,0,50,DG MOLAX,CA1 Trilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,greedy_tree_path,6314328.505641277,8897939.711136995,2583611.205495718,False,False,39,50,DG Basket,CA1 Trilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,maximum_spanning_tree,1545126.4139050685,8897939.711136995,7352813.297231927,False,False,2,50,DG Mossy,CA1 Trilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOLAX,maximum_weight_asymmetric_hamiltonian_path,8858697.01442007,8897939.711136995,39242.69671692513,False,False,84,50,CA3 Basket CCK+,CA1 Trilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG MOPP,beam_path_plus_local,8406037.835885262,8901138.520064596,495100.68417933397,True,True,36,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG MOPP,branch_and_bound,6706977.921965372,8901138.520064596,2194160.5980992243,True,True,50,48,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG MOPP,dynamic_programming,7050944.203348352,8901138.520064596,1850194.3167162444,True,True,13,48,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG MOPP,feedback_arc_ordering,0.0,8901138.520064596,8901138.520064596,True,True,0,48,DG MOPP,CA1 Neurogliaform,Optimal solution certified
+DG MOPP,greedy_tree_path,4348289.749456276,8901138.520064596,4552848.77060832,True,True,28,48,DG Basket,CA1 Neurogliaform,Optimal solution certified
+DG MOPP,maximum_spanning_tree,0.0,8901138.520064596,8901138.520064596,True,True,0,48,DG MOPP,CA1 Neurogliaform,Optimal solution certified
+DG MOPP,maximum_weight_asymmetric_hamiltonian_path,8858439.710354144,8901138.520064596,42698.80971045233,True,True,84,48,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+DG Mossy,beam_path_plus_local,8029256.272958386,8323420.19383879,294163.9208804043,True,True,42,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Mossy,branch_and_bound,6972597.034030699,8323420.19383879,1350823.159808091,True,True,50,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Mossy,dynamic_programming,6972089.877122047,8323420.19383879,1351330.3167167427,True,True,19,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Mossy,feedback_arc_ordering,83524.50264890518,8323420.19383879,8239895.691189885,True,True,2,47,DG HIPROM,CA1 Neurogliaform,Optimal solution certified
+DG Mossy,greedy_tree_path,4620832.519335348,8323420.19383879,3702587.674503442,True,True,25,47,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+DG Mossy,maximum_spanning_tree,1030173.4621888034,8323420.19383879,7293246.7316499865,True,True,2,47,DG HIPROM,CA1 Neurogliaform,Optimal solution certified
+DG Mossy,maximum_weight_asymmetric_hamiltonian_path,8280536.750184708,8323420.19383879,42883.443654081784,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+DG Neurogliaform,beam_path_plus_local,8406115.636532351,8901258.406979885,495142.7704475336,True,True,36,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG Neurogliaform,branch_and_bound,4631279.531865547,8901258.406979885,4269978.875114338,True,True,52,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG Neurogliaform,dynamic_programming,7051022.003995442,8901258.406979885,1850236.4029844431,True,True,13,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG Neurogliaform,feedback_arc_ordering,0.0,8901258.406979885,8901258.406979885,True,True,0,47,DG Neurogliaform,CA1 Neurogliaform,Optimal solution certified
+DG Neurogliaform,greedy_tree_path,4347368.0727595985,8901258.406979885,4553890.334220286,True,True,28,47,DG Basket,CA1 Neurogliaform,Optimal solution certified
+DG Neurogliaform,maximum_spanning_tree,0.0,8901258.406979885,8901258.406979885,True,True,0,47,DG Neurogliaform,CA1 Neurogliaform,Optimal solution certified
+DG Neurogliaform,maximum_weight_asymmetric_hamiltonian_path,8858076.425442697,8901258.406979885,43181.98153718747,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+DG Semilunar Granule,beam_path_plus_local,8420061.122794375,8901259.154163707,481198.0313693322,True,True,41,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Semilunar Granule,branch_and_bound,5780904.790823873,8901259.154163707,3120354.363339834,True,True,48,47,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+DG Semilunar Granule,dynamic_programming,7165087.983160736,8901259.154163707,1736171.171002971,True,True,17,47,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+DG Semilunar Granule,feedback_arc_ordering,1643040.1866672013,8901259.154163707,7258218.967496506,True,True,4,47,DG HIPROM,CA1 Neurogliaform,Optimal solution certified
+DG Semilunar Granule,greedy_tree_path,5516293.846553215,8901259.154163707,3384965.307610492,True,True,22,47,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+DG Semilunar Granule,maximum_spanning_tree,1794237.8114687132,8901259.154163707,7107021.342694994,True,True,3,47,DG Mossy,CA1 Neurogliaform,Optimal solution certified
+DG Semilunar Granule,maximum_weight_asymmetric_hamiltonian_path,8858697.660300234,8901259.154163707,42561.493863472715,True,True,84,47,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+DG Total Molecular Layer,beam_path_plus_local,8404709.735809062,8895387.63849226,490677.90268319845,False,False,37,55,CA1 Perforant Path Associated QuadD,DG MOPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Total Molecular Layer,branch_and_bound,6706817.983736286,8895387.63849226,2188569.654755974,False,False,50,55,CA1 Trilaminar,DG MOPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Total Molecular Layer,dynamic_programming,7047164.427930719,8895387.63849226,1848223.210561541,False,False,13,55,CA1 Perforant Path Associated QuadD,DG MOPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Total Molecular Layer,feedback_arc_ordering,0.0,8895387.63849226,8895387.63849226,False,False,0,55,DG Total Molecular Layer,DG MOPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Total Molecular Layer,greedy_tree_path,4348129.81122719,8895387.63849226,4547257.82726507,False,False,28,55,DG Basket,DG MOPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Total Molecular Layer,maximum_spanning_tree,1544487.735477746,8895387.63849226,7350899.903014515,False,False,2,55,DG Mossy,DG MOPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+DG Total Molecular Layer,maximum_weight_asymmetric_hamiltonian_path,8858493.649781505,8895387.63849226,36893.98871075548,False,False,84,55,CA3 Basket CCK+,DG MOPP,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,beam_path_plus_local,8790405.911507105,9161104.019571569,370698.10806446336,False,False,36,45,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,branch_and_bound,7564956.736493054,9161104.019571569,1596147.283078515,False,False,53,45,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,dynamic_programming,8067934.453269032,9161104.019571569,1093169.566302537,False,False,19,45,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,feedback_arc_ordering,4529903.384002057,9161104.019571569,4631200.635569512,False,False,10,45,MEC LIII Superficial Multipolar Interneuron,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,greedy_tree_path,7547830.614517196,9161104.019571569,1613273.4050543727,False,False,63,45,CA1 Perforant Path Associated QuadD,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,maximum_spanning_tree,824450.10812573,9161104.019571569,8336653.911445839,False,False,2,45,CA1 Neurogliaform,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9115329.21636723,9161104.019571569,45774.803204339,False,False,84,45,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LI II Pyramidal Fan,beam_path_plus_local,8413814.404572854,9252359.07102643,838544.6664535757,True,True,34,44,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+EC LI II Pyramidal Fan,branch_and_bound,7207847.7722307285,9252359.07102643,2044511.298795701,True,True,52,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LI II Pyramidal Fan,dynamic_programming,7195939.565543042,9252359.07102643,2056419.505483388,True,True,13,44,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+EC LI II Pyramidal Fan,feedback_arc_ordering,4666962.024993392,9252359.07102643,4585397.046033038,True,True,11,44,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+EC LI II Pyramidal Fan,greedy_tree_path,7190721.650254871,9252359.07102643,2061637.4207715588,True,True,62,44,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+EC LI II Pyramidal Fan,maximum_spanning_tree,1784695.1878154457,9252359.07102643,7467663.883210984,True,True,3,44,DG Mossy,CA1 Neurogliaform,Optimal solution certified
+EC LI II Pyramidal Fan,maximum_weight_asymmetric_hamiltonian_path,9206094.222928626,9252359.07102643,46264.84809780307,True,True,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+EC LII III Pyramidal Tripolar,beam_path_plus_local,8419756.722354595,9214352.354514517,794595.6321599223,True,True,34,42,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+EC LII III Pyramidal Tripolar,branch_and_bound,7069770.66496995,9214352.354514517,2144581.689544567,True,True,52,42,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LII III Pyramidal Tripolar,dynamic_programming,7110023.6857327465,9214352.354514517,2104328.6687817704,True,True,13,42,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+EC LII III Pyramidal Tripolar,feedback_arc_ordering,4034717.312478954,9214352.354514517,5179635.042035563,True,True,9,42,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+EC LII III Pyramidal Tripolar,greedy_tree_path,7052644.542994092,9214352.354514517,2161707.8115204247,True,True,62,42,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+EC LII III Pyramidal Tripolar,maximum_spanning_tree,901786.786475869,9214352.354514517,8312565.568038648,True,True,3,42,CA1 Neurogliaform,CA1 Neurogliaform,Optimal solution certified
+EC LII III Pyramidal Tripolar,maximum_weight_asymmetric_hamiltonian_path,9167705.301182663,9214352.354514517,46647.05333185382,True,True,84,42,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal,beam_path_plus_local,8197890.817677828,9251385.715101257,1053494.8974234294,True,True,41,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal,branch_and_bound,5576781.902618028,9251385.715101257,3674603.8124832287,True,True,26,44,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal,dynamic_programming,7454408.562381528,9251385.715101257,1796977.1527197286,True,True,22,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal,feedback_arc_ordering,354889.80710607005,9251385.715101257,8896495.907995187,True,True,6,44,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal,greedy_tree_path,5568302.695776346,9251385.715101257,3683083.019324911,True,True,35,44,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal,maximum_spanning_tree,0.0,9251385.715101257,9251385.715101257,True,True,0,44,EC LIII Pyramidal,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9205692.812483188,9251385.715101257,45692.9026180692,True,True,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+EC LIII Pyramidal Stellate,beam_path_plus_local,9108762.507006526,9246871.52041871,138109.01341218315,False,False,45,46,CA1 Perforant Path Associated QuadD,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal Stellate,branch_and_bound,5969102.534410042,9246871.52041871,3277768.9860086674,False,False,26,46,CA1 R Receiving Apical Targeting,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal Stellate,dynamic_programming,8241637.692768429,9246871.52041871,1005233.8276502797,False,False,23,46,CA1 Perforant Path Associated QuadD,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal Stellate,feedback_arc_ordering,525343.3670287089,9246871.52041871,8721528.15339,False,False,6,46,MEC LIII Superficial Multipolar Interneuron,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal Stellate,greedy_tree_path,5960623.32756836,9246871.52041871,3286248.1928503495,False,False,35,46,DG Axo Axonic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal Stellate,maximum_spanning_tree,423904.0354914476,9246871.52041871,8822967.484927261,False,False,1,46,CA1 Neurogliaform,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Pyramidal Stellate,maximum_weight_asymmetric_hamiltonian_path,9201004.171745168,9246871.52041871,45867.3486735411,False,False,84,46,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII Stellate,beam_path_plus_local,8066120.129066164,9251950.303584466,1185830.174518302,True,True,42,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LIII Stellate,branch_and_bound,6172505.951307579,9251950.303584466,3079444.352276887,True,True,53,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LIII Stellate,dynamic_programming,7095015.642880781,9251950.303584466,2156934.660703685,True,True,21,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LIII Stellate,feedback_arc_ordering,1977.428928448512,9251950.303584466,9249972.874656018,True,True,1,44,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+EC LIII Stellate,greedy_tree_path,764237.1653035802,9251950.303584466,8487713.138280885,True,True,12,44,MEC LV VI Pyramidal Polymorphic,CA1 Neurogliaform,Optimal solution certified
+EC LIII Stellate,maximum_spanning_tree,0.0,9251950.303584466,9251950.303584466,True,True,0,44,EC LIII Stellate,CA1 Neurogliaform,Optimal solution certified
+EC LIII Stellate,maximum_weight_asymmetric_hamiltonian_path,9206114.149233833,9251950.303584466,45836.1543506328,True,True,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+EC LIII V Bipolar Pyramidal,beam_path_plus_local,8224475.980658945,9246779.081507782,1022303.1008488368,False,False,38,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII V Bipolar Pyramidal,branch_and_bound,5965030.583581713,9246779.081507782,3281748.4979260685,False,False,26,44,CA1 R Receiving Apical Targeting,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII V Bipolar Pyramidal,dynamic_programming,7455484.022655173,9246779.081507782,1791295.0588526083,False,False,22,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII V Bipolar Pyramidal,feedback_arc_ordering,47669.51269901439,9246779.081507782,9199109.568808768,False,False,5,44,MEC LIII Superficial Multipolar Interneuron,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII V Bipolar Pyramidal,greedy_tree_path,5956551.376740031,9246779.081507782,3290227.7047677506,False,False,35,44,DG Axo Axonic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII V Bipolar Pyramidal,maximum_spanning_tree,0.0,9246779.081507782,9246779.081507782,False,False,0,44,EC LIII V Bipolar Pyramidal,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIII V Bipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9200473.97132977,9246779.081507782,46305.1101780124,False,False,84,44,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIV VI Deep Multipolar Principal,beam_path_plus_local,8169888.194555118,9243879.511206057,1073991.3166509392,False,False,42,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIV VI Deep Multipolar Principal,branch_and_bound,5432904.811308228,9243879.511206057,3810974.6998978285,False,False,42,44,CA1 Recurrent O LM,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIV VI Deep Multipolar Principal,dynamic_programming,7188448.594270842,9243879.511206057,2055430.9169352148,False,False,21,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIV VI Deep Multipolar Principal,feedback_arc_ordering,100541.9018229688,9243879.511206057,9143337.609383088,False,False,6,44,MEC LIII Superficial Multipolar Interneuron,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIV VI Deep Multipolar Principal,greedy_tree_path,5181015.7571873665,9243879.511206057,4062863.7540186904,False,False,19,44,MEC LV VI Pyramidal Polymorphic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIV VI Deep Multipolar Principal,maximum_spanning_tree,0.0,9243879.511206057,9243879.511206057,False,False,0,44,EC LIV VI Deep Multipolar Principal,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LIV VI Deep Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,9169297.041536642,9243879.511206057,74582.46966941468,False,False,84,44,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+EC LV Deep Pyramidal,beam_path_plus_local,8162836.31212391,9221347.856472654,1058511.5443487447,True,True,41,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LV Deep Pyramidal,branch_and_bound,5429165.451939612,9221347.856472654,3792182.4045330426,True,True,42,44,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+EC LV Deep Pyramidal,dynamic_programming,7174596.6884109555,9221347.856472654,2046751.1680616988,True,True,21,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+EC LV Deep Pyramidal,feedback_arc_ordering,28214.479900667335,9221347.856472654,9193133.376571987,True,True,4,44,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+EC LV Deep Pyramidal,greedy_tree_path,5177276.39781875,9221347.856472654,4044071.4586539045,True,True,19,44,MEC LV VI Pyramidal Polymorphic,CA1 Neurogliaform,Optimal solution certified
+EC LV Deep Pyramidal,maximum_spanning_tree,0.0,9221347.856472654,9221347.856472654,True,True,0,44,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+EC LV Deep Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9174858.698804587,9221347.856472654,46489.15766806714,True,True,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+LEC LIII Complex Pyramidal,beam_path_plus_local,8128840.760477145,9248264.706902888,1119423.9464257425,False,False,39,43,CA1 Trilaminar,CA1 Perforant Path Associated QuadD,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Complex Pyramidal,branch_and_bound,6170500.4072558815,9248264.706902888,3077764.299647006,False,False,52,43,CA1 Trilaminar,CA1 Perforant Path Associated QuadD,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Complex Pyramidal,dynamic_programming,7182918.014857119,9248264.706902888,2065346.6920457687,False,False,21,43,CA1 Trilaminar,CA1 Perforant Path Associated QuadD,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Complex Pyramidal,feedback_arc_ordering,64121.152590642436,9248264.706902888,9184143.554312246,False,False,6,43,MEC LIII Superficial Multipolar Interneuron,CA1 Perforant Path Associated QuadD,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Complex Pyramidal,greedy_tree_path,762231.6212518828,9248264.706902888,8486033.085651005,False,False,11,43,MEC LV VI Pyramidal Polymorphic,CA1 Perforant Path Associated QuadD,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Complex Pyramidal,maximum_spanning_tree,828936.8262127122,9248264.706902888,8419327.880690176,False,False,3,43,CA1 Neurogliaform,CA1 Perforant Path Associated QuadD,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9202133.907731026,9248264.706902888,46130.79917186126,False,False,84,43,CA3 Basket CCK+,CA1 Perforant Path Associated QuadD,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,beam_path_plus_local,8122309.8244511625,9241004.7929191,1118694.9684679369,False,False,39,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,branch_and_bound,6170231.0911629535,9241004.7929191,3070773.701756146,False,False,52,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,dynamic_programming,7183361.006707674,9241004.7929191,2057643.7862114254,False,False,21,44,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,feedback_arc_ordering,6234.691369802004,9241004.7929191,9234770.101549298,False,False,2,44,MEC LIII Superficial Multipolar Interneuron,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,greedy_tree_path,761962.3051589555,9241004.7929191,8479042.487760143,False,False,11,44,MEC LV VI Pyramidal Polymorphic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,maximum_spanning_tree,834344.675764248,9241004.7929191,8406660.117154852,False,False,3,44,CA1 Neurogliaform,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LIII Multipolar Principal,maximum_weight_asymmetric_hamiltonian_path,9194284.349908972,9241004.7929191,46720.44301012717,False,False,84,44,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+LEC LVI Multipolar Pyramidal,beam_path_plus_local,8050406.801479804,9243577.502574412,1193170.7010946078,True,True,42,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+LEC LVI Multipolar Pyramidal,branch_and_bound,5415797.5063902475,9243577.502574412,3827779.9961841647,True,True,40,44,CA1 Recurrent O LM,CA1 Neurogliaform,Optimal solution certified
+LEC LVI Multipolar Pyramidal,dynamic_programming,7094658.203165726,9243577.502574412,2148919.2994086863,True,True,21,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+LEC LVI Multipolar Pyramidal,feedback_arc_ordering,12965.524971554752,9243577.502574412,9230611.977602858,True,True,3,44,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+LEC LVI Multipolar Pyramidal,greedy_tree_path,127361.56358872654,9243577.502574412,9116215.938985685,True,True,6,44,MEC LV VI Pyramidal Polymorphic,CA1 Neurogliaform,Optimal solution certified
+LEC LVI Multipolar Pyramidal,maximum_spanning_tree,0.0,9243577.502574412,9243577.502574412,True,True,0,44,LEC LVI Multipolar Pyramidal,CA1 Neurogliaform,Optimal solution certified
+LEC LVI Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9197088.344906347,9243577.502574412,46489.15766806528,True,True,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+MEC LII III Pyramidal Multiform,beam_path_plus_local,8873133.419021782,9250992.088200962,377858.66917918064,False,False,39,47,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,branch_and_bound,5572938.796098583,9250992.088200962,3678053.292102379,False,False,43,47,CA1 Recurrent O LM,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,dynamic_programming,7829407.702759084,9250992.088200962,1421584.3854418779,False,False,19,47,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,feedback_arc_ordering,1871290.1921246904,9250992.088200962,7379701.896076271,False,False,5,47,DG HIPROM,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,greedy_tree_path,5313435.052445629,9250992.088200962,3937557.0357553335,False,False,29,47,DG Axo Axonic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,maximum_spanning_tree,826354.4463973113,9250992.088200962,8424637.64180365,False,False,3,47,CA1 Neurogliaform,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII III Pyramidal Multiform,maximum_weight_asymmetric_hamiltonian_path,9205753.405413706,9250992.088200962,45238.682787256315,False,False,84,47,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LII Oblique Pyramidal,beam_path_plus_local,8066721.177194987,9251314.820729004,1184593.6435340168,True,True,43,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LII Oblique Pyramidal,branch_and_bound,5049102.596979275,9251314.820729004,4202212.223749729,True,True,33,44,DG MOLAX,CA1 Neurogliaform,Optimal solution certified
+MEC LII Oblique Pyramidal,dynamic_programming,7094022.97726977,9251314.820729004,2157291.8434592346,True,True,21,44,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LII Oblique Pyramidal,feedback_arc_ordering,526286.3444932036,9251314.820729004,8725028.476235801,True,True,7,44,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+MEC LII Oblique Pyramidal,greedy_tree_path,5047179.419673795,9251314.820729004,4204135.401055209,True,True,35,44,DG Basket,CA1 Neurogliaform,Optimal solution certified
+MEC LII Oblique Pyramidal,maximum_spanning_tree,0.0,9251314.820729004,9251314.820729004,True,True,0,44,MEC LII Oblique Pyramidal,CA1 Neurogliaform,Optimal solution certified
+MEC LII Oblique Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9205525.93229913,9251314.820729004,45788.888429874554,True,True,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+MEC LII Stellate,beam_path_plus_local,8879478.320263516,9249522.173214242,370043.8529507257,True,True,39,43,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LII Stellate,branch_and_bound,5032397.086097012,9249522.173214242,4217125.08711723,True,True,31,43,DG MOLAX,CA1 Neurogliaform,Optimal solution certified
+MEC LII Stellate,dynamic_programming,7826323.380930034,9249522.173214242,1423198.7922842074,True,True,18,43,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LII Stellate,feedback_arc_ordering,4002791.73379549,9249522.173214242,5246730.439418752,True,True,8,43,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+MEC LII Stellate,greedy_tree_path,5030473.908791532,9249522.173214242,4219048.26442271,True,True,33,43,DG Basket,CA1 Neurogliaform,Optimal solution certified
+MEC LII Stellate,maximum_spanning_tree,3800648.4466580115,9249522.173214242,5448873.72655623,True,True,4,43,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+MEC LII Stellate,maximum_weight_asymmetric_hamiltonian_path,9203438.795407824,9249522.173214242,46083.377806417644,True,True,84,43,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,beam_path_plus_local,8874419.838988751,9251370.855558094,376951.01656934246,True,True,38,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,branch_and_bound,5053344.641148085,9251370.855558094,4198026.214410009,True,True,33,45,DG MOLAX,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,dynamic_programming,7829012.108504915,9251370.855558094,1422358.747053179,True,True,19,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,feedback_arc_ordering,38601.003035149224,9251370.855558094,9212769.852522945,True,True,6,45,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,greedy_tree_path,5051421.463842604,9251370.855558094,4199949.391715489,True,True,35,45,DG Basket,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,maximum_spanning_tree,826483.1312254649,9251370.855558094,8424887.724332629,True,True,3,45,CA1 Neurogliaform,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Bipolar Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9205780.195184978,9251370.855558094,45590.66037311591,True,True,84,45,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Complex Pyramidal,beam_path_plus_local,8868893.252940306,9245506.463799318,376613.21085901186,True,True,37,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Complex Pyramidal,branch_and_bound,5044341.071684294,9245506.463799318,4201165.392115024,True,True,32,45,DG MOLAX,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Complex Pyramidal,dynamic_programming,7838267.366517316,9245506.463799318,1407239.0972820027,True,True,19,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Complex Pyramidal,feedback_arc_ordering,29597.433571358823,9245506.463799318,9215909.03022796,True,True,5,45,MEC LIII Superficial Multipolar Interneuron,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Complex Pyramidal,greedy_tree_path,5042417.894378814,9245506.463799318,4203088.569420504,True,True,34,45,DG Basket,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Complex Pyramidal,maximum_spanning_tree,834575.8096297595,9245506.463799318,8410930.65416956,True,True,3,45,CA1 Neurogliaform,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Complex Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9199915.803426202,9245506.463799318,45590.66037311591,True,True,84,45,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Superficial Multipolar Interneuron,beam_path_plus_local,8872463.65894146,9249333.695618754,376870.0366772935,False,False,37,44,CA1 Trilaminar,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,branch_and_bound,5428833.463038521,9249333.695618754,3820500.2325802334,False,False,43,44,CA1 Recurrent O LM,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,dynamic_programming,7825250.618771912,9249333.695618754,1424083.0768468427,False,False,19,44,CA1 Trilaminar,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,feedback_arc_ordering,0.0,9249333.695618754,9249333.695618754,False,False,0,44,MEC LIII Superficial Multipolar Interneuron,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,greedy_tree_path,5176944.408917659,9249333.695618754,4072389.2867010953,False,False,20,44,MEC LV VI Pyramidal Polymorphic,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,maximum_spanning_tree,823678.2847836291,9249333.695618754,8425655.410835125,False,False,3,44,CA1 Neurogliaform,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Multipolar Interneuron,maximum_weight_asymmetric_hamiltonian_path,9203568.221159017,9249333.695618754,45765.47445973754,False,False,84,44,CA3 Basket CCK+,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LIII Superficial Trilayered Interneuron,beam_path_plus_local,8877139.407147406,9251715.132234506,374575.72508710064,True,True,37,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,branch_and_bound,7069317.342117937,9251715.132234506,2182397.790116569,True,True,53,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,dynamic_programming,7823998.457416505,9251715.132234506,1427716.6748180017,True,True,19,45,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,feedback_arc_ordering,0.0,9251715.132234506,9251715.132234506,True,True,0,45,MEC LIII Superficial Trilayered Interneuron,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,greedy_tree_path,7052191.2201420795,9251715.132234506,2199523.912092427,True,True,63,45,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,maximum_spanning_tree,822077.6093853055,9251715.132234506,8429637.5228492,True,True,3,45,CA1 Neurogliaform,CA1 Neurogliaform,Optimal solution certified
+MEC LIII Superficial Trilayered Interneuron,maximum_weight_asymmetric_hamiltonian_path,9206129.606954446,9251715.132234506,45585.52528006025,True,True,84,45,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified
+MEC LV Multipolar Pyramidal,beam_path_plus_local,8189955.492267877,9235418.934889799,1045463.4426219221,False,False,41,45,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,branch_and_bound,5539029.836009562,9235418.934889799,3696389.098880237,False,False,42,45,CA1 Recurrent O LM,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,dynamic_programming,7459058.447267253,9235418.934889799,1776360.487622546,False,False,22,45,CA1 Trilaminar,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,feedback_arc_ordering,4790.628658015199,9235418.934889799,9230628.306231784,False,False,1,45,MEC LV VI Pyramidal Polymorphic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,greedy_tree_path,5279526.092356607,9235418.934889799,3955892.8425331917,False,False,28,45,DG Axo Axonic,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,maximum_spanning_tree,0.0,9235418.934889799,9235418.934889799,False,False,0,45,MEC LV Multipolar Pyramidal,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Multipolar Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9190202.216611614,9235418.934889799,45216.71827818453,False,False,84,45,CA3 Basket CCK+,CA1 OR LM,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,beam_path_plus_local,8202370.4876595,9246919.878956158,1044549.3912966577,False,False,42,44,CA1 Trilaminar,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,branch_and_bound,5974306.5911894,9246919.878956158,3272613.2877667574,False,False,22,44,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,dynamic_programming,7453832.225441228,9246919.878956158,1793087.65351493,False,False,21,44,CA1 Trilaminar,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,feedback_arc_ordering,1846502.1629101245,9246919.878956158,7400417.716046033,False,False,4,44,DG HIPROM,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,greedy_tree_path,5965827.384347718,9246919.878956158,3281092.4946084395,False,False,31,44,DG Axo Axonic,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,maximum_spanning_tree,1762977.6602612194,9246919.878956158,7483942.218694938,False,False,2,44,DG Mossy,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9201499.767492967,9246919.878956158,45420.11146319099,False,False,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,beam_path_plus_local,8877885.639486205,9245218.726005783,367333.0865195785,False,False,39,44,CA1 Trilaminar,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,branch_and_bound,5541617.654283955,9245218.726005783,3703601.0717218285,False,False,42,44,CA1 Recurrent O LM,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,dynamic_programming,7827674.992543827,9245218.726005783,1417543.7334619565,False,False,19,44,CA1 Trilaminar,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,feedback_arc_ordering,14660.14745878704,9245218.726005783,9230558.578546997,False,False,2,44,MEC LV VI Pyramidal Polymorphic,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,greedy_tree_path,5282113.910631,9245218.726005783,3963104.8153747832,False,False,28,44,DG Axo Axonic,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,maximum_spanning_tree,0.0,9245218.726005783,9245218.726005783,False,False,0,44,MEC LV Superficial Pyramidal,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV Superficial Pyramidal,maximum_weight_asymmetric_hamiltonian_path,9199836.054605855,9245218.726005783,45382.67139992863,False,False,84,44,CA3 Basket CCK+,CA1 Neurogliaform,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,beam_path_plus_local,8173755.216207677,9247745.388517512,1073990.1723098354,False,False,43,44,CA1 Trilaminar,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,branch_and_bound,5436771.832960787,9247745.388517512,3810973.555556725,False,False,43,44,CA1 Recurrent O LM,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,dynamic_programming,7479337.787929075,9247745.388517512,1768407.6005884372,False,False,23,44,CA1 Trilaminar,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,feedback_arc_ordering,0.0,9247745.388517512,9247745.388517512,False,False,0,44,MEC LV VI Pyramidal Polymorphic,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,greedy_tree_path,5177268.0893078325,9247745.388517512,4070477.2992096795,False,False,29,44,DG Axo Axonic,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,maximum_spanning_tree,0.0,9247745.388517512,9247745.388517512,False,False,0,44,MEC LV VI Pyramidal Polymorphic,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+MEC LV VI Pyramidal Polymorphic,maximum_weight_asymmetric_hamiltonian_path,9202548.563252702,9247745.388517512,45196.82526480965,False,False,84,44,CA3 Basket CCK+,CA1 Quadrilaminar,Feasible incumbent; Time limit reached. (HiGHS Status 13: Time limit reached)
+SUB CA1 Projecting Pyramidal,beam_path_plus_local,8727178.008617189,8901543.953911077,174365.94529388845,True,True,45,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+SUB CA1 Projecting Pyramidal,branch_and_bound,5554349.66930684,8901543.953911077,3347194.2846042374,True,True,26,46,CA1 R Receiving Apical Targeting,CA1 Neurogliaform,Optimal solution certified
+SUB CA1 Projecting Pyramidal,dynamic_programming,7629533.968006999,8901543.953911077,1272009.985904078,True,True,19,46,CA1 Trilaminar,CA1 Neurogliaform,Optimal solution certified
+SUB CA1 Projecting Pyramidal,feedback_arc_ordering,8838.111819755519,8901543.953911077,8892705.842091322,True,True,1,46,CA1 Perforant Path Associated QuadD,CA1 Neurogliaform,Optimal solution certified
+SUB CA1 Projecting Pyramidal,greedy_tree_path,5545870.462465158,8901543.953911077,3355673.4914459195,True,True,35,46,DG Axo Axonic,CA1 Neurogliaform,Optimal solution certified
+SUB CA1 Projecting Pyramidal,maximum_spanning_tree,316568.2830991463,8901543.953911077,8584975.67081193,True,True,2,46,EC LV Deep Pyramidal,CA1 Neurogliaform,Optimal solution certified
+SUB CA1 Projecting Pyramidal,maximum_weight_asymmetric_hamiltonian_path,8858934.236629548,8901543.953911077,42609.71728152968,True,True,84,46,CA3 Basket CCK+,CA1 Neurogliaform,Optimal solution certified

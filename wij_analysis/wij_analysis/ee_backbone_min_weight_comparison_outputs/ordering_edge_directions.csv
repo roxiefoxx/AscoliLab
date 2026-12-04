@@ -1,0 +1,356 @@
+sender,receiver,sender_position,receiver_position,displacement,weight,direction
+CA3c Pyramidal,CA1 Pyramidal,10,14,4,2946974.5185329346,forward
+CA3c Pyramidal,CA1 Radiatum Giant,10,28,18,2221043.9720433573,forward
+CA3c Pyramidal,CA2 Pyramidal,10,13,3,1662664.1129644967,forward
+DG Granule,DG Mossy,12,30,18,1548576.2061576212,forward
+DG Granule,DG Hilar Ectopic Granule,12,31,19,989157.7112523052,forward
+CA3 Pyramidal,CA2 Pyramidal,9,13,4,848693.1287684537,forward
+EC LI II Multipolar Pyramidal,EC LII III Pyramidal Tripolar,1,2,1,495186.0715231031,forward
+EC LI II Multipolar Pyramidal,EC LIII Pyramidal,1,8,7,457228.6134206416,forward
+MEC LII Stellate,CA2 Pyramidal,3,13,10,411540.53663516726,forward
+EC LI II Multipolar Pyramidal,EC LIII Pyramidal Stellate,1,7,6,400546.0726342824,forward
+CA3 Pyramidal,CA3c Pyramidal,9,10,1,395693.84575883904,forward
+EC LI II Multipolar Pyramidal,MEC LII III Pyramidal Multiform,1,4,3,392297.275674549,forward
+CA3 Pyramidal,CA1 Pyramidal,9,14,5,380827.98284731206,forward
+EC LI II Multipolar Pyramidal,LEC LIII Complex Pyramidal,1,16,15,368742.2194593228,forward
+EC LI II Multipolar Pyramidal,EC LIII V Bipolar Pyramidal,1,17,16,321940.9836875456,forward
+EC LI II Multipolar Pyramidal,MEC LIII Bipolar Complex Pyramidal,1,18,17,320940.944753492,forward
+MEC LII Stellate,CA3 Pyramidal,3,9,6,318996.667213036,forward
+CA1 Pyramidal,EC LV Deep Pyramidal,14,20,6,312912.2223900131,forward
+EC LI II Multipolar Pyramidal,EC LIII Stellate,1,26,25,306846.417578064,forward
+CA1 Pyramidal,EC LIII V Bipolar Pyramidal,14,17,3,287297.4243556144,forward
+MEC LII Stellate,CA3 Granule,3,29,26,266639.6492658472,forward
+CA1 Pyramidal,LEC LVI Multipolar Pyramidal,14,21,7,264688.4365162759,forward
+EC LI II Multipolar Pyramidal,MEC LII Stellate,1,3,2,241611.07233899788,forward
+CA1 Pyramidal,EC LIV VI Deep Multipolar Principal,14,15,1,239839.62870244664,forward
+DG Granule,CA2 Pyramidal,12,13,1,228776.9384270294,forward
+MEC LV Pyramidal,DG Granule,5,12,7,214401.4541035981,forward
+CA1 Pyramidal,MEC LV VI Pyramidal Polymorphic,14,24,10,209589.6910113961,forward
+CA1 Pyramidal,SUB CA1 Projecting Pyramidal,14,27,13,201320.5528006127,forward
+EC LI II Multipolar Pyramidal,LEC LIII Multipolar Principal,1,25,24,199992.3131815124,forward
+CA2 Pyramidal,CA1 Pyramidal,13,14,1,190449.679492576,forward
+EC LIII Pyramidal Stellate,CA1 Pyramidal,7,14,7,184216.6647380285,forward
+CA3c Pyramidal,DG Hilar Ectopic Granule,10,31,21,180998.3853176121,forward
+DG Semilunar Granule,DG Hilar Ectopic Granule,11,31,20,180734.243386928,forward
+DG Semilunar Granule,DG Mossy,11,30,19,177762.26892369404,forward
+CA1 Pyramidal,MEC LV Multipolar Pyramidal,14,23,9,173947.05585647878,forward
+CA2 Pyramidal,DG Mossy,13,30,17,166772.89226404476,forward
+CA3 Pyramidal,CA1 Radiatum Giant,9,28,19,165936.03817408613,forward
+CA3c Pyramidal,DG Granule,10,12,2,160418.7566737335,forward
+EC LI II Multipolar Pyramidal,MEC LII Oblique Pyramidal,1,6,5,160408.4870247552,forward
+CA1 Pyramidal,MEC LV Pyramidal,14,5,-9,154668.50466462746,feedback
+EC LI II Pyramidal Fan,DG Granule,0,12,12,150836.97559437464,forward
+EC LI II Multipolar Pyramidal,MEC LIII Complex Pyramidal,1,19,18,145068.77664229058,forward
+EC LI II Pyramidal Fan,DG Semilunar Granule,0,11,11,144865.26716751014,forward
+MEC LV Pyramidal,DG Hilar Ectopic Granule,5,31,26,144531.22194816626,forward
+CA2 Pyramidal,CA1 Radiatum Giant,13,28,15,143751.09639017002,forward
+EC LIII Pyramidal Stellate,CA1 Radiatum Giant,7,28,21,138467.35893446184,forward
+EC LI II Pyramidal Fan,EC LI II Multipolar Pyramidal,0,1,1,137058.64099133536,forward
+EC LI II Multipolar Pyramidal,EC LI II Pyramidal Fan,1,0,-1,135890.6828359121,feedback
+MEC LV Pyramidal,DG Semilunar Granule,5,11,6,131030.96781092668,forward
+CA2 Pyramidal,CA3c Pyramidal,13,10,-3,129221.16909989643,feedback
+EC LI II Multipolar Pyramidal,EC LV Deep Pyramidal,1,20,19,127246.0525840919,forward
+DG Granule,CA3c Pyramidal,12,10,-2,105286.88541901702,feedback
+EC LI II Multipolar Pyramidal,MEC LV Pyramidal,1,5,4,105271.3598729232,forward
+CA2 Pyramidal,CA3 Pyramidal,13,9,-4,96622.6483330502,feedback
+EC LI II Pyramidal Fan,DG Hilar Ectopic Granule,0,31,31,92086.02558328352,forward
+CA2 Pyramidal,DG Hilar Ectopic Granule,13,31,18,88629.65246917283,forward
+CA3c Pyramidal,DG Semilunar Granule,10,11,1,87352.46675373509,forward
+DG Mossy,DG Hilar Ectopic Granule,30,31,1,83487.7625175405,forward
+EC LII III Pyramidal Tripolar,EC LI II Multipolar Pyramidal,2,1,-1,77336.67835013902,feedback
+MEC LII Stellate,MEC LV Pyramidal,3,5,2,68250.30627407398,forward
+CA1 Pyramidal,LEC LIII Multipolar Principal,14,25,11,66524.38652066834,forward
+EC LII III Pyramidal Tripolar,DG Granule,2,12,10,62906.88601300147,forward
+EC LIV VI Deep Multipolar Principal,EC LV Deep Pyramidal,15,20,5,59641.2310099648,forward
+CA1 Pyramidal,MEC LV Superficial Pyramidal,14,22,8,59451.75528655248,forward
+EC LII III Pyramidal Tripolar,DG Semilunar Granule,2,11,9,58949.3873572154,forward
+EC LIV VI Deep Multipolar Principal,LEC LVI Multipolar Pyramidal,15,21,6,56257.5410565934,forward
+EC LI II Multipolar Pyramidal,MEC LV Superficial Pyramidal,1,22,21,55913.64716363581,forward
+EC LIV VI Deep Multipolar Principal,MEC LV Multipolar Pyramidal,15,23,8,53038.934253213774,forward
+EC LIV VI Deep Multipolar Principal,EC LIII V Bipolar Pyramidal,15,17,2,52872.38912395442,forward
+CA3c Pyramidal,SUB CA1 Projecting Pyramidal,10,27,17,52188.35537470404,forward
+EC LIV VI Deep Multipolar Principal,SUB CA1 Projecting Pyramidal,15,27,12,51311.64873376389,forward
+MEC LII Stellate,MEC LV Superficial Pyramidal,3,22,19,51171.257153604,forward
+MEC LII Stellate,MEC LV Multipolar Pyramidal,3,23,20,50972.30139203125,forward
+EC LI II Pyramidal Fan,MEC LII Stellate,0,3,3,48948.58745995679,forward
+MEC LII Stellate,MEC LV VI Pyramidal Polymorphic,3,24,21,48648.5576692983,forward
+EC LIV VI Deep Multipolar Principal,LEC LIII Multipolar Principal,15,25,10,41790.7245802601,forward
+CA3 Pyramidal,CA3 Granule,9,29,20,41592.496640621466,forward
+EC LI II Pyramidal Fan,EC LIII Pyramidal Stellate,0,7,7,40945.92304494509,forward
+EC LIV VI Deep Multipolar Principal,MEC LV VI Pyramidal Polymorphic,15,24,9,39895.29329897916,forward
+MEC LII Stellate,MEC LII III Pyramidal Multiform,3,4,1,39846.431817675,forward
+EC LI II Pyramidal Fan,MEC LII III Pyramidal Multiform,0,4,4,39692.19529359,forward
+EC LII III Pyramidal Tripolar,DG Hilar Ectopic Granule,2,31,29,37749.179804518,forward
+EC LI II Pyramidal Fan,LEC LIII Complex Pyramidal,0,16,16,36640.95344088101,forward
+EC LI II Pyramidal Fan,EC LII III Pyramidal Tripolar,0,2,2,36616.84395766204,forward
+EC LII III Pyramidal Tripolar,MEC LII III Pyramidal Multiform,2,4,2,36533.6110884276,forward
+EC LII III Pyramidal Tripolar,EC LIII Pyramidal Stellate,2,7,5,35373.501929636644,forward
+EC LI II Pyramidal Fan,EC LIII V Bipolar Pyramidal,0,17,17,34791.03195635339,forward
+MEC LII III Pyramidal Multiform,MEC LV Multipolar Pyramidal,4,23,19,33908.9600890215,forward
+MEC LII Stellate,MEC LIII Complex Pyramidal,3,19,16,33420.1948157539,forward
+CA3c Pyramidal,DG Mossy,10,30,20,33393.42821681123,forward
+EC LII III Pyramidal Tripolar,EC LIII V Bipolar Pyramidal,2,17,15,32238.57826455552,forward
+EC LI II Pyramidal Fan,SUB CA1 Projecting Pyramidal,0,27,27,32044.34748656936,forward
+EC LII III Pyramidal Tripolar,MEC LII Stellate,2,3,1,31925.578683463933,forward
+EC LII III Pyramidal Tripolar,LEC LIII Complex Pyramidal,2,16,14,31671.01226029642,forward
+EC LI II Pyramidal Fan,MEC LIII Complex Pyramidal,0,19,19,31668.932570626264,forward
+EC LII III Pyramidal Tripolar,EC LIII Pyramidal,2,8,6,31577.569424004872,forward
+EC LI II Pyramidal Fan,EC LIII Pyramidal,0,8,8,31502.804783899686,forward
+EC LI II Pyramidal Fan,MEC LV Pyramidal,0,5,5,31115.863137146,forward
+CA3c Pyramidal,CA3 Pyramidal,10,9,-1,31089.11555366892,feedback
+EC LI II Pyramidal Fan,EC LIII Stellate,0,26,26,30940.808490364503,forward
+MEC LV Pyramidal,MEC LV Multipolar Pyramidal,5,23,18,29919.956640000004,forward
+EC LIV VI Deep Multipolar Principal,MEC LV Superficial Pyramidal,15,22,7,29858.521317959265,forward
+EC LII III Pyramidal Tripolar,EC LIII Stellate,2,26,24,28855.30789974628,forward
+EC LIV VI Deep Multipolar Principal,LEC LIII Complex Pyramidal,15,16,1,28354.696766759524,forward
+MEC LII III Pyramidal Multiform,MEC LV Superficial Pyramidal,4,22,18,26638.982605368004,forward
+EC LII III Pyramidal Tripolar,MEC LIII Complex Pyramidal,2,19,17,26013.027138860743,forward
+MEC LII III Pyramidal Multiform,MEC LV Pyramidal,4,5,1,24788.02921456596,forward
+EC LIII V Bipolar Pyramidal,LEC LIII Multipolar Principal,17,25,8,24189.455248241924,forward
+EC LI II Pyramidal Fan,MEC LII Oblique Pyramidal,0,6,6,24009.682691374383,forward
+MEC LII Stellate,MEC LIII Bipolar Complex Pyramidal,3,18,15,23557.379549634003,forward
+EC LIII V Bipolar Pyramidal,EC LIV VI Deep Multipolar Principal,17,15,-2,22795.43220985212,feedback
+EC LI II Pyramidal Fan,LEC LIII Multipolar Principal,0,25,25,22434.36749428991,forward
+EC LIV VI Deep Multipolar Principal,EC LIII Pyramidal Stellate,15,7,-8,21744.318866860627,feedback
+MEC LII Stellate,EC LV Deep Pyramidal,3,20,17,21732.149511072,forward
+DG Mossy,DG Granule,30,12,-18,21695.054873577752,feedback
+MEC LII Stellate,EC LI II Multipolar Pyramidal,3,1,-2,21641.041799244,feedback
+EC LIV VI Deep Multipolar Principal,MEC LV Pyramidal,15,5,-10,21638.54083528847,feedback
+EC LI II Pyramidal Fan,MEC LIII Bipolar Complex Pyramidal,0,18,18,21473.2463275512,forward
+MEC LII Stellate,MEC LII Oblique Pyramidal,3,6,3,21471.686026476844,forward
+MEC LII Stellate,EC LIII V Bipolar Pyramidal,3,17,14,21451.925303595,forward
+EC LII III Pyramidal Tripolar,MEC LV Pyramidal,2,5,3,21246.86167602616,forward
+MEC LV Pyramidal,MEC LV Superficial Pyramidal,5,22,17,20473.359149449712,forward
+EC LII III Pyramidal Tripolar,SUB CA1 Projecting Pyramidal,2,27,25,20349.77965783223,forward
+MEC LII III Pyramidal Multiform,MEC LV VI Pyramidal Polymorphic,4,24,20,20148.5072225745,forward
+EC LII III Pyramidal Tripolar,MEC LV Superficial Pyramidal,2,22,20,19795.518419235217,forward
+EC LIII V Bipolar Pyramidal,EC LV Deep Pyramidal,17,20,3,19455.032798347056,forward
+EC LI II Pyramidal Fan,EC LV Deep Pyramidal,0,20,20,19250.900103626096,forward
+DG Granule,CA3 Pyramidal,12,9,-3,19094.65915724406,feedback
+EC LII III Pyramidal Tripolar,EC LI II Pyramidal Fan,2,0,-2,18827.748042067968,feedback
+EC LII III Pyramidal Tripolar,MEC LII Oblique Pyramidal,2,6,4,18337.84404080714,forward
+EC LII III Pyramidal Tripolar,EC LV Deep Pyramidal,2,20,18,18188.39824676406,forward
+EC LIII Pyramidal Stellate,SUB CA1 Projecting Pyramidal,7,27,20,18172.24074160014,forward
+LEC LIII Complex Pyramidal,LEC LIII Multipolar Principal,16,25,9,18041.159977416577,forward
+EC LI II Pyramidal Fan,MEC LV Superficial Pyramidal,0,22,22,17570.49646924688,forward
+EC LIII V Bipolar Pyramidal,MEC LV Superficial Pyramidal,17,22,5,17344.67654732467,forward
+EC LIII V Bipolar Pyramidal,LEC LVI Multipolar Pyramidal,17,21,4,17261.04368661504,forward
+MEC LII Stellate,DG Granule,3,12,9,16736.462556296352,forward
+LEC LIII Complex Pyramidal,EC LIII V Bipolar Pyramidal,16,17,1,16451.639891628045,forward
+MEC LV Pyramidal,MEC LV VI Pyramidal Polymorphic,5,24,19,16345.020192905247,forward
+EC LIII V Bipolar Pyramidal,MEC LV Multipolar Pyramidal,17,23,6,16129.218276029042,forward
+MEC LII Stellate,DG Semilunar Granule,3,11,8,15834.575091116463,forward
+MEC LII Stellate,EC LIII Pyramidal Stellate,3,7,4,15542.06587394202,forward
+EC LV Deep Pyramidal,LEC LVI Multipolar Pyramidal,20,21,1,15248.954929112577,forward
+MEC LV Pyramidal,MEC LIII Complex Pyramidal,5,19,14,15063.141308384402,forward
+EC LIV VI Deep Multipolar Principal,MEC LIII Complex Pyramidal,15,19,4,14924.373513522622,forward
+EC LV Deep Pyramidal,EC LIV VI Deep Multipolar Principal,20,15,-5,14554.730021045762,feedback
+EC LIII V Bipolar Pyramidal,MEC LV VI Pyramidal Polymorphic,17,24,7,14337.238675434948,forward
+EC LII III Pyramidal Tripolar,MEC LIII Bipolar Complex Pyramidal,2,18,16,14242.06117503855,forward
+EC LIII Pyramidal,CA1 Pyramidal,8,14,6,13763.104815389612,forward
+EC LII III Pyramidal Tripolar,LEC LIII Multipolar Principal,2,25,23,13694.270012902922,forward
+MEC LII III Pyramidal Multiform,MEC LIII Complex Pyramidal,4,19,15,13433.54615288,forward
+MEC LII Stellate,EC LII III Pyramidal Tripolar,3,2,-1,13369.989240837898,feedback
+EC LIII V Bipolar Pyramidal,EC LIII Pyramidal Stellate,17,7,-10,12926.813869521824,feedback
+MEC LII Stellate,EC LIII Pyramidal,3,8,5,12807.86800412007,forward
+DG Mossy,DG Semilunar Granule,30,11,-19,12630.59148671424,feedback
+EC LIII V Bipolar Pyramidal,LEC LIII Complex Pyramidal,17,16,-1,12436.344065343745,feedback
+LEC LIII Multipolar Principal,LEC LIII Complex Pyramidal,25,16,-9,11953.215801988776,feedback
+MEC LIII Complex Pyramidal,MEC LII Stellate,19,3,-16,11943.98558728188,feedback
+MEC LII Stellate,EC LIV VI Deep Multipolar Principal,3,15,12,11938.210516874304,forward
+LEC LIII Complex Pyramidal,EC LIII Pyramidal Stellate,16,7,-9,11567.0694803664,feedback
+DG Semilunar Granule,CA3c Pyramidal,11,10,-1,11545.91769716424,feedback
+EC LIII V Bipolar Pyramidal,MEC LIII Complex Pyramidal,17,19,2,11036.10794814216,forward
+DG Semilunar Granule,DG Granule,11,12,1,10939.477860675,forward
+LEC LIII Multipolar Principal,EC LIII V Bipolar Pyramidal,25,17,-8,10633.01180912755,feedback
+MEC LII Stellate,EC LIII Stellate,3,26,23,10627.74698789286,forward
+EC LIII Pyramidal,CA1 Radiatum Giant,8,28,20,10343.563728771458,forward
+EC LIII V Bipolar Pyramidal,MEC LV Pyramidal,17,5,-12,10208.7515693592,feedback
+MEC LII Stellate,DG Hilar Ectopic Granule,3,31,28,10128.52691199346,forward
+MEC LIII Complex Pyramidal,EC LI II Multipolar Pyramidal,19,1,-18,10125.70150402944,feedback
+LEC LIII Multipolar Principal,EC LI II Multipolar Pyramidal,25,1,-24,9894.567638517912,feedback
+MEC LV Superficial Pyramidal,MEC LV Multipolar Pyramidal,22,23,1,9869.51880077184,forward
+EC LV Deep Pyramidal,MEC LV VI Pyramidal Polymorphic,20,24,4,9789.211073540053,forward
+EC LV Deep Pyramidal,EC LIII V Bipolar Pyramidal,20,17,-3,9157.388271811416,feedback
+MEC LIII Complex Pyramidal,MEC LII III Pyramidal Multiform,19,4,-15,9113.20304167728,feedback
+MEC LV Pyramidal,MEC LII Stellate,5,3,-2,9015.91881835876,feedback
+MEC LIII Bipolar Complex Pyramidal,MEC LIII Complex Pyramidal,18,19,1,9003.569463790402,forward
+EC LIII Pyramidal Stellate,LEC LIII Multipolar Principal,7,25,18,8857.25795529523,forward
+LEC LIII Multipolar Principal,EC LIII Pyramidal Stellate,25,7,-18,8728.5817919846,feedback
+LEC LIII Complex Pyramidal,EC LV Deep Pyramidal,16,20,4,8393.478744887827,forward
+LEC LIII Complex Pyramidal,EC LIV VI Deep Multipolar Principal,16,15,-1,8112.004762856905,feedback
+CA2 Pyramidal,CA3 Granule,13,29,16,8050.31678792453,forward
+EC LV Deep Pyramidal,MEC LV Pyramidal,20,5,-15,7786.634975401413,feedback
+EC LV Deep Pyramidal,MEC LV Multipolar Pyramidal,20,23,3,7634.568455971183,forward
+MEC LV Pyramidal,EC LI II Multipolar Pyramidal,5,1,-4,7287.820682688,feedback
+MEC LIII Complex Pyramidal,MEC LV Superficial Pyramidal,19,22,3,7287.243514507879,forward
+MEC LII III Pyramidal Multiform,EC LIII V Bipolar Pyramidal,4,17,13,7262.665097184001,forward
+MEC LIII Complex Pyramidal,MEC LV Multipolar Pyramidal,19,23,4,7220.592400894739,forward
+MEC LV Pyramidal,MEC LII III Pyramidal Multiform,5,4,-1,6811.548011212895,feedback
+EC LIII Pyramidal Stellate,MEC LIII Complex Pyramidal,7,19,12,6768.76548372316,forward
+LEC LVI Multipolar Pyramidal,LEC LIII Multipolar Principal,21,25,4,6730.83360175275,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LV Superficial Pyramidal,18,22,4,6611.57488399954,forward
+LEC LIII Complex Pyramidal,EC LII III Pyramidal Tripolar,16,2,-14,6287.331061935,feedback
+MEC LV Pyramidal,EC LIII V Bipolar Pyramidal,5,17,12,6273.280217352288,forward
+MEC LV Superficial Pyramidal,MEC LV Pyramidal,22,5,-17,6254.642574240605,feedback
+MEC LV Multipolar Pyramidal,MEC LV Superficial Pyramidal,23,22,-1,6253.279778163601,feedback
+MEC LIII Complex Pyramidal,MEC LV Pyramidal,19,5,-14,6217.956198509413,feedback
+MEC LII Stellate,EC LI II Pyramidal Fan,3,0,-3,6188.429776809499,feedback
+LEC LVI Multipolar Pyramidal,EC LIV VI Deep Multipolar Principal,21,15,-6,6149.43014629632,feedback
+MEC LV Pyramidal,EC LV Deep Pyramidal,5,20,15,6085.033809146879,forward
+MEC LII III Pyramidal Multiform,EC LV Deep Pyramidal,4,20,16,5981.216396512841,forward
+EC LIII V Bipolar Pyramidal,EC LII III Pyramidal Tripolar,17,2,-15,5842.383676415,feedback
+MEC LII III Pyramidal Multiform,EC LIV VI Deep Multipolar Principal,4,15,11,5838.751829278367,forward
+EC LIII V Bipolar Pyramidal,EC LIII Pyramidal,17,8,-9,5794.578726543361,feedback
+LEC LIII Complex Pyramidal,EC LIII Pyramidal,16,8,-8,5792.644579746419,feedback
+MEC LIII Complex Pyramidal,MEC LII Oblique Pyramidal,19,6,-13,5698.416470127892,feedback
+LEC LIII Multipolar Principal,EC LV Deep Pyramidal,25,20,-5,5510.1422033750405,feedback
+MEC LIII Complex Pyramidal,MEC LIII Bipolar Complex Pyramidal,19,18,-1,5474.179993366561,feedback
+EC LIII V Bipolar Pyramidal,MEC LII III Pyramidal Multiform,17,4,-13,5436.8851431258,feedback
+MEC LII Stellate,SUB CA1 Projecting Pyramidal,3,27,24,5429.742328105029,forward
+MEC LV Pyramidal,EC LIV VI Deep Multipolar Principal,5,15,10,5368.495239146259,forward
+LEC LIII Multipolar Principal,EC LII III Pyramidal Tripolar,25,2,-23,5365.58770784322,feedback
+MEC LV Multipolar Pyramidal,MEC LV Pyramidal,23,5,-18,5226.221826025198,feedback
+DG Semilunar Granule,CA3 Pyramidal,11,9,-2,5221.038911896258,feedback
+EC LIII V Bipolar Pyramidal,MEC LIII Bipolar Complex Pyramidal,17,18,1,5213.52951090244,forward
+MEC LV Superficial Pyramidal,MEC LIII Complex Pyramidal,22,19,-3,5185.17776685636,feedback
+LEC LVI Multipolar Pyramidal,EC LIII V Bipolar Pyramidal,21,17,-4,5129.4303605532,feedback
+CA3c Pyramidal,CA3 Granule,10,29,19,5108.88681916704,forward
+MEC LII III Pyramidal Multiform,MEC LIII Bipolar Complex Pyramidal,4,18,14,5047.3074085952,forward
+LEC LVI Multipolar Pyramidal,EC LV Deep Pyramidal,21,20,-1,5030.030336213663,feedback
+LEC LIII Multipolar Principal,EC LIII Pyramidal,25,8,-17,4835.721613177712,feedback
+MEC LV Multipolar Pyramidal,MEC LV VI Pyramidal Polymorphic,23,24,1,4790.628658015199,forward
+MEC LV Multipolar Pyramidal,MEC LIII Complex Pyramidal,23,19,-4,4780.347932672001,feedback
+MEC LII Oblique Pyramidal,MEC LIII Complex Pyramidal,6,19,13,4761.525294981,forward
+EC LIII Pyramidal Stellate,EC LIII Pyramidal,7,8,1,4597.951652678861,forward
+SUB CA1 Projecting Pyramidal,CA1 Radiatum Giant,27,28,1,4528.8120423031205,forward
+LEC LIII Complex Pyramidal,EC LI II Multipolar Pyramidal,16,1,-15,4486.718086982209,feedback
+EC LIII Pyramidal Stellate,MEC LII III Pyramidal Multiform,7,4,-3,4431.484132046899,feedback
+EC LIII Pyramidal Stellate,LEC LIII Complex Pyramidal,7,16,9,4414.658708886451,forward
+LEC LIII Complex Pyramidal,EC LIII Stellate,16,26,10,4412.752477521695,forward
+EC LIII Pyramidal Stellate,MEC LIII Bipolar Complex Pyramidal,7,18,11,4379.685180436685,forward
+EC LV Deep Pyramidal,LEC LIII Multipolar Principal,20,25,5,4372.424863340489,forward
+EC LIII Pyramidal Stellate,EC LII III Pyramidal Tripolar,7,2,-5,4370.014730352833,feedback
+MEC LIII Complex Pyramidal,EC LIII Pyramidal Stellate,19,7,-12,4354.383151505184,feedback
+LEC LIII Multipolar Principal,EC LIV VI Deep Multipolar Principal,25,15,-10,4293.876969216016,feedback
+LEC LIII Multipolar Principal,EC LIII Stellate,25,26,1,4257.262441353492,forward
+MEC LV Pyramidal,MEC LIII Bipolar Complex Pyramidal,5,18,13,4056.948539123424,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LV Multipolar Pyramidal,18,23,5,3981.030559097761,forward
+MEC LV Pyramidal,EC LIII Pyramidal Stellate,5,7,2,3948.01372897344,forward
+MEC LV Pyramidal,MEC LII Oblique Pyramidal,5,6,1,3886.06082756892,forward
+MEC LV VI Pyramidal Polymorphic,EC LIV VI Deep Multipolar Principal,24,15,-9,3867.021652558802,feedback
+LEC LVI Multipolar Pyramidal,LEC LIII Complex Pyramidal,21,16,-5,3781.8665078150257,feedback
+MEC LII III Pyramidal Multiform,EC LIII Pyramidal Stellate,4,7,3,3765.2250410138704,forward
+SUB CA1 Projecting Pyramidal,CA1 Pyramidal,27,14,-13,3656.060709133248,feedback
+MEC LIII Complex Pyramidal,EC LIII V Bipolar Pyramidal,19,17,-2,3587.653486362625,feedback
+EC LIII V Bipolar Pyramidal,EC LIII Stellate,17,26,9,3540.2054605632,forward
+MEC LV VI Pyramidal Polymorphic,EC LV Deep Pyramidal,24,20,-4,3533.356249384122,feedback
+MEC LII Oblique Pyramidal,MEC LV Superficial Pyramidal,6,22,16,3325.8867929279995,forward
+EC LIII Pyramidal Stellate,EC LIII V Bipolar Pyramidal,7,17,10,3262.054661180621,forward
+EC LV Deep Pyramidal,MEC LV Superficial Pyramidal,20,22,2,3228.585362122781,forward
+MEC LII III Pyramidal Multiform,MEC LII Stellate,4,3,-1,3084.3218290500004,feedback
+LEC LVI Multipolar Pyramidal,EC LIII Pyramidal Stellate,21,7,-14,2987.83754405325,feedback
+MEC LII Oblique Pyramidal,MEC LV Multipolar Pyramidal,6,23,17,2899.5512789880004,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LII III Pyramidal Multiform,18,4,-14,2863.22870187144,feedback
+MEC LV Pyramidal,SUB CA1 Projecting Pyramidal,5,27,22,2737.614739252829,forward
+MEC LIII Complex Pyramidal,EC LII III Pyramidal Tripolar,19,2,-17,2712.297989939126,feedback
+MEC LIII Bipolar Complex Pyramidal,MEC LII Stellate,18,3,-15,2688.7275748806,feedback
+EC LIII Pyramidal Stellate,EC LIII Stellate,7,26,19,2349.208035592704,forward
+EC LIII Stellate,LEC LIII Multipolar Principal,26,25,-1,2274.8601446247594,feedback
+MEC LIII Complex Pyramidal,EC LIII Stellate,19,26,7,2270.0925091398744,forward
+MEC LIII Complex Pyramidal,EC LIII Pyramidal,19,8,-11,2263.442345026245,feedback
+MEC LV Superficial Pyramidal,MEC LII III Pyramidal Multiform,22,4,-18,2188.245157191324,feedback
+EC LIII Pyramidal Stellate,MEC LV Superficial Pyramidal,7,22,15,2137.5780859762563,forward
+MEC LIII Bipolar Complex Pyramidal,EC LIII Pyramidal Stellate,18,7,-11,2096.4125172900003,feedback
+MEC LV Pyramidal,EC LII III Pyramidal Tripolar,5,2,-3,2034.47926773696,feedback
+MEC LIII Bipolar Complex Pyramidal,EC LI II Multipolar Pyramidal,18,1,-17,2033.0230997349,feedback
+MEC LV Superficial Pyramidal,EC LIII V Bipolar Pyramidal,22,17,-5,2027.89845025488,feedback
+MEC LV Superficial Pyramidal,MEC LIII Bipolar Complex Pyramidal,22,18,-4,1973.7403914468243,feedback
+EC LIII Stellate,EC LIII Pyramidal Stellate,26,7,-19,1965.8234920787231,feedback
+EC LIII Pyramidal,EC LIV VI Deep Multipolar Principal,8,15,7,1934.2658568519,forward
+MEC LII III Pyramidal Multiform,EC LI II Multipolar Pyramidal,4,1,-3,1904.3382715812,feedback
+EC LIII Pyramidal,LEC LIII Multipolar Principal,8,25,17,1848.337821219708,forward
+CA1 Radiatum Giant,CA1 Pyramidal,28,14,-14,1808.126274584448,feedback
+MEC LII III Pyramidal Multiform,MEC LII Oblique Pyramidal,4,6,2,1803.987626222628,forward
+EC LIII Pyramidal,EC LIII V Bipolar Pyramidal,8,17,9,1746.3433786676997,forward
+MEC LII III Pyramidal Multiform,EC LII III Pyramidal Tripolar,4,2,-2,1734.3210782054848,feedback
+EC LIII Stellate,MEC LIII Complex Pyramidal,26,19,-7,1733.53088418378,feedback
+MEC LIII Bipolar Complex Pyramidal,EC LIII V Bipolar Pyramidal,18,17,-1,1699.4601532496,feedback
+MEC LV Pyramidal,EC LIII Pyramidal,5,8,3,1692.1461723588104,forward
+MEC LII III Pyramidal Multiform,EC LIII Pyramidal,4,8,4,1619.8060070911602,forward
+MEC LV Multipolar Pyramidal,EC LIII V Bipolar Pyramidal,23,17,-6,1618.6681007777277,feedback
+LEC LIII Multipolar Principal,EC LI II Pyramidal Fan,25,0,-25,1613.42081052243,feedback
+MEC LV Multipolar Pyramidal,MEC LII III Pyramidal Multiform,23,4,-19,1587.18311807328,feedback
+MEC LV Pyramidal,EC LIII Stellate,5,26,21,1579.234100943952,forward
+MEC LV Multipolar Pyramidal,MEC LIII Bipolar Complex Pyramidal,23,18,-5,1558.52223495696,feedback
+LEC LIII Complex Pyramidal,LEC LVI Multipolar Pyramidal,16,21,5,1549.9705618606465,forward
+MEC LV Multipolar Pyramidal,EC LIV VI Deep Multipolar Principal,23,15,-8,1534.7480454310476,feedback
+MEC LV Superficial Pyramidal,MEC LV VI Pyramidal Polymorphic,22,24,2,1529.484520291875,forward
+MEC LV Superficial Pyramidal,EC LIII Pyramidal Stellate,22,7,-15,1527.6819196809452,feedback
+EC LIII Pyramidal,EC LV Deep Pyramidal,8,20,12,1421.968475597691,forward
+MEC LIII Complex Pyramidal,EC LV Deep Pyramidal,19,20,1,1382.953670691488,forward
+MEC LV Superficial Pyramidal,MEC LII Stellate,22,3,-19,1351.61161379244,feedback
+EC LIII Pyramidal,SUB CA1 Projecting Pyramidal,8,27,19,1350.1874581786028,forward
+MEC LII III Pyramidal Multiform,EC LIII Stellate,4,26,22,1348.90364749266,forward
+MEC LIII Complex Pyramidal,EC LI II Pyramidal Fan,19,0,-19,1348.85781543744,feedback
+EC LIII Pyramidal,MEC LV Multipolar Pyramidal,8,23,15,1311.532103331975,forward
+MEC LIII Bipolar Complex Pyramidal,MEC LII Oblique Pyramidal,18,6,-12,1295.3653254289438,feedback
+MEC LV Multipolar Pyramidal,EC LV Deep Pyramidal,23,20,-3,1279.9790553164162,feedback
+EC LIII Stellate,EC LIII Pyramidal,26,8,-18,1243.017459091584,feedback
+MEC LV Superficial Pyramidal,EC LV Deep Pyramidal,22,20,-2,1234.58882990625,feedback
+EC LIII Pyramidal,LEC LIII Complex Pyramidal,8,16,8,1230.583571098875,forward
+EC LIII Stellate,EC LII III Pyramidal Tripolar,26,2,-24,1198.146565002816,feedback
+EC LIII Pyramidal,EC LIII Pyramidal Stellate,8,7,-1,1188.8664493736624,feedback
+EC LIII Stellate,MEC LII III Pyramidal Multiform,26,4,-22,1177.763926301424,feedback
+LEC LIII Complex Pyramidal,EC LI II Pyramidal Fan,16,0,-16,1170.4289599679028,feedback
+EC LIII Stellate,LEC LIII Complex Pyramidal,26,16,-10,1160.795323551864,feedback
+EC LIII Stellate,MEC LIII Bipolar Complex Pyramidal,26,18,-8,1155.16026651828,feedback
+MEC LV Multipolar Pyramidal,EC LIII Pyramidal Stellate,23,7,-16,1146.27304591527,feedback
+EC LIII Pyramidal,LEC LVI Multipolar Pyramidal,8,21,13,1141.109976434688,forward
+MEC LV Superficial Pyramidal,EC LIV VI Deep Multipolar Principal,22,15,-7,1128.712474306053,feedback
+MEC LIII Bipolar Complex Pyramidal,MEC LV Pyramidal,18,5,-13,1033.622174671758,feedback
+EC LIII Pyramidal,MEC LIII Complex Pyramidal,8,19,11,997.2191858538,forward
+MEC LII Oblique Pyramidal,EC LIII Pyramidal Stellate,6,7,1,942.97746449466,forward
+MEC LIII Bipolar Complex Pyramidal,EC LII III Pyramidal Tripolar,18,2,-16,897.8498190301857,feedback
+MEC LV Pyramidal,EC LI II Pyramidal Fan,5,0,-5,883.8135547738068,feedback
+MEC LIII Complex Pyramidal,EC LIV VI Deep Multipolar Principal,19,15,-4,880.8524826077702,feedback
+LEC LVI Multipolar Pyramidal,EC LIII Pyramidal,21,8,-13,875.9650730863502,feedback
+EC LIII Stellate,EC LIII V Bipolar Pyramidal,26,17,-9,873.258533082144,feedback
+LEC LVI Multipolar Pyramidal,EC LII III Pyramidal Tripolar,21,2,-19,840.7068499479375,feedback
+LEC LIII Multipolar Principal,LEC LVI Multipolar Pyramidal,25,21,-4,817.2360433315584,feedback
+EC LIII Pyramidal,MEC LV Superficial Pyramidal,8,22,14,793.259935812519,forward
+MEC LIII Bipolar Complex Pyramidal,EC LIII Pyramidal,18,8,-10,791.619310075584,feedback
+MEC LV Superficial Pyramidal,EC LI II Multipolar Pyramidal,22,1,-21,749.6833818411002,feedback
+EC LIII Pyramidal,MEC LV VI Pyramidal Polymorphic,8,24,16,740.1247902146702,forward
+MEC LV Superficial Pyramidal,EC LII III Pyramidal Tripolar,22,2,-20,723.2629238714879,feedback
+MEC LV Superficial Pyramidal,MEC LII Oblique Pyramidal,22,6,-16,705.9759752707199,feedback
+MEC LIII Bipolar Complex Pyramidal,EC LIII Stellate,18,26,8,689.6506326838241,forward
+MEC LV Superficial Pyramidal,EC LIII Pyramidal,22,8,-14,635.664177902754,feedback
+MEC LII Oblique Pyramidal,MEC LII III Pyramidal Multiform,6,4,-2,628.8219653032801,feedback
+MEC LII Oblique Pyramidal,EC LIII V Bipolar Pyramidal,6,17,11,623.60285516672,forward
+MEC LII Oblique Pyramidal,MEC LIII Bipolar Complex Pyramidal,6,18,12,601.5577032486001,forward
+EC LIII Stellate,MEC LV Superficial Pyramidal,26,22,-4,578.0810890828511,feedback
+EC LIII Pyramidal,MEC LV Pyramidal,8,5,-3,576.3369403003212,feedback
+MEC LIII Bipolar Complex Pyramidal,EC LIV VI Deep Multipolar Principal,18,15,-3,554.4914130826198,feedback
+MEC LV Multipolar Pyramidal,EC LII III Pyramidal Tripolar,23,2,-21,509.50097085888,feedback
+MEC LV Multipolar Pyramidal,EC LIII Pyramidal,23,8,-15,504.172313048196,feedback
+MEC LV Superficial Pyramidal,EC LIII Stellate,22,26,4,455.8654892171771,forward
+LEC LVI Multipolar Pyramidal,EC LIII Stellate,21,26,5,454.1538316574701,forward
+MEC LII III Pyramidal Multiform,EC LI II Pyramidal Fan,4,0,-4,451.0219131319999,feedback
+MEC LII Oblique Pyramidal,EC LIV VI Deep Multipolar Principal,6,15,9,384.7664450123,forward
+MEC LV Multipolar Pyramidal,EC LIII Stellate,23,26,3,336.76088240496006,forward
+MEC LIII Bipolar Complex Pyramidal,EC LV Deep Pyramidal,18,20,2,326.3117044732651,forward
+MEC LIII Bipolar Complex Pyramidal,EC LI II Pyramidal Fan,18,0,-18,325.8739337511959,feedback
+EC LIII Pyramidal,MEC LII III Pyramidal Multiform,8,4,-4,321.60293311233784,feedback
+EC LIII Pyramidal,EC LII III Pyramidal Tripolar,8,2,-6,319.3110824536083,feedback
+EC LIII Pyramidal,MEC LIII Bipolar Complex Pyramidal,8,18,10,316.2119960242319,forward
+MEC LII Oblique Pyramidal,EC LIII Pyramidal,6,8,2,227.7542037249,forward
+MEC LII Oblique Pyramidal,EC LII III Pyramidal Tripolar,6,2,-4,205.48095399136795,feedback
+EC LIII Pyramidal,EC LIII Stellate,8,26,18,168.542970659427,forward
+MEC LV Superficial Pyramidal,EC LI II Pyramidal Fan,22,0,-22,153.7346154751344,feedback
+CA3 Granule,CA3c Pyramidal,29,10,-19,133.22495805696,feedback
+MEC LII Oblique Pyramidal,EC LIII Stellate,6,26,20,107.952083400616,forward
+CA3 Granule,CA3 Pyramidal,29,9,-20,76.58690108091,feedback
+DG Hilar Ectopic Granule,DG Mossy,31,30,-1,55.65027212412001,feedback
+DG Hilar Ectopic Granule,CA3c Pyramidal,31,10,-21,3.215933878920049,feedback
+DG Hilar Ectopic Granule,CA3 Pyramidal,31,9,-22,1.0815884977755004,feedback

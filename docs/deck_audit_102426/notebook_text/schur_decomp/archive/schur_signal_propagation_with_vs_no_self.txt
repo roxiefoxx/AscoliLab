@@ -1,0 +1,53 @@
+CELL 1 [None]
+# Schur signal propagation: normalized with-self vs no-self
+
+Each state matrix is normalized independently to spectral radius 0.95, then every Schur seed mode is propagated through the complete coupled cascade.
+CELL 2 [None]
+from pathlib import Path
+import matplotlib.pyplot as plt
+from IPython.display import display
+from schur_signal_propagation_script import compare_self_propagation
+
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+OUTPUT_DIR = Path('outputs/schur_modes/self_comparison')
+CELL 3 [None]
+## Run all-mode propagation
+CELL 4 [None]
+comparison = compare_self_propagation(
+    MATRIX_PATH,
+    normalization='spectral_radius',
+    target_spectral_radius=0.95,
+    timesteps=10,
+    top_n=5,
+)
+display(comparison['model_summary'])
+CELL 5 [None]
+## Aggregate propagation by timestep
+CELL 6 [None]
+timestep_summary = comparison['timestep_summary']
+display(timestep_summary)
+for variant, table in timestep_summary.groupby('variant'):
+    plt.plot(table['timestep'], table['mean'], marker='o', label=variant)
+plt.xlabel('Timestep')
+plt.ylabel('Mean principal-cell signal magnitude')
+plt.grid(alpha=0.25)
+plt.legend()
+plt.show()
+CELL 7 [None]
+## Largest propagated signals
+CELL 8 [None]
+largest = (
+    comparison['propagation']
+    .sort_values('signal_magnitude', ascending=False)
+    .groupby('variant')
+    .head(20)
+)
+display(largest)
+CELL 9 [None]
+## Save comparison tables
+CELL 10 [None]
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+comparison['model_summary'].to_csv(OUTPUT_DIR / 'model_summary.csv', index=False)
+comparison['timestep_summary'].to_csv(OUTPUT_DIR / 'timestep_summary.csv', index=False)
+comparison['propagation'].to_csv(OUTPUT_DIR / 'propagation_by_variant.csv', index=False)
+print(f'Saved comparison tables to {OUTPUT_DIR.resolve()}')

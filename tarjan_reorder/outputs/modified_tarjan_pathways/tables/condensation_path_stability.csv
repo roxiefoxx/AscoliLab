@@ -1,0 +1,400 @@
+representative_cell_edges,threshold_count,first_percentile,last_percentile,median_score,canonical_region_progression,threshold_stability
+CA3 Pyramidal -> CA1 Horizontal Axo Axonic,16,15,90,5.654596025869235,False,0.8421052631578947
+CA3c Pyramidal -> CA1 Axo Axonic,15,20,90,7.366934693930233,False,0.7894736842105263
+CA3c Pyramidal -> CA1 Quadrilaminar,15,20,90,6.507377010069878,False,0.7894736842105263
+CA3 Pyramidal -> CA3 Lucidum ORAX,15,10,90,2.1011190005746405,False,0.7894736842105263
+DG Granule -> DG Axo Axonic,14,25,90,16.801622442884117,False,0.7368421052631579
+CA3 Pyramidal -> CA3 Axo Axonic,14,10,75,2.301529919995835,False,0.7368421052631579
+DG Granule -> DG HIPROM,14,15,90,2.1737122910434086,False,0.7368421052631579
+DG Granule -> DG HICAP,13,30,90,6.582451689297902,False,0.6842105263157895
+CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,12,35,90,49.22349085314243,False,0.631578947368421
+CA3c Pyramidal -> CA1 Radiatum,12,35,90,6.307073998997202,False,0.631578947368421
+DG Granule -> DG Hilar Ectopic Granule,12,20,75,1.7746509249932,False,0.631578947368421
+MEC LII Stellate -> CA3 Granule,12,20,75,0.9208946451758413,False,0.631578947368421
+CA3 Pyramidal -> CA3 Horizontal Axo Axonic,11,20,70,0.40513675808568694,False,0.5789473684210527
+CA3c Pyramidal -> CA1 LMR,10,45,90,15.383831702253042,False,0.5263157894736842
+CA3c Pyramidal -> CA2 Bistratified,10,45,90,6.772068716046324,False,0.5263157894736842
+CA3c Pyramidal -> CA1 Radial Trilaminar,10,45,90,6.041785385530195,False,0.5263157894736842
+CA3 Pyramidal -> CA1 Recurrent O LM,10,45,90,3.3399255807684383,False,0.5263157894736842
+CA3 Pyramidal -> CA3 Mossy Fiber Associated ORDEN,10,30,75,1.886795902185487,False,0.5263157894736842
+CA3c Pyramidal -> CA1 OR LM,9,50,90,17.63594396273924,False,0.47368421052631576
+CA3c Pyramidal -> CA1 R Receiving Apical Targeting,8,55,90,24.80914604977774,False,0.42105263157894735
+CA3 Pyramidal -> CA1 O LM,8,55,90,2.338820758021279,False,0.42105263157894735
+CA3c Pyramidal -> CA2 SP SR,8,40,75,1.0165524678878566,False,0.42105263157894735
+EC LIII Pyramidal Stellate -> CA1 Neurogliaform Projecting,8,30,65,0.16846943795208624,False,0.42105263157894735
+EC LI II Pyramidal Fan -> DG MOPP,8,30,65,0.09217745854627338,False,0.42105263157894735
+EC LI II Pyramidal Fan -> DG Neurogliaform,8,25,60,0.028501431311162076,False,0.42105263157894735
+CA3 Pyramidal -> CA1 Trilaminar,7,60,90,59.67251528612364,False,0.3684210526315789
+CA3c Pyramidal -> CA1 Oriens Alveus,7,60,90,12.336083412161416,False,0.3684210526315789
+CA3 Pyramidal -> CA1 SO SO,7,60,90,8.958959470601261,False,0.3684210526315789
+CA3c Pyramidal -> CA1 Basket,6,65,90,15.274779920549092,False,0.3157894736842105
+DG Granule -> DG AIPRIM,6,65,90,11.791816667692487,False,0.3157894736842105
+CA3c Pyramidal -> CA1 Bistratified,6,65,90,8.171035306538549,False,0.3157894736842105
+CA3c Pyramidal -> CA2 Basket,6,65,90,7.203062160322569,False,0.3157894736842105
+CA3c Pyramidal -> CA1 Schaffer Collateral Associated,6,65,90,3.8809555504762114,False,0.3157894736842105
+CA3c Pyramidal -> CA1 Ivy,6,65,90,3.382868665536581,False,0.3157894736842105
+CA3 Pyramidal -> CA1 O LMR,6,60,90,2.266280280183414,False,0.3157894736842105
+DG Granule -> CA3 Mossy Fiber Associated,6,50,75,1.3049891824390742,False,0.3157894736842105
+CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic,6,50,75,0.8916734626719386,False,0.3157894736842105
+DG Granule -> CA3 Spiny Lucidum,6,40,65,0.09335209476323586,False,0.3157894736842105
+CA3c Pyramidal -> CA1 Perforant Path Associated,5,70,90,31.763743476765274,False,0.2631578947368421
+EC LI II Multipolar Pyramidal -> MEC LIII Superficial Multipolar Interneuron,5,70,90,18.582643871494025,False,0.2631578947368421
+CA3 Pyramidal -> CA1 Back Projection,5,70,90,6.237137836109075,False,0.2631578947368421
+DG Granule -> DG MOLAX,5,70,90,2.4571406356266814,False,0.2631578947368421
+DG Granule -> DG Basket,5,70,90,2.0856228778885573,False,0.2631578947368421
+EC LIII Pyramidal Stellate -> CA1 Neurogliaform,5,60,90,1.1450995975946452,False,0.2631578947368421
+CA3 Pyramidal -> CA1 Oriens Bistratified,5,50,70,0.4422159728387596,False,0.2631578947368421
+CA3c Pyramidal -> CA1 Basket CCK+,4,75,90,13.630188224445757,False,0.21052631578947367
+CA3 Pyramidal -> CA1 Horizontal Basket,4,75,90,4.548459376947169,False,0.21052631578947367
+CA3c Pyramidal -> CA2 Wide Arbor Basket,4,70,90,2.5412829835563784,False,0.21052631578947367
+DG Granule -> DG Total Molecular Layer,4,75,90,2.0375485907419972,False,0.21052631578947367
+CA3 Pyramidal -> CA1 Perforant Path Associated QuadD,3,80,90,7.545484853264879,False,0.15789473684210525
+CA3c Pyramidal -> CA1 Trilaminar,3,80,90,6.32800678987357,False,0.15789473684210525
+EC LI II Pyramidal Fan -> DG Axo Axonic,3,80,90,2.4412820002772495,False,0.15789473684210525
+CA3 Pyramidal -> CA1 OR LM,3,80,90,2.423267288283371,False,0.15789473684210525
+EC LIII Pyramidal Stellate -> CA1 Perforant Path Associated,3,80,90,2.21531484577068,False,0.15789473684210525
+CA3 Pyramidal -> CA1 R Receiving Apical Targeting,3,80,90,2.1021735897892224,False,0.15789473684210525
+DG Granule -> DG Mossy,3,80,90,1.8977178087766102,False,0.15789473684210525
+EC LIII Pyramidal Stellate -> CA1 Perforant Path Associated QuadD,3,80,90,1.7688842494258805,False,0.15789473684210525
+DG Semilunar Granule -> DG AIPRIM,3,75,90,1.674476211167667,False,0.15789473684210525
+DG Granule -> DG AIPRIM | DG AIPRIM -> DG Axo Axonic,3,65,75,1.388586080437872,False,0.15789473684210525
+DG Granule -> DG AIPRIM | DG AIPRIM -> DG HICAP,3,65,75,1.3833144845312701,False,0.15789473684210525
+EC LI II Multipolar Pyramidal -> EC LIII Stellate,3,70,90,1.376634618109315,False,0.15789473684210525
+EC LI II Multipolar Pyramidal -> MEC LIII Superficial Trilayered Interneuron,3,70,90,1.3746369056831949,False,0.15789473684210525
+CA3 Pyramidal -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,3,60,70,1.1763060144402013,False,0.15789473684210525
+MEC LII Stellate -> CA3 Granule | CA3 Granule -> CA3 Lucidum ORAX,3,20,30,0.029596289122571052,False,0.15789473684210525
+CA3 Granule -> CA3 Lucidum ORAX,3,20,30,0.0009492745093931166,False,0.15789473684210525
+CA2 Pyramidal -> CA1 Trilaminar,2,85,90,4.982655718379206,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Pyramidal,2,85,90,3.8683523013299155,False,0.10526315789473684
+CA3 Pyramidal -> CA3 Basket,2,70,75,3.379483536768277,False,0.10526315789473684
+CA3 Pyramidal -> CA2 Pyramidal | DG Granule -> DG AIPRIM,2,80,85,3.3134853238630178,False,0.10526315789473684
+CA3 Pyramidal -> CA2 Pyramidal | DG Granule -> DG Axo Axonic,2,80,85,3.2246229731780645,False,0.10526315789473684
+CA2 Pyramidal -> CA1 Perforant Path Associated QuadD,2,85,90,3.133250547445529,False,0.10526315789473684
+CA2 Pyramidal -> CA1 R Receiving Apical Targeting,2,85,90,2.6842444835291435,False,0.10526315789473684
+MEC LII Stellate -> CA3 Pyramidal | CA3 Pyramidal -> CA1 Trilaminar,2,80,85,2.647404586743077,False,0.10526315789473684
+CA2 Pyramidal -> CA1 Perforant Path Associated,2,85,90,2.246936823816551,False,0.10526315789473684
+CA3 Pyramidal -> CA2 Pyramidal | DG Granule -> DG HICAP,2,80,85,2.155162531974881,False,0.10526315789473684
+DG Granule -> CA2 Basket,2,85,90,2.051706743912991,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Radial Trilaminar,2,65,70,2.027586561159748,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Perforant Path Associated | SUB CA1 Projecting Pyramidal -> CA1 Perforant Path Associated QuadD,2,70,75,2.026348388675024,False,0.10526315789473684
+EC LI II Multipolar Pyramidal -> MEC LII Stellate | MEC LII Stellate -> CA3 Pyramidal | CA3 Pyramidal -> CA1 Trilaminar,2,80,85,1.9951042503018346,False,0.10526315789473684
+CA3 Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 Trilaminar,2,85,90,1.8496647223217866,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 SO SO,2,85,90,1.8045524047881454,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 Horizontal Basket,2,85,90,1.7779717846926661,False,0.10526315789473684
+CA3 Pyramidal -> CA1 Perforant Path Associated,2,85,90,1.7442361510996793,False,0.10526315789473684
+CA3 Pyramidal -> CA2 Bistratified,2,85,90,1.7097467238195698,False,0.10526315789473684
+EC LI II Pyramidal Fan -> MEC LIII Superficial Multipolar Interneuron,2,85,90,1.6789451712394607,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 Back Projection,2,85,90,1.642715751915595,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 Horizontal Axo Axonic,2,85,90,1.478432262444973,False,0.10526315789473684
+CA3 Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 Perforant Path Associated QuadD,2,85,90,1.4588705029159657,False,0.10526315789473684
+DG Semilunar Granule -> DG Axo Axonic,2,75,90,1.3224908547087266,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Bistratified,2,65,70,1.1460802690376979,False,0.10526315789473684
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal,2,70,75,1.0575196833630611,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 OR LM,2,65,70,0.9858313519412929,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Axo Axonic,2,65,70,0.9346923247559233,False,0.10526315789473684
+EC LI II Multipolar Pyramidal -> MEC LII Oblique Pyramidal,2,70,75,0.8653187252854033,False,0.10526315789473684
+CA3 Pyramidal -> CA3 O LM,2,70,75,0.8302661803369306,False,0.10526315789473684
+DG Granule -> DG AIPRIM | DG AIPRIM -> DG MOLAX,2,70,75,0.8078364298580603,False,0.10526315789473684
+DG Granule -> DG AIPRIM | DG AIPRIM -> DG HIPROM,2,65,70,0.7150165265678992,False,0.10526315789473684
+DG Granule -> DG HIPP,2,65,70,0.6950060989714009,False,0.10526315789473684
+DG Granule -> DG AIPRIM | DG AIPRIM -> DG Basket,2,70,75,0.6695498343604376,False,0.10526315789473684
+CA3 Pyramidal -> CA1 Back Projection | CA1 Back Projection -> CA1 Perforant Path Associated QuadD,2,70,75,0.6296520001797242,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Bistratified | CA1 Bistratified -> CA1 Perforant Path Associated QuadD,2,65,70,0.5473728262187292,False,0.10526315789473684
+CA1 Pyramidal -> LEC LVI Multipolar Pyramidal,2,65,70,0.5267990385107004,False,0.10526315789473684
+CA3c Pyramidal -> CA2 Basket | CA2 Basket -> CA2 Bistratified,2,65,70,0.521274453813688,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Bistratified | CA1 Bistratified -> CA1 Trilaminar,2,65,70,0.42329788954944225,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 Perforant Path Associated QuadD,2,65,70,0.35987204253978416,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Schaffer Collateral Associated | CA1 Schaffer Collateral Associated -> CA1 Perforant Path Associated QuadD,2,65,70,0.3534936287681466,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 Trilaminar,2,65,70,0.30319592171248044,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Ivy | CA1 Ivy -> CA1 Perforant Path Associated QuadD,2,65,70,0.30222251220894397,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Radiatum Giant,2,60,65,0.170699638301549,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Radiatum Giant | CA1 Radiatum Giant -> CA1 Trilaminar,2,60,65,0.09690100261549549,False,0.10526315789473684
+CA3c Pyramidal -> CA1 Radiatum Giant | CA1 Radiatum Giant -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,2,60,65,0.060138719634660553,False,0.10526315789473684
+CA1 Radiatum Giant -> CA1 Trilaminar,2,60,65,0.05512373883583572,False,0.10526315789473684
+CA1 Radiatum Giant -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,2,60,65,0.035745802004677286,False,0.10526315789473684
+CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,2,60,65,0.02317989287270409,False,0.10526315789473684
+DG Granule -> CA3 Spiny Lucidum | CA3 Spiny Lucidum -> DG Axo Axonic,2,40,45,0.017637582216826226,False,0.10526315789473684
+DG Granule -> CA3 Spiny Lucidum | CA3 Spiny Lucidum -> CA3 Lucidum ORAX,2,40,45,0.0169257143810489,False,0.10526315789473684
+CA3 Spiny Lucidum -> DG Axo Axonic,2,40,45,0.003233009052990828,False,0.10526315789473684
+CA3 Spiny Lucidum -> CA3 Lucidum ORAX,2,40,45,0.002977301623094373,False,0.10526315789473684
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,80,80,6.762045907345582,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG AIPRIM,1,85,85,6.750382873005526,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Axo Axonic,1,85,85,6.4795078897095015,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated,1,80,80,6.059836645951268,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 Trilaminar,1,85,85,5.399259536458336,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 R Receiving Apical Targeting,1,80,80,5.1235938268891505,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG HICAP,1,85,85,4.3280399231722715,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,80,80,4.232049317169764,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 OR LM,1,80,80,4.19370516623864,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Basket,1,80,80,4.071411830397566,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Basket CCK+,1,80,80,4.015358917429115,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 LMR,1,80,80,3.9865260984173316,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 Perforant Path Associated QuadD,1,85,85,3.9336345100379377,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Trilaminar,1,80,80,3.8540913775763843,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 Perforant Path Associated,1,80,80,3.7925692743079056,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Oriens Alveus,1,80,80,3.564121005650438,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 R Receiving Apical Targeting,1,85,85,3.4642051651020322,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 Trilaminar,1,75,75,3.425677868399473,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,80,80,3.3766542274242104,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> CA2 Basket,1,85,85,3.2440164490119114,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 R Receiving Apical Targeting,1,80,80,3.206618537296081,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 Perforant Path Associated,1,85,85,3.169479894058595,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 Trilaminar,1,90,90,3.169407028304798,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,75,75,3.1000123546771023,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG MOLAX,1,85,85,3.0988887351406222,False,0.05263157894736842
+CA1 Pyramidal -> CA1 Trilaminar,1,90,90,3.0757596782939745,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,85,85,3.0540080860203402,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Bistratified,1,80,80,3.028398333884095,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated,1,80,80,3.0260032700789186,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Mossy,1,85,85,2.9127847143440757,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Total Molecular Layer,1,85,85,2.896264954533708,False,0.05263157894736842
+EC LIII Pyramidal Stellate -> CA1 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,80,80,2.8415880778950577,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Basket,1,85,85,2.7957292511624883,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated,1,85,85,2.761892505760902,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Axo Axonic,1,80,80,2.685560527291376,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 OR LM,1,85,85,2.6642912017483864,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Perforant Path Associated,1,75,75,2.659781917691305,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA2 Basket,1,80,80,2.6595436935841654,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Radiatum,1,80,80,2.6312677278324506,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 OR LM,1,80,80,2.62464457183173,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG HIPROM,1,85,85,2.6236393588547404,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Quadrilaminar,1,80,80,2.5885273219430416,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 R Receiving Apical Targeting,1,80,80,2.5584867349652662,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 Basket,1,80,80,2.548106873695369,False,0.05263157894736842
+EC LIII Pyramidal Stellate -> CA1 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated,1,80,80,2.546501429163792,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Radial Trilaminar,1,80,80,2.5422161313441443,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 Basket CCK+,1,80,80,2.5130259684036997,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 LMR,1,80,80,2.4949808510408698,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> CA2 Bistratified,1,85,85,2.4826522221430327,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA2 Bistratified,1,80,80,2.414884741531745,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 Trilaminar,1,80,80,2.412096132778951,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> MEC LII Stellate | MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,80,80,2.410804816174647,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG AIPRIM,1,85,85,2.2750991508437473,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 R Receiving Apical Targeting,1,85,85,2.2747501899133833,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | DG Granule -> DG AIPRIM,1,80,80,2.254456979253909,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> MEC LII Stellate | MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated,1,80,80,2.2408730414685065,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 Oriens Alveus,1,80,80,2.2306171941080977,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | DG Granule -> DG Axo Axonic,1,80,80,2.2191906571293396,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Hilar Ectopic Granule,1,85,85,2.2157024230138718,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Axo Axonic,1,85,85,2.213822207093655,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 R Receiving Apical Targeting,1,75,75,2.208845082229013,False,0.05263157894736842
+EC LI II Pyramidal Fan -> EC LI II Multipolar Pyramidal | EC LI II Multipolar Pyramidal -> MEC LIII Superficial Multipolar Interneuron,1,85,85,2.1951417209871567,False,0.05263157894736842
+EC LIII Pyramidal Stellate -> CA1 Pyramidal | CA3c Pyramidal -> CA1 R Receiving Apical Targeting,1,80,80,2.1530677747468983,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 OR LM,1,80,80,2.0941431738533094,False,0.05263157894736842
+CA3c Pyramidal -> CA1 SO SO,1,80,80,2.0838472058002195,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Schaffer Collateral Associated,1,80,80,2.0725564651861603,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | EC LI II Multipolar Pyramidal -> MEC LIII Superficial Multipolar Interneuron,1,75,75,2.0660920719158495,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA3 Basket,1,85,85,2.0515011352392203,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Basket,1,80,80,2.0330755154682936,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Basket CCK+,1,80,80,2.0050852728512245,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> MEC LII Stellate | MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 R Receiving Apical Targeting,1,80,80,2.0036711099121574,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 Basket,1,85,85,1.9944633235719027,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 LMR,1,80,80,1.9906874912421209,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Ivy,1,80,80,1.9606551635318001,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 Trilaminar,1,85,85,1.9603676489227824,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Trilaminar,1,80,80,1.9245556923586566,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> CA2 Wide Arbor Basket,1,85,85,1.902921733591352,False,0.05263157894736842
+MEC LII Stellate -> CA3 Pyramidal | CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,80,80,1.8986410562755105,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal Stellate | EC LIII Pyramidal Stellate -> CA1 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated QuadD,1,80,80,1.8976363433562997,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG Granule | CA3c Pyramidal -> CA1 Bistratified,1,80,80,1.8953333468366294,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> CA3 Mossy Fiber Associated,1,85,85,1.8886881564836033,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 OR LM,1,85,85,1.8764603811871554,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Basket,1,85,85,1.864279618147807,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 OR LM,1,75,75,1.8623388573357267,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Basket CCK+,1,85,85,1.8549312882486655,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 LMR,1,85,85,1.8390228617519442,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Back Projection,1,80,80,1.8076901434889887,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | DG Granule -> DG AIPRIM,1,80,80,1.7987790592749275,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 Trilaminar,1,90,90,1.7915717407436114,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Mossy | DG Mossy -> DG Axo Axonic,1,85,85,1.7890243390269007,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Basket,1,75,75,1.7855282980953853,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Oriens Alveus,1,80,80,1.7797578463209813,False,0.05263157894736842
+MEC LII Stellate -> CA2 Pyramidal | DG Granule -> DG Axo Axonic,1,80,80,1.7706408768571318,False,0.05263157894736842
+MEC LV Pyramidal -> DG Granule | DG Granule -> DG AIPRIM,1,90,90,1.76715290857305,False,0.05263157894736842
+MEC LII Stellate -> CA3 Pyramidal | CA3 Pyramidal -> CA2 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated,1,80,80,1.7648104607589528,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal Stellate | EC LIII Pyramidal Stellate -> CA1 Pyramidal | CA3c Pyramidal -> CA1 Perforant Path Associated,1,80,80,1.7638765676125774,False,0.05263157894736842
+EC LIII Pyramidal Stellate -> CA1 Pyramidal | CA3c Pyramidal -> CA1 OR LM,1,80,80,1.7623043034424655,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> MEC LII Stellate | MEC LII Stellate -> CA2 Pyramidal | CA3c Pyramidal -> CA1 OR LM,1,80,80,1.7532421521136163,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Basket CCK+,1,75,75,1.749368143971436,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 LMR,1,75,75,1.7354992745412894,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> CA3 Axo Axonic,1,85,85,1.7347884798699884,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | DG Granule -> DG Axo Axonic,1,75,75,1.733231769825364,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG Mossy | DG Mossy -> DG AIPRIM,1,85,85,1.7240894814365106,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 LMR,1,85,85,1.7177958850463086,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 Oriens Alveus,1,85,85,1.704129334564336,False,0.05263157894736842
+CA3 Pyramidal -> CA3c Pyramidal | CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> DG HICAP,1,85,85,1.6916437026334266,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA2 Pyramidal -> CA1 Basket CCK+,1,85,85,1.6811975728555555,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | DG Granule -> CA3 Lucidum ORAX,1,85,85,1.6794417624886824,False,0.05263157894736842
+MEC LV Pyramidal -> DG Granule | DG Granule -> DG Axo Axonic,1,90,90,1.6342693456564579,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Basket,1,90,90,1.6334704651601029,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 Perforant Path Associated QuadD,1,90,90,1.6168069041714699,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 R Receiving Apical Targeting,1,90,90,1.5814838175560706,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | DG Granule -> DG AIPRIM,1,75,75,1.5590560997410554,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Oriens Alveus,1,75,75,1.5575715228405833,False,0.05263157894736842
+MEC LII Stellate -> MEC LIII Superficial Multipolar Interneuron,1,90,90,1.5290396361113439,False,0.05263157894736842
+CA3c Pyramidal -> DG Axo Axonic,1,90,90,1.48489572750472,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 Perforant Path Associated QuadD,1,90,90,1.4631690729278517,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Basket,1,90,90,1.4499755019567833,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 Perforant Path Associated,1,90,90,1.4469354220177555,False,0.05263157894736842
+MEC LV Pyramidal -> DG Axo Axonic,1,90,90,1.3775669741723193,False,0.05263157894736842
+EC LII III Pyramidal Tripolar -> MEC LIII Superficial Multipolar Interneuron,1,90,90,1.3333665420906016,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 SO SO,1,75,75,1.3273581956357785,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> MEC LV VI Pyramidal Polymorphic,1,90,90,1.3000096867449045,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Bistratified,1,75,75,1.2859796894705497,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA2 Basket,1,75,75,1.276680065857268,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 Back Projection,1,75,75,1.2578177838996238,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal Stellate | EC LIII Pyramidal Stellate -> CA1 Perforant Path Associated,1,90,90,1.2548863035628228,False,0.05263157894736842
+CA2 Pyramidal -> CA1 OR LM,1,90,90,1.2391335576396596,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LII III Pyramidal Tripolar | EC LII III Pyramidal Tripolar -> MEC LIII Superficial Multipolar Interneuron,1,90,90,1.2114961943507565,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Axo Axonic,1,75,75,1.1944518447243673,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> MEC LII Stellate | MEC LII Stellate -> MEC LIII Superficial Multipolar Interneuron,1,90,90,1.1865043999211744,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal,1,90,90,1.1710925488133401,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA2 Bistratified,1,75,75,1.1525029209360906,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> LEC LVI Multipolar Pyramidal,1,90,90,1.147518021565051,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 Trilaminar,1,90,90,1.1393423811356225,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 R Receiving Apical Targeting,1,90,90,1.1298943419348568,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Quadrilaminar,1,75,75,1.1271972352602653,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal Stellate | EC LIII Pyramidal Stellate -> CA1 Perforant Path Associated QuadD,1,90,90,1.1213375298424497,False,0.05263157894736842
+MEC LV Pyramidal -> DG Granule | DG Granule -> DG HICAP,1,90,90,1.1185296605857185,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Radiatum,1,75,75,1.1137130612799944,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 Horizontal Basket,1,75,75,1.1031101730149453,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LII III Pyramidal Tripolar,1,90,90,1.1007648554201048,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Radial Trilaminar,1,75,75,1.0869057220710174,False,0.05263157894736842
+DG Granule -> DG Mossy | DG Mossy -> DG Axo Axonic,1,90,90,1.075280660862841,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 OR LM,1,90,90,1.074515728582788,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Pyramidal | CA1 Pyramidal -> CA1 OR LM,1,90,90,1.0670061263466903,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LII III Pyramidal Tripolar | EC LII III Pyramidal Tripolar -> DG Axo Axonic,1,90,90,1.0572358465670102,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 Horizontal Axo Axonic,1,75,75,1.052874464300081,False,0.05263157894736842
+EC LIII Pyramidal Stellate -> CA1 LMR,1,90,90,1.0504389023846217,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | DG Granule -> DG HICAP,1,75,75,1.0486407839560943,False,0.05263157894736842
+CA3 Pyramidal -> CA2 Pyramidal | CA2 Pyramidal -> CA1 Perforant Path Associated,1,90,90,1.033765966071937,False,0.05263157894736842
+CA3c Pyramidal -> DG AIPRIM,1,90,90,1.0317351496555043,False,0.05263157894736842
+CA2 Pyramidal -> DG AIPRIM,1,90,90,1.0244936036277257,False,0.05263157894736842
+DG Granule -> DG Mossy | DG Mossy -> DG AIPRIM,1,90,90,1.0172721732527552,False,0.05263157894736842
+EC LII III Pyramidal Tripolar -> DG Axo Axonic,1,90,90,1.0154281632108217,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket CCK+ | CA1 Basket CCK+ -> CA1 Horizontal Basket,1,75,75,0.9510461609338347,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket CCK+ | CA1 Basket CCK+ -> CA1 Radial Trilaminar,1,75,75,0.946526157376666,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Perforant Path Associated | SUB CA1 Projecting Pyramidal -> CA1 Perforant Path Associated QuadD,1,75,75,0.9310997914410313,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Schaffer Collateral Associated,1,75,75,0.892055566522684,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket CCK+ | CA1 Basket CCK+ -> CA1 Basket,1,75,75,0.8899862386132735,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Perforant Path Associated | SUB CA1 Projecting Pyramidal -> CA1 LMR,1,70,70,0.8527474489367335,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Ivy,1,65,65,0.8386970830328244,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> LEC LIII Complex Pyramidal,1,75,75,0.8259532946805902,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA1 Ivy,1,75,75,0.8225743073719516,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 Recurrent O LM,1,75,75,0.8104528331278692,False,0.05263157894736842
+DG Semilunar Granule -> DG HICAP,1,75,75,0.8031032175826991,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA3 Basket,1,75,75,0.7649299943481018,False,0.05263157894736842
+CA3 Pyramidal -> CA3 Basket | CA3 Basket CCK+ -> CA3 Mossy Fiber Associated ORDEN,1,70,70,0.7613430784186068,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3c Pyramidal -> CA2 Wide Arbor Basket,1,75,75,0.757325399342949,False,0.05263157894736842
+CA3 Pyramidal -> CA3 Basket CCK+,1,75,75,0.741569795491542,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | DG Granule -> DG Basket,1,75,75,0.738648652165941,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | DG Granule -> DG MOLAX,1,75,75,0.7318235032347039,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | DG Granule -> DG Total Molecular Layer,1,75,75,0.6851893193534282,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 O LM,1,75,75,0.67820005332749,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA1 O LMR,1,75,75,0.6675997411872178,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA3 Axo Axonic,1,75,75,0.6435198728464399,False,0.05263157894736842
+DG Semilunar Granule -> DG Mossy | CA3 Pyramidal -> CA3 Lucidum ORAX,1,75,75,0.6138711023569556,False,0.05263157894736842
+CA3 Pyramidal -> CA3 Basket | CA3 Basket CCK+ -> CA3 Axo Axonic,1,70,70,0.5726815355236932,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Wide Arbor Basket | CA2 Wide Arbor Basket -> CA1 Horizontal Basket,1,70,70,0.5719331622417398,False,0.05263157894736842
+MEC LII Stellate -> CA3 LMR Targeting,1,70,70,0.5409016624340293,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Back Projection | CA1 Back Projection -> CA3 Basket,1,70,70,0.522391516889324,False,0.05263157894736842
+CA3c Pyramidal -> CA1 R Receiving Apical Targeting | CA1 R Receiving Apical Targeting -> CA1 LMR,1,55,55,0.45006584306051783,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Wide Arbor Basket | CA2 Wide Arbor Basket -> CA3 Basket,1,70,70,0.4363894740859114,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Back Projection | CA1 Back Projection -> CA1 LMR,1,70,70,0.4317714657114802,False,0.05263157894736842
+CA1 Pyramidal -> EC LV Deep Pyramidal,1,70,70,0.4221381045089559,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal | EC LIII Pyramidal -> CA1 Perforant Path Associated,1,70,70,0.42019413785339055,False,0.05263157894736842
+CA3c Pyramidal -> CA1 R Receiving Apical Targeting | CA1 R Receiving Apical Targeting -> CA1 Perforant Path Associated QuadD,1,55,55,0.413891820549748,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Back Projection | CA1 Back Projection -> CA1 Trilaminar,1,70,70,0.4137809355737283,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Back Projection | CA1 Back Projection -> CA3 Lucidum ORAX,1,70,70,0.4113746522532023,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal | EC LIII Pyramidal -> CA1 Perforant Path Associated QuadD,1,70,70,0.37549654918546704,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> MEC LIII Superficial Trilayered Interneuron | MEC LIII Superficial Trilayered Interneuron -> MEC LIII Superficial Multipolar Interneuron,1,70,70,0.37174265231365883,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Oriens Alveus | CA1 Oriens Alveus -> CA1 Trilaminar,1,60,60,0.34799252045272944,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Back Projection | CA1 Back Projection -> CA3 Basket | CA3 Basket CCK+ -> CA3 Mossy Fiber Associated ORDEN,1,70,70,0.3470657685059448,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Wide Arbor Basket | CA2 Wide Arbor Basket -> CA1 Radial Trilaminar,1,70,70,0.34542813677238227,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Bistratified | CA1 Bistratified -> CA1 LMR,1,65,65,0.3440029328357665,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Wide Arbor Basket | CA2 Wide Arbor Basket -> CA1 Horizontal Basket | CA1 Basket CCK+ -> CA1 Radial Trilaminar,1,70,70,0.3280727491756077,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Wide Arbor Basket | CA2 Wide Arbor Basket -> CA3 Mossy Fiber Associated ORDEN,1,70,70,0.32687604159083594,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Wide Arbor Basket | CA2 Wide Arbor Basket -> CA2 Bistratified,1,70,70,0.3240366122134217,False,0.05263157894736842
+DG Granule -> DG Basket | DG Basket -> DG HICAP,1,70,70,0.32220402329789694,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal | EC LIII Pyramidal -> CA1 Basket CCK+,1,70,70,0.3206497888838803,False,0.05263157894736842
+CA3 Pyramidal -> CA1 SO SO | CA1 SO SO -> CA1 Trilaminar,1,60,60,0.31438614586647423,False,0.05263157894736842
+CA3c Pyramidal -> CA2 Wide Arbor Basket | CA2 Wide Arbor Basket -> CA3 Basket | CA3 Basket CCK+ -> CA3 Mossy Fiber Associated ORDEN,1,70,70,0.30784389694078096,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Stellate | EC LIII Stellate -> MEC LIII Superficial Multipolar Interneuron,1,70,70,0.3055417256859523,False,0.05263157894736842
+DG Granule -> DG Basket | DG Basket -> DG Axo Axonic,1,70,70,0.30400781986102465,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal | EC LIII Pyramidal -> CA1 Neurogliaform,1,70,70,0.30219395429176527,False,0.05263157894736842
+CA3c Pyramidal -> CA1 OR LM | CA1 OR LM -> CA1 Perforant Path Associated QuadD,1,50,50,0.2958264304238112,False,0.05263157894736842
+CA3c Pyramidal -> CA1 OR LM | CA1 OR LM -> CA1 LMR,1,50,50,0.2923672862864825,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal | EC LIII Pyramidal -> CA1 LMR,1,70,70,0.2896267761620172,False,0.05263157894736842
+CA1 Pyramidal -> MEC LV Multipolar Pyramidal,1,70,70,0.28867856510553125,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Back Projection | CA1 Back Projection -> CA3 Basket | CA3 Basket CCK+ -> CA3 Axo Axonic,1,70,70,0.2870562224870821,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 LMR,1,65,65,0.2805242807868523,False,0.05263157894736842
+EC LI II Multipolar Pyramidal -> EC LIII Pyramidal | EC LIII Pyramidal -> CA1 Perforant Path Associated | SUB CA1 Projecting Pyramidal -> CA1 Perforant Path Associated QuadD,1,70,70,0.272102293731109,False,0.05263157894736842
+DG Granule -> DG AIPRIM | DG AIPRIM -> DG MOLAX | DG MOLAX -> DG Axo Axonic,1,70,70,0.26900672563678446,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Ivy | CA1 Ivy -> CA1 Perforant Path Associated QuadD,1,65,65,0.2651327375830978,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Ivy | CA1 Ivy -> CA1 Trilaminar,1,65,65,0.25937779849280646,False,0.05263157894736842
+DG Granule -> DG AIPRIM | DG AIPRIM -> DG Basket | DG Basket -> DG HICAP,1,70,70,0.2590118885805567,False,0.05263157894736842
+CA3c Pyramidal -> CA1 LMR | CA1 LMR -> CA1 Perforant Path Associated QuadD,1,45,45,0.2508036234796431,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Ivy | CA1 Ivy -> CA1 Trilaminar,1,65,65,0.23928760762584353,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,65,65,0.16688860940473005,False,0.05263157894736842
+DG AIPRIM -> DG Axo Axonic,1,65,65,0.1668106906583035,False,0.05263157894736842
+DG AIPRIM -> DG HICAP,1,65,65,0.16661457740464958,False,0.05263157894736842
+CA3 Pyramidal -> CA1 O LMR | CA1 O LMR -> CA1 Perforant Path Associated QuadD,1,60,60,0.16106206303241796,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Bistratified | CA1 Bistratified -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,65,65,0.16080759882956408,False,0.05263157894736842
+DG Granule -> DG HIPP | DG HIPP -> DG Axo Axonic,1,65,65,0.15218523293290429,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Oriens Alveus | CA1 Oriens Alveus -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,60,60,0.1410642880166466,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Radial Trilaminar | CA1 Radial Trilaminar -> CA1 Perforant Path Associated QuadD,1,45,45,0.13618304905169698,False,0.05263157894736842
+DG Granule -> DG HIPP | DG HIPP -> DG AIPRIM | DG AIPRIM -> DG Axo Axonic,1,65,65,0.13579946591410738,False,0.05263157894736842
+DG Granule -> DG HIPP | DG HIPP -> DG AIPRIM | DG AIPRIM -> DG HICAP,1,65,65,0.13574622688286636,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Basket | CA1 Basket CCK+ -> CA1 Ivy | CA1 Ivy -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,65,65,0.13349592590636514,False,0.05263157894736842
+CA3 Pyramidal -> CA1 SO SO | CA1 SO SO -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,60,60,0.13182954139056066,False,0.05263157894736842
+DG Granule -> DG HIPP | DG HIPP -> DG AIPRIM,1,65,65,0.12252794581549094,False,0.05263157894736842
+DG Granule -> DG HIPP | DG HIPP -> DG HICAP,1,65,65,0.12177051374263757,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Ivy | CA1 Ivy -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,65,65,0.1159646641902981,False,0.05263157894736842
+EC LIII Pyramidal Stellate -> CA1 Neurogliaform | CA1 Neurogliaform -> CA1 LMR,1,60,60,0.11354865779553489,False,0.05263157894736842
+EC LIII Pyramidal Stellate -> CA1 Neurogliaform | CA1 Neurogliaform -> CA1 Perforant Path Associated QuadD,1,60,60,0.10985052719428477,False,0.05263157894736842
+CA1 Basket CCK+ -> CA1 Radial Trilaminar,1,65,65,0.10794932127342856,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Radiatum | CA1 Radiatum -> CA1 Perforant Path Associated QuadD,1,35,35,0.102061424029777,False,0.05263157894736842
+CA3 Pyramidal -> CA3 Trilaminar,1,65,65,0.1012273002432674,False,0.05263157894736842
+DG Granule -> DG HIPP | DG HIPP -> DG AIPRIM | DG AIPRIM -> DG HIPROM,1,65,65,0.07317177344914459,False,0.05263157894736842
+DG HIPP -> DG AIPRIM | DG AIPRIM -> DG Axo Axonic,1,65,65,0.05976783742964489,False,0.05263157894736842
+DG HIPP -> DG AIPRIM | DG AIPRIM -> DG HICAP,1,65,65,0.05973269366245398,False,0.05263157894736842
+CA3 Pyramidal -> CA1 Oriens Bistratified | CA1 Oriens Bistratified -> CA1 Perforant Path Associated QuadD,1,50,50,0.050517249431462484,False,0.05263157894736842
+CA3 Pyramidal -> CA3 Trilaminar | CA3 Trilaminar -> CA1 Perforant Path Associated QuadD,1,65,65,0.04625383597910189,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Radiatum Giant | CA1 Radiatum Giant -> CA1 SO SO,1,60,60,0.041832204846181775,False,0.05263157894736842
+CA1 Basket CCK+ -> CA1 Bistratified,1,65,65,0.041154691346807944,False,0.05263157894736842
+CA3 Pyramidal -> CA3 Trilaminar | CA3 Trilaminar -> CA1 Trilaminar,1,65,65,0.04070276538819514,False,0.05263157894736842
+CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 Perforant Path Associated QuadD,1,65,65,0.03827013194594729,False,0.05263157894736842
+CA1 Bistratified -> CA1 Perforant Path Associated QuadD,1,65,65,0.035587753211853805,False,0.05263157894736842
+CA3 Pyramidal -> CA3 Trilaminar | CA3 Trilaminar -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,65,65,0.0337380325272614,False,0.05263157894736842
+DG HIPP -> DG Axo Axonic,1,65,65,0.03303588344603658,False,0.05263157894736842
+CA2 Basket -> CA2 Bistratified,1,65,65,0.03274755867225106,False,0.05263157894736842
+CA1 Schaffer Collateral Associated -> CA1 Perforant Path Associated QuadD,1,65,65,0.030881477137047572,False,0.05263157894736842
+CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 Trilaminar,1,65,65,0.029595305629996384,False,0.05263157894736842
+CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,65,65,0.0272805022092194,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Radiatum Giant | CA1 Radiatum Giant -> CA1 SO SO | CA1 SO SO -> CA1 Trilaminar,1,60,60,0.02682647310660412,False,0.05263157894736842
+CA1 Ivy -> CA1 Perforant Path Associated QuadD,1,65,65,0.026495968764197513,False,0.05263157894736842
+DG AIPRIM -> DG HIPROM,1,65,65,0.02609518847721049,False,0.05263157894736842
+CA3c Pyramidal -> CA1 Radiatum Giant | CA1 Radiatum Giant -> CA1 SO SO | CA1 SO SO -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,60,60,0.02586428878615003,False,0.05263157894736842
+CA1 Basket CCK+ -> CA1 OR LM,1,65,65,0.02551915909002178,False,0.05263157894736842
+CA1 Basket CCK+ -> CA1 Bistratified | CA1 Bistratified -> CA1 LMR,1,65,65,0.02403703169187493,False,0.05263157894736842
+DG HIPP -> DG AIPRIM | DG AIPRIM -> DG HIPROM,1,65,65,0.0236393657883543,False,0.05263157894736842
+CA1 SO SO -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,60,60,0.015991541370414426,False,0.05263157894736842
+CA1 Oriens Alveus -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,60,60,0.0150357326495477,False,0.05263157894736842
+CA1 Radiatum Giant -> CA1 SO SO | CA1 SO SO -> CA1 Trilaminar | CA1 Trilaminar -> CA1 Perforant Path Associated QuadD,1,60,60,0.013391514523523539,False,0.05263157894736842
+CA1 O LMR -> CA1 Perforant Path Associated QuadD,1,60,60,0.011446504818971078,False,0.05263157894736842
+CA1 SO SO -> CA1 Trilaminar,1,60,60,0.011032380382689985,False,0.05263157894736842
+CA1 Neurogliaform -> CA1 LMR,1,60,60,0.010478808262029838,False,0.05263157894736842
+CA1 Radiatum Giant -> CA1 SO SO | CA1 SO SO -> CA1 Trilaminar,1,60,60,0.010178618397856677,False,0.05263157894736842
+CA1 Neurogliaform -> CA1 Perforant Path Associated QuadD,1,60,60,0.009807361300862311,False,0.05263157894736842
+CA1 Oriens Alveus -> CA1 Trilaminar,1,60,60,0.009752989694568068,False,0.05263157894736842
+CA1 Radiatum Giant -> CA1 SO SO,1,60,60,0.009390926427060428,False,0.05263157894736842
+EC LI II Pyramidal Fan -> DG MOPP | DG MOPP -> DG Axo Axonic,1,30,30,0.009364334104225429,False,0.05263157894736842
+CA1 R Receiving Apical Targeting -> CA1 LMR,1,55,55,0.008149587604906158,False,0.05263157894736842
+CA1 R Receiving Apical Targeting -> CA1 Perforant Path Associated QuadD,1,55,55,0.006892189532985199,False,0.05263157894736842
+CA1 Oriens Bistratified -> CA1 Perforant Path Associated QuadD,1,50,50,0.0057709188425247165,False,0.05263157894736842
+CA1 OR LM -> CA1 Perforant Path Associated QuadD,1,50,50,0.004936791354310281,False,0.05263157894736842
+CA1 OR LM -> CA1 LMR,1,50,50,0.004822013033651397,False,0.05263157894736842
+CA1 LMR -> CA1 Perforant Path Associated QuadD,1,45,45,0.004052328111194679,False,0.05263157894736842
+CA1 Radial Trilaminar -> CA1 Perforant Path Associated QuadD,1,45,45,0.002975090029465598,False,0.05263157894736842
+CA1 Radiatum -> CA1 Perforant Path Associated QuadD,1,35,35,0.0016478076580791674,False,0.05263157894736842
+DG MOPP -> DG Axo Axonic,1,30,30,0.0009053705782047401,False,0.05263157894736842

@@ -1,0 +1,780 @@
+CELL 1
+# Schur modes: draft EDA
+
+This notebook rebuilds the complex Schur decomposition used by `schur_signal_propagation.py`, makes every cell-type loading available in a tidy table, and saves reusable outputs. A **high-ranking** neuron is defined here as one whose loading magnitude `abs(Q[cell, mode])` is greater than `0.05`.
+
+Mode indexes are zero-based and retain the original Schur ordering so they can be used directly with `Q[:, mode]` and `T[mode, :]`.
+CELL 2
+from pathlib import Path
+import json
+import numpy as np
+import pandas as pd
+from IPython.display import display
+
+from schur_signal_propagation import prepare_schur_model
+from inhibitory_schur_modulation import load_mij_data
+
+pd.set_option('display.max_rows', 200)
+pd.set_option('display.max_colwidth', 120)
+Could not save font_manager cache [Errno 13] Permission denied: 'C:\\Users\\ranic\\.matplotlib\\fontlist-v3.11.0.json.matplotlib-lock'
+
+
+CELL 3
+## Settings
+
+The defaults match the signal-propagation notebook. Change the normalization here if a different analysis is the intended reference.
+CELL 4
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+NETLIST_PATH = Path('matrices/mij_netlist.csv')
+OUTPUT_DIR = Path('outputs/schur_modes')
+NORMALIZATION = 'spectral_radius'
+TARGET_SPECTRAL_RADIUS = 0.95
+HIGH_LOADING_THRESHOLD = 0.05
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CELL 5
+## Build the modes and E/I metadata
+CELL 6
+model = prepare_schur_model(
+    MATRIX_PATH,
+    normalization=NORMALIZATION,
+    target_spectral_radius=TARGET_SPECTRAL_RADIUS,
+)
+mij = load_mij_data(MATRIX_PATH, NETLIST_PATH)
+ei_by_cell = mij.ei.to_dict()
+
+assert list(model.labels) == mij.labels
+print(f'{model.n_modes} Schur modes across {len(model.labels)} cell types')
+print(f'Normalization: {model.normalization}; scale factor: {model.scale_factor:.6g}')
+print(f'Original spectral radius: {model.original_spectral_radius:.6g}')
+85 Schur modes across 85 cell types
+Normalization: spectral_radius; scale factor: 3.62414e-05
+Original spectral radius: 26213.1
+
+
+CELL 7
+## Tidy table of every mode loading
+
+`loading_magnitude` is the ranking quantity. `energy_fraction = |Q|²`; because `Q` is unitary, the energy fractions sum to one within each mode.
+CELL 8
+def region_from_label(label):
+    """Use the anatomical prefix; fold CA3c into CA3."""
+    prefix = str(label).split()[0]
+    return 'CA3' if prefix == 'CA3c' else prefix
+
+
+rows = []
+for mode in range(model.n_modes):
+    eigenvalue = model.eigenvalues[mode]
+    magnitudes = np.abs(model.Q[:, mode])
+    ranks = np.empty(len(magnitudes), dtype=int)
+    ranks[np.argsort(magnitudes)[::-1]] = np.arange(1, len(magnitudes) + 1)
+    for cell_index, cell_type in enumerate(model.labels):
+        loading = model.Q[cell_index, mode]
+        rows.append({
+            'mode': mode,
+            'eigenvalue_real': eigenvalue.real,
+            'eigenvalue_imag': eigenvalue.imag,
+            'eigenvalue_magnitude': abs(eigenvalue),
+            'cell_index': cell_index,
+            'cell_type': cell_type,
+            'region': region_from_label(cell_type),
+            'ei': ei_by_cell[cell_type],
+            'loading_rank': ranks[cell_index],
+            'loading_real': loading.real,
+            'loading_imag': loading.imag,
+            'loading_magnitude': abs(loading),
+            'energy_fraction': abs(loading) ** 2,
+        })
+
+loadings = pd.DataFrame(rows).sort_values(['mode', 'loading_rank']).reset_index(drop=True)
+display(loadings.head(15))
+assert np.allclose(loadings.groupby('mode').energy_fraction.sum(), 1.0)
+
+    mode  eigenvalue_real  eigenvalue_imag  eigenvalue_magnitude  cell_index  \
+0      0             0.95              0.0                  0.95          78   
+1      0             0.95              0.0                  0.95          27   
+2      0             0.95              0.0                  0.95          17   
+3      0             0.95              0.0                  0.95          16   
+4      0             0.95              0.0                  0.95          48   
+5      0             0.95              0.0                  0.95          47   
+6      0             0.95              0.0                  0.95          20   
+7      0             0.95              0.0                  0.95          13   
+8      0             0.95              0.0                  0.95           8   
+9      0             0.95              0.0                  0.95           3   
+10     0             0.95              0.0                  0.95          28   
+11     0             0.95              0.0                  0.95          25   
+12     0             0.95              0.0                  0.95           2   
+13     0             0.95              0.0                  0.95          14   
+14     0             0.95              0.0                  0.95           1   
+
+                                      cell_type region ei  loading_rank  \
+0   MEC LIII Superficial Multipolar Interneuron    MEC  i             1   
+1                                CA1 Trilaminar    CA1  i             2   
+2           CA1 Perforant Path Associated QuadD    CA1  i             3   
+3                 CA1 Perforant Path Associated    CA1  i             4   
+4                                 DG Axo Axonic     DG  i             5   
+5                                     DG AIPRIM     DG  i             6   
+6              CA1 R Receiving Apical Targeting    CA1  i             7   
+7                                     CA1 OR LM    CA1  i             8   
+8                                       CA1 LMR    CA1  i             9   
+9                               CA1 Basket CCK+    CA1  i            10   
+10                                   CA2 Basket    CA2  i            11   
+11                                    CA1 SO SO    CA1  i            12   
+12                                   CA1 Basket    CA1  i            13   
+13                            CA1 Oriens Alveus    CA1  i            14   
+14                          CA1 Back Projection    CA1  i            15   
+
+    loading_real  loading_imag  loading_magnitude  energy_fraction  
+0       0.670392 -8.968701e-06           0.670392         0.449426  
+1       0.492789 -6.592680e-06           0.492789         0.242841  
+2       0.287424 -3.845238e-06           0.287424         0.082612  
+3       0.227403 -3.042267e-06           0.227403         0.051712  
+4       0.194089 -2.596584e-06           0.194089         0.037671  
+5       0.137738 -1.842705e-06           0.137738         0.018972  
+6       0.129840 -1.737043e-06           0.129840         0.016859  
+7       0.089870 -1.202307e-06           0.089870         0.008077  
+8       0.087429 -1.169650e-06           0.087429         0.007644  
+9       0.082854 -1.108439e-06           0.082854         0.006865  
+10      0.076925 -1.029119e-06           0.076925         0.005917  
+11      0.075187 -1.005878e-06           0.075187         0.005653  
+12      0.075101 -1.004717e-06           0.075101         0.005640  
+13      0.069638 -9.316351e-07           0.069638         0.004849  
+14      0.064210 -8.590224e-07           0.064210         0.004123  
+CELL 9
+## One-row-per-mode summary
+CELL 10
+def summarize_mode(group):
+    ordered = group.sort_values('loading_rank')
+    dominant = ordered.iloc[0]
+    high_i = ordered[(ordered.ei == 'i') & (ordered.loading_magnitude > HIGH_LOADING_THRESHOLD)]
+    high_all = ordered[ordered.loading_magnitude > HIGH_LOADING_THRESHOLD]
+    return {
+        'mode': int(dominant['mode']),
+        'dominant_region': dominant.region,
+        'dominant_cell_type': dominant.cell_type,
+        'dominant_loading': dominant.loading_magnitude,
+        'eigenvalue_real': dominant.eigenvalue_real,
+        'eigenvalue_imag': dominant.eigenvalue_imag,
+        'eigenvalue_magnitude': dominant.eigenvalue_magnitude,
+        'n_high_loading_cells': len(high_all),
+        'n_high_loading_inhibitory': len(high_i),
+        'high_loading_inhibitory_cells': ', '.join(high_i.cell_type),
+    }
+
+mode_summary = pd.DataFrame(
+    summarize_mode(group) for _, group in loadings.groupby('mode', sort=True)
+)
+mode_summary = mode_summary.sort_values(['dominant_region', 'eigenvalue_magnitude'], ascending=[True, False])
+display(mode_summary)
+
+    mode dominant_region                           dominant_cell_type  \
+3      3             CA1                               CA1 Trilaminar   
+5      5             CA1                CA1 Perforant Path Associated   
+7      7             CA1             CA1 R Receiving Apical Targeting   
+8      8             CA1             CA1 R Receiving Apical Targeting   
+10    10             CA1                            CA1 Neurogliaform   
+11    11             CA1          CA1 Perforant Path Associated QuadD   
+13    13             CA1          CA1 Perforant Path Associated QuadD   
+15    15             CA1                                      CA1 LMR   
+23    23             CA1                                      CA1 LMR   
+27    27             CA1                        CA1 Radial Trilaminar   
+38    38             CA1                                CA1 Pyramidal   
+37    37             CA1                          CA1 Back Projection   
+39    39             CA1           CA1 Schaffer Collateral Associated   
+42    42             CA1                                CA1 Pyramidal   
+45    45             CA1                                   CA1 Basket   
+47    47             CA1                    CA1 Horizontal Axo Axonic   
+51    51             CA1                                 CA1 Radiatum   
+53    53             CA1                               CA1 Axo Axonic   
+56    56             CA1                            CA1 Quadrilaminar   
+61    61             CA1                            CA1 Quadrilaminar   
+65    65             CA1                                    CA1 SO SO   
+75    75             CA1                           CA1 Radiatum Giant   
+77    77             CA1                           CA1 Radiatum Giant   
+78    78             CA1                                    CA1 O LMR   
+80    80             CA1                      CA1 Oriens Bistratified   
+79    79             CA1                           CA1 Recurrent O LM   
+81    81             CA1                      CA1 Oriens Bistratified   
+16    16             CA2                             CA2 Bistratified   
+19    19             CA2                             CA2 Bistratified   
+21    21             CA2                             CA2 Bistratified   
+20    20             CA2                                   CA2 Basket   
+41    41             CA2                        CA2 Wide Arbor Basket   
+46    46             CA2                        CA2 Wide Arbor Basket   
+71    71             CA2                                    CA2 SP SR   
+72    72             CA2                                    CA2 SP SR   
+9      9             CA3                                   CA3 Basket   
+30    30             CA3                              CA3 Basket CCK+   
+33    33             CA3                               CA3 Axo Axonic   
+34    34             CA3                              CA3 Basket CCK+   
+40    40             CA3                   CA3 Mossy Fiber Associated   
+54    54             CA3                               CA3c Pyramidal   
+55    55             CA3                               CA3c Pyramidal   
+58    58             CA3                            CA3 LMR Targeting   
+60    60             CA3                            CA3 Spiny Lucidum   
+64    64             CA3                                CA3 Pyramidal   
+63    63             CA3                                CA3 Pyramidal   
+68    68             CA3                               CA3 Trilaminar   
+74    74             CA3                    CA3 Horizontal Axo Axonic   
+73    73             CA3                    CA3 Horizontal Axo Axonic   
+82    82             CA3                               CA3 Trilaminar   
+2      2              DG                                    DG AIPRIM   
+4      4              DG                                     DG HICAP   
+6      6              DG                                DG Axo Axonic   
+18    18              DG                     DG Total Molecular Layer   
+22    22              DG                     DG Total Molecular Layer   
+24    24              DG                                     DG Mossy   
+26    26              DG                                   DG Granule   
+28    28              DG                     DG Hilar Ectopic Granule   
+32    32              DG                                     DG Mossy   
+31    31              DG                                    DG HIPROM   
+35    35              DG                                     DG MOLAX   
+66    66              DG                             DG Neurogliaform   
+69    69              DG                                      DG HIPP   
+70    70              DG                                      DG HIPP   
+76    76              DG                         DG Semilunar Granule   
+12    12              EC                EC LII III Pyramidal Tripolar   
+25    25              EC                EC LI II Multipolar Pyramidal   
+29    29              EC                EC LI II Multipolar Pyramidal   
+57    57              EC                  EC LIII V Bipolar Pyramidal   
+62    62              EC                   EC LIII Pyramidal Stellate   
+84    84              EC                       EC LI II Pyramidal Fan   
+36    36             LEC                LEC LIII Multipolar Principal   
+0      0             MEC  MEC LIII Superficial Multipolar Interneuron   
+1      1             MEC  MEC LIII Superficial Multipolar Interneuron   
+17    17             MEC              MEC LV VI Pyramidal Polymorphic   
+43    43             MEC           MEC LIII Bipolar Complex Pyramidal   
+44    44             MEC           MEC LIII Bipolar Complex Pyramidal   
+48    48             MEC                 MEC LV Superficial Pyramidal   
+50    50             MEC                 MEC LV Superficial Pyramidal   
+49    49             MEC  MEC LIII Superficial Trilayered Interneuron   
+52    52             MEC              MEC LII III Pyramidal Multiform   
+59    59             MEC              MEC LII III Pyramidal Multiform   
+67    67             MEC                    MEC LII Oblique Pyramidal   
+83    83             MEC                             MEC LV Pyramidal   
+14    14             SUB                 SUB CA1 Projecting Pyramidal   
+
+    dominant_loading  eigenvalue_real  eigenvalue_imag  eigenvalue_magnitude  \
+3           0.584300     2.828592e-02     3.099216e-01          3.112097e-01   
+5           0.370415    -1.817665e-01     1.149596e-16          1.817665e-01   
+7           0.443261    -4.263049e-02    -1.059215e-01          1.141785e-01   
+8           0.428715    -6.096475e-02    -8.636200e-02          1.057123e-01   
+10          0.351835    -6.096475e-02     8.636200e-02          1.057123e-01   
+11          0.305597     9.253099e-02    -5.553422e-17          9.253099e-02   
+13          0.410364     6.818384e-03    -6.428359e-02          6.464419e-02   
+15          0.369719     4.867710e-02     1.303714e-02          5.039273e-02   
+23          0.328381    -3.721543e-03    -1.316105e-02          1.367710e-02   
+27          0.512460    -8.309595e-03    -4.510277e-18          8.309595e-03   
+38          0.357709     5.340481e-04     2.560116e-03          2.615224e-03   
+37          0.532854     5.340481e-04    -2.560116e-03          2.615224e-03   
+39          0.321646     2.493451e-03    -1.587316e-18          2.493451e-03   
+42          0.398933    -1.928045e-04     1.580248e-03          1.591967e-03   
+45          0.487329    -1.559935e-03     1.104546e-18          1.559935e-03   
+47          0.428224    -8.341208e-04    -7.272410e-04          1.106633e-03   
+51          0.340000    -6.428690e-04     3.894260e-04          7.516204e-04   
+53          0.400080     6.584436e-04    -2.936765e-20          6.584436e-04   
+56          0.459862    -1.213557e-04    -2.765362e-04          3.019925e-04   
+61          0.509653    -3.287540e-06    -1.761104e-04          1.761411e-04   
+65          0.265981    -5.246166e-05    -8.854227e-05          1.029172e-04   
+75          0.405663     1.707280e-05     1.427842e-21          1.707280e-05   
+77          0.414040    -1.079740e-05    -1.289674e-05          1.681992e-05   
+78          0.383286     7.246394e-06    -1.477997e-21          7.246394e-06   
+80          0.469207    -5.557833e-06    -3.019042e-06          6.324881e-06   
+79          0.533849    -5.557833e-06     3.019042e-06          6.324881e-06   
+81          0.674474     3.274481e-06    -1.422568e-21          3.274481e-06   
+16          0.334178     4.867710e-02    -1.303714e-02          5.039273e-02   
+19          0.392015    -1.179185e-02    -1.660018e-02          2.036206e-02   
+21          0.457596    -1.179185e-02     1.660018e-02          2.036206e-02   
+20          0.452478    -1.954325e-02     2.955060e-18          1.954325e-02   
+41          0.315550    -1.928045e-04    -1.580248e-03          1.591967e-03   
+46          0.421638    -1.245269e-03    -5.293373e-19          1.245269e-03   
+71          0.469732    -4.404087e-05     1.730997e-20          4.404087e-05   
+72          0.510518    -3.124665e-05     1.931392e-21          3.124665e-05   
+9           0.351438    -4.263049e-02     1.059215e-01          1.141785e-01   
+30          0.390815    -3.629506e-03    -3.928113e-03          5.348214e-03   
+33          0.335209    -3.629506e-03     3.928113e-03          5.348214e-03   
+34          0.463921     4.007638e-03    -9.071263e-19          4.007638e-03   
+40          0.357764    -1.924994e-03    -1.018608e-18          1.924994e-03   
+54          0.344605     4.119759e-04    -7.036382e-05          4.179416e-04   
+55          0.412793     4.119759e-04     7.036382e-05          4.179416e-04   
+58          0.363845     2.061222e-04    -1.548051e-04          2.577809e-04   
+60          0.280220     2.364886e-04     6.689480e-20          2.364886e-04   
+64          0.477785     1.472109e-04     7.756127e-05          1.663935e-04   
+63          0.454734     1.472109e-04    -7.756127e-05          1.663935e-04   
+68          0.346590    -7.313617e-05     1.529843e-20          7.313617e-05   
+74          0.528621     1.601445e-05     1.619978e-05          2.277927e-05   
+73          0.463867     1.601445e-05    -1.619978e-05          2.277927e-05   
+82          0.484599     1.477658e-07    -7.771219e-23          1.477658e-07   
+2           0.520732     2.828592e-02    -3.099216e-01          3.112097e-01   
+4           0.345367    -3.102863e-01    -6.962804e-20          3.102863e-01   
+6           0.444091     1.593224e-01     2.464619e-17          1.593224e-01   
+18          0.348800    -4.521910e-02     1.040296e-19          4.521910e-02   
+22          0.359543     2.861949e-04    -1.384029e-02          1.384325e-02   
+24          0.375781     2.861949e-04     1.384029e-02          1.384325e-02   
+26          0.511474     1.272256e-02     7.967571e-19          1.272256e-02   
+28          0.265624     6.498377e-03    -3.867872e-03          7.562363e-03   
+32          0.375768     1.313693e-03     4.816834e-03          4.992763e-03   
+31          0.482717     1.313693e-03    -4.816834e-03          4.992763e-03   
+35          0.484630    -3.351100e-03    -2.095373e-03          3.952273e-03   
+66          0.349339    -5.246166e-05     8.854227e-05          1.029172e-04   
+69          0.388179    -4.926885e-05    -3.651580e-05          6.132555e-05   
+70          0.418426    -4.926885e-05     3.651580e-05          6.132555e-05   
+76          0.530692    -1.079740e-05     1.289674e-05          1.681992e-05   
+12          0.377447    -1.015348e-01     1.100238e-17          1.015348e-01   
+25          0.299958    -3.721543e-03     1.316105e-02          1.367710e-02   
+29          0.370899     6.498377e-03     3.867872e-03          7.562363e-03   
+57          0.331050    -1.213557e-04     2.765362e-04          3.019925e-04   
+62          0.406724    -3.287540e-06     1.761104e-04          1.761411e-04   
+84          0.872234    -1.491211e-06    -1.292235e-28          1.491211e-06   
+36          0.384295    -3.351100e-03     2.095373e-03          3.952273e-03   
+0           0.670392     9.500000e-01     0.000000e+00          9.500000e-01   
+1           0.641513     3.700597e-01     0.000000e+00          3.700597e-01   
+17          0.638122     4.590907e-02    -5.505988e-20          4.590907e-02   
+43          0.321043     1.651941e-03    -2.508023e-04          1.670872e-03   
+44          0.460361     1.651941e-03     2.508023e-04          1.670872e-03   
+48          0.499718    -8.341208e-04     7.272410e-04          1.106633e-03   
+50          0.527788    -1.034226e-03    -1.978217e-19          1.034226e-03   
+49          0.317420     9.670108e-04     2.543681e-19          9.670108e-04   
+52          0.302511    -6.428690e-04    -3.894260e-04          7.516204e-04   
+59          0.253411     2.061222e-04     1.548051e-04          2.577809e-04   
+67          0.457934     9.146070e-05     1.227466e-20          9.146070e-05   
+83          0.449210     8.492493e-06     1.224151e-21          8.492493e-06   
+14          0.430800     6.818384e-03     6.428359e-02          6.464419e-02   
+
+    n_high_loading_cells  n_high_loading_inhibitory  \
+3                     31                         24   
+5                     31                         20   
+7                     34                         26   
+8                     38                         30   
+10                    42                         30   
+11                    43                         30   
+13                    51                         32   
+15                    45                         31   
+23                    53                         32   
+27                    40                         26   
+38                    47                         31   
+37                    50                         32   
+39                    39                         23   
+42                    50                         30   
+45                    44                         28   
+47                    44                         27   
+51                    46                         33   
+53                    48                         28   
+56                    53                         33   
+61                    42                         22   
+65                    41                         26   
+75                    35                         20   
+77                    31                         13   
+78                    33                         17   
+80                    22                          8   
+79                    30                         12   
+81                    28                         12   
+16                    43                         31   
+19                    39                         33   
+21                    40                         31   
+20                    43                         34   
+41                    50                         33   
+46                    43                         33   
+71                    39                         21   
+72                    34                         15   
+9                     44                         31   
+30                    48                         32   
+33                    49                         31   
+34                    39                         28   
+40                    45                         28   
+54                    44                         25   
+55                    44                         29   
+58                    54                         32   
+60                    43                         31   
+64                    51                         29   
+63                    48                         29   
+68                    45                         26   
+74                    42                         26   
+73                    41                         27   
+82                    31                         15   
+2                     27                         22   
+4                     37                         28   
+6                     38                         27   
+18                    38                         22   
+22                    49                         32   
+24                    51                         34   
+26                    45                         25   
+28                    56                         35   
+32                    38                         23   
+31                    42                         28   
+35                    43                         27   
+66                    46                         27   
+69                    43                         23   
+70                    44                         25   
+76                    28                         11   
+12                    32                         19   
+25                    54                         35   
+29                    54                         34   
+57                    52                         32   
+62                    43                         22   
+84                    14                          3   
+36                    49                         32   
+0                     17                         17   
+1                     24                         20   
+17                    31                         13   
+43                    49                         31   
+44                    44                         27   
+48                    52                         32   
+50                    40                         23   
+49                    43                         25   
+52                    47                         29   
+59                    55                         32   
+67                    38                         21   
+83                    24                          5   
+14                    50                         31   
+
+                                                                                              high_loading_inhibitory_cells  
+3   CA1 Trilaminar, CA1 Perforant Path Associated QuadD, CA1 Perforant Path Associated, DG AIPRIM, DG Axo Axonic, DG HIC...  
+5   CA1 Perforant Path Associated, CA1 Radial Trilaminar, DG HICAP, CA1 Neurogliaform, DG Axo Axonic, CA1 Trilaminar, CA...  
+7   CA1 R Receiving Apical Targeting, CA1 Perforant Path Associated, CA1 LMR, CA1 Radial Trilaminar, CA1 Neurogliaform, ...  
+8   CA1 R Receiving Apical Targeting, DG Axo Axonic, CA1 Neurogliaform, CA1 Perforant Path Associated, DG HICAP, DG AIPR...  
+10  CA1 Neurogliaform, CA1 Oriens Alveus, CA3 Basket, CA1 Horizontal Basket, CA1 Radial Trilaminar, CA1 Perforant Path A...  
+11  CA1 Perforant Path Associated QuadD, DG AIPRIM, CA1 LMR, CA3 Mossy Fiber Associated ORDEN, DG HICAP, DG Axo Axonic, ...  
+13  CA1 Perforant Path Associated QuadD, CA3 Mossy Fiber Associated ORDEN, CA1 Oriens Alveus, CA3 Basket, CA1 Basket CCK...  
+15  CA1 LMR, CA1 Horizontal Basket, CA1 OR LM, CA2 Bistratified, CA3 Lucidum ORAX, DG HICAP, CA1 Oriens Alveus, CA1 R Re...  
+23  CA1 LMR, CA1 Oriens Alveus, DG Total Molecular Layer, CA3 LMR Targeting, CA3 Mossy Fiber Associated, CA3 Basket CCK+...  
+27  CA1 Radial Trilaminar, CA1 Horizontal Basket, CA1 Bistratified, CA3 Lucidum ORAX, CA1 Horizontal Axo Axonic, CA1 Bas...  
+38  CA1 Back Projection, CA1 OR LM, CA3 Basket CCK+, CA1 Axo Axonic, CA1 Radiatum, CA2 Wide Arbor Basket, CA3 O LM, CA1 ...  
+37  CA1 Back Projection, CA1 OR LM, CA3 Basket CCK+, CA3 O LM, CA2 Wide Arbor Basket, CA1 Horizontal Axo Axonic, CA1 Per...  
+39  CA1 Schaffer Collateral Associated, CA1 Neurogliaform, CA1 Axo Axonic, CA1 O LMR, CA2 Wide Arbor Basket, CA1 OR LM, ...  
+42  CA1 Schaffer Collateral Associated, CA1 Axo Axonic, CA2 Wide Arbor Basket, CA1 SO SO, CA1 Horizontal Axo Axonic, MEC...  
+45  CA1 Basket, CA1 Basket CCK+, CA2 Wide Arbor Basket, CA1 Neurogliaform, CA3 LMR Targeting, CA1 Ivy, MEC LIII Superfic...  
+47  CA1 Horizontal Axo Axonic, CA3 Mossy Fiber Associated, CA1 SO SO, MEC LIII Superficial Trilayered Interneuron, CA1 A...  
+51  CA1 Radiatum, CA1 SO SO, CA1 Axo Axonic, CA1 Basket CCK+, CA3 Axo Axonic, CA3 Basket CCK+, CA1 Neurogliaform Project...  
+53  CA1 Axo Axonic, CA1 O LMR, CA1 Basket CCK+, CA1 OR LM, CA1 Neurogliaform, CA1 Back Projection, CA1 Recurrent O LM, C...  
+56  CA1 Quadrilaminar, CA1 Bistratified, CA1 Radiatum, CA1 OR LM, CA1 O LM, CA1 Neurogliaform Projecting, CA1 Radial Tri...  
+61  CA1 Quadrilaminar, CA1 Oriens Alveus, CA1 Ivy, DG Neurogliaform, CA1 O LM, DG HIPP, MEC LIII Superficial Trilayered ...  
+65  CA1 SO SO, DG MOPP, DG Basket, CA1 Schaffer Collateral Associated, CA3 Spiny Lucidum, DG Total Molecular Layer, MEC ...  
+75  CA1 O LM, DG Neurogliaform, CA3 Spiny Lucidum, CA3 Trilaminar, DG MOPP, CA1 O LMR, CA2 Wide Arbor Basket, CA1 Recurr...  
+77  CA1 Oriens Bistratified, CA3 Trilaminar, CA1 O LMR, CA3 Horizontal Axo Axonic, DG MOPP, CA1 Recurrent O LM, DG Neuro...  
+78  CA1 O LMR, CA1 Recurrent O LM, CA3 Horizontal Axo Axonic, CA1 O LM, CA1 Oriens Bistratified, MEC LIII Superficial Tr...  
+80  CA1 Oriens Bistratified, CA3 Trilaminar, CA1 O LM, CA1 O LMR, CA1 Recurrent O LM, MEC LIII Superficial Trilayered In...  
+79  CA1 Recurrent O LM, CA1 O LM, CA1 O LMR, MEC LIII Superficial Trilayered Interneuron, CA1 Oriens Bistratified, CA3 T...  
+81  CA1 Oriens Bistratified, CA1 O LM, CA3 Trilaminar, DG MOPP, CA3 Horizontal Axo Axonic, CA1 Recurrent O LM, MEC LIII ...  
+16  CA2 Bistratified, CA1 Horizontal Basket, CA1 LMR, DG HICAP, CA3 Mossy Fiber Associated ORDEN, CA2 Basket, CA1 OR LM,...  
+19  CA2 Bistratified, CA3 Lucidum ORAX, CA3 O LM, CA1 R Receiving Apical Targeting, CA2 Basket, CA3 Mossy Fiber Associat...  
+21  CA2 Bistratified, CA3 Lucidum ORAX, CA3 Mossy Fiber Associated, CA3 Mossy Fiber Associated ORDEN, CA3 O LM, DG Total...  
+20  CA2 Basket, CA2 Bistratified, CA3 Mossy Fiber Associated, CA3 Mossy Fiber Associated ORDEN, CA3 O LM, DG HIPROM, CA3...  
+41  CA2 Wide Arbor Basket, CA1 Schaffer Collateral Associated, CA1 Horizontal Axo Axonic, CA1 SO SO, CA1 Back Projection...  
+46  CA2 Wide Arbor Basket, CA1 Axo Axonic, CA1 Schaffer Collateral Associated, CA1 Basket, CA1 Ivy, CA3 Basket, CA1 Back...  
+71  CA2 SP SR, CA1 SO SO, CA1 Ivy, DG HIPP, CA2 Wide Arbor Basket, CA1 Oriens Alveus, CA1 O LM, MEC LIII Superficial Tri...  
+72  CA2 SP SR, CA1 Recurrent O LM, CA3 Trilaminar, CA3 Horizontal Axo Axonic, CA1 O LMR, CA1 SO SO, MEC LIII Superficial...  
+9   CA3 Basket, CA1 Perforant Path Associated, CA1 Horizontal Basket, CA3 Axo Axonic, CA1 Oriens Alveus, DG AIPRIM, CA1 ...  
+30  CA3 Basket CCK+, CA3 Axo Axonic, CA1 Bistratified, CA3 Lucidum ORAX, CA1 Radiatum, CA1 Back Projection, CA1 Basket, ...  
+33  CA3 Axo Axonic, CA3 Basket CCK+, CA1 Bistratified, CA1 Radiatum, CA1 Basket, CA1 Perforant Path Associated, CA3 Luci...  
+34  CA3 Basket CCK+, CA3 O LM, CA3 Basket, DG HIPROM, CA3 Lucidum ORAX, CA1 Basket CCK+, DG MOLAX, CA2 Wide Arbor Basket...  
+40  CA3 Mossy Fiber Associated, CA3 O LM, DG HIPP, DG HIPROM, CA3 Basket, CA1 Back Projection, CA1 Neurogliaform, CA3 Mo...  
+54  CA1 O LMR, CA1 Recurrent O LM, CA1 Ivy, CA1 O LM, CA1 Radiatum, CA1 Neurogliaform Projecting, CA3 Spiny Lucidum, DG ...  
+55  CA1 Bistratified, CA3 Spiny Lucidum, CA1 Radiatum, CA1 Radial Trilaminar, CA3 Mossy Fiber Associated, CA1 Ivy, CA1 B...  
+58  CA3 LMR Targeting, CA3 Mossy Fiber Associated ORDEN, CA3 Axo Axonic, DG HIPP, CA1 Bistratified, CA1 Neurogliaform Pr...  
+60  CA3 Spiny Lucidum, CA1 Quadrilaminar, CA1 O LMR, DG Basket, CA1 Axo Axonic, CA1 Neurogliaform Projecting, CA1 Recurr...  
+64  CA1 SO SO, CA1 Schaffer Collateral Associated, CA1 Oriens Alveus, CA1 Basket CCK+, DG MOPP, CA1 Ivy, CA1 Recurrent O...  
+63  CA1 Schaffer Collateral Associated, CA1 Oriens Alveus, CA1 SO SO, CA3 Spiny Lucidum, CA1 O LMR, CA2 SP SR, CA1 Recur...  
+68  CA3 Trilaminar, DG Neurogliaform, CA1 O LM, CA3 Spiny Lucidum, CA1 Ivy, CA1 Quadrilaminar, CA2 Wide Arbor Basket, CA...  
+74  CA3 Horizontal Axo Axonic, CA1 O LMR, DG Neurogliaform, CA1 O LM, CA3 O LM, CA1 SO SO, CA1 Oriens Alveus, DG MOPP, C...  
+73  CA3 Horizontal Axo Axonic, DG Neurogliaform, CA3 Spiny Lucidum, CA1 Ivy, CA1 O LMR, CA3 O LM, CA1 O LM, CA1 Neurogli...  
+82  CA3 Trilaminar, CA1 Oriens Bistratified, CA3 Horizontal Axo Axonic, DG MOPP, CA3 O LM, DG Neurogliaform, CA1 Recurre...  
+2   DG AIPRIM, DG Axo Axonic, CA1 Trilaminar, DG HICAP, CA1 Perforant Path Associated QuadD, MEC LIII Superficial Multip...  
+4   DG HICAP, DG AIPRIM, CA1 Perforant Path Associated QuadD, CA1 Basket, CA3 Basket, CA1 Basket CCK+, CA1 OR LM, CA1 Ba...  
+6   DG Axo Axonic, DG HICAP, CA1 R Receiving Apical Targeting, CA2 Basket, CA1 Neurogliaform, CA2 Bistratified, CA1 OR L...  
+18  DG Total Molecular Layer, CA3 Lucidum ORAX, CA2 Basket, DG MOLAX, CA2 Bistratified, CA3 Mossy Fiber Associated, CA1 ...  
+22  DG Total Molecular Layer, CA1 LMR, CA1 Horizontal Basket, DG HIPROM, DG MOLAX, CA1 Oriens Alveus, CA3 Basket CCK+, C...  
+24  DG Total Molecular Layer, CA3 Basket CCK+, CA2 Basket, CA1 Neurogliaform Projecting, CA3 Mossy Fiber Associated ORDE...  
+26  CA1 LMR, CA3 Basket, CA3 Mossy Fiber Associated ORDEN, CA1 Neurogliaform Projecting, DG MOPP, CA3 LMR Targeting, DG ...  
+28  CA1 Perforant Path Associated, CA3 Mossy Fiber Associated ORDEN, DG Basket, CA3 LMR Targeting, MEC LIII Superficial ...  
+32  CA1 Neurogliaform Projecting, DG Basket, DG MOLAX, DG HIPROM, CA3 Mossy Fiber Associated, DG MOPP, DG HIPP, CA3 Luci...  
+31  DG HIPROM, DG Basket, DG Total Molecular Layer, CA3 O LM, CA3 Axo Axonic, CA3 Lucidum ORAX, DG MOLAX, DG AIPRIM, CA1...  
+35  DG MOLAX, DG Total Molecular Layer, CA1 Radiatum, CA3 O LM, CA3 Lucidum ORAX, DG Basket, DG HIPROM, DG HIPP, CA1 Bac...  
+66  DG Neurogliaform, DG MOPP, CA1 O LM, CA1 Schaffer Collateral Associated, CA1 Recurrent O LM, CA2 SP SR, CA1 SO SO, D...  
+69  DG HIPP, DG MOPP, CA3 Spiny Lucidum, CA1 Ivy, CA3 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron...  
+70  DG HIPP, DG MOPP, CA1 Ivy, CA3 Spiny Lucidum, DG Neurogliaform, CA3 Horizontal Axo Axonic, MEC LIII Superficial Tril...  
+76  CA3 Trilaminar, CA1 Oriens Bistratified, DG MOPP, CA1 Recurrent O LM, DG Neurogliaform, CA3 Horizontal Axo Axonic, C...  
+12  MEC LIII Superficial Trilayered Interneuron, CA3 Basket, CA1 Oriens Alveus, DG AIPRIM, MEC LIII Superficial Multipol...  
+25  CA1 Radial Trilaminar, CA1 Neurogliaform Projecting, CA3 LMR Targeting, CA1 Basket CCK+, CA1 LMR, CA1 Perforant Path...  
+29  DG Total Molecular Layer, CA3 Axo Axonic, DG Basket, MEC LIII Superficial Trilayered Interneuron, CA1 Radiatum, CA3 ...  
+57  CA1 Quadrilaminar, CA1 O LM, CA1 Bistratified, CA1 O LMR, CA1 Schaffer Collateral Associated, CA2 SP SR, CA1 Ivy, CA...  
+62  CA1 Ivy, DG HIPP, CA3 Spiny Lucidum, CA1 Quadrilaminar, MEC LIII Superficial Trilayered Interneuron, CA1 Schaffer Co...  
+84                                                   MEC LIII Superficial Trilayered Interneuron, DG Neurogliaform, DG MOPP  
+36  CA3 O LM, CA1 Back Projection, CA3 Lucidum ORAX, CA1 Radiatum, DG Total Molecular Layer, CA3 Mossy Fiber Associated,...  
+0   MEC LIII Superficial Multipolar Interneuron, CA1 Trilaminar, CA1 Perforant Path Associated QuadD, CA1 Perforant Path...  
+1   MEC LIII Superficial Multipolar Interneuron, CA1 Perforant Path Associated QuadD, DG AIPRIM, CA1 Perforant Path Asso...  
+17  CA2 Bistratified, CA1 R Receiving Apical Targeting, DG HICAP, CA1 Neurogliaform, CA3 Basket, CA1 Radial Trilaminar, ...  
+43  CA1 Schaffer Collateral Associated, CA1 Basket, CA1 OR LM, CA1 Horizontal Axo Axonic, CA2 SP SR, DG MOPP, CA1 SO SO,...  
+44  CA1 Horizontal Axo Axonic, CA1 SO SO, CA1 Oriens Alveus, CA1 Basket, CA1 Schaffer Collateral Associated, CA1 Neurogl...  
+48  CA1 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron, CA3 Spiny Lucidum, CA3 LMR Targeting, CA3 Mo...  
+50  CA3 Spiny Lucidum, CA3 Mossy Fiber Associated, CA1 Neurogliaform Projecting, CA3 LMR Targeting, CA2 Wide Arbor Baske...  
+49  MEC LIII Superficial Trilayered Interneuron, DG Basket, CA1 OR LM, DG MOLAX, DG HICAP, CA2 Wide Arbor Basket, CA1 Ne...  
+52  MEC LIII Superficial Trilayered Interneuron, CA1 Axo Axonic, CA1 Radiatum, CA3 Spiny Lucidum, CA2 Wide Arbor Basket,...  
+59  CA3 Axo Axonic, CA3 Mossy Fiber Associated ORDEN, CA3 LMR Targeting, CA1 SO SO, CA1 Bistratified, CA1 Quadrilaminar,...  
+67  CA1 Ivy, CA2 SP SR, DG Neurogliaform, CA1 O LMR, CA1 Schaffer Collateral Associated, CA3 Horizontal Axo Axonic, DG H...  
+83                                                    DG Neurogliaform, DG MOPP, DG HIPP, CA1 O LM, CA1 Oriens Bistratified  
+14  CA3 Mossy Fiber Associated ORDEN, CA3 Basket, CA1 Perforant Path Associated QuadD, DG Axo Axonic, CA1 LMR, CA1 Horiz...  
+CELL 11
+## Print modes by dominant region
+CELL 12
+print(f'High-loading threshold: |loading| > {HIGH_LOADING_THRESHOLD}')
+for region, table in mode_summary.groupby('dominant_region', sort=True):
+    print(f'\n=== {region}: {len(table)} dominant modes ===')
+    print(table[[
+        'mode', 'dominant_cell_type', 'dominant_loading',
+        'eigenvalue_magnitude', 'n_high_loading_inhibitory',
+        'high_loading_inhibitory_cells'
+    ]].to_string(index=False))
+High-loading threshold: |loading| > 0.05
+
+=== CA1: 27 dominant modes ===
+ mode                  dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 high_loading_inhibitory_cells
+    3                      CA1 Trilaminar          0.584300              0.311210                         24                                                                                                                                                                                    CA1 Trilaminar, CA1 Perforant Path Associated QuadD, CA1 Perforant Path Associated, DG AIPRIM, DG Axo Axonic, DG HICAP, CA1 LMR, MEC LIII Superficial Multipolar Interneuron, CA1 R Receiving Apical Targeting, CA1 Basket CCK+, CA1 Basket, CA1 Radial Trilaminar, CA1 SO SO, CA1 Oriens Alveus, DG MOLAX, DG Basket, CA1 Back Projection, CA1 Axo Axonic, CA1 Horizontal Axo Axonic, CA1 OR LM, DG HIPROM, DG Total Molecular Layer, CA1 Bistratified, CA1 Quadrilaminar
+    5       CA1 Perforant Path Associated          0.370415              0.181766                         20                                                                                                                                                                                                                                                                                                                       CA1 Perforant Path Associated, CA1 Radial Trilaminar, DG HICAP, CA1 Neurogliaform, DG Axo Axonic, CA1 Trilaminar, CA1 Basket, CA1 Horizontal Basket, CA3 Basket, CA1 Oriens Alveus, CA2 Basket, CA1 R Receiving Apical Targeting, CA3 Lucidum ORAX, CA3 Axo Axonic, DG MOLAX, CA1 Bistratified, CA3 O LM, CA1 Ivy, DG Basket, DG AIPRIM
+    7    CA1 R Receiving Apical Targeting          0.443261              0.114178                         26                                                                                                                                            CA1 R Receiving Apical Targeting, CA1 Perforant Path Associated, CA1 LMR, CA1 Radial Trilaminar, CA1 Neurogliaform, CA1 Horizontal Basket, CA1 Basket CCK+, DG HICAP, CA1 Trilaminar, CA1 OR LM, CA1 Basket, CA1 Oriens Alveus, MEC LIII Superficial Multipolar Interneuron, DG Axo Axonic, CA1 Bistratified, CA1 Perforant Path Associated QuadD, CA2 Basket, CA1 Ivy, CA1 Quadrilaminar, CA1 Axo Axonic, CA3 Basket, CA1 Horizontal Axo Axonic, CA1 Back Projection, DG MOLAX, CA3 LMR Targeting, CA3 Axo Axonic
+    8    CA1 R Receiving Apical Targeting          0.428715              0.105712                         30                                                                        CA1 R Receiving Apical Targeting, DG Axo Axonic, CA1 Neurogliaform, CA1 Perforant Path Associated, DG HICAP, DG AIPRIM, CA1 Perforant Path Associated QuadD, CA1 Radial Trilaminar, CA1 OR LM, CA1 Basket CCK+, CA3 Basket, CA1 Horizontal Basket, CA1 Bistratified, CA1 Trilaminar, CA1 Basket, CA1 Oriens Alveus, MEC LIII Superficial Multipolar Interneuron, DG MOLAX, CA1 LMR, CA3 Axo Axonic, CA1 Back Projection, CA1 Axo Axonic, DG Total Molecular Layer, CA1 Quadrilaminar, CA1 Radiatum, CA1 Ivy, CA1 Horizontal Axo Axonic, DG HIPROM, CA2 Bistratified, CA3 LMR Targeting
+   10                   CA1 Neurogliaform          0.351835              0.105712                         30                                                                             CA1 Neurogliaform, CA1 Oriens Alveus, CA3 Basket, CA1 Horizontal Basket, CA1 Radial Trilaminar, CA1 Perforant Path Associated, CA3 Mossy Fiber Associated ORDEN, DG Axo Axonic, DG AIPRIM, CA2 Basket, CA1 Bistratified, CA3 Axo Axonic, CA1 Quadrilaminar, CA1 LMR, CA1 R Receiving Apical Targeting, CA1 OR LM, CA1 Radiatum, CA3 Lucidum ORAX, DG HICAP, CA3 LMR Targeting, MEC LIII Superficial Multipolar Interneuron, CA1 Axo Axonic, CA1 Horizontal Axo Axonic, CA3 O LM, CA1 Perforant Path Associated QuadD, CA3 Basket CCK+, DG Basket, DG MOLAX, CA1 Basket, CA1 SO SO
+   11 CA1 Perforant Path Associated QuadD          0.305597              0.092531                         30                                                                                    CA1 Perforant Path Associated QuadD, DG AIPRIM, CA1 LMR, CA3 Mossy Fiber Associated ORDEN, DG HICAP, DG Axo Axonic, CA2 Basket, CA1 Back Projection, CA3 LMR Targeting, CA1 Oriens Alveus, CA1 Radial Trilaminar, CA1 Basket, CA1 Horizontal Basket, CA1 Perforant Path Associated, DG Basket, CA1 Neurogliaform, CA1 R Receiving Apical Targeting, CA2 Bistratified, DG MOLAX, CA1 Quadrilaminar, CA1 Basket CCK+, CA3 Axo Axonic, CA1 Horizontal Axo Axonic, CA1 OR LM, CA1 Trilaminar, DG Total Molecular Layer, DG HIPROM, CA1 Bistratified, CA1 Axo Axonic, CA1 SO SO
+   13 CA1 Perforant Path Associated QuadD          0.410364              0.064644                         32                                CA1 Perforant Path Associated QuadD, CA3 Mossy Fiber Associated ORDEN, CA1 Oriens Alveus, CA3 Basket, CA1 Basket CCK+, CA1 Perforant Path Associated, DG HICAP, CA1 Neurogliaform, CA1 Back Projection, DG Axo Axonic, CA1 Basket, CA1 OR LM, CA1 LMR, CA3 LMR Targeting, CA1 Axo Axonic, CA2 Wide Arbor Basket, CA1 Bistratified, CA1 Horizontal Basket, CA3 Axo Axonic, CA3 Lucidum ORAX, DG AIPRIM, CA1 Radial Trilaminar, CA2 Bistratified, DG HIPROM, CA3 Basket CCK+, CA2 Basket, CA1 Horizontal Axo Axonic, CA3 O LM, CA1 R Receiving Apical Targeting, CA1 SO SO, MEC LIII Superficial Trilayered Interneuron, CA1 Ivy
+   15                             CA1 LMR          0.369719              0.050393                         31                                                                       CA1 LMR, CA1 Horizontal Basket, CA1 OR LM, CA2 Bistratified, CA3 Lucidum ORAX, DG HICAP, CA1 Oriens Alveus, CA1 R Receiving Apical Targeting, CA3 Mossy Fiber Associated ORDEN, CA2 Basket, CA3 O LM, CA2 Wide Arbor Basket, DG HIPROM, CA1 Neurogliaform, CA1 Perforant Path Associated, CA1 Horizontal Axo Axonic, DG Basket, CA1 Back Projection, CA3 Basket, CA1 Axo Axonic, CA1 Bistratified, DG Total Molecular Layer, CA1 Basket CCK+, CA1 SO SO, CA3 Mossy Fiber Associated, CA1 Quadrilaminar, DG AIPRIM, CA3 Basket CCK+, CA3 Horizontal Axo Axonic, CA1 Basket, CA1 Radiatum
+   23                             CA1 LMR          0.328381              0.013677                         32                        CA1 LMR, CA1 Oriens Alveus, DG Total Molecular Layer, CA3 LMR Targeting, CA3 Mossy Fiber Associated, CA3 Basket CCK+, CA1 Radial Trilaminar, CA1 Neurogliaform Projecting, CA1 Horizontal Axo Axonic, CA1 OR LM, CA1 Horizontal Basket, CA1 R Receiving Apical Targeting, CA1 Basket, CA1 Radiatum, DG AIPRIM, CA3 Mossy Fiber Associated ORDEN, DG HICAP, DG Axo Axonic, CA1 Bistratified, DG HIPROM, CA1 Neurogliaform, CA1 Basket CCK+, CA1 Perforant Path Associated, DG MOLAX, CA1 Axo Axonic, CA2 Wide Arbor Basket, DG Basket, CA3 Axo Axonic, CA1 Quadrilaminar, DG HIPP, DG MOPP, MEC LIII Superficial Trilayered Interneuron
+   27               CA1 Radial Trilaminar          0.512460              0.008310                         26                                                                                                                                                                                            CA1 Radial Trilaminar, CA1 Horizontal Basket, CA1 Bistratified, CA3 Lucidum ORAX, CA1 Horizontal Axo Axonic, CA1 Basket, CA1 Neurogliaform, DG Total Molecular Layer, CA1 Ivy, DG HIPROM, CA1 Oriens Alveus, CA3 O LM, CA1 SO SO, CA1 R Receiving Apical Targeting, CA2 Bistratified, DG AIPRIM, CA3 Axo Axonic, CA1 Trilaminar, CA1 LMR, CA1 Quadrilaminar, CA1 Perforant Path Associated, CA1 Recurrent O LM, CA1 O LMR, DG MOLAX, CA2 Basket, CA3 LMR Targeting
+   38                       CA1 Pyramidal          0.357709              0.002615                         31                    CA1 Back Projection, CA1 OR LM, CA3 Basket CCK+, CA1 Axo Axonic, CA1 Radiatum, CA2 Wide Arbor Basket, CA3 O LM, CA1 Perforant Path Associated, CA1 Basket CCK+, CA1 Basket, CA1 Horizontal Axo Axonic, DG MOLAX, CA3 Basket, DG HIPROM, CA1 Perforant Path Associated QuadD, CA1 Ivy, CA1 Neurogliaform Projecting, CA3 Axo Axonic, CA3 LMR Targeting, CA1 Radial Trilaminar, CA1 R Receiving Apical Targeting, CA1 Neurogliaform, CA1 Schaffer Collateral Associated, MEC LIII Superficial Trilayered Interneuron, CA2 Bistratified, DG Basket, CA1 LMR, CA1 O LMR, CA3 Horizontal Axo Axonic, DG Total Molecular Layer, CA3 Lucidum ORAX
+   37                 CA1 Back Projection          0.532854              0.002615                         32 CA1 Back Projection, CA1 OR LM, CA3 Basket CCK+, CA3 O LM, CA2 Wide Arbor Basket, CA1 Horizontal Axo Axonic, CA1 Perforant Path Associated QuadD, CA1 Axo Axonic, CA1 Perforant Path Associated, DG HIPROM, CA1 Basket, CA1 Ivy, CA3 LMR Targeting, CA3 Axo Axonic, CA1 Schaffer Collateral Associated, CA1 Radiatum, CA1 R Receiving Apical Targeting, CA1 Neurogliaform, CA1 Basket CCK+, CA3 Horizontal Axo Axonic, CA1 Neurogliaform Projecting, CA1 O LMR, DG Total Molecular Layer, CA3 Lucidum ORAX, CA2 Bistratified, DG MOPP, DG MOLAX, CA3 Basket, CA1 Radial Trilaminar, MEC LIII Superficial Trilayered Interneuron, CA1 SO SO, CA1 Oriens Alveus
+   39  CA1 Schaffer Collateral Associated          0.321646              0.002493                         23                                                                                                                                                                                        CA1 Schaffer Collateral Associated, CA1 Neurogliaform, CA1 Axo Axonic, CA1 O LMR, CA2 Wide Arbor Basket, CA1 OR LM, CA1 Radiatum, CA1 Recurrent O LM, CA1 Basket CCK+, CA1 Perforant Path Associated, CA1 Horizontal Axo Axonic, CA3 Basket CCK+, CA1 Bistratified, CA1 Neurogliaform Projecting, CA3 Basket, CA3 LMR Targeting, MEC LIII Superficial Trilayered Interneuron, CA1 SO SO, CA1 O LM, CA3 Mossy Fiber Associated ORDEN, CA1 Basket, CA2 Basket, DG Basket
+   42                       CA1 Pyramidal          0.398933              0.001592                         30                                                                                         CA1 Schaffer Collateral Associated, CA1 Axo Axonic, CA2 Wide Arbor Basket, CA1 SO SO, CA1 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron, CA1 Back Projection, CA1 Radial Trilaminar, CA3 Mossy Fiber Associated, CA1 Radiatum, DG MOLAX, DG Basket, DG HIPROM, CA1 Ivy, CA1 Basket CCK+, CA1 O LMR, CA1 Oriens Alveus, CA3 Basket CCK+, CA2 Bistratified, CA1 Neurogliaform, CA1 Bistratified, DG Total Molecular Layer, CA1 Quadrilaminar, CA2 SP SR, CA1 Perforant Path Associated, CA1 LMR, CA3 Lucidum ORAX, CA2 Basket, DG HIPP, CA3 Basket
+   45                          CA1 Basket          0.487329              0.001560                         28                                                                             CA1 Basket, CA1 Basket CCK+, CA2 Wide Arbor Basket, CA1 Neurogliaform, CA3 LMR Targeting, CA1 Ivy, MEC LIII Superficial Trilayered Interneuron, CA2 SP SR, CA1 Oriens Alveus, CA3 Basket, DG MOLAX, CA1 Horizontal Basket, CA1 Quadrilaminar, DG Total Molecular Layer, CA3 Mossy Fiber Associated, CA3 Mossy Fiber Associated ORDEN, CA1 Radial Trilaminar, CA1 Schaffer Collateral Associated, CA2 Bistratified, CA3 Axo Axonic, CA1 Horizontal Axo Axonic, CA1 Back Projection, CA1 Radiatum, CA3 Basket CCK+, DG MOPP, CA1 SO SO, CA1 OR LM, CA1 R Receiving Apical Targeting
+   47           CA1 Horizontal Axo Axonic          0.428224              0.001107                         27                                                                                                                                                                      CA1 Horizontal Axo Axonic, CA3 Mossy Fiber Associated, CA1 SO SO, MEC LIII Superficial Trilayered Interneuron, CA1 Axo Axonic, CA1 Neurogliaform Projecting, DG HIPROM, CA3 LMR Targeting, CA1 Horizontal Basket, DG MOLAX, CA1 Oriens Alveus, CA1 Quadrilaminar, CA3 Spiny Lucidum, CA1 OR LM, CA2 Basket, CA2 SP SR, DG HIPP, CA1 O LMR, CA3 Lucidum ORAX, CA1 Basket, DG Basket, CA2 Bistratified, DG HICAP, CA1 Bistratified, CA1 Radiatum, CA2 Wide Arbor Basket, CA1 Neurogliaform
+   51                        CA1 Radiatum          0.340000              0.000752                         33          CA1 Radiatum, CA1 SO SO, CA1 Axo Axonic, CA1 Basket CCK+, CA3 Axo Axonic, CA3 Basket CCK+, CA1 Neurogliaform Projecting, CA2 Wide Arbor Basket, CA1 Horizontal Basket, CA3 Basket, CA1 OR LM, MEC LIII Superficial Trilayered Interneuron, DG HIPP, DG Total Molecular Layer, CA1 Radial Trilaminar, CA1 R Receiving Apical Targeting, CA1 Horizontal Axo Axonic, DG Neurogliaform, DG Basket, CA1 Recurrent O LM, CA3 Spiny Lucidum, DG MOPP, CA3 Mossy Fiber Associated, CA1 Bistratified, DG MOLAX, DG HIPROM, CA1 Neurogliaform, CA1 Quadrilaminar, CA3 LMR Targeting, CA3 Lucidum ORAX, CA1 O LMR, CA1 Basket, CA3 Mossy Fiber Associated ORDEN
+   53                      CA1 Axo Axonic          0.400080              0.000658                         28                                                                                                                                                   CA1 Axo Axonic, CA1 O LMR, CA1 Basket CCK+, CA1 OR LM, CA1 Neurogliaform, CA1 Back Projection, CA1 Recurrent O LM, CA1 SO SO, CA2 SP SR, CA1 Quadrilaminar, CA1 Perforant Path Associated, CA1 Horizontal Axo Axonic, CA1 Ivy, CA3 Mossy Fiber Associated ORDEN, CA3 Axo Axonic, DG Basket, MEC LIII Superficial Trilayered Interneuron, CA1 LMR, CA1 Horizontal Basket, CA3 Spiny Lucidum, DG HICAP, CA1 O LM, CA2 Basket, CA3 LMR Targeting, CA2 Wide Arbor Basket, DG HIPP, CA1 Basket, CA1 Bistratified
+   56                   CA1 Quadrilaminar          0.459862              0.000302                         33   CA1 Quadrilaminar, CA1 Bistratified, CA1 Radiatum, CA1 OR LM, CA1 O LM, CA1 Neurogliaform Projecting, CA1 Radial Trilaminar, CA1 SO SO, CA1 Schaffer Collateral Associated, CA1 Basket CCK+, CA1 O LMR, CA2 SP SR, CA3 Axo Axonic, CA1 Ivy, CA1 Recurrent O LM, MEC LIII Superficial Trilayered Interneuron, CA1 Horizontal Axo Axonic, DG Basket, CA2 Wide Arbor Basket, DG MOPP, DG HIPROM, CA3 Mossy Fiber Associated ORDEN, CA1 Perforant Path Associated QuadD, DG Total Molecular Layer, CA1 Back Projection, CA3 Spiny Lucidum, DG Neurogliaform, CA1 Basket, DG MOLAX, CA1 Neurogliaform, CA1 Oriens Alveus, CA3 Mossy Fiber Associated, CA2 Basket
+   61                   CA1 Quadrilaminar          0.509653              0.000176                         22                                                                                                                                                                                                                                                   CA1 Quadrilaminar, CA1 Oriens Alveus, CA1 Ivy, DG Neurogliaform, CA1 O LM, DG HIPP, MEC LIII Superficial Trilayered Interneuron, CA1 O LMR, CA1 Neurogliaform Projecting, CA3 Spiny Lucidum, DG MOPP, CA1 Schaffer Collateral Associated, CA1 Recurrent O LM, CA1 SO SO, DG Basket, CA1 Radiatum, CA1 Radial Trilaminar, DG HIPROM, DG MOLAX, CA2 SP SR, CA1 Bistratified, CA3 Mossy Fiber Associated ORDEN
+   65                           CA1 SO SO          0.265981              0.000103                         26                                                                                                                                               CA1 SO SO, DG MOPP, DG Basket, CA1 Schaffer Collateral Associated, CA3 Spiny Lucidum, DG Total Molecular Layer, MEC LIII Superficial Trilayered Interneuron, DG Neurogliaform, CA1 Ivy, DG HIPROM, CA3 Mossy Fiber Associated, CA2 SP SR, CA1 Recurrent O LM, CA1 Neurogliaform Projecting, CA1 O LM, DG MOLAX, CA1 Axo Axonic, CA1 Quadrilaminar, CA3 Horizontal Axo Axonic, CA1 Horizontal Basket, CA1 Radiatum, CA1 Radial Trilaminar, CA1 Bistratified, CA3 LMR Targeting, CA3 Axo Axonic, CA3 Lucidum ORAX
+   75                  CA1 Radiatum Giant          0.405663              0.000017                         20                                                                                                                                                                                                                                                                                          CA1 O LM, DG Neurogliaform, CA3 Spiny Lucidum, CA3 Trilaminar, DG MOPP, CA1 O LMR, CA2 Wide Arbor Basket, CA1 Recurrent O LM, CA1 Quadrilaminar, CA1 Bistratified, CA1 Oriens Bistratified, CA2 Basket, CA3 Mossy Fiber Associated, CA1 Ivy, CA2 SP SR, CA3 Axo Axonic, DG HIPP, CA1 Oriens Alveus, MEC LIII Superficial Trilayered Interneuron, CA1 Back Projection
+   77                  CA1 Radiatum Giant          0.414040              0.000017                         13                                                                                                                                                                                                                                                                                                                                                                                                                 CA1 Oriens Bistratified, CA3 Trilaminar, CA1 O LMR, CA3 Horizontal Axo Axonic, DG MOPP, CA1 Recurrent O LM, DG Neurogliaform, CA3 Spiny Lucidum, CA1 SO SO, CA3 O LM, CA1 Bistratified, CA1 Schaffer Collateral Associated, CA1 Oriens Alveus
+   78                           CA1 O LMR          0.383286              0.000007                         17                                                                                                                                                                                                                                                                                                                                CA1 O LMR, CA1 Recurrent O LM, CA3 Horizontal Axo Axonic, CA1 O LM, CA1 Oriens Bistratified, MEC LIII Superficial Trilayered Interneuron, CA1 Quadrilaminar, CA1 Ivy, CA3 Trilaminar, CA1 Oriens Alveus, CA1 Horizontal Axo Axonic, CA1 SO SO, CA3 O LM, CA2 SP SR, CA3 LMR Targeting, DG Neurogliaform, CA2 Wide Arbor Basket
+   80             CA1 Oriens Bistratified          0.469207              0.000006                          8                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     CA1 Oriens Bistratified, CA3 Trilaminar, CA1 O LM, CA1 O LMR, CA1 Recurrent O LM, MEC LIII Superficial Trilayered Interneuron, CA1 Ivy, CA3 Spiny Lucidum
+   79                  CA1 Recurrent O LM          0.533849              0.000006                         12                                                                                                                                                                                                                                                                                                                                                                                                                            CA1 Recurrent O LM, CA1 O LM, CA1 O LMR, MEC LIII Superficial Trilayered Interneuron, CA1 Oriens Bistratified, CA3 Trilaminar, DG MOPP, DG HIPP, CA1 Ivy, CA1 Schaffer Collateral Associated, CA1 Horizontal Axo Axonic, CA2 SP SR
+   81             CA1 Oriens Bistratified          0.674474              0.000003                         12                                                                                                                                                                                                                                                                                                                                                                                                                   CA1 Oriens Bistratified, CA1 O LM, CA3 Trilaminar, DG MOPP, CA3 Horizontal Axo Axonic, CA1 Recurrent O LM, MEC LIII Superficial Trilayered Interneuron, CA3 Spiny Lucidum, CA3 O LM, DG Neurogliaform, CA1 Horizontal Axo Axonic, DG Basket
+
+=== CA2: 8 dominant modes ===
+ mode    dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              high_loading_inhibitory_cells
+   16      CA2 Bistratified          0.334178              0.050393                         31                                                                                     CA2 Bistratified, CA1 Horizontal Basket, CA1 LMR, DG HICAP, CA3 Mossy Fiber Associated ORDEN, CA2 Basket, CA1 OR LM, CA1 R Receiving Apical Targeting, CA3 Lucidum ORAX, CA1 Oriens Alveus, CA1 Neurogliaform, DG HIPROM, CA2 Wide Arbor Basket, CA3 Basket, CA3 O LM, CA1 SO SO, CA1 Horizontal Axo Axonic, DG Total Molecular Layer, DG Basket, CA3 Basket CCK+, CA1 Basket CCK+, CA1 Axo Axonic, CA1 Perforant Path Associated, CA1 Basket, CA1 Bistratified, CA1 Back Projection, DG AIPRIM, CA1 Quadrilaminar, CA3 Mossy Fiber Associated, DG MOLAX, CA1 Radiatum
+   19      CA2 Bistratified          0.392015              0.020362                         33               CA2 Bistratified, CA3 Lucidum ORAX, CA3 O LM, CA1 R Receiving Apical Targeting, CA2 Basket, CA3 Mossy Fiber Associated ORDEN, CA1 Horizontal Basket, CA1 OR LM, CA1 Neurogliaform, CA1 LMR, DG Total Molecular Layer, CA3 LMR Targeting, CA1 Perforant Path Associated, CA1 Horizontal Axo Axonic, CA3 Horizontal Axo Axonic, CA1 Oriens Alveus, DG MOLAX, CA1 Basket CCK+, CA2 Wide Arbor Basket, CA1 Bistratified, CA3 Mossy Fiber Associated, DG HIPROM, CA3 Axo Axonic, CA1 SO SO, CA1 Basket, CA1 Radial Trilaminar, CA3 Basket, DG HICAP, DG AIPRIM, CA1 Trilaminar, CA1 Radiatum, CA1 Schaffer Collateral Associated, CA3 Basket CCK+
+   21      CA2 Bistratified          0.457596              0.020362                         31                                                               CA2 Bistratified, CA3 Lucidum ORAX, CA3 Mossy Fiber Associated, CA3 Mossy Fiber Associated ORDEN, CA3 O LM, DG Total Molecular Layer, DG HIPROM, DG MOLAX, CA2 Basket, CA1 Neurogliaform, CA3 LMR Targeting, CA1 R Receiving Apical Targeting, CA1 LMR, DG Basket, CA1 OR LM, CA1 Oriens Alveus, CA1 Radial Trilaminar, CA3 Basket, CA3 Horizontal Axo Axonic, CA3 Basket CCK+, CA1 Perforant Path Associated, CA1 Neurogliaform Projecting, DG AIPRIM, CA1 Basket, DG HICAP, CA1 Horizontal Axo Axonic, CA2 Wide Arbor Basket, DG HIPP, CA1 Radiatum, CA1 Horizontal Basket, CA3 Axo Axonic
+   20            CA2 Basket          0.452478              0.019543                         34                            CA2 Basket, CA2 Bistratified, CA3 Mossy Fiber Associated, CA3 Mossy Fiber Associated ORDEN, CA3 O LM, DG HIPROM, CA3 LMR Targeting, CA1 Horizontal Basket, DG Basket, DG MOLAX, DG AIPRIM, CA3 Lucidum ORAX, CA1 Neurogliaform, CA1 R Receiving Apical Targeting, CA1 LMR, DG Total Molecular Layer, CA1 Horizontal Axo Axonic, CA1 Neurogliaform Projecting, CA1 OR LM, CA1 Radial Trilaminar, CA1 Oriens Alveus, CA3 Horizontal Axo Axonic, CA3 Axo Axonic, CA1 Bistratified, DG HIPP, DG MOPP, CA1 Basket CCK+, CA3 Basket, CA1 Perforant Path Associated, CA1 SO SO, DG HICAP, CA2 SP SR, CA1 Basket, CA2 Wide Arbor Basket
+   41 CA2 Wide Arbor Basket          0.315550              0.001592                         33 CA2 Wide Arbor Basket, CA1 Schaffer Collateral Associated, CA1 Horizontal Axo Axonic, CA1 SO SO, CA1 Back Projection, CA1 Axo Axonic, CA3 Mossy Fiber Associated, CA1 Radiatum, CA2 Bistratified, CA1 Basket CCK+, CA1 Neurogliaform, CA1 Quadrilaminar, CA1 Radial Trilaminar, DG MOLAX, CA2 SP SR, DG HIPROM, DG Basket, CA1 Oriens Alveus, CA1 Perforant Path Associated, CA3 Lucidum ORAX, CA1 LMR, MEC LIII Superficial Trilayered Interneuron, CA1 Bistratified, DG Total Molecular Layer, CA1 Ivy, CA3 Basket CCK+, CA1 O LMR, CA1 R Receiving Apical Targeting, DG HIPP, CA2 Basket, CA1 Perforant Path Associated QuadD, DG HICAP, CA3 Axo Axonic
+   46 CA2 Wide Arbor Basket          0.421638              0.001245                         33                                                                              CA2 Wide Arbor Basket, CA1 Axo Axonic, CA1 Schaffer Collateral Associated, CA1 Basket, CA1 Ivy, CA3 Basket, CA1 Back Projection, CA3 LMR Targeting, CA1 Horizontal Axo Axonic, CA3 Basket CCK+, DG Basket, CA3 Axo Axonic, CA1 Perforant Path Associated, CA1 O LMR, CA1 OR LM, CA1 Radiatum, CA3 Spiny Lucidum, CA3 Mossy Fiber Associated ORDEN, CA2 Bistratified, CA2 SP SR, CA1 Neurogliaform Projecting, CA1 Basket CCK+, CA2 Basket, DG MOLAX, DG MOPP, DG HICAP, CA1 LMR, DG Neurogliaform, CA1 Neurogliaform, CA1 Oriens Alveus, CA1 Bistratified, CA1 SO SO, DG HIPP
+   71             CA2 SP SR          0.469732              0.000044                         21                                                                                                                                                                                                                                    CA2 SP SR, CA1 SO SO, CA1 Ivy, DG HIPP, CA2 Wide Arbor Basket, CA1 Oriens Alveus, CA1 O LM, MEC LIII Superficial Trilayered Interneuron, CA3 Horizontal Axo Axonic, CA1 Basket CCK+, CA1 Schaffer Collateral Associated, CA1 Back Projection, CA2 Basket, CA1 Horizontal Axo Axonic, CA1 O LMR, CA1 Horizontal Basket, CA3 Trilaminar, CA3 Spiny Lucidum, CA1 Oriens Bistratified, CA1 Recurrent O LM, DG Neurogliaform
+   72             CA2 SP SR          0.510518              0.000031                         15                                                                                                                                                                                                                                                                                                                                                                             CA2 SP SR, CA1 Recurrent O LM, CA3 Trilaminar, CA3 Horizontal Axo Axonic, CA1 O LMR, CA1 SO SO, MEC LIII Superficial Trilayered Interneuron, CA1 O LM, CA2 Wide Arbor Basket, CA1 Ivy, CA3 LMR Targeting, DG HIPP, CA3 O LM, CA1 Neurogliaform Projecting, CA1 Back Projection
+
+=== CA3: 15 dominant modes ===
+ mode         dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 high_loading_inhibitory_cells
+    9                 CA3 Basket          0.351438          1.141785e-01                         31           CA3 Basket, CA1 Perforant Path Associated, CA1 Horizontal Basket, CA3 Axo Axonic, CA1 Oriens Alveus, DG AIPRIM, CA1 Radial Trilaminar, CA2 Basket, DG Axo Axonic, CA3 LMR Targeting, CA1 LMR, CA1 R Receiving Apical Targeting, CA1 Basket, CA1 Basket CCK+, CA1 Bistratified, CA3 Mossy Fiber Associated ORDEN, DG HICAP, MEC LIII Superficial Multipolar Interneuron, CA1 Neurogliaform, CA1 Quadrilaminar, CA1 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron, CA1 Trilaminar, CA3 Basket CCK+, CA1 Ivy, CA3 Lucidum ORAX, CA1 Perforant Path Associated QuadD, DG Basket, CA2 Wide Arbor Basket, CA2 Bistratified, CA3 O LM
+   30            CA3 Basket CCK+          0.390815          5.348214e-03                         32 CA3 Basket CCK+, CA3 Axo Axonic, CA1 Bistratified, CA3 Lucidum ORAX, CA1 Radiatum, CA1 Back Projection, CA1 Basket, CA3 O LM, CA1 Neurogliaform Projecting, CA1 Perforant Path Associated, CA3 LMR Targeting, CA1 Horizontal Basket, CA1 Horizontal Axo Axonic, CA1 SO SO, CA1 OR LM, CA2 Bistratified, CA3 Basket, CA2 Basket, DG Total Molecular Layer, CA3 Mossy Fiber Associated ORDEN, DG MOLAX, MEC LIII Superficial Trilayered Interneuron, CA1 Axo Axonic, CA1 Radial Trilaminar, CA1 LMR, DG AIPRIM, CA1 Ivy, CA1 Perforant Path Associated QuadD, CA1 Basket CCK+, CA1 Schaffer Collateral Associated, CA3 Horizontal Axo Axonic, CA1 Neurogliaform
+   33             CA3 Axo Axonic          0.335209          5.348214e-03                         31                                  CA3 Axo Axonic, CA3 Basket CCK+, CA1 Bistratified, CA1 Radiatum, CA1 Basket, CA1 Perforant Path Associated, CA3 Lucidum ORAX, DG MOLAX, CA1 Horizontal Axo Axonic, CA1 Back Projection, CA1 SO SO, CA1 OR LM, CA1 Horizontal Basket, CA3 LMR Targeting, CA3 Basket, MEC LIII Superficial Trilayered Interneuron, CA1 Neurogliaform Projecting, CA3 O LM, DG Basket, DG HIPROM, CA1 Axo Axonic, CA1 Ivy, CA2 Bistratified, CA1 Radial Trilaminar, CA1 LMR, CA3 Mossy Fiber Associated ORDEN, CA2 Basket, CA1 Perforant Path Associated QuadD, CA1 O LMR, CA1 Schaffer Collateral Associated, CA1 R Receiving Apical Targeting
+   34            CA3 Basket CCK+          0.463921          4.007638e-03                         28                                                                                                                 CA3 Basket CCK+, CA3 O LM, CA3 Basket, DG HIPROM, CA3 Lucidum ORAX, CA1 Basket CCK+, DG MOLAX, CA2 Wide Arbor Basket, CA1 Radiatum, CA1 Back Projection, CA1 OR LM, CA3 Horizontal Axo Axonic, CA1 Horizontal Basket, DG HICAP, CA2 Basket, CA1 LMR, CA3 Axo Axonic, CA1 Axo Axonic, CA3 Mossy Fiber Associated ORDEN, CA1 Radial Trilaminar, CA1 Perforant Path Associated QuadD, CA1 R Receiving Apical Targeting, CA1 Neurogliaform Projecting, CA1 Neurogliaform, CA1 Basket, CA1 Perforant Path Associated, CA1 Oriens Alveus, CA2 SP SR
+   40 CA3 Mossy Fiber Associated          0.357764          1.924994e-03                         28                                                                                                                        CA3 Mossy Fiber Associated, CA3 O LM, DG HIPP, DG HIPROM, CA3 Basket, CA1 Back Projection, CA1 Neurogliaform, CA3 Mossy Fiber Associated ORDEN, CA2 Wide Arbor Basket, CA1 Basket CCK+, CA1 OR LM, DG MOLAX, CA1 Perforant Path Associated, CA3 Horizontal Axo Axonic, CA3 Basket CCK+, DG MOPP, CA3 LMR Targeting, CA2 Basket, CA2 SP SR, CA2 Bistratified, CA1 Basket, DG AIPRIM, CA3 Lucidum ORAX, CA3 Axo Axonic, CA1 R Receiving Apical Targeting, CA1 Horizontal Basket, CA1 Recurrent O LM, CA1 Perforant Path Associated QuadD
+   54             CA3c Pyramidal          0.344605          4.179416e-04                         25                                                                                                                                                                                                   CA1 O LMR, CA1 Recurrent O LM, CA1 Ivy, CA1 O LM, CA1 Radiatum, CA1 Neurogliaform Projecting, CA3 Spiny Lucidum, DG Basket, CA3 Axo Axonic, CA1 Axo Axonic, CA1 Bistratified, CA1 Back Projection, CA3 Mossy Fiber Associated ORDEN, CA1 SO SO, CA1 Basket CCK+, CA3 Trilaminar, CA1 Radial Trilaminar, MEC LIII Superficial Trilayered Interneuron, DG HIPP, DG MOLAX, DG HIPROM, CA3 Mossy Fiber Associated, CA3 Basket CCK+, CA1 Quadrilaminar, DG HICAP
+   55             CA3c Pyramidal          0.412793          4.179416e-04                         29                                                                                   CA1 Bistratified, CA3 Spiny Lucidum, CA1 Radiatum, CA1 Radial Trilaminar, CA3 Mossy Fiber Associated, CA1 Ivy, CA1 Basket CCK+, DG Basket, CA3 Axo Axonic, CA3 Mossy Fiber Associated ORDEN, CA3 Lucidum ORAX, CA2 Basket, CA3 Trilaminar, CA1 O LMR, CA1 Recurrent O LM, CA1 Neurogliaform, CA1 Axo Axonic, CA1 Schaffer Collateral Associated, CA1 O LM, MEC LIII Superficial Trilayered Interneuron, CA1 Neurogliaform Projecting, CA1 Back Projection, CA1 Quadrilaminar, CA3 Horizontal Axo Axonic, DG MOLAX, CA2 SP SR, CA1 SO SO, DG HIPP, CA1 Horizontal Axo Axonic
+   58          CA3 LMR Targeting          0.363845          2.577809e-04                         32                              CA3 LMR Targeting, CA3 Mossy Fiber Associated ORDEN, CA3 Axo Axonic, DG HIPP, CA1 Bistratified, CA1 Neurogliaform Projecting, CA2 SP SR, CA3 Mossy Fiber Associated, DG Basket, CA3 Lucidum ORAX, CA1 Basket CCK+, CA2 Basket, CA3 Trilaminar, CA1 Axo Axonic, CA3 Horizontal Axo Axonic, CA1 Schaffer Collateral Associated, CA1 SO SO, MEC LIII Superficial Trilayered Interneuron, CA1 Recurrent O LM, CA1 O LMR, CA1 Quadrilaminar, CA1 O LM, CA3 Basket, CA1 Radial Trilaminar, CA1 Neurogliaform, DG Neurogliaform, CA3 Basket CCK+, DG Total Molecular Layer, DG MOPP, CA2 Wide Arbor Basket, CA3 Spiny Lucidum, DG HICAP
+   60          CA3 Spiny Lucidum          0.280220          2.364886e-04                         31                                                                          CA3 Spiny Lucidum, CA1 Quadrilaminar, CA1 O LMR, DG Basket, CA1 Axo Axonic, CA1 Neurogliaform Projecting, CA1 Recurrent O LM, DG HIPP, CA1 Schaffer Collateral Associated, CA3 LMR Targeting, MEC LIII Superficial Trilayered Interneuron, CA1 Basket CCK+, CA1 Radiatum, CA1 Bistratified, DG Neurogliaform, CA2 Wide Arbor Basket, DG HIPROM, CA3 Mossy Fiber Associated ORDEN, DG MOLAX, CA1 Oriens Alveus, CA3 Mossy Fiber Associated, CA2 Basket, DG HICAP, CA1 O LM, DG Total Molecular Layer, CA3 Axo Axonic, CA1 Ivy, CA1 Neurogliaform, CA3 Trilaminar, CA3 Basket, DG MOPP
+   64              CA3 Pyramidal          0.477785          1.663935e-04                         29                                                                                          CA1 SO SO, CA1 Schaffer Collateral Associated, CA1 Oriens Alveus, CA1 Basket CCK+, DG MOPP, CA1 Ivy, CA1 Recurrent O LM, CA1 O LMR, CA2 SP SR, CA3 Spiny Lucidum, CA3 Axo Axonic, CA1 Neurogliaform Projecting, DG HIPP, CA1 Quadrilaminar, DG Basket, CA1 OR LM, MEC LIII Superficial Trilayered Interneuron, CA3 LMR Targeting, CA3 Horizontal Axo Axonic, CA1 Horizontal Basket, CA3 Basket, CA1 Radiatum, DG Total Molecular Layer, CA1 Bistratified, CA3 Mossy Fiber Associated, CA1 Back Projection, CA3 Trilaminar, DG Neurogliaform, CA1 Oriens Bistratified
+   63              CA3 Pyramidal          0.454734          1.663935e-04                         29                                                                                                                  CA1 Schaffer Collateral Associated, CA1 Oriens Alveus, CA1 SO SO, CA3 Spiny Lucidum, CA1 O LMR, CA2 SP SR, CA1 Recurrent O LM, CA1 Basket CCK+, DG Basket, DG MOPP, CA1 Neurogliaform Projecting, CA1 Ivy, CA3 Axo Axonic, CA1 OR LM, CA1 Quadrilaminar, DG HIPP, CA3 Mossy Fiber Associated, CA3 Horizontal Axo Axonic, DG Total Molecular Layer, DG Neurogliaform, CA3 LMR Targeting, MEC LIII Superficial Trilayered Interneuron, CA1 Horizontal Basket, CA1 Radiatum, CA3 Basket, DG HIPROM, CA1 O LM, DG MOLAX, CA1 Oriens Bistratified
+   68             CA3 Trilaminar          0.346590          7.313617e-05                         26                                                                                                                                               CA3 Trilaminar, DG Neurogliaform, CA1 O LM, CA3 Spiny Lucidum, CA1 Ivy, CA1 Quadrilaminar, CA2 Wide Arbor Basket, CA1 Bistratified, CA2 SP SR, MEC LIII Superficial Trilayered Interneuron, CA2 Basket, DG MOPP, CA1 Neurogliaform Projecting, CA1 Oriens Alveus, CA1 Basket, CA1 Schaffer Collateral Associated, CA3 Axo Axonic, CA1 OR LM, CA1 Recurrent O LM, CA3 LMR Targeting, DG HIPP, CA1 Axo Axonic, CA3 Mossy Fiber Associated, CA3 Mossy Fiber Associated ORDEN, CA1 SO SO, CA3 Horizontal Axo Axonic
+   74  CA3 Horizontal Axo Axonic          0.528621          2.277927e-05                         26                                                                                                                                         CA3 Horizontal Axo Axonic, CA1 O LMR, DG Neurogliaform, CA1 O LM, CA3 O LM, CA1 SO SO, CA1 Oriens Alveus, DG MOPP, CA1 Basket CCK+, CA1 Ivy, CA1 Schaffer Collateral Associated, CA1 Horizontal Axo Axonic, CA3 Spiny Lucidum, MEC LIII Superficial Trilayered Interneuron, DG HIPP, CA1 Neurogliaform Projecting, CA1 Bistratified, CA1 Back Projection, CA2 Wide Arbor Basket, CA3 Axo Axonic, CA1 Quadrilaminar, CA1 Oriens Bistratified, CA3 Trilaminar, CA3 LMR Targeting, CA1 Horizontal Basket, CA1 Axo Axonic
+   73  CA3 Horizontal Axo Axonic          0.463867          2.277927e-05                         27                                                                                                                                                             CA3 Horizontal Axo Axonic, DG Neurogliaform, CA3 Spiny Lucidum, CA1 Ivy, CA1 O LMR, CA3 O LM, CA1 O LM, CA1 Neurogliaform Projecting, CA3 Trilaminar, CA1 Schaffer Collateral Associated, CA2 Wide Arbor Basket, DG HIPP, CA1 Basket CCK+, CA1 Oriens Bistratified, CA1 Bistratified, CA1 Oriens Alveus, CA1 SO SO, CA3 Axo Axonic, DG MOPP, CA1 Back Projection, CA3 Mossy Fiber Associated, CA2 Basket, CA1 Horizontal Axo Axonic, CA1 Basket, CA1 Recurrent O LM, CA2 SP SR, CA3 LMR Targeting
+   82             CA3 Trilaminar          0.484599          1.477658e-07                         15                                                                                                                                                                                                                                                                                                                                                                                  CA3 Trilaminar, CA1 Oriens Bistratified, CA3 Horizontal Axo Axonic, DG MOPP, CA3 O LM, DG Neurogliaform, CA1 Recurrent O LM, CA1 SO SO, CA3 Spiny Lucidum, CA1 O LMR, MEC LIII Superficial Trilayered Interneuron, DG Basket, CA1 Oriens Alveus, CA1 Quadrilaminar, CA1 O LM
+
+=== DG: 15 dominant modes ===
+ mode       dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       high_loading_inhibitory_cells
+    2                DG AIPRIM          0.520732              0.311210                         22                                                                                                                                                                                                                                                                                                   DG AIPRIM, DG Axo Axonic, CA1 Trilaminar, DG HICAP, CA1 Perforant Path Associated QuadD, MEC LIII Superficial Multipolar Interneuron, CA1 Perforant Path Associated, CA1 R Receiving Apical Targeting, DG MOLAX, DG Total Molecular Layer, CA2 Basket, DG Basket, CA1 LMR, CA1 OR LM, CA1 SO SO, DG HIPROM, CA1 Basket, CA1 Back Projection, CA1 Basket CCK+, CA1 Oriens Alveus, CA1 Horizontal Axo Axonic, CA1 Radial Trilaminar
+    4                 DG HICAP          0.345367              0.310286                         28                                                                                                                                                                                                                              DG HICAP, DG AIPRIM, CA1 Perforant Path Associated QuadD, CA1 Basket, CA3 Basket, CA1 Basket CCK+, CA1 OR LM, CA1 Back Projection, CA1 Perforant Path Associated, DG Basket, CA1 Radial Trilaminar, CA3 Axo Axonic, CA1 Bistratified, DG MOLAX, CA1 Horizontal Axo Axonic, CA2 Bistratified, CA1 Neurogliaform, DG Axo Axonic, CA3 Mossy Fiber Associated ORDEN, CA1 SO SO, CA3 Lucidum ORAX, CA1 LMR, CA3 Mossy Fiber Associated, CA1 Radiatum, DG HIPP, DG HIPROM, CA1 Axo Axonic, CA1 Oriens Alveus
+    6            DG Axo Axonic          0.444091              0.159322                         27                                                                                                                                                                                                                                      DG Axo Axonic, DG HICAP, CA1 R Receiving Apical Targeting, CA2 Basket, CA1 Neurogliaform, CA2 Bistratified, CA1 OR LM, DG AIPRIM, CA3 Basket, CA1 Oriens Alveus, DG MOLAX, CA1 Perforant Path Associated QuadD, CA1 Basket CCK+, CA2 Wide Arbor Basket, DG HIPROM, CA3 Axo Axonic, CA1 Horizontal Basket, CA1 LMR, DG Total Molecular Layer, CA1 Trilaminar, CA1 Radial Trilaminar, CA1 Horizontal Axo Axonic, CA1 Axo Axonic, CA1 Quadrilaminar, CA1 Radiatum, CA1 Back Projection, DG Basket
+   18 DG Total Molecular Layer          0.348800              0.045219                         22                                                                                                                                                                                                                                                                              DG Total Molecular Layer, CA3 Lucidum ORAX, CA2 Basket, DG MOLAX, CA2 Bistratified, CA3 Mossy Fiber Associated, CA1 R Receiving Apical Targeting, CA3 O LM, DG HIPROM, CA1 Oriens Alveus, CA2 Wide Arbor Basket, MEC LIII Superficial Trilayered Interneuron, CA1 OR LM, DG AIPRIM, CA1 Horizontal Axo Axonic, CA3 Basket, CA1 LMR, DG Axo Axonic, CA3 Horizontal Axo Axonic, CA1 Perforant Path Associated, DG MOPP, CA3 Mossy Fiber Associated ORDEN
+   22 DG Total Molecular Layer          0.359543              0.013843                         32                                                                                                                DG Total Molecular Layer, CA1 LMR, CA1 Horizontal Basket, DG HIPROM, DG MOLAX, CA1 Oriens Alveus, CA3 Basket CCK+, CA2 Bistratified, CA1 Neurogliaform, CA3 Mossy Fiber Associated ORDEN, CA3 Axo Axonic, CA1 Basket CCK+, CA2 Basket, CA3 LMR Targeting, DG AIPRIM, CA3 Basket, CA1 OR LM, CA2 Wide Arbor Basket, DG Basket, CA1 R Receiving Apical Targeting, CA1 Neurogliaform Projecting, CA1 Bistratified, CA1 Axo Axonic, CA3 O LM, DG MOPP, CA1 Ivy, CA1 Perforant Path Associated, CA3 Mossy Fiber Associated, CA1 Radial Trilaminar, DG Axo Axonic, CA1 Basket, MEC LIII Superficial Trilayered Interneuron
+   24                 DG Mossy          0.375781              0.013843                         34                                                                     DG Total Molecular Layer, CA3 Basket CCK+, CA2 Basket, CA1 Neurogliaform Projecting, CA3 Mossy Fiber Associated ORDEN, DG HIPROM, CA3 LMR Targeting, CA3 Basket, CA1 LMR, DG MOLAX, CA1 Horizontal Basket, DG MOPP, CA1 Basket CCK+, CA1 Neurogliaform, CA3 Axo Axonic, CA2 Wide Arbor Basket, CA3 Mossy Fiber Associated, CA1 Perforant Path Associated, CA2 Bistratified, CA1 R Receiving Apical Targeting, CA1 Axo Axonic, CA1 OR LM, DG Basket, CA3 O LM, MEC LIII Superficial Trilayered Interneuron, DG Neurogliaform, DG AIPRIM, CA3 Lucidum ORAX, DG HICAP, CA1 Oriens Alveus, CA1 Radiatum, CA1 Bistratified, DG Axo Axonic, CA1 Horizontal Axo Axonic
+   26               DG Granule          0.511474              0.012723                         25                                                                                                                                                                                                                                                                                                                CA1 LMR, CA3 Basket, CA3 Mossy Fiber Associated ORDEN, CA1 Neurogliaform Projecting, DG MOPP, CA3 LMR Targeting, DG HIPROM, CA3 O LM, DG HICAP, CA1 Basket, CA2 Basket, CA1 OR LM, CA3 Axo Axonic, CA3 Basket CCK+, DG Basket, DG Neurogliaform, CA1 Horizontal Basket, CA2 Wide Arbor Basket, DG AIPRIM, CA1 Radiatum, CA1 Basket CCK+, CA3 Horizontal Axo Axonic, CA1 Recurrent O LM, CA1 SO SO, CA1 Neurogliaform
+   28 DG Hilar Ectopic Granule          0.265624              0.007562                         35 CA1 Perforant Path Associated, CA3 Mossy Fiber Associated ORDEN, DG Basket, CA3 LMR Targeting, MEC LIII Superficial Trilayered Interneuron, CA1 Horizontal Axo Axonic, CA1 Radial Trilaminar, DG MOPP, CA1 Radiatum, CA1 Back Projection, CA3 Basket CCK+, CA3 Lucidum ORAX, CA3 Basket, CA2 Wide Arbor Basket, DG Total Molecular Layer, CA1 Oriens Alveus, CA1 Neurogliaform, CA1 Basket CCK+, CA1 LMR, DG HIPP, CA1 Perforant Path Associated QuadD, CA1 Neurogliaform Projecting, CA3 Axo Axonic, CA1 Schaffer Collateral Associated, DG HIPROM, CA1 Axo Axonic, CA3 Mossy Fiber Associated, CA2 Bistratified, DG Neurogliaform, CA1 Bistratified, CA2 Basket, DG AIPRIM, CA1 R Receiving Apical Targeting, CA1 OR LM, DG HICAP
+   32                 DG Mossy          0.375768              0.004993                         23                                                                                                                                                                                                                                                                                                                        CA1 Neurogliaform Projecting, DG Basket, DG MOLAX, DG HIPROM, CA3 Mossy Fiber Associated, DG MOPP, DG HIPP, CA3 Lucidum ORAX, DG AIPRIM, CA3 LMR Targeting, CA3 O LM, DG Neurogliaform, DG Total Molecular Layer, CA2 Basket, DG HICAP, CA3 Basket CCK+, CA1 Radiatum, DG Axo Axonic, CA2 Bistratified, CA3 Horizontal Axo Axonic, CA3 Spiny Lucidum, CA1 OR LM, MEC LIII Superficial Trilayered Interneuron
+   31                DG HIPROM          0.482717              0.004993                         28                                                                                                                                                                                                         DG HIPROM, DG Basket, DG Total Molecular Layer, CA3 O LM, CA3 Axo Axonic, CA3 Lucidum ORAX, DG MOLAX, DG AIPRIM, CA1 Neurogliaform Projecting, CA3 Mossy Fiber Associated, DG HIPP, DG HICAP, DG MOPP, CA1 Radiatum, CA2 Basket, CA3 Basket CCK+, CA3 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron, CA1 Horizontal Axo Axonic, CA3 LMR Targeting, DG Neurogliaform, CA1 Radial Trilaminar, CA1 Oriens Alveus, CA3 Basket, CA1 Perforant Path Associated, CA3 Spiny Lucidum, CA2 Bistratified, CA1 LMR
+   35                 DG MOLAX          0.484630              0.003952                         27                                                                                                                                                                                                                                                                     DG MOLAX, DG Total Molecular Layer, CA1 Radiatum, CA3 O LM, CA3 Lucidum ORAX, DG Basket, DG HIPROM, DG HIPP, CA1 Back Projection, CA1 Basket, CA3 Basket CCK+, CA1 Bistratified, CA1 OR LM, DG HICAP, DG MOPP, CA1 Basket CCK+, CA3 Mossy Fiber Associated, CA3 Horizontal Axo Axonic, CA3 Basket, CA1 Oriens Alveus, CA1 Schaffer Collateral Associated, CA1 Neurogliaform Projecting, CA1 O LMR, CA3 LMR Targeting, CA1 SO SO, CA1 Horizontal Basket, CA1 LMR
+   66         DG Neurogliaform          0.349339              0.000103                         27                                                                                                                                                                                                          DG Neurogliaform, DG MOPP, CA1 O LM, CA1 Schaffer Collateral Associated, CA1 Recurrent O LM, CA2 SP SR, CA1 SO SO, DG Basket, CA1 Neurogliaform Projecting, DG Total Molecular Layer, CA1 Ivy, CA3 Spiny Lucidum, CA3 LMR Targeting, MEC LIII Superficial Trilayered Interneuron, CA1 Axo Axonic, CA3 Axo Axonic, DG HIPROM, CA1 Bistratified, CA3 Trilaminar, CA3 Mossy Fiber Associated ORDEN, DG MOLAX, CA1 Radiatum, CA3 Mossy Fiber Associated, CA2 Basket, CA1 Horizontal Basket, CA1 Quadrilaminar, CA3 Basket CCK+
+   69                  DG HIPP          0.388179              0.000061                         23                                                                                                                                                                                                                                                                                              DG HIPP, DG MOPP, CA3 Spiny Lucidum, CA1 Ivy, CA3 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron, DG Neurogliaform, CA3 Mossy Fiber Associated, CA1 Neurogliaform Projecting, CA2 SP SR, CA1 Recurrent O LM, CA1 SO SO, CA1 Oriens Alveus, DG Basket, CA1 Quadrilaminar, DG Total Molecular Layer, CA1 Bistratified, CA3 O LM, DG HIPROM, CA1 Basket, DG MOLAX, CA3 Trilaminar, CA1 Schaffer Collateral Associated
+   70                  DG HIPP          0.418426              0.000061                         25                                                                                                                                                                                                                                                                        DG HIPP, DG MOPP, CA1 Ivy, CA3 Spiny Lucidum, DG Neurogliaform, CA3 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron, CA3 Mossy Fiber Associated, CA1 Recurrent O LM, CA2 SP SR, CA1 Oriens Alveus, DG Basket, CA1 Neurogliaform Projecting, CA1 Quadrilaminar, CA1 SO SO, DG Total Molecular Layer, CA1 Bistratified, CA1 Basket, CA3 Trilaminar, CA3 O LM, DG HIPROM, CA1 Schaffer Collateral Associated, CA1 OR LM, CA1 O LMR, DG MOLAX
+   76     DG Semilunar Granule          0.530692              0.000017                         11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            CA3 Trilaminar, CA1 Oriens Bistratified, DG MOPP, CA1 Recurrent O LM, DG Neurogliaform, CA3 Horizontal Axo Axonic, CA1 O LM, DG Basket, CA1 O LMR, MEC LIII Superficial Trilayered Interneuron, CA3 O LM
+
+=== EC: 6 dominant modes ===
+ mode            dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            high_loading_inhibitory_cells
+   12 EC LII III Pyramidal Tripolar          0.377447              0.101535                         19                                                                                                                                                                                                                                                                                            MEC LIII Superficial Trilayered Interneuron, CA3 Basket, CA1 Oriens Alveus, DG AIPRIM, MEC LIII Superficial Multipolar Interneuron, CA1 Perforant Path Associated QuadD, CA3 Mossy Fiber Associated ORDEN, DG Axo Axonic, CA3 Axo Axonic, CA1 Horizontal Axo Axonic, CA1 Radial Trilaminar, CA1 Neurogliaform, CA1 SO SO, CA1 LMR, CA1 Quadrilaminar, CA1 Basket CCK+, CA1 OR LM, CA1 Bistratified, DG HIPROM
+   25 EC LI II Multipolar Pyramidal          0.299958              0.013677                         35 CA1 Radial Trilaminar, CA1 Neurogliaform Projecting, CA3 LMR Targeting, CA1 Basket CCK+, CA1 LMR, CA1 Perforant Path Associated, CA1 Radiatum, DG Total Molecular Layer, CA1 Basket, CA1 Horizontal Axo Axonic, CA3 Mossy Fiber Associated, CA1 Axo Axonic, CA1 Oriens Alveus, CA1 Neurogliaform, CA1 OR LM, CA1 Bistratified, CA3 Mossy Fiber Associated ORDEN, DG MOPP, CA3 Basket, CA1 Perforant Path Associated QuadD, DG AIPRIM, DG HIPROM, CA3 O LM, CA2 Wide Arbor Basket, DG HIPP, CA1 SO SO, CA2 Basket, DG MOLAX, DG HICAP, CA1 R Receiving Apical Targeting, DG Axo Axonic, MEC LIII Superficial Trilayered Interneuron, DG Neurogliaform, CA3 Axo Axonic, CA1 Schaffer Collateral Associated
+   29 EC LI II Multipolar Pyramidal          0.370899              0.007562                         34          DG Total Molecular Layer, CA3 Axo Axonic, DG Basket, MEC LIII Superficial Trilayered Interneuron, CA1 Radiatum, CA3 Basket, DG HICAP, CA1 Neurogliaform Projecting, CA1 Perforant Path Associated, CA1 Horizontal Axo Axonic, CA1 Horizontal Basket, CA2 Wide Arbor Basket, CA1 Neurogliaform, CA1 Basket CCK+, CA1 Schaffer Collateral Associated, CA1 OR LM, DG HIPROM, CA1 Bistratified, CA3 Mossy Fiber Associated, CA1 Back Projection, CA1 LMR, CA3 LMR Targeting, CA3 Mossy Fiber Associated ORDEN, CA1 Axo Axonic, CA3 Basket CCK+, DG HIPP, CA1 Radial Trilaminar, CA3 Lucidum ORAX, DG MOPP, DG Axo Axonic, DG MOLAX, CA1 Ivy, CA1 Perforant Path Associated QuadD, CA1 Oriens Alveus
+   57   EC LIII V Bipolar Pyramidal          0.331050              0.000302                         32                                                                           CA1 Quadrilaminar, CA1 O LM, CA1 Bistratified, CA1 O LMR, CA1 Schaffer Collateral Associated, CA2 SP SR, CA1 Ivy, CA2 Wide Arbor Basket, CA1 SO SO, CA1 Radiatum, DG MOPP, CA3 Axo Axonic, CA1 OR LM, CA1 Neurogliaform Projecting, DG Neurogliaform, CA3 Spiny Lucidum, CA1 Basket CCK+, CA2 Basket, CA3 Mossy Fiber Associated ORDEN, CA1 Recurrent O LM, CA1 Radial Trilaminar, MEC LIII Superficial Trilayered Interneuron, DG HIPP, CA3 Mossy Fiber Associated, CA3 LMR Targeting, DG Basket, CA3 Trilaminar, CA1 Horizontal Axo Axonic, CA3 Basket CCK+, CA1 Back Projection, DG Total Molecular Layer, CA3 Lucidum ORAX
+   62    EC LIII Pyramidal Stellate          0.406724              0.000176                         22                                                                                                                                                                                                                                                                 CA1 Ivy, DG HIPP, CA3 Spiny Lucidum, CA1 Quadrilaminar, MEC LIII Superficial Trilayered Interneuron, CA1 Schaffer Collateral Associated, CA1 O LM, DG Basket, CA1 SO SO, CA2 SP SR, CA1 Oriens Alveus, CA1 Neurogliaform Projecting, CA3 Mossy Fiber Associated, CA3 Trilaminar, DG Total Molecular Layer, DG MOPP, CA2 Wide Arbor Basket, CA1 O LMR, CA1 Radial Trilaminar, CA1 Axo Axonic, CA1 Horizontal Axo Axonic, DG Neurogliaform
+   84        EC LI II Pyramidal Fan          0.872234              0.000001                          3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   MEC LIII Superficial Trilayered Interneuron, DG Neurogliaform, DG MOPP
+
+=== LEC: 1 dominant modes ===
+ mode            dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 high_loading_inhibitory_cells
+   36 LEC LIII Multipolar Principal          0.384295              0.003952                         32 CA3 O LM, CA1 Back Projection, CA3 Lucidum ORAX, CA1 Radiatum, DG Total Molecular Layer, CA3 Mossy Fiber Associated, CA3 Basket, CA1 Schaffer Collateral Associated, DG MOLAX, CA3 Basket CCK+, CA1 O LMR, CA1 Bistratified, CA3 Mossy Fiber Associated ORDEN, CA1 Neurogliaform, DG HICAP, CA3 Horizontal Axo Axonic, DG HIPROM, CA3 LMR Targeting, CA1 Axo Axonic, CA1 Basket, CA1 Basket CCK+, CA1 Neurogliaform Projecting, DG Basket, CA1 Ivy, CA1 Radial Trilaminar, DG MOPP, MEC LIII Superficial Trilayered Interneuron, CA1 Horizontal Basket, CA2 Basket, DG HIPP, CA1 OR LM, CA2 Wide Arbor Basket
+
+=== MEC: 12 dominant modes ===
+ mode                          dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    high_loading_inhibitory_cells
+    0 MEC LIII Superficial Multipolar Interneuron          0.670392              0.950000                         17                                                                                                                                                                                                                                                                                                MEC LIII Superficial Multipolar Interneuron, CA1 Trilaminar, CA1 Perforant Path Associated QuadD, CA1 Perforant Path Associated, DG Axo Axonic, DG AIPRIM, CA1 R Receiving Apical Targeting, CA1 OR LM, CA1 LMR, CA1 Basket CCK+, CA2 Basket, CA1 SO SO, CA1 Basket, CA1 Oriens Alveus, CA1 Back Projection, DG HICAP, CA3 Basket
+    1 MEC LIII Superficial Multipolar Interneuron          0.641513              0.370060                         20                                                                                                                                                                                                                                   MEC LIII Superficial Multipolar Interneuron, CA1 Perforant Path Associated QuadD, DG AIPRIM, CA1 Perforant Path Associated, DG Axo Axonic, CA1 R Receiving Apical Targeting, CA1 OR LM, CA1 Trilaminar, CA1 Basket, CA1 Oriens Alveus, CA1 Basket CCK+, DG HICAP, CA1 Bistratified, CA1 LMR, CA2 Basket, CA1 Radiatum, CA1 Quadrilaminar, DG Total Molecular Layer, CA2 Bistratified, DG MOLAX
+   17             MEC LV VI Pyramidal Polymorphic          0.638122              0.045909                         13                                                                                                                                                                                                                                                                                                                                                                          CA2 Bistratified, CA1 R Receiving Apical Targeting, DG HICAP, CA1 Neurogliaform, CA3 Basket, CA1 Radial Trilaminar, CA3 Mossy Fiber Associated ORDEN, CA3 Basket CCK+, CA1 LMR, CA1 Horizontal Basket, CA1 OR LM, CA1 Neurogliaform Projecting, DG MOPP
+   43          MEC LIII Bipolar Complex Pyramidal          0.321043              0.001671                         31                                                           CA1 Schaffer Collateral Associated, CA1 Basket, CA1 OR LM, CA1 Horizontal Axo Axonic, CA2 SP SR, DG MOPP, CA1 SO SO, DG Basket, CA1 Back Projection, CA2 Wide Arbor Basket, CA1 Basket CCK+, DG HIPROM, DG MOLAX, CA1 Neurogliaform Projecting, DG Neurogliaform, CA1 O LMR, CA3 Spiny Lucidum, CA1 Ivy, DG HICAP, CA1 Oriens Alveus, CA3 Basket, CA1 Horizontal Basket, MEC LIII Superficial Trilayered Interneuron, CA1 LMR, CA3 Basket CCK+, CA1 Bistratified, CA3 Axo Axonic, CA1 Recurrent O LM, CA1 Axo Axonic, CA3 LMR Targeting, CA1 Perforant Path Associated
+   44          MEC LIII Bipolar Complex Pyramidal          0.460361              0.001671                         27                                                                                 CA1 Horizontal Axo Axonic, CA1 SO SO, CA1 Oriens Alveus, CA1 Basket, CA1 Schaffer Collateral Associated, CA1 Neurogliaform Projecting, MEC LIII Superficial Trilayered Interneuron, DG Basket, CA1 OR LM, CA1 O LMR, CA1 Axo Axonic, CA3 Spiny Lucidum, CA2 SP SR, CA1 Basket CCK+, CA1 Quadrilaminar, DG MOPP, CA1 Horizontal Basket, CA1 Bistratified, DG HIPROM, CA3 Mossy Fiber Associated, CA3 LMR Targeting, CA2 Wide Arbor Basket, DG Neurogliaform, CA1 Back Projection, DG HICAP, MEC LIII Superficial Multipolar Interneuron, DG MOLAX
+   48                MEC LV Superficial Pyramidal          0.499718              0.001107                         32          CA1 Horizontal Axo Axonic, MEC LIII Superficial Trilayered Interneuron, CA3 Spiny Lucidum, CA3 LMR Targeting, CA3 Mossy Fiber Associated, DG HIPP, CA1 SO SO, CA1 Bistratified, CA1 O LMR, CA1 Axo Axonic, CA1 Basket, CA1 Radiatum, CA1 Neurogliaform Projecting, CA2 Basket, CA1 Schaffer Collateral Associated, CA1 Back Projection, CA1 OR LM, CA1 Horizontal Basket, DG Basket, CA3 Lucidum ORAX, DG HIPROM, CA1 Recurrent O LM, DG MOLAX, CA1 Quadrilaminar, CA1 Oriens Alveus, CA2 SP SR, CA3 Trilaminar, DG HICAP, CA1 Neurogliaform, CA1 Radial Trilaminar, CA2 Bistratified, CA3 Mossy Fiber Associated ORDEN
+   50                MEC LV Superficial Pyramidal          0.527788              0.001034                         23                                                                                                                                                                                                                 CA3 Spiny Lucidum, CA3 Mossy Fiber Associated, CA1 Neurogliaform Projecting, CA3 LMR Targeting, CA2 Wide Arbor Basket, CA2 Basket, DG HIPP, CA1 Radiatum, CA3 Lucidum ORAX, CA3 Trilaminar, CA1 Bistratified, DG MOPP, CA1 Basket CCK+, CA3 O LM, CA1 Schaffer Collateral Associated, CA3 Basket CCK+, CA1 Recurrent O LM, DG HIPROM, CA3 Mossy Fiber Associated ORDEN, CA2 SP SR, CA1 Basket, CA1 O LM, CA1 Ivy
+   49 MEC LIII Superficial Trilayered Interneuron          0.317420              0.000967                         25                                                                                                                                                   MEC LIII Superficial Trilayered Interneuron, DG Basket, CA1 OR LM, DG MOLAX, DG HICAP, CA2 Wide Arbor Basket, CA1 Neurogliaform Projecting, DG HIPP, CA1 Neurogliaform, DG HIPROM, CA3 Axo Axonic, CA3 LMR Targeting, CA3 Mossy Fiber Associated, DG MOPP, CA1 Axo Axonic, CA3 Mossy Fiber Associated ORDEN, CA3 Basket CCK+, DG Neurogliaform, CA3 Lucidum ORAX, CA1 Perforant Path Associated, CA1 Oriens Alveus, CA2 Basket, CA2 SP SR, CA1 Quadrilaminar, CA1 Bistratified
+   52             MEC LII III Pyramidal Multiform          0.302511              0.000752                         29 MEC LIII Superficial Trilayered Interneuron, CA1 Axo Axonic, CA1 Radiatum, CA3 Spiny Lucidum, CA2 Wide Arbor Basket, CA3 Mossy Fiber Associated, CA1 Neurogliaform Projecting, CA1 Neurogliaform, CA1 SO SO, CA1 Basket CCK+, CA3 LMR Targeting, DG HIPP, DG Total Molecular Layer, CA1 Horizontal Axo Axonic, CA1 Bistratified, CA1 Schaffer Collateral Associated, CA3 Axo Axonic, CA1 OR LM, CA3 Lucidum ORAX, DG HIPROM, CA1 Radial Trilaminar, CA3 Basket CCK+, CA3 Basket, CA1 Perforant Path Associated, CA3 Mossy Fiber Associated ORDEN, CA2 Basket, CA1 Horizontal Basket, DG Basket, CA1 R Receiving Apical Targeting
+   59             MEC LII III Pyramidal Multiform          0.253411              0.000258                         32                                          CA3 Axo Axonic, CA3 Mossy Fiber Associated ORDEN, CA3 LMR Targeting, CA1 SO SO, CA1 Bistratified, CA1 Quadrilaminar, CA1 Schaffer Collateral Associated, CA2 SP SR, CA1 Basket CCK+, CA3 Spiny Lucidum, DG Basket, CA3 Mossy Fiber Associated, CA1 Neurogliaform Projecting, DG HIPP, CA1 Neurogliaform, CA3 Basket CCK+, CA2 Wide Arbor Basket, CA1 O LM, CA1 Recurrent O LM, CA3 Trilaminar, DG MOPP, CA2 Basket, CA3 Lucidum ORAX, CA1 OR LM, DG Total Molecular Layer, CA3 Horizontal Axo Axonic, CA1 Ivy, CA1 Radiatum, CA3 O LM, CA1 O LMR, CA1 Axo Axonic, CA1 Radial Trilaminar
+   67                   MEC LII Oblique Pyramidal          0.457934              0.000091                         21                                                                                                                                                                                                            CA1 Ivy, CA2 SP SR, DG Neurogliaform, CA1 O LMR, CA1 Schaffer Collateral Associated, CA3 Horizontal Axo Axonic, DG HIPP, CA1 Recurrent O LM, CA1 Bistratified, CA3 Spiny Lucidum, CA1 Basket, CA1 Oriens Bistratified, CA1 Horizontal Axo Axonic, CA1 Basket CCK+, CA3 LMR Targeting, CA1 Neurogliaform Projecting, CA1 Radial Trilaminar, CA3 O LM, CA1 SO SO, CA1 O LM, MEC LIII Superficial Trilayered Interneuron
+   83                            MEC LV Pyramidal          0.449210              0.000008                          5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            DG Neurogliaform, DG MOPP, DG HIPP, CA1 O LM, CA1 Oriens Bistratified
+
+=== SUB: 1 dominant modes ===
+ mode           dominant_cell_type  dominant_loading  eigenvalue_magnitude  n_high_loading_inhibitory                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        high_loading_inhibitory_cells
+   14 SUB CA1 Projecting Pyramidal            0.4308              0.064644                         31 CA3 Mossy Fiber Associated ORDEN, CA3 Basket, CA1 Perforant Path Associated QuadD, DG Axo Axonic, CA1 LMR, CA1 Horizontal Basket, CA3 Lucidum ORAX, DG AIPRIM, CA1 Oriens Alveus, CA3 Basket CCK+, CA1 Basket CCK+, CA1 Perforant Path Associated, DG HICAP, CA3 O LM, CA1 Basket, CA2 Basket, CA2 Bistratified, CA3 Axo Axonic, CA1 Back Projection, CA1 Radial Trilaminar, CA1 R Receiving Apical Targeting, CA2 Wide Arbor Basket, CA1 Neurogliaform, CA1 OR LM, CA3 LMR Targeting, CA1 Axo Axonic, CA1 Bistratified, CA1 Horizontal Axo Axonic, CA3 Mossy Fiber Associated, CA1 SO SO, DG HIPROM
+
+
+CELL 13
+## Region-level overview
+CELL 14
+region_summary = (
+    mode_summary.groupby('dominant_region')
+    .agg(
+        n_modes=('mode', 'size'),
+        mean_high_loading_inhibitory=('n_high_loading_inhibitory', 'mean'),
+        max_high_loading_inhibitory=('n_high_loading_inhibitory', 'max'),
+        mean_dominant_loading=('dominant_loading', 'mean'),
+    )
+    .sort_values('n_modes', ascending=False)
+)
+display(region_summary)
+
+                 n_modes  mean_high_loading_inhibitory  \
+dominant_region                                          
+CA1                   27                     25.037037   
+CA3                   15                     27.933333   
+DG                    15                     25.933333   
+MEC                   12                     22.916667   
+CA2                    8                     28.875000   
+EC                     6                     24.166667   
+LEC                    1                     32.000000   
+SUB                    1                     31.000000   
+
+                 max_high_loading_inhibitory  mean_dominant_loading  
+dominant_region                                                      
+CA1                                       33               0.425475  
+CA3                                       32               0.403787  
+DG                                        35               0.413411  
+MEC                                       32               0.461619  
+CA2                                       34               0.419213  
+EC                                        35               0.443052  
+LEC                                       32               0.384295  
+SUB                                       31               0.430800  
+CELL 15
+## Inspect or filter individual modes
+CELL 16
+MODE_TO_INSPECT = 0
+MIN_LOADING_TO_SHOW = 0.05
+
+display(
+    loadings.query('mode == @MODE_TO_INSPECT and loading_magnitude > @MIN_LOADING_TO_SHOW')
+    [['loading_rank', 'cell_type', 'region', 'ei', 'loading_real', 'loading_imag', 'loading_magnitude', 'energy_fraction']]
+)
+
+# Example filters to edit:
+# display(mode_summary.query("dominant_region == 'CA1'"))
+# display(mode_summary.query('n_high_loading_inhibitory >= 5'))
+# display(loadings.query("region == 'DG' and ei == 'i' and loading_magnitude > 0.05"))
+
+    loading_rank                                    cell_type region ei  \
+0              1  MEC LIII Superficial Multipolar Interneuron    MEC  i   
+1              2                               CA1 Trilaminar    CA1  i   
+2              3          CA1 Perforant Path Associated QuadD    CA1  i   
+3              4                CA1 Perforant Path Associated    CA1  i   
+4              5                                DG Axo Axonic     DG  i   
+5              6                                    DG AIPRIM     DG  i   
+6              7             CA1 R Receiving Apical Targeting    CA1  i   
+7              8                                    CA1 OR LM    CA1  i   
+8              9                                      CA1 LMR    CA1  i   
+9             10                              CA1 Basket CCK+    CA1  i   
+10            11                                   CA2 Basket    CA2  i   
+11            12                                    CA1 SO SO    CA1  i   
+12            13                                   CA1 Basket    CA1  i   
+13            14                            CA1 Oriens Alveus    CA1  i   
+14            15                          CA1 Back Projection    CA1  i   
+15            16                                     DG HICAP     DG  i   
+16            17                                   CA3 Basket    CA3  i   
+
+    loading_real  loading_imag  loading_magnitude  energy_fraction  
+0       0.670392 -8.968701e-06           0.670392         0.449426  
+1       0.492789 -6.592680e-06           0.492789         0.242841  
+2       0.287424 -3.845238e-06           0.287424         0.082612  
+3       0.227403 -3.042267e-06           0.227403         0.051712  
+4       0.194089 -2.596584e-06           0.194089         0.037671  
+5       0.137738 -1.842705e-06           0.137738         0.018972  
+6       0.129840 -1.737043e-06           0.129840         0.016859  
+7       0.089870 -1.202307e-06           0.089870         0.008077  
+8       0.087429 -1.169650e-06           0.087429         0.007644  
+9       0.082854 -1.108439e-06           0.082854         0.006865  
+10      0.076925 -1.029119e-06           0.076925         0.005917  
+11      0.075187 -1.005878e-06           0.075187         0.005653  
+12      0.075101 -1.004717e-06           0.075101         0.005640  
+13      0.069638 -9.316351e-07           0.069638         0.004849  
+14      0.064210 -8.590224e-07           0.064210         0.004123  
+15      0.054602 -7.304853e-07           0.054602         0.002981  
+16      0.052022 -6.959635e-07           0.052022         0.002706  
+CELL 17
+## Save reusable outputs
+
+The NPZ is the exact numerical archive (`Q`, `T`, `A`, eigenvalues, labels). The CSV files are convenient for EDA and plotting in any notebook.
+CELL 18
+np.savez_compressed(
+    OUTPUT_DIR / 'schur_modes.npz',
+    A=model.A,
+    T=model.T,
+    Q=model.Q,
+    eigenvalues=model.eigenvalues,
+    labels=np.asarray(model.labels),
+)
+loadings.to_csv(OUTPUT_DIR / 'schur_mode_loadings.csv', index=False)
+mode_summary.to_csv(OUTPUT_DIR / 'schur_mode_summary.csv', index=False)
+region_summary.to_csv(OUTPUT_DIR / 'schur_region_summary.csv')
+
+metadata = {
+    'matrix_path': str(MATRIX_PATH),
+    'normalization': model.normalization,
+    'target_spectral_radius': TARGET_SPECTRAL_RADIUS,
+    'scale_factor': model.scale_factor,
+    'original_spectral_radius': model.original_spectral_radius,
+    'high_loading_threshold': HIGH_LOADING_THRESHOLD,
+    'mode_indexing': 'zero-based Schur order',
+}
+with (OUTPUT_DIR / 'schur_modes_metadata.json').open('w') as handle:
+    json.dump(metadata, handle, indent=2)
+
+print(f'Saved reusable Schur outputs to {OUTPUT_DIR.resolve()}')
+Saved reusable Schur outputs to C:\Users\ranic\Documents\GitHub\schur_decomp\outputs\schur_modes
+
+
+CELL 19
+## Reload in another notebook
+CELL 20
+# Exact arrays:
+archive = np.load('outputs/schur_modes/schur_modes.npz')
+Q_reloaded = archive['Q']
+T_reloaded = archive['T']
+labels_reloaded = archive['labels'].astype(str)
+
+# Or tidy tables:
+loadings_reloaded = pd.read_csv('outputs/schur_modes/schur_mode_loadings.csv')
+summary_reloaded = pd.read_csv('outputs/schur_modes/schur_mode_summary.csv')
+
+print(Q_reloaded.shape, T_reloaded.shape, loadings_reloaded.shape, summary_reloaded.shape)
+(85, 85)
+
+ (85, 85) (7225, 13) (85, 10)
+

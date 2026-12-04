@@ -1,0 +1,186 @@
+[
+  {
+    "slide": 1,
+    "text": "Excitatory backbone, inhibition and three-node structure in the hippocampal\u2013entorhinal connectome\nRoxanne Aniceto | Ascoli Lab, George Mason University  | October 2026"
+  },
+  {
+    "slide": 2,
+    "text": "Weight, not wiring, sets the direction flow"
+  },
+  {
+    "slide": 3,
+    "text": "One matrix: Mij by the numbers\n8 neuron types (32 E, 53 I)\n1,570 directed edges, density 0.22\n71 types with non-zero diagonal\nRaw spectral radius = 26,213; scaled to 0.95\nStored as M[\npre,post\n]; dynamics use [\npost,pre\n]\nAll magnitudes \ndependon\n the normalization\ncensus \u00b7 connection probability \u00b7 conductance \u00b7 driving force \u00b7 decay \u00b7 postsynaptic gain.  Working form \n\u00a0"
+  },
+  {
+    "slide": 4,
+    "text": "Mij\n vs \nWij\n Comparison\n8 neuron types (32 E, 53 I)\n1,570 directed edges, density 0.22\n71 types with non-zero diagonal\nRaw spectral radius = 26,213; scaled to 0.95\nStored as M[\npre,post\n]; dynamics use [\npost,pre\n]\nAll magnitudes \ndependon\n the normalization\ncensus \u00b7 connection probability \u00b7 conductance \u00b7 driving force \u00b7 decay \u00b7 postsynaptic gain.  Working form \n\u00a0"
+  },
+  {
+    "slide": 5,
+    "text": "What\u2019s the path?\nDeterministic Methods Used:\nGreedy tree path: \nmakes a locally optimal, rule-based choice at each step\nMaximum spanning tree:\n algorithm that follows sorting and selection rules \nBranch and bound: \ndivides the solution space into smaller subsets, bounding the search to prove optimality\nDynamic programming: \n recursively evaluates saved states to build optimal solution\nBeam path plus local: \nsearch strategy that keeps fixed number of best-scoring options and immediate neighbors\nMixed-integer linear programming (MILP): \nuses algebraic optimization to navigate a feasible region\nMax weight Hamiltonian Path: \n evaluates finite, discrete states deterministically\nFeedback Arc Ordering: \n graph-theoretic approach to order vertices\nOther Possible Extensions:\nStochastic/Heuristic Algorithms (simulated annealing, monte \ncarlo\n tree search)\nMinimum Weight finding (notebook complete, still proofreading)"
+  },
+  {
+    "slide": 6,
+    "text": "EE Backbone \u2013 The Findings (EC LI II Pyramidal Fan start)\nGEORGE MASON UNIVERSITY\n6\nSee triad_enumeration.v3.ipynb\nCreating a linear ordered list from a web is difficult\u2026."
+  },
+  {
+    "slide": 7,
+    "text": "EE Backbone \u2013 Minimize Weight\nIf I treat weights like energy, how do I get the longest path with the smallest cumulative weigh?"
+  },
+  {
+    "slide": 8,
+    "text": "EE Backbone \u2013 Minimum Weight (EC LI II Pyramidal Fan start)\nGEORGE MASON UNIVERSITY\n8\nSee triad_enumeration.v3.ipynb\nThe minimum-weight analysis reverses the feedback-arc ordering, placing EC LI II Pyramidal Fan last, so no forward connections are allowed and the path contains only the starting node."
+  },
+  {
+    "slide": 9,
+    "text": "DG sorts last because its output goes to interneurons\nGEORGE MASON UNIVERSITY\n9\nSee 02_inhibitory_modulation_analysis.ipynb\nMedian share of an E\u2019s output go to \ninterneurons\n: \t~71.4%  |  \nDG Granule \n= 91.6%\nOf all DG Granule\u2019s outgoing paths:\nDG Granule \n-> \nDG AIPRIM \nis ~955x than \nDG Granule \n-> \nCA3 Pyramidal\nDG AIPRIM\u2019s \nMost Negative output = \nITSELF\nIs TSP recovered? No, but in full 85-type ordering\u2026\n[INSERT SPECTRAL GRAPH HERE]"
+  },
+  {
+    "slide": 10,
+    "text": "What\u2019s the path? Full 85 edition\nDeterministic Methods Used:\nGreedy tree path: \nmakes a locally optimal, rule-based choice at each step\nMaximum spanning tree:\n algorithm that follows sorting and selection rules \nBranch and bound: \ndivides the solution space into smaller subsets, bounding the search to prove optimality\nDynamic programming: \n recursively evaluates saved states to build optimal solution\nBeam path plus local: \nsearch strategy that keeps fixed number of best-scoring options and immediate neighbors\nMixed-integer linear programming (MILP): \nuses algebraic optimization to navigate a feasible region\nMax weight Hamiltonian Path: \n evaluates finite, discrete states deterministically\nFeedback Arc Ordering: \n graph-theoretic approach to order vertices"
+  },
+  {
+    "slide": 11,
+    "text": "EE Backbone Full Matrix\u2013 The Findings\nGEORGE MASON UNIVERSITY\n11\nSee triad_enumeration.v3.ipynb\nOne algorithm visits all 85 nodes:\tHamiltonian Path (weight = 3,051,313.05)"
+  },
+  {
+    "slide": 12,
+    "text": "GEORGE MASON UNIVERSITY\n12\nSee 02_inhibitory_modulation_analysis.ipynb"
+  },
+  {
+    "slide": 13,
+    "text": "Inhibitory Modulation\nSubtitle"
+  },
+  {
+    "slide": 14,
+    "text": "Inhibitory Modulation\nGEORGE MASON UNIVERSITY\n14\nSee 02_inhibitory_modulation_analysis.ipynb\nCompared with and without self-connections (\nwith_self\n, \nno_self\n)\nUsed spectral-radius scaling = 0.95\nCreated blocked matrix (EE, EI, IE, II): density, sign counts, Frobenius norms\nPerturbation analysis: systematically removed each block\nGeneric motif (E-I-I-E, EEE, III, convergent, divergent)\nEnrichment (Null z-score)\nRemoval (delta of eigenvalue)\nNewmann series expansion (optimal number of E-I-I-I\u2026.I-E)\nA closer look at Disinhibition\u2026\n[INSERT SPECTRAL GRAPH HERE]"
+  },
+  {
+    "slide": 15,
+    "text": "Decomposition Scaling\nGEORGE MASON UNIVERSITY\n15\nSee 02_inhibitory_modulation_analysis.ipynb\nA choice in readability\n[INSERT SPECTRAL GRAPH HERE]"
+  },
+  {
+    "slide": 16,
+    "text": "Decomposition Scaling\nGEORGE MASON UNIVERSITY\n16\nSee 02_inhibitory_modulation_analysis.ipynb\nTerry Sejnowski\ndisinhibition enables transient amplification in inhibition-stabilized networks by momentarily releasing recurrent excitation.\n[INSERT SPECTRAL GRAPH HERE]"
+  },
+  {
+    "slide": 17,
+    "text": "GEORGE MASON UNIVERSITY\n17\nSee 02_inhibitory_modulation_analysis.ipynb\nA choice in readability\nInhibition holds the norm and sets the operating point\nLog scale. E\u2192I is ~900\u00d7 its return path (I\u2192E).\nBlock removed\nDominant eigenvalue (0.85 \u2192)\nE\u2192E\n0.063  (carries the growth mode)\nI\u2192I\n0.844  (nearly inert)\nCross E/I\n0.886 / 0.996  (stabilising)\nSchur complement through the interneurons\nM_eff,E = M[E,E] + M[E,I](I \u2212 M[I,I])\u207b\u00b9M[I,E]\n\u03c1(M[E,E]) 0.996 (no self) or 0.886 (with self) \u2192 \u03c1(M_eff,E) = 0.850 in both.\nInhibitory feedback is weak in weight and small in the spectrum, yet it sets where the excitatory block operates."
+  },
+  {
+    "slide": 18,
+    "text": "Inhibitory Modulation (\nwith_self\n, \nno_self\n)\nGEORGE MASON UNIVERSITY\n18\nSee 02_inhibitory_modulation_analysis.ipynb\nJust some statistics\u2026\nFrobenius Norm: measure of the \u2018size\u2019 or \u2018energy\u2019 of a block of numbers\n\u00a0"
+  },
+  {
+    "slide": 19,
+    "text": "Inhibitory Modulation (removed blocks)\nGEORGE MASON UNIVERSITY\n19\nSee 02_inhibitory_modulation_analysis.ipynb\nSame old, same old\u2026\nSELF: removal of the diagonal after scaling\nRemoval -> decrease = more stable with removal; removal -> = less stable with removal"
+  },
+  {
+    "slide": 20,
+    "text": "Inhibitory Modulation (generic motifs)\nGEORGE MASON UNIVERSITY\n20\nSee 02_inhibitory_modulation_analysis.ipynb\nSame old, same old\u2026\nSELF: removal of the diagonal after scaling\nRemoval -> decrease = more stable with removal; removal -> = less stable with removal"
+  },
+  {
+    "slide": 21,
+    "text": "Inhibitory Modulation (\nNewmann Series\n)\nGEORGE MASON UNIVERSITY\n21\nSee 02_inhibitory_modulation_analysis.ipynb\ndecomposes inhibitory feedback into `E->I->E`, `E->I->I->E`, and longer chained I-I terms\nTwo inhibitory nodes in a row most effective; adding more doesn\u2019t contribute much"
+  },
+  {
+    "slide": 22,
+    "text": "Inhibitory Modulation (disinhibition)\nGEORGE MASON UNIVERSITY\n22\nSee 02_inhibitory_modulation_analysis.ipynb\nRanked scores of I populations on I-E strength, E-I recruitment and participation in II chain\nArbitrary: score = \nI_to_E_abs\n * (1+II_chain_participation) * (1 + \nE_to_I_abs\n)\nI_to_E_abs\n = \nnp.sum\n(\nnp.abs\n(\nm_e_from_i\n), axis=0)"
+  },
+  {
+    "slide": 23,
+    "text": "3-Node Motifs\nSubtitle"
+  },
+  {
+    "slide": 24,
+    "text": "GEORGE MASON UNIVERSITY\n24\nSee 02_inhibitory_modulation_analysis.ipynb\nWeighted Excitability Score (\nwES\n)\nwES\n should no longer be used as an independent ranking metric because it collapses to node strength; the analysis has shifted to motif-class enrichment and class-resolved participation.\nRanked scores of I populations on I-E strength, E-I recruitment and participation in II chain\nTo Do: Ranked Participation Score"
+  },
+  {
+    "slide": 25,
+    "text": "GEORGE MASON UNIVERSITY\n25\nSee 02_inhibitory_modulation_analysis.ipynb\nClosed triangles are enriched; weighted ranking degenerates\nDegree- and dyad-preserving null, n = 100. 18,572 connected cross-type triads + 1,941 within-type (twin nodes).\nSigned motifs\nEII carries 36.3%\nDG Granule is overrepresented in motif classes \nRanking trimers\nWeighted ES (out-strength baseline + internal edges) tracks the summed node out-strength at \u03c1 \u2265 0.998, even with \u03b1 = 1.\nNode-level weighted participation is exactly a function of strength; retracted.\nClass-resolved shares work: DG Granule over-represented in 120D and 300 (z \u2248 +6), depleted in 201."
+  },
+  {
+    "slide": 26,
+    "text": "GEORGE MASON UNIVERSITY\n26\nSee 02_inhibitory_modulation_analysis.ipynb\nMotif Ablation Stability Results\nDegree- and dyad-preserving null, n = 100. 18,572 connected cross-type triads + 1,941 within-type (twin nodes).\nSigned motifs\nEII carries 36.3%\nDG Granule is overrepresented in motif classes \nRanking trimers\nWeighted ES (out-strength baseline + internal edges) tracks the summed node out-strength at \u03c1 \u2265 0.998, even with \u03b1 = 1.\nNode-level weighted participation is exactly a function of strength; retracted.\nClass-resolved shares work: DG Granule over-represented in 120D and 300 (z \u2248 +6), depleted in 201."
+  },
+  {
+    "slide": 27,
+    "text": "GEORGE MASON UNIVERSITY\n27\nSee 02_inhibitory_modulation_analysis.ipynb"
+  },
+  {
+    "slide": 28,
+    "text": "Extensions\nSubtitle"
+  },
+  {
+    "slide": 29,
+    "text": "GEORGE MASON UNIVERSITY\n29\nSee 02_inhibitory_modulation_analysis.ipynb\nExtension 1: non-normal structure and Schur decomposition\nTHE PAPER\nSchur vs Eigen Modes\nTrefethen & Embree (2005); Murphy & Miller (2009); Hennequin et al. (2012, 2014)\nEigenvalues describe where a system ends up, not what it does first.\nIn non-normal networks, feedforward coupling between modes produces transient amplification that the spectrum cannot see.\nWHAT I DID\n1\nSchur instead of eigenvectors\nA = QTQ*: diagonal = eigenvalues, upper triangle = mode-to-mode coupling. Eigenvector condition number 9.9 \u00d7 10\u2074.\n2\nMeasured non-normality\nHenrici departure, \u2016M\u2016 vs \u03c1(M), numerical radius.\n3\nWith and without the diagonal\nmatched normalised variants; dominant vector overlap 0.901.\n4\nMode anatomy\nwhich regions and cells load on each mode."
+  },
+  {
+    "slide": 30,
+    "text": "M: connectivity matrix\nV: Right eigenvector\n: eigenvalue matrix (diagonal matrix)\n: inverse eigenvector matrix (The Left eigenvector) \n\u00a0\nEigendecomposition\n: Growth & Cycles\nGEORGE MASON UNIVERSITY\n30\nExtracts fundamental network modes from connectivity matrix. Each mode reveals how spatial activity patterns evolve:\nimport \neig\n from \nscipy.linalg\nEigenvalues\n: The real part dictates growth or decay, while the imaginary part represents oscillation frequencies.\nNon-normality\n: Biological circuits are often non-normal = modes are not strictly orthogonal\nStability\n: The spectral radius must be balanced by inhibition to avoid runaway excitation\n\u00a0"
+  },
+  {
+    "slide": 31,
+    "text": "GEORGE MASON UNIVERSITY\n31\nSee triad_enumeration.v3.ipynb\nEigenvalues\n \n: Complex Numbers\n\u00a0\nWhere dominant eigenvalues (\n) determine stability (\n), oscillations, persistence, \netc\n of the network and threshold is set to 1.\n\u00a0\n Value\n(\nnormalized\n)\nBehavior\n< 1\nActivity decays, stable regime\n~ 1\nPersistent, critical/metastable but not runaway excitation\n> 1\nRunaway excitation\nComplex: \na\u00b1bi\nIndicates oscillatory modes\nBehavior\n< 1\nActivity decays, stable regime\n~ 1\nPersistent, critical/metastable but not runaway excitation\n> 1\nRunaway excitation\nComplex: \na\u00b1bi\nIndicates oscillatory modes\nIn discrete-time systems:\t\n\t\n\t\t\nLarge | \n| means faster growth/decay\nIn continuous-time systems:\t \n \t\t \nLarge | \n| means shorter timescale (faster change)\n\u00a0\n\u00a0\nReal part (a)\na > 0: this pattern will grow/amplify over time\na < 0: the activity pattern will decay or damp\nImaginary part (b): \nb =/= 0: the network activity oscillates"
+  },
+  {
+    "slide": 32,
+    "text": "Eigenspectra\n Map\nGEORGE MASON UNIVERSITY\n32\nIdentified 58 unique modes\nSince our matrix is non-normal (asymmetric), will also use Schur decomposition.\nWhen investigating modes, will use spectral-radius normalization for easier reading\nDominant Mode 1\nMode 3\u2019s conjugate\nMode 3 = oscillatory\n\u00a0\nM: connectivity matrix\nv: eigenvector, the spatial pattern\n: eigenvalue (scaling factor \n\u00a0"
+  },
+  {
+    "slide": 33,
+    "text": "Left & Right Eigenvector of Dominant Mode: \nM_ij\nGEORGE MASON UNIVERSITY\n33\nTop RECEIVERS / INPUT cell types\nDominant LEFT-eigenvector populations: \n(vector x matrix)\nTop DRIVERS / OUTPUT cell types\nDominant RIGHT-eigenvector populations: \n(matrix x vector)\n \n\u201cWhat specific input pattern or cell-type trigger excites this (dominant) mode? how sensitive is the network to being put into that mode?\n\u201cWhat spatial pattern of neurons is activated by this (dominant) mode?\u201d\nNEGATIVE left = suppressing this mode\nPOSITIVE left = cell\u2019s activity recruits this mode\nIf complex, can calculate phase angle \nnp.angle\n(v[j])\n for firing sequence\nTop RECEIVERS / INPUT cell types\nDominant LEFT-eigenvector populations: \n(vector x matrix)\nTop DRIVERS / OUTPUT cell types\nDominant RIGHT-eigenvector populations: \n(matrix x vector)\n\u201cWhat specific input pattern or cell-type trigger excites this (dominant) mode? how sensitive is the network to being put into that mode?\n\u201cWhat spatial pattern of neurons is activated by this (dominant) mode?\u201d\nNEGATIVE left = suppressing this mode\nPOSITIVE left = cell\u2019s activity recruits this mode\nIf complex, can calculate phase angle \nnp.angle\n(v[j])\n for firing sequence\n(will be same for Schur decomp)"
+  },
+  {
+    "slide": 34,
+    "text": "GEORGE MASON UNIVERSITY\n34\nSee 02_inhibitory_modulation_analysis.ipynb\n1\n2\n3\n4\nA Look at the Dominant Mode"
+  },
+  {
+    "slide": 35,
+    "text": "GEORGE MASON UNIVERSITY\n35\nThe 1\nst\n (Dominant) Schur Mode\nTop Contributor\nWeight\nEC LI II Multipolar Pyramidal\n+0.9347\nEC LI II Pyramidal Fan\n+0.2978\nEC LII III Pyramidal Tripolar\n+0.1784\nMEC LII Stellate\n+0.0528\nCA3c Pyramidal\n+0.0301\nMEC LIII Complex Pyramidal\n+0.0242\nLEC LIII Multipolar Principal\n+0.0226\nMagnitude = participation coefficient; how much cell contributes to spatial pattern\nAll\n weights positive -> all participating neurons are co-active\nAll weights \npositive\n -> amplifies, feedforward growth\nEigenvalue close to radius = the mode decays slowly\nEigenvalue on the radius = perturbations persists indefinitely \nLargest eigenvalue = pattern the network \u2019wants\u2019 to hold onto longest after \npertubation"
+  },
+  {
+    "slide": 36,
+    "text": "GEORGE MASON UNIVERSITY\n36\nLeft (drivers) / Right (receivers) Eigenvector for Dominant Mode 1"
+  },
+  {
+    "slide": 37,
+    "text": "GEORGE MASON UNIVERSITY\n37\nThe Dominant Schur Mode 3\nTop Contributor\nWeight\nCA3c Pyramidal\n+0.4615\nMEC LII Stellate\n-0.4154\nMEC LV Pyramidal\n-0.4026\nCA3 Pyramidal\n-0.2246\nDG Granule\n+0.0355\nEC LI II Pyramidal Fan\n-0.1069\nCA1 Pyramidal\n-0.0063\nEigenvalue close to 0 = decays quickly\nNegative weights = suppressed/out of phase\nCA3c & CA3 anti-correlated"
+  },
+  {
+    "slide": 38,
+    "text": "GEORGE MASON UNIVERSITY\n38\nLeft (drivers) / Right (receivers) Eigenvector for Dominant Mode 3\nNegative LEFT = suppressing this mode\nDisinhibition?"
+  },
+  {
+    "slide": 39,
+    "text": "GEORGE MASON UNIVERSITY\n39\nRight (receivers) Eigenvector for Dominant Mode 3"
+  },
+  {
+    "slide": 40,
+    "text": "GEORGE MASON UNIVERSITY\n40\nSee 02_inhibitory_modulation_analysis.ipynb\nExtension 2: non-normal structure and Schur decomposition\nTHE PAPER\nSpectra and Pseudospectra; balanced amplification\nTrefethen & Embree (2005); Murphy & Miller (2009); Hennequin et al. (2012, 2014)\nEigenvalues describe where a system ends up, not what it does first.\nIn non-normal networks, feedforward coupling between modes produces transient amplification that the spectrum cannot see.\nWHAT I DID\n1\nSchur instead of eigenvectors\nA = QTQ*: diagonal = eigenvalues, upper triangle = mode-to-mode coupling. Eigenvector condition number 9.9 \u00d7 10\u2074.\n2\nMeasured non-normality\nHenrici departure, \u2016M\u2016 vs \u03c1(M), numerical radius.\n3\nWith and without the diagonal\nmatched normalised variants; dominant vector overlap 0.901.\n4\nMode anatomy\nwhich regions and cells load on each mode."
+  },
+  {
+    "slide": 41,
+    "text": "GEORGE MASON UNIVERSITY\n41\nSee 02_inhibitory_modulation_analysis.ipynb\n1\n2\n3\n4\nMost of the operator is coupling between modes\n61\u00d7\none-step gain \u2016M\u2016\u2082 with \u03c1 = 0.95\n\u2248100%\nof \u2016M\u2016_F is Henrici departure\nCA1 dominates 26 of 85 modes; CA3 and DG 15 each. High-loading cells are mostly inhibitory. A normal matrix with the same eigenvalues never exceeds 0.95."
+  },
+  {
+    "slide": 42,
+    "text": "GEORGE MASON UNIVERSITY\n42\nSee 02_inhibitory_modulation_analysis.ipynb\n1\n2\n3\n4\nExtension 3: a tiny perturbation reaches the boundary\nWhat it is: \nthe \u03b5-pseudospectrum is the set of z where \u2016(zI \u2212 M)\u207b\u00b9\u2016 > 1/\u03b5: everywhere an eigenvalue could move under a perturbation of size \u03b5.\n\u03b5 = 0.0027\nperturbation norm at which the pseudospectrum touches |z| = 1\nK \u2265 18.6\nKreiss lower bound; guarantees transient growth\nReading: \nevery eigenvalue is inside the unit circle, but the contours bulge out well beyond the spectrum. For a normal matrix the same crossing would need \u03b5 = 0.05, about 18\u00d7 larger."
+  },
+  {
+    "slide": 43,
+    "text": "GEORGE MASON UNIVERSITY\n43\nSee 02_inhibitory_modulation_analysis.ipynb\n1\n2\n3\n4\nExtension 4: do three-node counts predict dynamics?\nTHE PAPER\nImproving GNN expressivity via subgraph isomorphism counting\nBouritsas, Frasca, Zafeiriou & Bronstein (2022), IEEE TPAMI\nMessage-passing networks cannot tell some graphs apart (the 1-WL limit).\nAppending subgraph orbit counts to node or edge features lifts that limit.\nWHAT I DID\nFeatures\n30 vertex-orbit and 30 edge-orbit counts over the 13 directed triad classes.\nTarget\nsteady state of a linear neural-mass model under unit DG Granule drive.\nSplits over cell types\nnever over twin instances, which would leak.\nPurpose\nto show the 3-node motif is a usable analysis primitive, not to win a benchmark."
+  },
+  {
+    "slide": 44,
+    "text": "GEORGE MASON UNIVERSITY\n44\nSee 02_inhibitory_modulation_analysis.ipynb\n1\n2\n3\n4\nMotif counts improve calibration, not ranking\nSD across splits is large (0.23\u20130.94).\n\u2248 0.72\nSpearman, flat across all five models\n81 / 85\ntypes with a distinct motif signature\nOrbit counts help with and without message passing; edge orbits beat vertex orbits, as the theory predicts.\nThe four ties (e.g., CA1 Basket vs Basket CCK+) differ by molecular markers, not connectivity.\nOpen: edge features already carry m_ij. A constant-edge run is the decisive test."
+  },
+  {
+    "slide": 45,
+    "text": "GEORGE MASON UNIVERSITY\n45\nSee 02_inhibitory_modulation_analysis.ipynb\nExtension 5: ODEs & PDEs\nTHE PAPER\nTrefethen & Embree (2005); Murphy & Miller (2009); Hennequin et al. (2012, 2014)\nEigenvalues describe where a system ends up, not what it does first.\nIn non-normal networks, feedforward coupling between modes produces transient amplification that the spectrum cannot see.\nWHAT I WANT TO DO\n1\nSchur instead of eigenvectors\nA = QTQ*: diagonal = eigenvalues, upper triangle = mode-to-mode coupling. Eigenvector condition number 9.9 \u00d7 10\u2074.\n2\nMeasured non-normality\nHenrici departure, \u2016M\u2016 vs \u03c1(M), numerical radius.\n3\nWith and without the diagonal\nmatched normalised variants; dominant vector overlap 0.901.\n4\nMode anatomy\nwhich regions and cells load on each mode."
+  },
+  {
+    "slide": 46,
+    "text": "GEORGE MASON UNIVERSITY\n46\nSee 02_inhibitory_modulation_analysis.ipynb\n1\n2\n3\n4\nSTILL MORE TO DO\nSTATISTICS\nPearson, ANOVA, \netc\nBoundary/Initial Value Problems\nManagement:\nGitHub Updates\nNotion"
+  }
+]

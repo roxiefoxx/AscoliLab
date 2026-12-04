@@ -1,0 +1,588 @@
+CELL 1
+# Stage 1: First-Order Inhibitory Modulation
+**Ascoli Framework — Inhibitory Gating of the Excitatory Scaffold**
+
+> **Naming convention:** 'Stages' are used throughout to avoid confusion with anatomical hippocampal layers.
+
+This notebook builds on the Stage 0 excitatory scaffold and adds two analyses:
+
+1. **Extended greedy path tree** — the Stage 0 greedy paths are re-run with terminus diagnosis:
+   why did the path stop? (dead end, self-loop, visited-node cycle, max steps)
+   The terminus node peeks one step ahead to show where it *would* have gone and at what weight.
+
+2. **Inhibitory sidechain per node** — for every excitatory node in each greedy path:
+   - Which inhibitory neuron does it most strongly drive? (highest E→I weight)
+   - Which node does *that* inhibitory neuron most strongly suppress? (most negative I→any weight)
+   This sidechain is displayed to the right of the tree.
+
+**Data files required (same as Stage 0):**
+- `w_ij_gaa.csv` — full 72×72 signed weight matrix (row = pre, col = post)
+- `izhikevich_72_v3.csv` — neuron metadata with E/I classification
+CELL 2
+import pandas as pd
+import numpy as np
+import networkx as nx
+import warnings
+warnings.filterwarnings('ignore')
+
+# ── Paths (adjust if needed) ───────────────────────────────────────────────
+WEIGHT_MATRIX = 'matrices/w_ij_gaa.csv'
+NEURON_PARAMS  = 'matrices/izhikevich_72_v3.csv'
+CELL 3
+## 1. Load Data and Reconstruct Stage 0 Scaffold
+Self-contained: rebuilds the excitatory scaffold without depending on Stage 0 outputs.
+CELL 4
+# Full signed weight matrix
+W = pd.read_csv(WEIGHT_MATRIX, index_col=0)
+W.index   = W.index.str.strip()
+W.columns = W.columns.str.strip()
+
+# Neuron metadata
+ei_df = pd.read_csv(NEURON_PARAMS)
+ei_df['Neuron Type'] = ei_df['Neuron Type'].str.strip()
+
+w_nodes    = list(W.index)
+excitatory = [n for n in ei_df[ei_df['E/I']=='e']['Neuron Type'] if n in w_nodes]
+inhibitory = [n for n in ei_df[ei_df['E/I']=='i']['Neuron Type'] if n in w_nodes]
+
+# Excitatory-only submatrix (positive weights only, no self-connections)
+W_exc = W.loc[excitatory, excitatory].copy().clip(lower=0)
+arr = W_exc.values.copy()
+np.fill_diagonal(arr, 0)
+W_exc = pd.DataFrame(arr, index=W_exc.index, columns=W_exc.columns)
+
+# Build excitatory scaffold graph
+G_exc = nx.DiGraph()
+G_exc.add_nodes_from(excitatory)
+for pre in excitatory:
+    for post in excitatory:
+        if pre != post:
+            w = W_exc.loc[pre, post]
+            if w > 0:
+                G_exc.add_edge(pre, post, weight=w)
+
+def region(name):
+    for r in ['DG','CA3','CA2','CA1','MEC','LEC','EC']:
+        if name.startswith(r): return r
+    return 'Other'
+
+print(f'Weight matrix  : {W.shape[0]}×{W.shape[1]}')
+print(f'Excitatory     : {len(excitatory)} neurons')
+print(f'Inhibitory     : {len(inhibitory)} neurons')
+print(f'Scaffold graph : {G_exc.number_of_nodes()} nodes, {G_exc.number_of_edges()} edges')
+Weight matrix  : 72×72
+Excitatory     : 27 neurons
+Inhibitory     : 44 neurons
+Scaffold graph : 27 nodes, 268 edges
+
+
+CELL 5
+## 2. Helper Functions
+CELL 6
+# ── Greedy path with terminus diagnosis ────────────────────────────────────
+
+def greedy_path_diagnosed(G, start, max_steps=12):
+    """
+    Follow the highest-weight outgoing edge at each step (greedy).
+    Skips already-visited nodes to avoid trivial cycles.
+
+    Returns
+    -------
+    path        : list of node names in traversal order
+    edge_weights: list of weights for each step (len = len(path)-1)
+    terminus_info: dict with keys:
+        'reason'      : 'dead_end' | 'self_loop' | 'cycle_return' | 'max_steps'
+        'would_go_to' : node it would revisit (or None)
+        'loop_weight' : weight of that edge (or None)
+        'self_weight' : weight of self-loop on terminus node (or None)
+    """
+    path    = [start]
+    weights = []
+    visited = {start}
+    current = start
+
+    for step in range(max_steps):
+        # All outgoing edges from current
+        all_out   = [(v, d['weight']) for _, v, d in G.out_edges(current, data=True)]
+        unvisited = [(v, w) for v, w in all_out if v not in visited]
+
+        if unvisited:
+            nxt, w = max(unvisited, key=lambda x: x[1])
+            weights.append(w)
+            path.append(nxt)
+            visited.add(nxt)
+            current = nxt
+        else:
+            # Terminus — diagnose why
+            terminus_info = _diagnose_terminus(G, current, visited, all_out, step, max_steps)
+            return path, weights, terminus_info
+
+    # Exhausted max_steps
+    all_out = [(v, d['weight']) for _, v, d in G.out_edges(current, data=True)]
+    terminus_info = _diagnose_terminus(G, current, visited, all_out, max_steps, max_steps)
+    return path, weights, terminus_info
+
+
+def _diagnose_terminus(G, node, visited, all_out, step, max_steps):
+    """Diagnose why the greedy path ended at `node`."""
+    info = {'reason': None, 'would_go_to': None, 'loop_weight': None, 'self_weight': None}
+
+    # Check for self-loop in the original W matrix (diagonal was zeroed for traversal)
+    # We check the raw W for this — self-connection means the node recurs onto itself
+    # (We'll patch this in the calling cell where W is accessible)
+
+    if step >= max_steps:
+        info['reason'] = 'max_steps'
+        # Show where it would have gone next (best unvisited)
+        unvis = [(v, w) for v, w in all_out if v not in visited]
+        if unvis:
+            best_v, best_w = max(unvis, key=lambda x: x[1])
+            info['would_go_to'] = best_v
+            info['loop_weight'] = best_w
+        return info
+
+    if not all_out:
+        info['reason'] = 'dead_end'
+        return info
+
+    # All outgoing edges lead to visited nodes — find the strongest return
+    best_v, best_w = max(all_out, key=lambda x: x[1])
+    info['reason']      = 'cycle_return'
+    info['would_go_to'] = best_v
+    info['loop_weight'] = best_w
+    return info
+
+
+# ── Inhibitory sidechain helpers ───────────────────────────────────────────
+
+def strongest_inh_target(exc_node, W, inhibitory):
+    """
+    For an excitatory node, find the inhibitory postsynaptic partner
+    receiving the highest weight from it (E→I).
+    Returns (inh_neuron, weight) or (None, None) if no E→I connections.
+    """
+    if exc_node not in W.index:
+        return None, None
+    inh_in_W = [n for n in inhibitory if n in W.columns]
+    row = W.loc[exc_node, inh_in_W]
+    pos = row[row > 0]
+    if pos.empty:
+        return None, None
+    best = pos.idxmax()
+    return best, pos.max()
+
+
+def strongest_inhibition_target(inh_node, W):
+    """
+    For an inhibitory node, find the postsynaptic target it most strongly
+    inhibits (most negative outgoing weight).
+    Returns (target_node, weight) or (None, None).
+    """
+    if inh_node not in W.index:
+        return None, None
+    row = W.loc[inh_node]
+    neg = row[row < 0]
+    if neg.empty:
+        return None, None
+    most_inh = neg.idxmin()
+    return most_inh, neg.min()
+
+
+print('Helper functions defined.')
+Helper functions defined.
+
+
+CELL 7
+## 3. Extended Greedy Path Tree with Terminus Diagnosis + Inhibitory Sidechain
+
+For each key starting node, the display shows:
+- **Left column**: greedy excitatory path, one step beyond the Stage 0 terminus
+  (with explanation of *why* the path ended and what weight the return/loop edge carries)
+- **Right column**: for each excitatory node in the path —
+  its strongest inhibitory target, and where *that* inhibitory neuron most suppresses
+CELL 8
+# Self-connection weights from the full W (diagonal was zeroed in W_exc)
+self_weights = {n: W.loc[n, n] if n in W.index and n in W.columns else 0.0
+                for n in excitatory}
+
+key_starts = [
+    'MEC LII Stellate',
+    'DG Granule',
+    'DG Mossy',
+    'CA3 Pyramidal',
+    'CA3c Pyramidal',
+    'CA1 Pyramidal',
+]
+
+# Column widths for aligned display
+PATH_COL  = 72
+SIDE_COL  = 70
+
+print('Extended Greedy Path Tree  |  Inhibitory Sidechain')
+print('(E→E scaffold path + terminus diagnosis)  |  (strongest E→I and I→target per node)')
+print('=' * (PATH_COL + SIDE_COL))
+
+for start in key_starts:
+    if start not in G_exc:
+        print(f'  [NOT IN SCAFFOLD: {start}]')
+        continue
+
+    path, edge_weights, terminus = greedy_path_diagnosed(G_exc, start, max_steps=12)
+
+    # Patch self-loop info into terminus if applicable
+    sw = self_weights.get(path[-1], 0.0)
+    if sw > 0:
+        terminus['self_weight'] = sw
+
+    print(f'\nSTART: {start}  [region: {region(start)}]')
+    print('-' * (PATH_COL + SIDE_COL))
+
+    header_path = f'  {"EXCITATORY PATH":<{PATH_COL-2}}'
+    header_side = f'  {"INHIBITORY SIDECHAIN (strongest E→I, then I→most-inhibited)"}'
+    print(header_path + '|' + header_side)
+    print('-' * (PATH_COL + SIDE_COL))
+
+    for i, node in enumerate(path):
+        # ── Left: path step ────────────────────────────────────────────────
+        if i < len(edge_weights):
+            w_next = edge_weights[i]
+            path_str = f'  {node}  →[{w_next:.2e}]'
+        else:
+            # Terminus node — build diagnosis string
+            r = terminus['reason']
+            if r == 'dead_end':
+                reason_str = 'DEAD END (no outgoing E→E edges)'
+            elif r == 'cycle_return':
+                reason_str = (f'CYCLE: would return to "{terminus["would_go_to"]}" '
+                              f'[{terminus["loop_weight"]:.2e}]')
+            elif r == 'max_steps':
+                if terminus['would_go_to']:
+                    reason_str = (f'MAX STEPS: next would be "{terminus["would_go_to"]}" '
+                                  f'[{terminus["loop_weight"]:.2e}]')
+                else:
+                    reason_str = 'MAX STEPS (no further unvisited targets)'
+            else:
+                reason_str = 'TERMINUS'
+
+            # Append self-loop info if present
+            if terminus.get('self_weight') and terminus['self_weight'] > 0:
+                reason_str += f'  [self-loop: {terminus["self_weight"]:.2e}]'
+
+            path_str = f'  {node}  ← {reason_str}'
+
+        path_str_padded = path_str.ljust(PATH_COL)
+
+        # ── Right: inhibitory sidechain ────────────────────────────────────
+        inh_node, ei_weight = strongest_inh_target(node, W, inhibitory)
+        if inh_node is None:
+            side_str = '  (no E→I connections)'
+        else:
+            tgt_node, it_weight = strongest_inhibition_target(inh_node, W)
+            if tgt_node is None:
+                side_str = f'  E→I: {inh_node} [{ei_weight:.2e}]  →  (no inhibitory outputs)'
+            else:
+                side_str = (f'  E→I: {inh_node} [{ei_weight:.2e}]'
+                            f'  →most-inhibits: {tgt_node} [{it_weight:.2e}]')
+
+        print(path_str_padded + '|' + side_str)
+
+print('\n' + '=' * (PATH_COL + SIDE_COL))
+Extended Greedy Path Tree  |  Inhibitory Sidechain
+(E→E scaffold path + terminus diagnosis)  |  (strongest E→I and I→target per node)
+==============================================================================================================================================
+
+START: MEC LII Stellate  [region: MEC]
+----------------------------------------------------------------------------------------------------------------------------------------------
+  EXCITATORY PATH                                                       |  INHIBITORY SIDECHAIN (strongest E→I, then I→most-inhibited)
+----------------------------------------------------------------------------------------------------------------------------------------------
+  MEC LII Stellate  →[2.73e+05]                                         |  E→I: CA3 Basket [1.75e+05]  →most-inhibits: CA3 Pyramidal [-1.37e+04]
+  CA3 Pyramidal  →[3.96e+05]                                            |  E→I: CA1 Recurrent O LM [2.08e+06]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  CA3c Pyramidal  →[2.95e+06]                                           |  E→I: CA1 OR LM [2.98e+06]  →most-inhibits: CA1 Neurogliaform Projecting [-3.90e+02]
+  CA1 Pyramidal  →[3.47e+05]                                            |  E→I: CA1 Recurrent O LM [1.73e+05]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  EC LV Deep Pyramidal  →[1.52e+04]                                     |  (no E→I connections)
+  LEC LVI Multipolar Pyramidal  →[6.73e+03]                             |  (no E→I connections)
+  LEC LIII Multipolar Principal  →[1.20e+04]                            |  (no E→I connections)
+  LEC LIII Complex Pyramidal  →[1.65e+04]                               |  (no E→I connections)
+  EC LIII V Bipolar Pyramidal  →[2.28e+04]                              |  E→I: MEC LIII Superficial Trilayered Interneuron [3.98e+03]  →most-inhibits: EC LI II Multipolar Pyramidal [-2.37e+03]
+  EC LIV VI Deep Multipolar Principal  →[3.99e+04]                      |  (no E→I connections)
+  MEC LV VI Pyramidal Polymorphic  ← CYCLE: would return to "EC LIV VI Deep Multipolar Principal" [3.87e+03]  [self-loop: 2.06e+04]|  (no E→I connections)
+
+START: DG Granule  [region: DG]
+----------------------------------------------------------------------------------------------------------------------------------------------
+  EXCITATORY PATH                                                       |  INHIBITORY SIDECHAIN (strongest E→I, then I→most-inhibited)
+----------------------------------------------------------------------------------------------------------------------------------------------
+  DG Granule  →[1.55e+06]                                               |  E→I: DG HIPROM [1.01e+06]  →most-inhibits: DG HIPROM [-2.46e+01]
+  DG Mossy  →[1.26e+04]                                                 |  E→I: DG HIPROM [8.26e+04]  →most-inhibits: DG HIPROM [-2.46e+01]
+  DG Semilunar Granule  →[1.15e+04]                                     |  E→I: DG HIPROM [2.46e+05]  →most-inhibits: DG HIPROM [-2.46e+01]
+  CA3c Pyramidal  →[2.95e+06]                                           |  E→I: CA1 OR LM [2.98e+06]  →most-inhibits: CA1 Neurogliaform Projecting [-3.90e+02]
+  CA1 Pyramidal  →[3.47e+05]                                            |  E→I: CA1 Recurrent O LM [1.73e+05]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  EC LV Deep Pyramidal  →[1.52e+04]                                     |  (no E→I connections)
+  LEC LVI Multipolar Pyramidal  →[6.73e+03]                             |  (no E→I connections)
+  LEC LIII Multipolar Principal  →[1.20e+04]                            |  (no E→I connections)
+  LEC LIII Complex Pyramidal  →[1.65e+04]                               |  (no E→I connections)
+  EC LIII V Bipolar Pyramidal  →[2.28e+04]                              |  E→I: MEC LIII Superficial Trilayered Interneuron [3.98e+03]  →most-inhibits: EC LI II Multipolar Pyramidal [-2.37e+03]
+  EC LIV VI Deep Multipolar Principal  →[3.99e+04]                      |  (no E→I connections)
+  MEC LV VI Pyramidal Polymorphic  ← CYCLE: would return to "EC LIV VI Deep Multipolar Principal" [3.87e+03]  [self-loop: 2.06e+04]|  (no E→I connections)
+
+START: DG Mossy  [region: DG]
+----------------------------------------------------------------------------------------------------------------------------------------------
+  EXCITATORY PATH                                                       |  INHIBITORY SIDECHAIN (strongest E→I, then I→most-inhibited)
+----------------------------------------------------------------------------------------------------------------------------------------------
+  DG Mossy  →[2.17e+04]                                                 |  E→I: DG HIPROM [8.26e+04]  →most-inhibits: DG HIPROM [-2.46e+01]
+  DG Granule  →[1.05e+05]                                               |  E→I: DG HIPROM [1.01e+06]  →most-inhibits: DG HIPROM [-2.46e+01]
+  CA3c Pyramidal  →[2.95e+06]                                           |  E→I: CA1 OR LM [2.98e+06]  →most-inhibits: CA1 Neurogliaform Projecting [-3.90e+02]
+  CA1 Pyramidal  →[3.47e+05]                                            |  E→I: CA1 Recurrent O LM [1.73e+05]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  EC LV Deep Pyramidal  →[1.52e+04]                                     |  (no E→I connections)
+  LEC LVI Multipolar Pyramidal  →[6.73e+03]                             |  (no E→I connections)
+  LEC LIII Multipolar Principal  →[1.20e+04]                            |  (no E→I connections)
+  LEC LIII Complex Pyramidal  →[1.65e+04]                               |  (no E→I connections)
+  EC LIII V Bipolar Pyramidal  →[2.28e+04]                              |  E→I: MEC LIII Superficial Trilayered Interneuron [3.98e+03]  →most-inhibits: EC LI II Multipolar Pyramidal [-2.37e+03]
+  EC LIV VI Deep Multipolar Principal  →[3.99e+04]                      |  (no E→I connections)
+  MEC LV VI Pyramidal Polymorphic  ← CYCLE: would return to "EC LIV VI Deep Multipolar Principal" [3.87e+03]  [self-loop: 2.06e+04]|  (no E→I connections)
+
+START: CA3 Pyramidal  [region: CA3]
+----------------------------------------------------------------------------------------------------------------------------------------------
+  EXCITATORY PATH                                                       |  INHIBITORY SIDECHAIN (strongest E→I, then I→most-inhibited)
+----------------------------------------------------------------------------------------------------------------------------------------------
+  CA3 Pyramidal  →[3.96e+05]                                            |  E→I: CA1 Recurrent O LM [2.08e+06]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  CA3c Pyramidal  →[2.95e+06]                                           |  E→I: CA1 OR LM [2.98e+06]  →most-inhibits: CA1 Neurogliaform Projecting [-3.90e+02]
+  CA1 Pyramidal  →[3.47e+05]                                            |  E→I: CA1 Recurrent O LM [1.73e+05]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  EC LV Deep Pyramidal  →[1.52e+04]                                     |  (no E→I connections)
+  LEC LVI Multipolar Pyramidal  →[6.73e+03]                             |  (no E→I connections)
+  LEC LIII Multipolar Principal  →[1.20e+04]                            |  (no E→I connections)
+  LEC LIII Complex Pyramidal  →[1.65e+04]                               |  (no E→I connections)
+  EC LIII V Bipolar Pyramidal  →[2.28e+04]                              |  E→I: MEC LIII Superficial Trilayered Interneuron [3.98e+03]  →most-inhibits: EC LI II Multipolar Pyramidal [-2.37e+03]
+  EC LIV VI Deep Multipolar Principal  →[3.99e+04]                      |  (no E→I connections)
+  MEC LV VI Pyramidal Polymorphic  ← CYCLE: would return to "EC LIV VI Deep Multipolar Principal" [3.87e+03]  [self-loop: 2.06e+04]|  (no E→I connections)
+
+START: CA3c Pyramidal  [region: CA3]
+----------------------------------------------------------------------------------------------------------------------------------------------
+  EXCITATORY PATH                                                       |  INHIBITORY SIDECHAIN (strongest E→I, then I→most-inhibited)
+----------------------------------------------------------------------------------------------------------------------------------------------
+  CA3c Pyramidal  →[2.95e+06]                                           |  E→I: CA1 OR LM [2.98e+06]  →most-inhibits: CA1 Neurogliaform Projecting [-3.90e+02]
+  CA1 Pyramidal  →[3.47e+05]                                            |  E→I: CA1 Recurrent O LM [1.73e+05]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  EC LV Deep Pyramidal  →[1.52e+04]                                     |  (no E→I connections)
+  LEC LVI Multipolar Pyramidal  →[6.73e+03]                             |  (no E→I connections)
+  LEC LIII Multipolar Principal  →[1.20e+04]                            |  (no E→I connections)
+  LEC LIII Complex Pyramidal  →[1.65e+04]                               |  (no E→I connections)
+  EC LIII V Bipolar Pyramidal  →[2.28e+04]                              |  E→I: MEC LIII Superficial Trilayered Interneuron [3.98e+03]  →most-inhibits: EC LI II Multipolar Pyramidal [-2.37e+03]
+  EC LIV VI Deep Multipolar Principal  →[3.99e+04]                      |  (no E→I connections)
+  MEC LV VI Pyramidal Polymorphic  ← CYCLE: would return to "EC LIV VI Deep Multipolar Principal" [3.87e+03]  [self-loop: 2.06e+04]|  (no E→I connections)
+
+START: CA1 Pyramidal  [region: CA1]
+----------------------------------------------------------------------------------------------------------------------------------------------
+  EXCITATORY PATH                                                       |  INHIBITORY SIDECHAIN (strongest E→I, then I→most-inhibited)
+----------------------------------------------------------------------------------------------------------------------------------------------
+  CA1 Pyramidal  →[3.47e+05]                                            |  E→I: CA1 Recurrent O LM [1.73e+05]  →most-inhibits: CA1 Perforant Path Associated QuadD [-1.89e+02]
+  EC LV Deep Pyramidal  →[1.52e+04]                                     |  (no E→I connections)
+  LEC LVI Multipolar Pyramidal  →[6.73e+03]                             |  (no E→I connections)
+  LEC LIII Multipolar Principal  →[1.20e+04]                            |  (no E→I connections)
+  LEC LIII Complex Pyramidal  →[1.65e+04]                               |  (no E→I connections)
+  EC LIII V Bipolar Pyramidal  →[2.28e+04]                              |  E→I: MEC LIII Superficial Trilayered Interneuron [3.98e+03]  →most-inhibits: EC LI II Multipolar Pyramidal [-2.37e+03]
+  EC LIV VI Deep Multipolar Principal  →[3.99e+04]                      |  (no E→I connections)
+  MEC LV VI Pyramidal Polymorphic  ← CYCLE: would return to "EC LIV VI Deep Multipolar Principal" [3.87e+03]  [self-loop: 2.06e+04]|  (no E→I connections)
+
+==============================================================================================================================================
+
+
+CELL 9
+## 4. Terminus Summary Table
+
+Across all 27 excitatory neurons, what fraction of greedy paths end in each terminus type?
+CELL 10
+terminus_records = []
+for start in excitatory:
+    path, edge_weights, terminus = greedy_path_diagnosed(G_exc, start, max_steps=12)
+    sw = self_weights.get(path[-1], 0.0)
+    terminus_records.append({
+        'start'         : start,
+        'region'        : region(start),
+        'path_length'   : len(path),
+        'terminus_node' : path[-1],
+        'terminus_region': region(path[-1]),
+        'reason'        : terminus['reason'],
+        'would_go_to'   : terminus.get('would_go_to'),
+        'loop_weight'   : terminus.get('loop_weight'),
+        'self_loop_w'   : sw if sw > 0 else None,
+    })
+
+term_df = pd.DataFrame(terminus_records)
+
+print('Terminus reason counts:')
+print(term_df['reason'].value_counts().to_string())
+print()
+print('Terminus nodes (where paths most commonly end):')
+print(term_df['terminus_node'].value_counts().head(10).to_string())
+print()
+print('Paths with self-loops at terminus:')
+self_loop_df = term_df[term_df['self_loop_w'].notna()][['start','terminus_node','reason','self_loop_w','would_go_to','loop_weight']]
+print(self_loop_df.to_string(index=False))
+Terminus reason counts:
+reason
+cycle_return    19
+max_steps        8
+
+Terminus nodes (where paths most commonly end):
+terminus_node
+MEC LV VI Pyramidal Polymorphic        23
+CA1 Pyramidal                           1
+EC LIII V Bipolar Pyramidal             1
+EC LIV VI Deep Multipolar Principal     1
+CA3c Pyramidal                          1
+
+Paths with self-loops at terminus:
+                              start                       terminus_node       reason  self_loop_w                         would_go_to  loop_weight
+                      CA1 Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                 CA1 Radiatum Giant     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                        CA3 Granule     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                      CA3 Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                     CA3c Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                         DG Granule     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                           DG Mossy     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+               DG Semilunar Granule     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+      EC LI II Multipolar Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+             EC LI II Pyramidal Fan     MEC LV VI Pyramidal Polymorphic    max_steps  20643.69726                                 NaN          NaN
+      EC LII III Pyramidal Tripolar     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                  EC LIII Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                   EC LIII Stellate     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+        EC LIII V Bipolar Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+EC LIV VI Deep Multipolar Principal                       CA1 Pyramidal    max_steps  96170.58579     MEC LV VI Pyramidal Polymorphic 2.349173e+05
+               EC LV Deep Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+         LEC LIII Complex Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+      LEC LIII Multipolar Principal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+       LEC LVI Multipolar Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+    MEC LII III Pyramidal Multiform         EC LIII V Bipolar Pyramidal    max_steps  23950.51746 EC LIV VI Deep Multipolar Principal 2.279543e+04
+          MEC LII Oblique Pyramidal     MEC LV VI Pyramidal Polymorphic    max_steps  20643.69726                                 NaN          NaN
+                   MEC LII Stellate     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+ MEC LIII Bipolar Complex Pyramidal     MEC LV VI Pyramidal Polymorphic    max_steps  20643.69726                                 NaN          NaN
+         MEC LIII Complex Pyramidal     MEC LV VI Pyramidal Polymorphic cycle_return  20643.69726 EC LIV VI Deep Multipolar Principal 3.867022e+03
+                   MEC LV Pyramidal     MEC LV VI Pyramidal Polymorphic    max_steps  20643.69726                                 NaN          NaN
+       MEC LV Superficial Pyramidal EC LIV VI Deep Multipolar Principal    max_steps  87760.43377     MEC LV VI Pyramidal Polymorphic 3.989529e+04
+    MEC LV VI Pyramidal Polymorphic                      CA3c Pyramidal    max_steps  37375.23771                       CA1 Pyramidal 2.946975e+06
+
+
+CELL 11
+## 5. Inhibitory Sidechain Table — All Excitatory Nodes
+
+For every excitatory neuron in the scaffold, report:
+- The inhibitory neuron it drives most strongly (highest E→I weight)
+- Where that inhibitory neuron's strongest suppression lands (most negative I→X weight)
+CELL 12
+sidechain_records = []
+for exc_node in excitatory:
+    inh_node, ei_w = strongest_inh_target(exc_node, W, inhibitory)
+    if inh_node is not None:
+        tgt_node, it_w = strongest_inhibition_target(inh_node, W)
+    else:
+        tgt_node, it_w = None, None
+
+    sidechain_records.append({
+        'excitatory_node'  : exc_node,
+        'exc_region'       : region(exc_node),
+        'top_inh_target'   : inh_node,
+        'E_to_I_weight'    : ei_w,
+        'inh_region'       : region(inh_node) if inh_node else None,
+        'most_inhibited'   : tgt_node,
+        'I_to_tgt_weight'  : it_w,
+        'inhibited_region' : region(tgt_node) if tgt_node else None,
+    })
+
+sc_df = pd.DataFrame(sidechain_records)
+
+print('Inhibitory sidechain for all excitatory scaffold nodes:')
+print('(sorted by E→I weight descending)')
+print()
+print(sc_df.sort_values('E_to_I_weight', ascending=False)
+      [['excitatory_node','E_to_I_weight','top_inh_target','I_to_tgt_weight','most_inhibited']]
+      .to_string(index=False))
+Inhibitory sidechain for all excitatory scaffold nodes:
+(sorted by E→I weight descending)
+
+                    excitatory_node  E_to_I_weight                              top_inh_target  I_to_tgt_weight                      most_inhibited
+                     CA3c Pyramidal   2.982732e+06                                   CA1 OR LM      -390.157525        CA1 Neurogliaform Projecting
+                      CA3 Pyramidal   2.081164e+06                          CA1 Recurrent O LM      -188.774354 CA1 Perforant Path Associated QuadD
+                         DG Granule   1.008478e+06                                   DG HIPROM       -24.633322                           DG HIPROM
+                  EC LIII Pyramidal   4.345442e+05                           CA1 Neurogliaform      -991.213835  CA1 Schaffer Collateral Associated
+      EC LI II Multipolar Pyramidal   3.975028e+05 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+               DG Semilunar Granule   2.456688e+05                                   DG HIPROM       -24.633322                           DG HIPROM
+             EC LI II Pyramidal Fan   2.220736e+05                               DG Axo Axonic     -1589.322659                            DG Mossy
+                   MEC LII Stellate   1.750667e+05                                  CA3 Basket    -13694.304060                       CA3 Pyramidal
+                      CA1 Pyramidal   1.729238e+05                          CA1 Recurrent O LM      -188.774354 CA1 Perforant Path Associated QuadD
+                   MEC LV Pyramidal   1.151844e+05                               DG Axo Axonic     -1589.322659                            DG Mossy
+      EC LII III Pyramidal Tripolar   9.236940e+04                               DG Axo Axonic     -1589.322659                            DG Mossy
+                           DG Mossy   8.258959e+04                                   DG HIPROM       -24.633322                           DG HIPROM
+         MEC LIII Complex Pyramidal   9.253649e+03 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+    MEC LII III Pyramidal Multiform   4.328394e+03 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+        EC LIII V Bipolar Pyramidal   3.979696e+03 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+ MEC LIII Bipolar Complex Pyramidal   2.790240e+03 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+                 CA1 Radiatum Giant   2.623702e+03                          CA1 Recurrent O LM      -188.774354 CA1 Perforant Path Associated QuadD
+       MEC LV Superficial Pyramidal   1.553775e+03 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+                   EC LIII Stellate   6.175361e+02 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+          MEC LII Oblique Pyramidal   4.139873e+02 MEC LIII Superficial Trilayered Interneuron     -2372.498740       EC LI II Multipolar Pyramidal
+                        CA3 Granule   2.406770e+02                           CA3 Spiny Lucidum      -758.998782                DG Semilunar Granule
+EC LIV VI Deep Multipolar Principal            NaN                                         NaN              NaN                                 NaN
+               EC LV Deep Pyramidal            NaN                                         NaN              NaN                                 NaN
+         LEC LIII Complex Pyramidal            NaN                                         NaN              NaN                                 NaN
+      LEC LIII Multipolar Principal            NaN                                         NaN              NaN                                 NaN
+       LEC LVI Multipolar Pyramidal            NaN                                         NaN              NaN                                 NaN
+    MEC LV VI Pyramidal Polymorphic            NaN                                         NaN              NaN                                 NaN
+
+
+CELL 13
+## 6. Cross-Region Inhibitory Sidechain Summary
+
+Collapse to region level: which regions drive which inhibitory regions,
+and which regions are most suppressed downstream?
+CELL 14
+import matplotlib.pyplot as plt
+
+sc_valid = sc_df.dropna(subset=['E_to_I_weight','I_to_tgt_weight'])
+
+# Heatmap: for each (exc_region → inhibited_region) pair, sum the |I→tgt| weights
+pivot = sc_valid.groupby(['exc_region','inhibited_region'])['I_to_tgt_weight'].sum().abs()
+pivot_df = pivot.unstack(fill_value=0)
+
+print('Sum of |inhibitory output weight| by (excitatory source region → inhibited region):')
+print(pivot_df.to_string())
+print()
+
+fig, ax = plt.subplots(figsize=(9, 6))
+im = ax.imshow(pivot_df.values, cmap='YlOrRd', aspect='auto')
+ax.set_xticks(range(len(pivot_df.columns)))
+ax.set_yticks(range(len(pivot_df.index)))
+ax.set_xticklabels(pivot_df.columns, rotation=45, ha='right', fontsize=10)
+ax.set_yticklabels(pivot_df.index, fontsize=10)
+ax.set_xlabel('Inhibited Region (I→target)', fontsize=11)
+ax.set_ylabel('Excitatory Source Region (E→I driver)', fontsize=11)
+ax.set_title('Stage 1: Inhibitory Sidechain — Region-Level Suppression Map\n'
+             '(color = total |I→target| weight via strongest E→I→target chain)',
+             fontsize=11, fontweight='bold')
+plt.colorbar(im, ax=ax, label='Sum |inhibitory weight|')
+
+# Annotate cells
+for i in range(len(pivot_df.index)):
+    for j in range(len(pivot_df.columns)):
+        v = pivot_df.values[i, j]
+        if v > 0:
+            ax.text(j, i, f'{v:.0f}', ha='center', va='center', fontsize=7,
+                    color='white' if v > pivot_df.values.max()*0.5 else 'black')
+
+plt.tight_layout()
+plt.savefig('stage1_inhibitory_sidechain_heatmap.png', dpi=150, bbox_inches='tight')
+plt.show()
+print('Saved: stage1_inhibitory_sidechain_heatmap.png')
+Sum of |inhibitory output weight| by (excitatory source region → inhibited region):
+inhibited_region         CA1          CA3           DG           EC
+exc_region                                                         
+CA1               377.548709      0.00000     0.000000      0.00000
+CA3               578.931880      0.00000   758.998782      0.00000
+DG                  0.000000      0.00000    73.899967      0.00000
+EC                991.213835      0.00000  3178.645318   7117.49622
+MEC                 0.000000  13694.30406  1589.322659  11862.49370
+
+
+
+
+<Figure size 900x600 with 2 Axes>
+Saved: stage1_inhibitory_sidechain_heatmap.png
+

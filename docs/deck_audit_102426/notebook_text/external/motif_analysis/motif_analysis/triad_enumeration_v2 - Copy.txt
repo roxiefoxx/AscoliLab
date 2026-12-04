@@ -1,0 +1,640 @@
+CELL 1
+# Triad Enumeration
+
+Enumerates all biologically meaningful triads from `w_ij_gaa.csv`, using `netlist_72_v7.csv` as a **spatial possibility mask** — matching the methodology of Rees et al. (2016), who only considered trimers where all three nodes are spatially capable of connecting.
+
+## Spatial mask rationale
+A zero in `w_ij_gaa` can mean two different things:
+- **Spatially impossible**: axons and dendrites of these types never overlap — they *cannot* connect
+- **Spatially possible but unconnected**: overlap exists, but no connection is present
+
+Only the second type is biologically meaningful as a disconnected superpattern (-A, -B, -C).  
+Presence in `netlist_72_v7.csv` indicates spatial possibility (Peters' rule overlap detected).  
+
+**Coverage check results (pre-computed):**
+- 1,128 pairs in netlist; 4,017 zero pairs are spatially impossible (not in netlist)
+- 55 non-zero pairs in `w_ij_gaa` not in netlist — flagged with `spatial_flag`
+- 4 zero pairs in netlist — spatially possible but unconnected (true disconnected edges)
+
+## Superpatterns included
+All 16 Rees superpatterns: **-C, -B, -A** (disconnected) and **A-M** (connected),  
+restricted to trimers where all three undirected pairs are spatially possible.
+
+## Output columns
+| Column | Description |
+|---|---|
+| `node1/2/3` | Neuron type names (unordered, deduplicated by index) |
+| `w_12, w_13, w_21, w_23, w_31, w_32` | Signed directed weights (0 = absent) |
+| `recip_12/13/23` | True if both directions between that pair are non-zero |
+| `possible_12/13/23` | True if that pair appears in netlist (spatially possible) |
+| `n_edges` | Count of non-zero directed edges (0-6) |
+| `n_possible_pairs` | Count of spatially possible undirected pairs (0-3) |
+| `is_connected` | True if all three nodes have at least one edge to another node in the triad |
+| `ei_1/2/3` | E/I identity per node |
+| `ei_pattern` | Concatenated E/I string e.g. 'EEI' |
+| `triad_score` | Product of all non-zero edge weights (sign-preserving; NaN if 0 edges) |
+| `spatial_flag` | Notes data discrepancies (non-zero pairs not in netlist) |
+CELL 2
+import pandas as pd
+import numpy as np
+from itertools import combinations
+from pathlib import Path
+CELL 3
+# ── Paths ──────────────────────────────────────────────────────────
+DATA_DIR   = Path('matrices')
+OUTPUT_DIR = Path('outputs/triads')
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CELL 4
+# ── Load weight matrix ─────────────────────────────────────────────
+w_ij = pd.read_csv(DATA_DIR / 'w_ij_gaa.csv', index_col=0)
+w_ij.index   = w_ij.index.str.strip()
+w_ij.columns = w_ij.columns.str.strip()
+
+nodes   = list(w_ij.index)
+n_nodes = len(nodes)
+W       = w_ij.values
+
+print(f"Weight matrix: {n_nodes} nodes")
+print(f"Non-zero edges: {(W != 0).sum()}  "
+      f"(excitatory: {(W > 0).sum()}, inhibitory: {(W < 0).sum()})")
+Weight matrix: 72 nodes
+Non-zero edges: 1151  (excitatory: 523, inhibitory: 628)
+
+
+CELL 5
+# ── Build spatial possibility mask from netlist ────────────────────
+# Presence in netlist_72_v7 = axonal-dendritic overlap exists (Peters' rule)
+# This mirrors Rees et al.'s approach of only considering spatially possible pairs
+# A pair is spatially possible if EITHER directed edge appears in the netlist
+
+netlist = pd.read_csv(DATA_DIR / 'netlist_72_v7.csv')
+netlist['Presynaptic Neuron Type']  = netlist['Presynaptic Neuron Type'].str.strip()
+netlist['Postsynaptic Neuron Type'] = netlist['Postsynaptic Neuron Type'].str.strip()
+
+possible_pairs = set(
+    zip(netlist['Presynaptic Neuron Type'], netlist['Postsynaptic Neuron Type'])
+)
+
+# Directed spatial mask matrix
+POSSIBLE = np.zeros((n_nodes, n_nodes), dtype=bool)
+for pre, post in possible_pairs:
+    if pre in nodes and post in nodes:
+        POSSIBLE[nodes.index(pre), nodes.index(post)] = True
+
+print(f"Spatially possible directed pairs: {POSSIBLE.sum()}")
+print(f"Spatially impossible pairs (excl. diagonal): "
+      f"{(n_nodes * (n_nodes-1)) - POSSIBLE.sum()}")
+Spatially possible directed pairs: 1060
+Spatially impossible pairs (excl. diagonal): 4052
+
+
+CELL 6
+# ── Coverage check: flag discrepancies between w_ij and netlist ────
+# Non-zero in w_ij but NOT in netlist = data inconsistency worth flagging
+# These are included in the output but marked in spatial_flag
+
+discrepant_pairs = set()
+for i in range(n_nodes):
+    for j in range(n_nodes):
+        if i != j and W[i,j] != 0 and not POSSIBLE[i,j]:
+            discrepant_pairs.add((nodes[i], nodes[j]))
+
+print(f"Non-zero in w_ij but not in netlist: {len(discrepant_pairs)} pairs")
+print("These will be flagged with spatial_flag='weight_not_in_netlist'")
+print("\nAll discrepant pairs:")
+for p in sorted(discrepant_pairs):
+    i = nodes.index(p[0]); j = nodes.index(p[1])
+    print(f"  {p[0]} -> {p[1]}  w={W[i,j]:.2f}")
+Non-zero in w_ij but not in netlist: 93 pairs
+These will be flagged with spatial_flag='weight_not_in_netlist'
+
+All discrepant pairs:
+  CA1 Axo Axonic -> CA1 Pyramidal  w=-288.50
+  CA1 Axo Axonic -> CA1 Radiatum Giant  w=-25257.26
+  CA1 Basket -> CA1 Axo Axonic  w=-3684.11
+  CA1 Basket CCK+ -> CA1 Axo Axonic  w=-2652.37
+  CA1 Horizontal Basket -> CA1 Axo Axonic  w=-2745.98
+  CA1 Ivy -> CA1 Axo Axonic  w=-988.82
+  CA1 Ivy -> CA1 Oriens Alveus  w=-1161.08
+  CA1 LMR -> CA1 Axo Axonic  w=-118.97
+  CA1 LMR -> CA1 Oriens Alveus  w=-134.26
+  CA1 Neurogliaform -> CA1 Axo Axonic  w=-416.80
+  CA1 Neurogliaform -> CA1 Oriens Alveus  w=-429.84
+  CA1 Neurogliaform Projecting -> CA1 Axo Axonic  w=-31.38
+  CA1 Neurogliaform Projecting -> CA1 Oriens Alveus  w=-30.71
+  CA1 O LMR -> CA1 Axo Axonic  w=-269.24
+  CA1 O LMR -> CA1 Oriens Alveus  w=-288.69
+  CA1 OR LM -> CA1 Axo Axonic  w=-200.45
+  CA1 OR LM -> CA1 Oriens Alveus  w=-197.31
+  CA1 Oriens Alveus -> CA1 Axo Axonic  w=-297.63
+  CA1 Oriens Alveus -> CA1 Basket  w=-346.22
+  CA1 Oriens Alveus -> CA1 Basket CCK+  w=-410.30
+  CA1 Oriens Alveus -> CA1 Horizontal Axo Axonic  w=-191.12
+  CA1 Oriens Alveus -> CA1 Horizontal Basket  w=-827.78
+  CA1 Oriens Alveus -> CA1 Ivy  w=-482.05
+  CA1 Oriens Alveus -> CA1 O LMR  w=-289.36
+  CA1 Oriens Alveus -> CA1 OR LM  w=-141.73
+  CA1 Oriens Alveus -> CA1 Oriens Bistratified  w=-205.00
+  CA1 Oriens Alveus -> CA1 Perforant Path Associated QuadD  w=-407.48
+  CA1 Oriens Alveus -> CA1 Pyramidal  w=-377.01
+  CA1 Oriens Alveus -> CA1 Radial Trilaminar  w=-440.77
+  CA1 Oriens Alveus -> CA1 Recurrent O LM  w=-329.94
+  CA1 Oriens Alveus -> CA1 SO SO  w=-401.63
+  CA1 Oriens Alveus -> CA1 Trilaminar  w=-422.96
+  CA1 Oriens Alveus -> CA2 Wide Arbor Basket  w=-66.54
+  CA1 Oriens Bistratified -> CA1 Axo Axonic  w=-140.11
+  CA1 Oriens Bistratified -> CA1 Oriens Alveus  w=-171.56
+  CA1 Perforant Path Associated -> CA1 Axo Axonic  w=-603.81
+  CA1 Perforant Path Associated -> CA1 Oriens Alveus  w=-608.03
+  CA1 Perforant Path Associated QuadD -> CA1 Axo Axonic  w=-34.89
+  CA1 Perforant Path Associated QuadD -> CA1 Oriens Alveus  w=-36.76
+  CA1 Pyramidal -> CA1 Axo Axonic  w=50979.63
+  CA1 Pyramidal -> CA1 Oriens Alveus  w=48773.84
+  CA1 Pyramidal -> MEC LV Multipolar Pyramidal  w=183361.25
+  CA1 R Receiving Apical Targeting -> CA1 Axo Axonic  w=-287.66
+  CA1 R Receiving Apical Targeting -> CA1 Oriens Alveus  w=-335.31
+  CA1 Radial Trilaminar -> CA1 Axo Axonic  w=-112.87
+  CA1 Radial Trilaminar -> CA1 Oriens Alveus  w=-127.06
+  CA1 Radiatum -> CA1 Axo Axonic  w=-46.49
+  CA1 Radiatum -> CA1 Oriens Alveus  w=-55.27
+  CA1 Radiatum Giant -> CA1 Axo Axonic  w=1022.71
+  CA1 Radiatum Giant -> CA1 Oriens Alveus  w=549.60
+  CA1 Recurrent O LM -> CA1 Axo Axonic  w=-133.13
+  CA1 Recurrent O LM -> CA1 Oriens Alveus  w=-148.93
+  CA1 SO SO -> CA1 Axo Axonic  w=-243.04
+  CA1 SO SO -> CA1 Oriens Alveus  w=-258.67
+  CA1 Schaffer Collateral Associated -> CA1 Axo Axonic  w=-3486.27
+  CA1 Schaffer Collateral Associated -> CA1 Oriens Alveus  w=-3289.10
+  CA1 Trilaminar -> CA1 Axo Axonic  w=-1090.94
+  CA1 Trilaminar -> CA1 Oriens Alveus  w=-1232.65
+  CA2 Bistratified -> CA1 Axo Axonic  w=-6.87
+  CA2 Bistratified -> CA1 Oriens Alveus  w=-8.60
+  CA2 Wide Arbor Basket -> CA1 Axo Axonic  w=-3165.02
+  CA3 Pyramidal -> CA1 Axo Axonic  w=159502.01
+  CA3 Pyramidal -> CA1 Oriens Alveus  w=124756.44
+  CA3 Trilaminar -> CA1 Axo Axonic  w=-704.36
+  CA3 Trilaminar -> CA1 Oriens Alveus  w=-833.37
+  CA3c Pyramidal -> CA1 Axo Axonic  w=2006266.48
+  CA3c Pyramidal -> CA1 Oriens Alveus  w=1743888.31
+  EC LIII Pyramidal -> CA1 Axo Axonic  w=197379.01
+  EC LIII Pyramidal -> CA1 Oriens Alveus  w=105755.14
+  EC LIII Pyramidal -> MEC LV Multipolar Pyramidal  w=17444.22
+  EC LIII V Bipolar Pyramidal -> MEC LV Multipolar Pyramidal  w=16129.22
+  EC LIV VI Deep Multipolar Principal -> MEC LV Multipolar Pyramidal  w=53038.93
+  EC LV Deep Pyramidal -> MEC LV Multipolar Pyramidal  w=7634.57
+  MEC LII III Pyramidal Multiform -> MEC LV Multipolar Pyramidal  w=33908.96
+  MEC LII Oblique Pyramidal -> MEC LV Multipolar Pyramidal  w=2899.55
+  MEC LII Stellate -> MEC LV Multipolar Pyramidal  w=50972.30
+  MEC LIII Bipolar Complex Pyramidal -> MEC LV Multipolar Pyramidal  w=3981.03
+  MEC LIII Complex Pyramidal -> MEC LV Multipolar Pyramidal  w=7220.59
+  MEC LV Multipolar Pyramidal -> EC LII III Pyramidal Tripolar  w=509.50
+  MEC LV Multipolar Pyramidal -> EC LIII Pyramidal  w=549.63
+  MEC LV Multipolar Pyramidal -> EC LIII Stellate  w=336.76
+  MEC LV Multipolar Pyramidal -> EC LIII V Bipolar Pyramidal  w=1618.67
+  MEC LV Multipolar Pyramidal -> EC LIV VI Deep Multipolar Principal  w=1534.75
+  MEC LV Multipolar Pyramidal -> EC LV Deep Pyramidal  w=1279.98
+  MEC LV Multipolar Pyramidal -> MEC LII III Pyramidal Multiform  w=1587.18
+  MEC LV Multipolar Pyramidal -> MEC LIII Bipolar Complex Pyramidal  w=1558.52
+  MEC LV Multipolar Pyramidal -> MEC LIII Complex Pyramidal  w=4780.35
+  MEC LV Multipolar Pyramidal -> MEC LIII Superficial Trilayered Interneuron  w=1071.47
+  MEC LV Multipolar Pyramidal -> MEC LV Pyramidal  w=5226.22
+  MEC LV Multipolar Pyramidal -> MEC LV Superficial Pyramidal  w=6253.28
+  MEC LV Multipolar Pyramidal -> MEC LV VI Pyramidal Polymorphic  w=4790.63
+  MEC LV Pyramidal -> MEC LV Multipolar Pyramidal  w=29919.96
+  MEC LV Superficial Pyramidal -> MEC LV Multipolar Pyramidal  w=9869.52
+
+
+CELL 7
+# ── Load E/I labels ────────────────────────────────────────────────
+izh = pd.read_csv(DATA_DIR / 'izhikevich_72_v3.csv')
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+izh['E/I']         = izh['E/I'].str.upper().str.strip()
+
+ei_map = izh.set_index('Neuron Type')['E/I'].to_dict()
+
+# Patch MEC LV Multipolar Pyramidal — absent from Izhikevich file
+# Inferred E: pyramidal morphology + positive row sum in w_ij
+ei_map['MEC LV Multipolar Pyramidal'] = 'E'
+
+print("E/I label counts:")
+print(pd.Series(ei_map).value_counts())
+missing_ei = [n for n in nodes if n not in ei_map]
+print(f"\nNodes without E/I label: {len(missing_ei)}")
+if missing_ei:
+    print(missing_ei)
+E/I label counts:
+I    44
+E    29
+Name: count, dtype: int64
+
+Nodes without E/I label: 0
+
+
+CELL 8
+# ── Enumerate trimers ──────────────────────────────────────────────
+# All 16 Rees superpatterns included (A-M connected, -A/-B/-C disconnected)
+# Only trimers where ALL THREE undirected pairs are spatially possible
+# A pair is spatially possible if POSSIBLE[i,j] OR POSSIBLE[j,i]
+
+records = []
+
+for i, j, k in combinations(range(n_nodes), 3):
+
+    # Spatial possibility per undirected pair
+    pair_ij = POSSIBLE[i,j] or POSSIBLE[j,i]
+    pair_ik = POSSIBLE[i,k] or POSSIBLE[k,i]
+    pair_jk = POSSIBLE[j,k] or POSSIBLE[k,j]
+
+    # Require all three pairs to be spatially possible
+    if not (pair_ij and pair_ik and pair_jk):
+        continue
+
+    # Edge weights
+    w12 = W[i,j];  w21 = W[j,i]
+    w13 = W[i,k];  w31 = W[k,i]
+    w23 = W[j,k];  w32 = W[k,j]
+    edge_weights = [w12, w21, w13, w31, w23, w32]
+
+    # Reciprocity: both directions non-zero
+    recip_12 = (w12 != 0) and (w21 != 0)
+    recip_13 = (w13 != 0) and (w31 != 0)
+    recip_23 = (w23 != 0) and (w32 != 0)
+
+    # Connectivity: each node must participate in at least one edge
+    node1_connected = any(w != 0 for w in [w12, w21, w13, w31])
+    node2_connected = any(w != 0 for w in [w12, w21, w23, w32])
+    node3_connected = any(w != 0 for w in [w13, w31, w23, w32])
+    is_connected    = node1_connected and node2_connected and node3_connected
+
+    n_edges = sum(w != 0 for w in edge_weights)
+
+    # Triad score: product of non-zero weights; NaN if fully disconnected
+    present     = [w for w in edge_weights if w != 0]
+    triad_score = float(np.prod(present)) if present else np.nan
+
+    # Flag trimers containing a weight not present in the netlist
+    has_discrepant = (
+        (w12 != 0 and not POSSIBLE[i,j]) or
+        (w21 != 0 and not POSSIBLE[j,i]) or
+        (w13 != 0 and not POSSIBLE[i,k]) or
+        (w31 != 0 and not POSSIBLE[k,i]) or
+        (w23 != 0 and not POSSIBLE[j,k]) or
+        (w32 != 0 and not POSSIBLE[k,j])
+    )
+
+    records.append({
+        'node1':            nodes[i],
+        'node2':            nodes[j],
+        'node3':            nodes[k],
+        'w_12':             w12,
+        'w_13':             w13,
+        'w_21':             w21,
+        'w_23':             w23,
+        'w_31':             w31,
+        'w_32':             w32,
+        'recip_12':         recip_12,
+        'recip_13':         recip_13,
+        'recip_23':         recip_23,
+        'possible_12':      pair_ij,
+        'possible_13':      pair_ik,
+        'possible_23':      pair_jk,
+        'n_edges':          n_edges,
+        'is_connected':     is_connected,
+        'ei_1':             ei_map.get(nodes[i], '?'),
+        'ei_2':             ei_map.get(nodes[j], '?'),
+        'ei_3':             ei_map.get(nodes[k], '?'),
+        'ei_pattern':       (ei_map.get(nodes[i],'?') +
+                             ei_map.get(nodes[j],'?') +
+                             ei_map.get(nodes[k],'?')),
+        'triad_score':      triad_score,
+        'spatial_flag':     'weight_not_in_netlist' if has_discrepant else '',
+    })
+
+triads = pd.DataFrame(records)
+
+print(f"Total spatially possible trimers: {len(triads):,}")
+print(f"  Connected (superpatterns A-M):        {triads['is_connected'].sum():,}")
+print(f"  Disconnected (superpatterns -A/-B/-C): {(~triads['is_connected']).sum():,}")
+print(f"\nEdge count breakdown:")
+for e in range(7):
+    count = (triads['n_edges'] == e).sum()
+    if count > 0:
+        label = f"{e}-edge"
+        print(f"  {label}: {count:,}")
+print(f"\nWith at least 1 reciprocal pair: "
+      f"{triads[['recip_12','recip_13','recip_23']].any(axis=1).sum():,}")
+print(f"Flagged (weight not in netlist): "
+      f"{(triads['spatial_flag'] != '').sum():,}")
+Total spatially possible trimers: 3,743
+  Connected (superpatterns A-M):        3,742
+  Disconnected (superpatterns -A/-B/-C): 1
+
+Edge count breakdown:
+  1-edge: 1
+  2-edge: 22
+  3-edge: 951
+  4-edge: 1,495
+  5-edge: 765
+  6-edge: 509
+
+With at least 1 reciprocal pair: 2,805
+Flagged (weight not in netlist): 0
+
+
+CELL 9
+# ── E/I pattern distribution ───────────────────────────────────────
+print("E/I pattern distribution (connected triads only):")
+print(triads[triads['is_connected']]['ei_pattern'].value_counts())
+
+print("\nE/I pattern distribution (disconnected trimers only):")
+print(triads[~triads['is_connected']]['ei_pattern'].value_counts())
+E/I pattern distribution (connected triads only):
+ei_pattern
+III    1331
+EII     992
+EEE     554
+EEI     297
+IIE     227
+EIE     147
+IEI     130
+IEE      64
+Name: count, dtype: int64
+
+E/I pattern distribution (disconnected trimers only):
+ei_pattern
+EII    1
+Name: count, dtype: int64
+
+
+CELL 10
+# ── Save ───────────────────────────────────────────────────────────
+out_path = OUTPUT_DIR / 'triad_enumeration.csv'
+triads.to_csv(out_path, index=False)
+print(f"Saved to {out_path}")
+print(f"Shape: {triads.shape[0]:,} rows x {triads.shape[1]} cols")
+print(f"\nPreview:")
+print(triads.head())
+Saved to outputs\triads\triad_enumeration.csv
+Shape: 3,743 rows x 23 cols
+
+Preview:
+        node1                 node2          node3  w_12          w_13  \
+0  DG Granule  DG Semilunar Granule       DG Mossy   0.0  1.548576e+06   
+1  DG Granule  DG Semilunar Granule      DG AIPRIM   0.0  8.966392e+05   
+2  DG Granule  DG Semilunar Granule  DG Axo Axonic   0.0  7.085299e+05   
+3  DG Granule  DG Semilunar Granule      DG Basket   0.0  3.813847e+05   
+4  DG Granule  DG Semilunar Granule       DG HICAP   0.0  4.183161e+05   
+
+          w_21          w_23          w_31          w_32  recip_12  ...  \
+0  10939.47786  177762.26890  21695.054870  12630.591490     False  ...   
+1  10939.47786  175502.85010  -5198.707572  -4221.690277     False  ...   
+2  10939.47786  128067.62300    -39.867543      0.000000     False  ...   
+3  10939.47786   90708.45106 -30832.191480      0.000000     False  ...   
+4  10939.47786   98020.43648   -125.960144   -103.010062     False  ...   
+
+   possible_13  possible_23  n_edges  is_connected  ei_1  ei_2  ei_3  \
+0         True         True        5          True     E     E     E   
+1         True         True        5          True     E     E     I   
+2         True         True        4          True     E     E     I   
+3         True         True        4          True     E     E     I   
+4         True         True        5          True     E     E     I   
+
+  ei_pattern   triad_score spatial_flag  
+0        EEE  8.251886e+23               
+1        EEI  3.778159e+22               
+2        EEI -3.957433e+16               
+3        EEI -1.166842e+19               
+4        EEI  5.820102e+18               
+
+[5 rows x 23 columns]
+
+
+CELL 11
+## Quick-reference: working with the output
+
+```python
+# Connected triads only (superpatterns A-M)
+connected = triads[triads['is_connected']]
+
+# Disconnected trimers (superpatterns -A, -B, -C)
+disconnected = triads[~triads['is_connected']]
+
+# Fully connected triads (superpattern M, 6 edges)
+triads[triads['n_edges'] == 6]
+
+# All trimers containing a specific neuron in any position
+neuron = 'CA1 Pyramidal'
+mask = (triads['node1'] == neuron) | (triads['node2'] == neuron) | (triads['node3'] == neuron)
+triads[mask]
+
+# Trimers with all 3 pairs reciprocal
+triads[triads[['recip_12','recip_13','recip_23']].all(axis=1)]
+
+# Count reciprocal pairs per triad
+triads['n_recip_pairs'] = triads[['recip_12','recip_13','recip_23']].sum(axis=1)
+
+# Exclude flagged discrepancies from scoring
+clean = triads[triads['spatial_flag'] == '']
+```
+CELL 12
+import pandas as pd
+import numpy as np
+
+# ── Load data ──────────────────────────────────────────────────────
+
+netlist.columns = netlist.columns.str.strip()
+netlist['Presynaptic Neuron Type']  = netlist['Presynaptic Neuron Type'].str.strip()
+netlist['Postsynaptic Neuron Type'] = netlist['Postsynaptic Neuron Type'].str.strip()
+
+izh['Neuron Type'] = izh['Neuron Type'].str.strip()
+ei_map = dict(zip(izh['Neuron Type'], izh['E/I']))  # neuron -> 'e' or 'i'
+
+# ── Build weight lookup (pre -> post -> g) ─────────────────────────
+# Using TPM g as the connection weight; sign from E/I of presynaptic node
+def signed_weight(pre, g):
+    """Return g as positive (excitatory) or negative (inhibitory)."""
+    ei = ei_map.get(pre, None)
+    if ei == 'e':
+        return  g
+    elif ei == 'i':
+        return -g
+    return g  # fallback if unknown
+
+weight_lookup = {}
+for _, row in netlist.iterrows():
+    pre  = row['Presynaptic Neuron Type']
+    post = row['Postsynaptic Neuron Type']
+    g    = row['TPM g']
+    weight_lookup[(pre, post)] = {
+        'g':       g,
+        'signed_g': signed_weight(pre, g),
+        'tau_d':   row['TPM tau_d'],
+        'tau_r':   row['TPM tau_r'],
+        'tau_f':   row['TPM tau_f'],
+        'U':       row['TPM U'],
+        'prob':    row['Connection Probability'],
+        'delay':   row['Synaptic Delay'],
+    }
+
+def get_edge(a, b):
+    """Return edge dict from a->b, or None if no edge."""
+    return weight_lookup.get((a, b), None)
+
+def get_weight(a, b, signed=True):
+    """Return signed or unsigned g from a->b, 0 if no edge."""
+    edge = get_edge(a, b)
+    if edge is None:
+        return 0.0
+    return edge['signed_g'] if signed else edge['g']
+
+# ── Per-perspective triad description ──────────────────────────────
+def describe_triad_from_perspective(focal, other1, other2):
+    """
+    Describe a triad from the focal node's point of view.
+    
+    Edge naming convention:
+      focal  -> other1  (outgoing to other1)
+      other1 -> focal   (incoming from other1)
+      focal  -> other2  (outgoing to other2)
+      other2 -> focal   (incoming from other2)
+      other1 -> other2  (lateral: other1 to other2)
+      other2 -> other1  (lateral: other2 to other1)
+    """
+    edge_keys = [
+        ('focal->other1',  focal,  other1),
+        ('other1->focal',  other1, focal),
+        ('focal->other2',  focal,  other2),
+        ('other2->focal',  other2, focal),
+        ('other1->other2', other1, other2),
+        ('other2->other1', other2, other1),
+    ]
+    
+    edges = {}
+    for label, src, tgt in edge_keys:
+        e = get_edge(src, tgt)
+        edges[label] = e  # None if absent
+    
+    # Binary topology tuple (order matches edge_keys)
+    topo = tuple(1 if edges[k] is not None else 0 for k, *_ in edge_keys)
+    
+    # Signed weight product score (only over present edges)
+    # Use same edge_keys order to extract signed_g
+    src_map = {label: (src, tgt) for label, src, tgt in edge_keys}
+    present_weights = [
+        get_weight(src_map[k][0], src_map[k][1], signed=True)
+        for k in edges if edges[k] is not None
+    ]
+    score = np.prod(present_weights) if present_weights else 0.0
+    
+    return {
+        'focal':    focal,
+        'other1':   other1,
+        'other2':   other2,
+        'ei_focal':  ei_map.get(focal,  '?'),
+        'ei_other1': ei_map.get(other1, '?'),
+        'ei_other2': ei_map.get(other2, '?'),
+        'edges':    edges,
+        'topology': topo,
+        'n_edges':  sum(topo),
+        'score':    score,
+    }
+
+def all_perspectives(nodeA, nodeB, nodeC):
+    """
+    Return the same triad described from each node's perspective as focal.
+    The underlying structure is identical — only the labeling shifts.
+    """
+    return [
+        describe_triad_from_perspective(nodeA, nodeB, nodeC),
+        describe_triad_from_perspective(nodeB, nodeA, nodeC),
+        describe_triad_from_perspective(nodeC, nodeA, nodeB),
+    ]
+
+def print_perspective(v):
+    print(f"  Focal : {v['focal']} ({v['ei_focal'].upper()})")
+    print(f"  Other1: {v['other1']} ({v['ei_other1'].upper()})")
+    print(f"  Other2: {v['other2']} ({v['ei_other2'].upper()})")
+    print(f"  Topology (f->o1, o1->f, f->o2, o2->f, o1->o2, o2->o1): {v['topology']}")
+    print(f"  Edges present ({v['n_edges']}):")
+    for label, edge in v['edges'].items():
+        if edge is not None:
+            src, tgt = label.split('->')
+            print(f"    {label:20s}  g={edge['g']:.4f}  signed={edge['signed_g']:+.4f}"
+                  f"  tau_d={edge['tau_d']:.2f}  prob={edge['prob']:.4f}")
+    print(f"  Weight-product score: {v['score']:+.6f}")
+    print()
+
+# ── Find a concrete example triad with ≥3 edges ────────────────────
+all_nodes = sorted(set(
+    netlist['Presynaptic Neuron Type'].tolist() +
+    netlist['Postsynaptic Neuron Type'].tolist()
+))
+
+from itertools import combinations
+
+example = None
+for nA, nB, nC in combinations(all_nodes, 3):
+    edge_count = sum([
+        get_weight(nA,nB) != 0, get_weight(nB,nA) != 0,
+        get_weight(nA,nC) != 0, get_weight(nC,nA) != 0,
+        get_weight(nB,nC) != 0, get_weight(nC,nB) != 0,
+    ])
+    if edge_count >= 3:
+        example = (nA, nB, nC)
+        break
+
+print(f"Example triad: {example}\n")
+print("=" * 60)
+
+views = all_perspectives(*example)
+for i, v in enumerate(views, 1):
+    print(f"--- Perspective {i}: focal = {v['focal']} ---")
+    print_perspective(v)
+Example triad: ('CA1 Basket', 'CA1 Basket CCK+', 'CA1 Horizontal Basket')
+
+============================================================
+--- Perspective 1: focal = CA1 Basket ---
+  Focal : CA1 Basket (I)
+  Other1: CA1 Basket CCK+ (I)
+  Other2: CA1 Horizontal Basket (I)
+  Topology (f->o1, o1->f, f->o2, o2->f, o1->o2, o2->o1): (1, 1, 1, 1, 1, 1)
+  Edges present (6):
+    focal->other1         g=3.1027  signed=+3.1027  tau_d=4.23  prob=0.0100
+    other1->focal         g=1.2362  signed=+1.2362  tau_d=6.96  prob=0.0100
+    focal->other2         g=2.6228  signed=+2.6228  tau_d=5.03  prob=0.0100
+    other2->focal         g=1.3706  signed=+1.3706  tau_d=7.13  prob=0.0100
+    other1->other2        g=1.0634  signed=+1.0634  tau_d=8.31  prob=0.0100
+    other2->other1        g=1.5561  signed=+1.5561  tau_d=7.00  prob=0.0100
+  Weight-product score: +22.814768
+
+--- Perspective 2: focal = CA1 Basket CCK+ ---
+  Focal : CA1 Basket CCK+ (I)
+  Other1: CA1 Basket (I)
+  Other2: CA1 Horizontal Basket (I)
+  Topology (f->o1, o1->f, f->o2, o2->f, o1->o2, o2->o1): (1, 1, 1, 1, 1, 1)
+  Edges present (6):
+    focal->other1         g=1.2362  signed=+1.2362  tau_d=6.96  prob=0.0100
+    other1->focal         g=3.1027  signed=+3.1027  tau_d=4.23  prob=0.0100
+    focal->other2         g=1.0634  signed=+1.0634  tau_d=8.31  prob=0.0100
+    other2->focal         g=1.5561  signed=+1.5561  tau_d=7.00  prob=0.0100
+    other1->other2        g=2.6228  signed=+2.6228  tau_d=5.03  prob=0.0100
+    other2->other1        g=1.3706  signed=+1.3706  tau_d=7.13  prob=0.0100
+  Weight-product score: +22.814768
+
+--- Perspective 3: focal = CA1 Horizontal Basket ---
+  Focal : CA1 Horizontal Basket (I)
+  Other1: CA1 Basket (I)
+  Other2: CA1 Basket CCK+ (I)
+  Topology (f->o1, o1->f, f->o2, o2->f, o1->o2, o2->o1): (1, 1, 1, 1, 1, 1)
+  Edges present (6):
+    focal->other1         g=1.3706  signed=+1.3706  tau_d=7.13  prob=0.0100
+    other1->focal         g=2.6228  signed=+2.6228  tau_d=5.03  prob=0.0100
+    focal->other2         g=1.5561  signed=+1.5561  tau_d=7.00  prob=0.0100
+    other2->focal         g=1.0634  signed=+1.0634  tau_d=8.31  prob=0.0100
+    other1->other2        g=3.1027  signed=+3.1027  tau_d=4.23  prob=0.0100
+    other2->other1        g=1.2362  signed=+1.2362  tau_d=6.96  prob=0.0100
+  Weight-product score: +22.814768
+
+
+
+CELL 13

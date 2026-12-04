@@ -1,0 +1,10 @@
+{
+  "signed": {
+    "rows": 680,
+    "feasible": 679
+  },
+  "absolute": {
+    "rows": 680,
+    "feasible": 680
+  }
+}

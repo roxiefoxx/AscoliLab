@@ -1,0 +1,196 @@
+CELL 1 [None]
+# 01 - Connectome QC And Motif Census
+
+## Purpose
+
+This is the intake notebook for a new dataset. It verifies that `mij_matrix.csv` and `mij_netlist.csv` agree, confirms the E/I labels and basic matrix structure, and produces the baseline directed triad census that the downstream notebooks reuse.
+
+## Inputs
+
+- `mij_matrix.csv`: square signed directed matrix, indexed as `A[pre, post]`.
+- `mij_netlist.csv`: long-form edge list with `pre_neuron`, `post_neuron`, `pre_ei`, `post_ei`, and `m_ij`.
+
+## Outputs
+
+Tables are written to `outputs/consolidated_01_qc_census/`:
+
+- `qc_summary.csv`
+- `triad_census.csv`
+- `node_triad_participation.csv`
+CELL 2 [1]
+from IPython.display import Image, display
+
+from motif_workflow import ConnectomePaths, run_qc_and_census
+from rees_figure7 import Figure7Config, run_figure7_analysis
+
+paths = ConnectomePaths(
+    matrix="mij_matrix.csv",
+    netlist="mij_netlist.csv",
+)
+
+result = run_qc_and_census(paths)
+print(f"Output directory: {result['output_dir'].resolve()}")
+Output directory: C:\Users\ranic\Documents\GitHub\AscoliLab\motif_analysis\outputs\consolidated_01_qc_census
+
+
+CELL 3 [None]
+## Dataset Checks
+CELL 4 [2]
+display(result["qc_summary"])
+
+                          metric  value
+0                   matrix nodes     85
+1                   netlist rows   1641
+2         nonzero matrix entries   1641
+3   off-diagonal nonzero entries   1570
+4              self-loop entries     71
+5              excitatory labels     32
+6              inhibitory labels     53
+7  positive off-diagonal entries    707
+8  negative off-diagonal entries    863
+9                        regions      9
+CELL 5 [None]
+## Directed Triad Census
+
+This census uses the Davis-Holland-Leinhardt directed triad vocabulary. Self-loops are excluded from the triad enumeration so the census describes three distinct cell types.
+CELL 6 [3]
+display(result["triad_census"])
+
+nonempty = result["triad_census"].query("count > 0")
+print(f"Observed {len(nonempty)} of {len(result['triad_census'])} directed triad classes.")
+Observed 16 of 16 directed triad classes.
+
+
+
+   triad_class  count     share
+0          003  30084  0.304586
+1          012  29545  0.299129
+2          102  20569  0.208251
+3         021D   2811  0.028460
+4         021U   1288  0.013040
+5         021C   1644  0.016645
+6         111D   1022  0.010347
+7         111U   3376  0.034180
+8         030T   2249  0.022770
+9         030C     16  0.000162
+10         201    405  0.004100
+11        120D   1666  0.016867
+12        120U   1195  0.012099
+13        120C    390  0.003949
+14         210   1532  0.015511
+15         300    978  0.009902
+CELL 7 [None]
+## Node-Level Participation
+CELL 8 [4]
+participation = result["node_triad_participation"].copy()
+triad_cols = [c for c in participation.columns if c not in {"cell_type", "ei"}]
+participation["all_nonempty_triads"] = participation[triad_cols].sum(axis=1) - participation.get("003", 0)
+display(participation.sort_values("all_nonempty_triads", ascending=False).head(20))
+
+                             cell_type ei  003  ...  210  300  all_nonempty_triads
+46                      CA3c Pyramidal  E  134  ...  159   39                 3352
+30                       CA2 Pyramidal  E  168  ...   37    9                 3318
+1                  CA1 Back Projection  I  184  ...  140   60                 3302
+43                       CA3 Pyramidal  E  324  ...   95   32                 3162
+18                       CA1 Pyramidal  E  447  ...  135   70                 3039
+75                    MEC LII Stellate  E  453  ...   47   45                 3033
+45                      CA3 Trilaminar  I  507  ...   40    8                 2979
+16       CA1 Perforant Path Associated  I  579  ...   62   17                 2907
+64                   EC LIII Pyramidal  E  610  ...   59   71                 2876
+63       EC LII III Pyramidal Tripolar  E  651  ...   37   96                 2835
+81                    MEC LV Pyramidal  E  652  ...   51   74                 2834
+10        CA1 Neurogliaform Projecting  I  671  ...   39   16                 2815
+65          EC LIII Pyramidal Stellate  E  704  ...   56   54                 2782
+23                  CA1 Radiatum Giant  E  725  ...  117   34                 2761
+26  CA1 Schaffer Collateral Associated  I  725  ...  121   59                 2761
+19                   CA1 Quadrilaminar  I  725  ...  124   97                 2761
+14                   CA1 Oriens Alveus  I  725  ...   96   58                 2761
+21               CA1 Radial Trilaminar  I  725  ...  153  117                 2761
+62              EC LI II Pyramidal Fan  E  749  ...   48   50                 2737
+50                          DG Granule  E  770  ...   71   22                 2716
+
+[20 rows x 19 columns]
+CELL 9 [None]
+## Rees Figure 7: Structural Motif Profile
+
+Reanalysis of [Rees et al. (2016), Figure 7](https://doi.org/10.1523/ENEURO.0205-16.2016) on the inputs above. Each unordered triple is counted once using all directed nonzero edges; weights, signs and self-loops are excluded. These are topology counts, not enrichment significance tests. The original 122-type connectome differs from this dataset.
+
+### Regional And Cell-Group Assumptions
+
+Panel C uses anatomical regions inferred from cell names, with LEC/MEC grouped as EC and CA3c as CA3; CA2 and SUB remain separate. Set `region_aliases={}` to keep all prefixes separate, or supply a metadata CSV with `cell_type`, `region`, and `ca1_group` to override assignments. That CSV must cover every cell type. Anatomical regions are a proxy for the paper's modules, not a detected community partition.
+
+Panel D is an operational reconstruction: the default ratio compares **mean participation per cell type**, using triples entirely within CA1. The paper does not fully specify its normalization in the available text. Both raw totals and per-type ratios are exported. Set `ratio_scope="all_triads"` to include every triple containing each CA1 type, or `ratio_normalization="raw"` to plot total participation ratios.
+
+Pyramidal defaults to `CA1 Pyramidal`. PST includes Axo Axonic, Horizontal Axo Axonic, Basket, Basket CCK+, and Horizontal Basket, following the paper. Other CA1 inhibitory types form the comparison group; unassigned types are reported. Missing groups and zero denominators produce gaps, not zeros. Review the exported node metadata before interpreting ratios.
+CELL 10 [5]
+figure7_config = Figure7Config(
+    output_dir=paths.census_dir / "rees_figure7",
+    ratio_scope="within_ca1",
+    ratio_normalization="per_type",
+    node_metadata=None,
+)
+figure7 = run_figure7_analysis(result, figure7_config)
+print("\n".join(figure7["notes"]))
+Rees Figure 7-style reanalysis; published numerical results are not reference inputs.
+Binary A[pre,post] != 0, unordered distinct triples, induced edges, no self-loops.
+Panel C uses supplied/inferred anatomical regions, not detected graph communities.
+Panel D is an operational reconstruction; scope and normalization are explicit.
+Ratios have no null model or significance interpretation. Zero denominators are missing, not zero.
+1 CA1 types are unassigned and excluded from group ratios; review node_metadata.csv.
+
+
+CELL 11 [None]
+### A: Directed Motif Atlas
+The Rees letters and standard DHL triad classes are shown together.
+CELL 12 [6]
+display(Image(filename=str(figure7["figure_paths"]["panel_a_atlas"]), width=850))
+
+<IPython.core.display.Image object>
+CELL 13 [None]
+### B: Motif Frequencies
+The pie includes all triples; the bars expand the connected classes. Counts reconcile with the census above.
+CELL 14 [7]
+display(Image(filename=str(figure7["figure_paths"]["panel_b_counts"]), width=1000))
+
+<IPython.core.display.Image object>
+CELL 15 [None]
+### C: Regional Utilization
+A triple is intraregional only when all three cell types share the same assigned region. Each bar sums to 100%; absent motif classes are marked n=0.
+CELL 16 [8]
+display(Image(filename=str(figure7["figure_paths"]["panel_c_regions"]), width=1000))
+
+<IPython.core.display.Image object>
+CELL 17 [None]
+### D: CA1 Group Participation Ratios
+Each occurrence credits all three participating cell types once. The horizontal line marks equal usage under the selected normalization; it is not a significance threshold.
+CELL 18 [9]
+display(Image(filename=str(figure7["figure_paths"]["panel_d_ca1_ratios"]), width=1000))
+display(figure7["tables"]["node_metadata"].query("region == 'CA1'").groupby("ca1_group").size().rename("cell_types"))
+
+<IPython.core.display.Image object>
+
+ca1_group
+other_interneuron    21
+pst                   5
+pyramidal             1
+unassigned            1
+Name: cell_types, dtype: int64
+CELL 19 [None]
+### Node Participation Distribution
+These supplementary views summarize connected induced triads across the entire dataset. Heatmap intensity is log(1 + count); exact counts are exported.
+CELL 20 [10]
+display(Image(filename=str(figure7["figure_paths"]["participation_histogram"]), width=900))
+
+<IPython.core.display.Image object>
+CELL 21 [11]
+display(Image(filename=str(figure7["figure_paths"]["participation_heatmap"]), width=1000))
+print(f"Tables, PNG/PDF panels, composite figure and input hashes: {figure7['output_dir'].resolve()}")
+Tables, PNG/PDF panels, composite figure and input hashes: C:\Users\ranic\Documents\GitHub\AscoliLab\motif_analysis\outputs\consolidated_01_qc_census\rees_figure7
+
+
+
+<IPython.core.display.Image object>
+CELL 22 [None]
+## Handoff To Notebook 02
+
+Notebook 02 uses the same `mij_matrix.csv` and `mij_netlist.csv`, then adds weighted class-share null tests and E/I chain-signature analysis. The census here is the structural baseline; Notebook 02 asks whether the observed motif and chain organization is unusual under a null model.

@@ -1,0 +1,225 @@
+seed,method,method_nodes,milp_nodes,method_summed_weight,milp_summed_weight,weight_minus_milp,milp_proven_optimal,same_or_more_coverage_than_milp,method_terminus,milp_terminus
+CA1 Pyramidal,beam_path_plus_local,5,32,60554.028436207525,657338.0419177194,-596784.0134815119,True,False,EC LIII Stellate,CA1 Radiatum Giant
+CA1 Pyramidal,branch_and_bound,31,32,888990.3274273964,657338.0419177194,231652.28550967702,True,False,CA1 Radiatum Giant,CA1 Radiatum Giant
+CA1 Pyramidal,dynamic_programming,5,32,60554.028436207525,657338.0419177194,-596784.0134815119,True,False,EC LIII Stellate,CA1 Radiatum Giant
+CA1 Pyramidal,feedback_arc_ordering,10,32,313680.8830515181,657338.0419177194,-343657.1588662013,True,False,EC LIII Stellate,CA1 Radiatum Giant
+CA1 Pyramidal,greedy_tree_path,19,32,242057.4020742237,657338.0419177194,-415280.6398434957,True,False,CA1 Radiatum Giant,CA1 Radiatum Giant
+CA1 Pyramidal,minimum_spanning_tree,1,32,0.0,657338.0419177194,-657338.0419177194,True,False,CA1 Pyramidal,CA1 Radiatum Giant
+CA1 Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,657338.0419177194,657338.0419177194,0.0,True,True,CA1 Radiatum Giant,CA1 Radiatum Giant
+CA1 Radiatum Giant,beam_path_plus_local,6,32,62362.154710791976,654617.3561500007,-592255.2014392087,True,False,EC LIII Stellate,SUB CA1 Projecting Pyramidal
+CA1 Radiatum Giant,branch_and_bound,31,32,881754.5225547112,654617.3561500007,227137.1664047105,True,False,SUB CA1 Projecting Pyramidal,SUB CA1 Projecting Pyramidal
+CA1 Radiatum Giant,dynamic_programming,6,32,62362.154710791976,654617.3561500007,-592255.2014392087,True,False,EC LIII Stellate,SUB CA1 Projecting Pyramidal
+CA1 Radiatum Giant,feedback_arc_ordering,1,32,0.0,654617.3561500007,-654617.3561500007,True,False,CA1 Radiatum Giant,SUB CA1 Projecting Pyramidal
+CA1 Radiatum Giant,greedy_tree_path,19,32,239336.71630650506,654617.3561500007,-415280.6398434957,True,False,SUB CA1 Projecting Pyramidal,SUB CA1 Projecting Pyramidal
+CA1 Radiatum Giant,minimum_spanning_tree,1,32,0.0,654617.3561500007,-654617.3561500007,True,False,CA1 Radiatum Giant,SUB CA1 Projecting Pyramidal
+CA1 Radiatum Giant,minimum_weight_asymmetric_hamiltonian_path,32,32,654617.3561500007,654617.3561500007,0.0,True,True,SUB CA1 Projecting Pyramidal,SUB CA1 Projecting Pyramidal
+CA2 Pyramidal,beam_path_plus_local,6,32,59428.60036140322,326402.55990512477,-266973.9595437215,True,False,CA3 Pyramidal,CA3 Pyramidal
+CA2 Pyramidal,branch_and_bound,31,32,622201.441479722,326402.55990512477,295798.88157459727,True,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+CA2 Pyramidal,dynamic_programming,6,32,59428.60036140322,326402.55990512477,-266973.9595437215,True,False,CA3 Pyramidal,CA3 Pyramidal
+CA2 Pyramidal,feedback_arc_ordering,11,32,504130.5625440941,326402.55990512477,177728.00263896934,True,False,EC LIII Stellate,CA3 Pyramidal
+CA2 Pyramidal,greedy_tree_path,22,32,413399.6581695966,326402.55990512477,86997.0982644718,True,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+CA2 Pyramidal,minimum_spanning_tree,1,32,0.0,326402.55990512477,-326402.55990512477,True,False,CA2 Pyramidal,CA3 Pyramidal
+CA2 Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,326402.55990512477,326402.55990512477,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+CA3 Granule,beam_path_plus_local,7,32,116233.60347700892,617553.6715516825,-501320.0680746736,False,False,EC LIII Stellate,CA3 Pyramidal
+CA3 Granule,branch_and_bound,31,32,833485.2056497748,617553.6715516825,215931.53409809223,False,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+CA3 Granule,dynamic_programming,7,32,116233.60347700892,617553.6715516825,-501320.0680746736,False,False,EC LIII Stellate,CA3 Pyramidal
+CA3 Granule,feedback_arc_ordering,1,32,0.0,617553.6715516825,-617553.6715516825,False,False,CA3 Granule,CA3 Pyramidal
+CA3 Granule,greedy_tree_path,21,32,405349.3413816721,617553.6715516825,-212204.33017001045,False,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+CA3 Granule,minimum_spanning_tree,1,32,0.0,617553.6715516825,-617553.6715516825,False,False,CA3 Granule,CA3 Pyramidal
+CA3 Granule,minimum_weight_asymmetric_hamiltonian_path,32,32,618083.1833481066,617553.6715516825,529.511796424049,False,True,CA3 Pyramidal,CA3 Pyramidal
+CA3 Pyramidal,beam_path_plus_local,6,32,98689.2191628789,570387.1432515425,-471697.92408866354,False,False,DG Granule,CA2 Pyramidal
+CA3 Pyramidal,branch_and_bound,30,32,727500.4315633038,570387.1432515425,157113.28831176134,False,False,SUB CA1 Projecting Pyramidal,CA2 Pyramidal
+CA3 Pyramidal,dynamic_programming,6,32,98689.2191628789,570387.1432515425,-471697.92408866354,False,False,DG Granule,CA2 Pyramidal
+CA3 Pyramidal,feedback_arc_ordering,15,32,1226893.2913443726,570387.1432515425,656506.1480928301,False,False,EC LIII Stellate,CA2 Pyramidal
+CA3 Pyramidal,greedy_tree_path,8,32,416095.8100590812,570387.1432515425,-154291.3331924613,False,False,DG Hilar Ectopic Granule,CA2 Pyramidal
+CA3 Pyramidal,minimum_spanning_tree,1,32,0.0,570387.1432515425,-570387.1432515425,False,False,CA3 Pyramidal,CA2 Pyramidal
+CA3 Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,569627.019027607,570387.1432515425,-760.1242239354178,False,True,CA2 Pyramidal,CA2 Pyramidal
+CA3c Pyramidal,beam_path_plus_local,6,32,116100.37851895195,536028.201117934,-419927.822598982,True,False,EC LIII Stellate,CA3 Pyramidal
+CA3c Pyramidal,branch_and_bound,30,32,690561.7091442728,536028.201117934,154533.50802633888,True,False,CA2 Pyramidal,CA3 Pyramidal
+CA3c Pyramidal,dynamic_programming,6,32,116100.37851895195,536028.201117934,-419927.822598982,True,False,EC LIII Stellate,CA3 Pyramidal
+CA3c Pyramidal,feedback_arc_ordering,14,32,831199.4455855336,536028.201117934,295171.24446759967,True,False,EC LIII Stellate,CA3 Pyramidal
+CA3c Pyramidal,greedy_tree_path,22,32,410458.22820083913,536028.201117934,-125569.97291709483,True,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+CA3c Pyramidal,minimum_spanning_tree,3,32,181054.03558973622,536028.201117934,-354974.1655281978,True,False,DG Mossy,CA3 Pyramidal
+CA3c Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,536028.201117934,536028.201117934,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+DG Granule,beam_path_plus_local,6,32,106844.40045944796,530366.4002261313,-423521.9997666833,True,False,DG Semilunar Granule,CA3 Pyramidal
+DG Granule,branch_and_bound,30,32,884622.1137197562,530366.4002261313,354255.71349362493,True,False,DG Semilunar Granule,CA3 Pyramidal
+DG Granule,dynamic_programming,6,32,106844.40045944796,530366.4002261313,-423521.9997666833,True,False,DG Semilunar Granule,CA3 Pyramidal
+DG Granule,feedback_arc_ordering,12,32,732907.5009711235,530366.4002261313,202541.10074499215,True,False,EC LIII Stellate,CA3 Pyramidal
+DG Granule,greedy_tree_path,7,32,287578.643846376,530366.4002261313,-242787.75637975533,True,False,DG Hilar Ectopic Granule,CA3 Pyramidal
+DG Granule,minimum_spanning_tree,1,32,0.0,530366.4002261313,-530366.4002261313,True,False,DG Granule,CA3 Pyramidal
+DG Granule,minimum_weight_asymmetric_hamiltonian_path,32,32,530366.4002261313,530366.4002261313,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+DG Hilar Ectopic Granule,beam_path_plus_local,7,32,82757.4531475942,547328.8379107154,-464571.38476312114,False,False,CA1 Pyramidal,CA3 Pyramidal
+DG Hilar Ectopic Granule,branch_and_bound,31,32,727501.5131518015,547328.8379107154,180172.67524108617,False,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+DG Hilar Ectopic Granule,dynamic_programming,7,32,82757.4531475942,547328.8379107154,-464571.38476312114,False,False,CA1 Pyramidal,CA3 Pyramidal
+DG Hilar Ectopic Granule,feedback_arc_ordering,1,32,0.0,547328.8379107154,-547328.8379107154,False,False,DG Hilar Ectopic Granule,CA3 Pyramidal
+DG Hilar Ectopic Granule,greedy_tree_path,27,32,710555.0518750811,547328.8379107154,163226.21396436577,False,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+DG Hilar Ectopic Granule,minimum_spanning_tree,2,32,3.215933878920049,547328.8379107154,-547325.6219768365,False,False,CA3c Pyramidal,CA3 Pyramidal
+DG Hilar Ectopic Granule,minimum_weight_asymmetric_hamiltonian_path,32,32,549129.0047179456,547328.8379107154,1800.1668072302127,False,True,CA3 Pyramidal,CA3 Pyramidal
+DG Mossy,beam_path_plus_local,7,32,115421.76808112621,536030.2704912837,-420608.5024101575,True,False,CA1 Pyramidal,CA3 Pyramidal
+DG Mossy,branch_and_bound,30,32,701199.104246045,536030.2704912837,165168.83375476126,True,False,DG Hilar Ectopic Granule,CA3 Pyramidal
+DG Mossy,dynamic_programming,7,32,115421.76808112621,536030.2704912837,-420608.5024101575,True,False,CA1 Pyramidal,CA3 Pyramidal
+DG Mossy,feedback_arc_ordering,2,32,83487.7625175405,536030.2704912837,-452542.50797374325,True,False,DG Hilar Ectopic Granule,CA3 Pyramidal
+DG Mossy,greedy_tree_path,25,32,358575.41581165383,536030.2704912837,-177454.8546796299,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+DG Mossy,minimum_spanning_tree,3,32,83490.97845141942,536030.2704912837,-452539.29203986435,True,False,CA3c Pyramidal,CA3 Pyramidal
+DG Mossy,minimum_weight_asymmetric_hamiltonian_path,32,32,536030.2704912837,536030.2704912837,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+DG Semilunar Granule,beam_path_plus_local,7,32,105472.0542021663,545699.1043412867,-440227.05013912043,False,False,CA1 Pyramidal,CA3 Pyramidal
+DG Semilunar Granule,branch_and_bound,30,32,730846.4560013885,545699.1043412867,185147.3516601018,False,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+DG Semilunar Granule,dynamic_programming,7,32,105472.0542021663,545699.1043412867,-440227.05013912043,False,False,CA1 Pyramidal,CA3 Pyramidal
+DG Semilunar Granule,feedback_arc_ordering,13,32,743846.9788317984,545699.1043412867,198147.87449051172,False,False,EC LIII Stellate,CA3 Pyramidal
+DG Semilunar Granule,greedy_tree_path,8,32,419441.8344971659,545699.1043412867,-126257.26984412078,False,False,DG Hilar Ectopic Granule,CA3 Pyramidal
+DG Semilunar Granule,minimum_spanning_tree,2,32,10939.477860675,545699.1043412867,-534759.6264806117,False,False,DG Granule,CA3 Pyramidal
+DG Semilunar Granule,minimum_weight_asymmetric_hamiltonian_path,32,32,545699.1043412867,545699.1043412867,0.0,False,True,CA3 Pyramidal,CA3 Pyramidal
+EC LI II Multipolar Pyramidal,beam_path_plus_local,5,32,57015.92031329086,515144.6103818462,-458128.69006855536,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LI II Multipolar Pyramidal,branch_and_bound,31,32,774102.2895565169,515144.6103818462,258957.67917467072,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+EC LI II Multipolar Pyramidal,dynamic_programming,5,32,57015.92031329086,515144.6103818462,-458128.69006855536,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LI II Multipolar Pyramidal,feedback_arc_ordering,18,32,928617.0890504582,515144.6103818462,413472.47866861196,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LI II Multipolar Pyramidal,greedy_tree_path,21,32,299278.4709940223,515144.6103818462,-215866.13938782387,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+EC LI II Multipolar Pyramidal,minimum_spanning_tree,7,32,79661.58571094902,515144.6103818462,-435483.02467089717,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+EC LI II Multipolar Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,515144.6103818462,515144.6103818462,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LI II Pyramidal Fan,beam_path_plus_local,5,32,18672.769618901926,517826.20094455476,-499153.4313256528,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LI II Pyramidal Fan,branch_and_bound,32,32,871905.5081515332,517826.20094455476,354079.30720697844,True,True,CA1 Radiatum Giant,CA3 Pyramidal
+EC LI II Pyramidal Fan,dynamic_programming,5,32,18672.769618901926,517826.20094455476,-499153.4313256528,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LI II Pyramidal Fan,feedback_arc_ordering,19,32,1065675.7300417935,517826.20094455476,547849.5290972388,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LI II Pyramidal Fan,greedy_tree_path,31,32,858761.6181895883,517826.20094455476,340935.41724503355,True,False,CA1 Radiatum Giant,CA3 Pyramidal
+EC LI II Pyramidal Fan,minimum_spanning_tree,5,32,23594.203931838074,517826.20094455476,-494231.99701271666,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+EC LI II Pyramidal Fan,minimum_weight_asymmetric_hamiltonian_path,32,32,517826.20094455476,517826.20094455476,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LII III Pyramidal Tripolar,beam_path_plus_local,5,32,15543.740976974801,516066.3261439074,-500522.5851669326,True,False,MEC LV Superficial Pyramidal,CA3 Pyramidal
+EC LII III Pyramidal Tripolar,branch_and_bound,32,32,855733.3930199805,516066.3261439074,339667.06687607314,True,True,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LII III Pyramidal Tripolar,dynamic_programming,5,32,15543.740976974801,516066.3261439074,-500522.5851669326,True,False,MEC LV Superficial Pyramidal,CA3 Pyramidal
+EC LII III Pyramidal Tripolar,feedback_arc_ordering,17,32,433431.01752735506,516066.3261439074,-82635.30861655233,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LII III Pyramidal Tripolar,greedy_tree_path,22,32,400809.80023650464,516066.3261439074,-115256.52590740274,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LII III Pyramidal Tripolar,minimum_spanning_tree,10,32,49384.75044198646,516066.3261439074,-466681.5757019209,True,False,CA3c Pyramidal,CA3 Pyramidal
+EC LII III Pyramidal Tripolar,minimum_weight_asymmetric_hamiltonian_path,32,32,516066.3261439074,516066.3261439074,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LIII Pyramidal,beam_path_plus_local,5,32,1658.0809890043658,516483.1550094235,-514825.07402041915,True,False,EC LII III Pyramidal Tripolar,CA3 Pyramidal
+EC LIII Pyramidal,branch_and_bound,32,32,821901.7457724607,516483.1550094235,305418.5907630372,True,True,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LIII Pyramidal,dynamic_programming,5,32,1658.0809890043658,516483.1550094235,-514825.07402041915,True,False,EC LII III Pyramidal Tripolar,CA3 Pyramidal
+EC LIII Pyramidal,feedback_arc_ordering,11,32,327443.98786690773,516483.1550094235,-189039.16714251577,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LIII Pyramidal,greedy_tree_path,22,32,366978.15298898495,516483.1550094235,-149505.00202043855,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LIII Pyramidal,minimum_spanning_tree,7,32,29695.936858687128,516483.1550094235,-486787.21815073636,True,False,CA3c Pyramidal,CA3 Pyramidal
+EC LIII Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,516483.1550094235,516483.1550094235,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LIII Pyramidal Stellate,beam_path_plus_local,5,32,3239.851235631303,515868.65618410066,-512628.80494846933,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LIII Pyramidal Stellate,branch_and_bound,31,32,817531.7508384474,515868.65618410066,301663.0946543467,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LIII Pyramidal Stellate,dynamic_programming,5,32,3239.851235631303,515868.65618410066,-512628.80494846933,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LIII Pyramidal Stellate,feedback_arc_ordering,12,32,332041.9395195866,515868.65618410066,-183826.71666451404,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LIII Pyramidal Stellate,greedy_tree_path,21,32,362608.1580549716,515868.65618410066,-153260.49812912906,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LIII Pyramidal Stellate,minimum_spanning_tree,1,32,0.0,515868.65618410066,-515868.65618410066,True,False,EC LIII Pyramidal Stellate,CA3 Pyramidal
+EC LIII Pyramidal Stellate,minimum_weight_asymmetric_hamiltonian_path,32,32,515868.65618410066,515868.65618410066,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LIII Stellate,beam_path_plus_local,5,32,1828.023264102703,517539.664815158,-515711.6415510553,True,False,MEC LIII Bipolar Complex Pyramidal,CA3 Pyramidal
+EC LIII Stellate,branch_and_bound,32,32,956454.893787172,517539.664815158,438915.22897201404,True,True,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LIII Stellate,dynamic_programming,5,32,1828.023264102703,517539.664815158,-515711.6415510553,True,False,MEC LIII Bipolar Complex Pyramidal,CA3 Pyramidal
+EC LIII Stellate,feedback_arc_ordering,1,32,0.0,517539.664815158,-517539.664815158,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LIII Stellate,greedy_tree_path,31,32,984301.7129615512,517539.664815158,466762.04814639315,True,False,CA1 Radiatum Giant,CA3 Pyramidal
+EC LIII Stellate,minimum_spanning_tree,8,32,30938.954317778713,517539.664815158,-486600.7104973793,True,False,CA3c Pyramidal,CA3 Pyramidal
+EC LIII Stellate,minimum_weight_asymmetric_hamiltonian_path,32,32,517539.664815158,517539.664815158,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LIII V Bipolar Pyramidal,beam_path_plus_local,5,32,5029.743478908138,515992.11962526443,-510962.3761463563,True,False,EC LII III Pyramidal Tripolar,CA3 Pyramidal
+EC LIII V Bipolar Pyramidal,branch_and_bound,32,32,818833.9149110146,515992.11962526443,302841.7952857502,True,True,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LIII V Bipolar Pyramidal,dynamic_programming,5,32,5029.743478908138,515992.11962526443,-510962.3761463563,True,False,EC LII III Pyramidal Tripolar,CA3 Pyramidal
+EC LIII V Bipolar Pyramidal,feedback_arc_ordering,7,32,29034.917690683913,515992.11962526443,-486957.2019345805,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LIII V Bipolar Pyramidal,greedy_tree_path,22,32,363910.3221275389,515992.11962526443,-152081.79749772552,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LIII V Bipolar Pyramidal,minimum_spanning_tree,1,32,0.0,515992.11962526443,-515992.11962526443,True,False,EC LIII V Bipolar Pyramidal,CA3 Pyramidal
+EC LIII V Bipolar Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,515992.11962526443,515992.11962526443,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LIV VI Deep Multipolar Principal,beam_path_plus_local,5,32,17829.901788324292,518004.2464570212,-500174.3446686969,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+EC LIV VI Deep Multipolar Principal,branch_and_bound,31,32,813631.2159577932,518004.2464570212,295626.96950077196,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+EC LIV VI Deep Multipolar Principal,dynamic_programming,5,32,17829.901788324292,518004.2464570212,-500174.3446686969,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+EC LIV VI Deep Multipolar Principal,feedback_arc_ordering,9,32,73841.25434907147,518004.2464570212,-444162.99210794974,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LIV VI Deep Multipolar Principal,greedy_tree_path,21,32,358707.62317431736,518004.2464570212,-159296.62328270386,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+EC LIV VI Deep Multipolar Principal,minimum_spanning_tree,2,32,14924.373513522622,518004.2464570212,-503079.8729434986,True,False,MEC LIII Complex Pyramidal,CA3 Pyramidal
+EC LIV VI Deep Multipolar Principal,minimum_weight_asymmetric_hamiltonian_path,32,32,518004.2464570212,518004.2464570212,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+EC LV Deep Pyramidal,beam_path_plus_local,5,32,4330.858511777828,519343.2249467055,-515012.3664349277,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LV Deep Pyramidal,branch_and_bound,32,32,916652.8210710363,519343.2249467055,397309.59612433077,True,True,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LV Deep Pyramidal,dynamic_programming,5,32,4330.858511777828,519343.2249467055,-515012.3664349277,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LV Deep Pyramidal,feedback_arc_ordering,4,32,13434.865045299583,519343.2249467055,-505908.35990140593,True,False,EC LIII Stellate,CA3 Pyramidal
+EC LV Deep Pyramidal,greedy_tree_path,21,32,367614.32153381314,519343.2249467055,-151728.90341289237,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+EC LV Deep Pyramidal,minimum_spanning_tree,1,32,0.0,519343.2249467055,-519343.2249467055,True,False,EC LV Deep Pyramidal,CA3 Pyramidal
+EC LV Deep Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,519343.2249467055,519343.2249467055,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+LEC LIII Complex Pyramidal,beam_path_plus_local,5,32,2735.9400980761025,515659.9537353449,-512924.0136372688,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+LEC LIII Complex Pyramidal,branch_and_bound,32,32,854898.4897312358,515659.9537353449,339238.53599589085,True,True,CA1 Radiatum Giant,CA3 Pyramidal
+LEC LIII Complex Pyramidal,dynamic_programming,5,32,2735.9400980761025,515659.9537353449,-512924.0136372688,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+LEC LIII Complex Pyramidal,feedback_arc_ordering,8,32,45486.55758231196,515659.9537353449,-470173.39615303295,True,False,EC LIII Stellate,CA3 Pyramidal
+LEC LIII Complex Pyramidal,greedy_tree_path,22,32,386735.0733617488,515659.9537353449,-128924.88037359616,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+LEC LIII Complex Pyramidal,minimum_spanning_tree,9,32,35351.70679530041,515659.9537353449,-480308.2469400445,True,False,CA3c Pyramidal,CA3 Pyramidal
+LEC LIII Complex Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,515659.9537353449,515659.9537353449,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+LEC LIII Multipolar Principal,beam_path_plus_local,5,32,2003.2055795470142,556881.0194697258,-554877.8138901788,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+LEC LIII Multipolar Principal,branch_and_bound,31,32,938249.9896987836,556881.0194697258,381368.9702290578,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+LEC LIII Multipolar Principal,dynamic_programming,5,32,2003.2055795470142,556881.0194697258,-554877.8138901788,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+LEC LIII Multipolar Principal,feedback_arc_ordering,2,32,4257.262441353492,556881.0194697258,-552623.7570283723,True,False,EC LIII Stellate,CA3 Pyramidal
+LEC LIII Multipolar Principal,greedy_tree_path,20,32,395457.61800814734,556881.0194697258,-161423.40146157844,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+LEC LIII Multipolar Principal,minimum_spanning_tree,10,32,32210.34419276774,556881.0194697258,-524670.675276958,True,False,CA3c Pyramidal,CA3 Pyramidal
+LEC LIII Multipolar Principal,minimum_weight_asymmetric_hamiltonian_path,32,32,556881.0194697258,556881.0194697258,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+LEC LVI Multipolar Pyramidal,beam_path_plus_local,5,32,1776.3237483037628,518225.95108559995,-516449.6273372962,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+LEC LVI Multipolar Pyramidal,branch_and_bound,31,32,819904.3351727478,518225.95108559995,301678.3840871479,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+LEC LVI Multipolar Pyramidal,dynamic_programming,5,32,1776.3237483037628,518225.95108559995,-516449.6273372962,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+LEC LVI Multipolar Pyramidal,feedback_arc_ordering,3,32,10988.096043106241,518225.95108559995,-507237.8550424937,True,False,EC LIII Stellate,CA3 Pyramidal
+LEC LVI Multipolar Pyramidal,greedy_tree_path,21,32,364980.742389272,518225.95108559995,-153245.20869632793,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+LEC LVI Multipolar Pyramidal,minimum_spanning_tree,9,32,31393.108149436182,518225.95108559995,-486832.84293616377,True,False,CA3c Pyramidal,CA3 Pyramidal
+LEC LVI Multipolar Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,518225.95108559995,518225.95108559995,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LII III Pyramidal Multiform,beam_path_plus_local,5,32,2520.1646823085725,515008.28656828974,-512488.1218859812,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LII III Pyramidal Multiform,branch_and_bound,31,32,887336.6042363766,515008.28656828974,372328.31766808685,True,False,CA1 Radiatum Giant,CA3 Pyramidal
+MEC LII III Pyramidal Multiform,dynamic_programming,5,32,2520.1646823085725,515008.28656828974,-512488.1218859812,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LII III Pyramidal Multiform,feedback_arc_ordering,15,32,361659.00702621613,515008.28656828974,-153349.2795420736,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LII III Pyramidal Multiform,greedy_tree_path,22,32,426296.0901320326,515008.28656828974,-88712.19643625716,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+MEC LII III Pyramidal Multiform,minimum_spanning_tree,8,32,31315.742865778288,515008.28656828974,-483692.54370251147,True,False,CA3c Pyramidal,CA3 Pyramidal
+MEC LII III Pyramidal Multiform,minimum_weight_asymmetric_hamiltonian_path,32,32,515008.28656828974,515008.28656828974,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LII Oblique Pyramidal,beam_path_plus_local,5,32,1128.1128789423126,514610.2624628991,-513482.14958395675,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LII Oblique Pyramidal,branch_and_bound,32,32,837216.8395826969,514610.2624628991,322606.5771197978,True,True,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+MEC LII Oblique Pyramidal,dynamic_programming,5,32,1128.1128789423126,514610.2624628991,-513482.14958395675,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LII Oblique Pyramidal,feedback_arc_ordering,13,32,332984.91698408127,514610.2624628991,-181625.34547881782,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LII Oblique Pyramidal,greedy_tree_path,21,32,362788.10824979603,514610.2624628991,-151822.15421310306,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LII Oblique Pyramidal,minimum_spanning_tree,9,32,31046.906401179327,514610.2624628991,-483563.35606171977,True,False,CA3c Pyramidal,CA3 Pyramidal
+MEC LII Oblique Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,514610.2624628991,514610.2624628991,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LII Stellate,beam_path_plus_local,5,32,12117.285006237798,538258.4717837962,-526141.1867775584,False,False,EC LII III Pyramidal Tripolar,CA3 Pyramidal
+MEC LII Stellate,branch_and_bound,31,32,860639.5297954109,538258.4717837962,322381.0580116147,False,False,CA1 Radiatum Giant,CA3 Pyramidal
+MEC LII Stellate,dynamic_programming,5,32,12117.285006237798,538258.4717837962,-526141.1867775584,False,False,EC LII III Pyramidal Tripolar,CA3 Pyramidal
+MEC LII Stellate,feedback_arc_ordering,16,32,401505.43884389114,538258.4717837962,-136753.03293990507,False,False,EC LIII Stellate,CA3 Pyramidal
+MEC LII Stellate,greedy_tree_path,21,32,252239.45076776587,538258.4717837962,-286019.02101603034,False,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LII Stellate,minimum_spanning_tree,7,32,74919.1957009172,538258.4717837962,-463339.276082879,False,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LII Stellate,minimum_weight_asymmetric_hamiltonian_path,32,32,534426.2945387868,538258.4717837962,-3832.1772450094577,False,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LIII Bipolar Complex Pyramidal,beam_path_plus_local,5,32,1691.9779852929967,518429.97770956554,-516737.9997242725,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LIII Bipolar Complex Pyramidal,branch_and_bound,31,32,848158.7595464049,518429.97770956554,329728.7818368394,True,False,CA1 Radiatum Giant,CA3 Pyramidal
+MEC LIII Bipolar Complex Pyramidal,dynamic_programming,5,32,1691.9779852929967,518429.97770956554,-516737.9997242725,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LIII Bipolar Complex Pyramidal,feedback_arc_ordering,6,32,23821.388179781472,518429.97770956554,-494608.58952978405,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LIII Bipolar Complex Pyramidal,greedy_tree_path,22,32,374173.3099969782,518429.97770956554,-144256.66771258734,True,False,MEC LII Oblique Pyramidal,CA3 Pyramidal
+MEC LIII Bipolar Complex Pyramidal,minimum_spanning_tree,6,32,29379.724862662893,518429.97770956554,-489050.25284690264,True,False,CA3c Pyramidal,CA3 Pyramidal
+MEC LIII Bipolar Complex Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,518429.97770956554,518429.97770956554,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LIII Complex Pyramidal,beam_path_plus_local,5,32,3163.8010202436576,520825.99144826876,-517662.1904280251,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LIII Complex Pyramidal,branch_and_bound,31,32,712140.6144546722,520825.99144826876,191314.62300640345,True,False,EC LI II Multipolar Pyramidal,CA3 Pyramidal
+MEC LIII Complex Pyramidal,dynamic_programming,5,32,3163.8010202436576,520825.99144826876,-517662.1904280251,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LIII Complex Pyramidal,feedback_arc_ordering,5,32,14817.81871599107,520825.99144826876,-506008.1727322777,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LIII Complex Pyramidal,greedy_tree_path,22,32,504869.43877295416,520825.99144826876,-15956.552675314597,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LIII Complex Pyramidal,minimum_spanning_tree,1,32,0.0,520825.99144826876,-520825.99144826876,True,False,MEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LIII Complex Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,520825.99144826876,520825.99144826876,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LV Multipolar Pyramidal,beam_path_plus_local,5,32,1404.5309882656086,513992.9389426351,-512588.4079543695,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LV Multipolar Pyramidal,branch_and_bound,32,32,987643.6611664792,513992.9389426351,473650.72222384415,True,True,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+MEC LV Multipolar Pyramidal,dynamic_programming,5,32,1404.5309882656086,513992.9389426351,-512588.4079543695,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LV Multipolar Pyramidal,feedback_arc_ordering,2,32,336.76088240496006,513992.9389426351,-513656.1780602301,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LV Multipolar Pyramidal,greedy_tree_path,19,32,287275.5243375221,513992.9389426351,-226717.41460511298,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+MEC LV Multipolar Pyramidal,minimum_spanning_tree,9,32,31275.715200183673,513992.9389426351,-482717.2237424514,True,False,CA3c Pyramidal,CA3 Pyramidal
+MEC LV Multipolar Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,513992.9389426351,513992.9389426351,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LV Pyramidal,beam_path_plus_local,5,32,2592.504847576223,514595.9379945542,-512003.433146978,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LV Pyramidal,branch_and_bound,32,32,877326.47702177,514595.9379945542,362730.5390272158,True,True,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LV Pyramidal,dynamic_programming,5,32,2592.504847576223,514595.9379945542,-512003.433146978,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LV Pyramidal,feedback_arc_ordering,14,32,336870.9778116502,514595.9379945542,-177724.96018290397,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LV Pyramidal,greedy_tree_path,18,32,224253.7891681867,514595.9379945542,-290342.14882636745,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LV Pyramidal,minimum_spanning_tree,8,32,31388.08303104594,514595.9379945542,-483207.85496350826,True,False,CA3c Pyramidal,CA3 Pyramidal
+MEC LV Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,514595.9379945542,514595.9379945542,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LV Superficial Pyramidal,beam_path_plus_local,5,32,1575.8161087710475,564531.706029359,-562955.889920588,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LV Superficial Pyramidal,branch_and_bound,31,32,816164.4758492578,564531.706029359,251632.76981989876,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LV Superficial Pyramidal,dynamic_programming,5,32,1575.8161087710475,564531.706029359,-562955.889920588,True,False,EC LI II Pyramidal Fan,CA3 Pyramidal
+MEC LV Superficial Pyramidal,feedback_arc_ordering,3,32,10206.279683176801,564531.706029359,-554325.4263461822,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LV Superficial Pyramidal,greedy_tree_path,21,32,361240.8830657819,564531.706029359,-203290.8229635771,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LV Superficial Pyramidal,minimum_spanning_tree,6,32,23747.93854731321,564531.706029359,-540783.7674820458,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+MEC LV Superficial Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,564531.706029359,564531.706029359,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+MEC LV VI Pyramidal Polymorphic,beam_path_plus_local,6,32,7864.21476116195,513948.03627658857,-506083.8215154266,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LV VI Pyramidal Polymorphic,branch_and_bound,32,32,710596.4863090243,513948.03627658857,196648.4500324357,True,True,CA1 Pyramidal,CA3 Pyramidal
+MEC LV VI Pyramidal Polymorphic,dynamic_programming,6,32,7864.21476116195,513948.03627658857,-506083.8215154266,True,False,EC LIII Stellate,CA3 Pyramidal
+MEC LV VI Pyramidal Polymorphic,feedback_arc_ordering,1,32,0.0,513948.03627658857,-513948.03627658857,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+MEC LV VI Pyramidal Polymorphic,greedy_tree_path,21,32,366357.04912518203,513948.03627658857,-147590.98715140653,True,False,MEC LV Multipolar Pyramidal,CA3 Pyramidal
+MEC LV VI Pyramidal Polymorphic,minimum_spanning_tree,1,32,0.0,513948.03627658857,-513948.03627658857,True,False,MEC LV VI Pyramidal Polymorphic,CA3 Pyramidal
+MEC LV VI Pyramidal Polymorphic,minimum_weight_asymmetric_hamiltonian_path,32,32,513948.03627658857,513948.03627658857,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal
+SUB CA1 Projecting Pyramidal,beam_path_plus_local,6,32,64210.089145340775,514985.5993538749,-450775.51020853414,True,False,EC LIII Stellate,CA3 Pyramidal
+SUB CA1 Projecting Pyramidal,branch_and_bound,31,32,902789.5462615305,514985.5993538749,387803.94690765557,True,False,CA1 Radiatum Giant,CA3 Pyramidal
+SUB CA1 Projecting Pyramidal,dynamic_programming,6,32,64210.089145340775,514985.5993538749,-450775.51020853414,True,False,EC LIII Stellate,CA3 Pyramidal
+SUB CA1 Projecting Pyramidal,feedback_arc_ordering,2,32,4528.8120423031205,514985.5993538749,-510456.7873115718,True,False,CA1 Radiatum Giant,CA3 Pyramidal
+SUB CA1 Projecting Pyramidal,greedy_tree_path,20,32,246809.70843966084,514985.5993538749,-268175.8909142141,True,False,LEC LIII Complex Pyramidal,CA3 Pyramidal
+SUB CA1 Projecting Pyramidal,minimum_spanning_tree,1,32,0.0,514985.5993538749,-514985.5993538749,True,False,SUB CA1 Projecting Pyramidal,CA3 Pyramidal
+SUB CA1 Projecting Pyramidal,minimum_weight_asymmetric_hamiltonian_path,32,32,514985.5993538749,514985.5993538749,0.0,True,True,CA3 Pyramidal,CA3 Pyramidal

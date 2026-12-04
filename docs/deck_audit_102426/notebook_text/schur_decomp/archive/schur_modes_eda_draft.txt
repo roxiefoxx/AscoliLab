@@ -1,0 +1,194 @@
+CELL 1 [None]
+# Schur modes: draft EDA
+
+This notebook rebuilds the complex Schur decomposition used by `schur_signal_propagation.py`, makes every cell-type loading available in a tidy table, and saves reusable outputs. A **high-ranking** neuron is defined here as one whose loading magnitude `abs(Q[cell, mode])` is greater than `0.05`.
+
+Mode indexes are zero-based and retain the original Schur ordering so they can be used directly with `Q[:, mode]` and `T[mode, :]`.
+CELL 2 [None]
+from pathlib import Path
+import json
+import numpy as np
+import pandas as pd
+from IPython.display import display
+
+from schur_signal_propagation import prepare_schur_model
+from inhibitory_schur_modulation import load_mij_data
+
+pd.set_option('display.max_rows', 200)
+pd.set_option('display.max_colwidth', 120)
+CELL 3 [None]
+## Settings
+
+The defaults match the signal-propagation notebook. Change the normalization here if a different analysis is the intended reference.
+CELL 4 [None]
+MATRIX_PATH = Path('matrices/mij_matrix.csv')
+NETLIST_PATH = Path('matrices/mij_netlist.csv')
+OUTPUT_DIR = Path('outputs/schur_modes')
+NORMALIZATION = 'spectral_radius'
+TARGET_SPECTRAL_RADIUS = 0.95
+HIGH_LOADING_THRESHOLD = 0.05
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+CELL 5 [None]
+## Build the modes and E/I metadata
+CELL 6 [None]
+model = prepare_schur_model(
+    MATRIX_PATH,
+    normalization=NORMALIZATION,
+    target_spectral_radius=TARGET_SPECTRAL_RADIUS,
+)
+mij = load_mij_data(MATRIX_PATH, NETLIST_PATH)
+ei_by_cell = mij.ei.to_dict()
+
+assert list(model.labels) == mij.labels
+print(f'{model.n_modes} Schur modes across {len(model.labels)} cell types')
+print(f'Normalization: {model.normalization}; scale factor: {model.scale_factor:.6g}')
+print(f'Original spectral radius: {model.original_spectral_radius:.6g}')
+CELL 7 [None]
+## Tidy table of every mode loading
+
+`loading_magnitude` is the ranking quantity. `energy_fraction = |Q|²`; because `Q` is unitary, the energy fractions sum to one within each mode.
+CELL 8 [None]
+def region_from_label(label):
+    """Use the anatomical prefix; fold CA3c into CA3."""
+    prefix = str(label).split()[0]
+    return 'CA3' if prefix == 'CA3c' else prefix
+
+
+rows = []
+for mode in range(model.n_modes):
+    eigenvalue = model.eigenvalues[mode]
+    magnitudes = np.abs(model.Q[:, mode])
+    ranks = np.empty(len(magnitudes), dtype=int)
+    ranks[np.argsort(magnitudes)[::-1]] = np.arange(1, len(magnitudes) + 1)
+    for cell_index, cell_type in enumerate(model.labels):
+        loading = model.Q[cell_index, mode]
+        rows.append({
+            'mode': mode,
+            'eigenvalue_real': eigenvalue.real,
+            'eigenvalue_imag': eigenvalue.imag,
+            'eigenvalue_magnitude': abs(eigenvalue),
+            'cell_index': cell_index,
+            'cell_type': cell_type,
+            'region': region_from_label(cell_type),
+            'ei': ei_by_cell[cell_type],
+            'loading_rank': ranks[cell_index],
+            'loading_real': loading.real,
+            'loading_imag': loading.imag,
+            'loading_magnitude': abs(loading),
+            'energy_fraction': abs(loading) ** 2,
+        })
+
+loadings = pd.DataFrame(rows).sort_values(['mode', 'loading_rank']).reset_index(drop=True)
+display(loadings.head(15))
+assert np.allclose(loadings.groupby('mode').energy_fraction.sum(), 1.0)
+CELL 9 [None]
+## One-row-per-mode summary
+CELL 10 [None]
+def summarize_mode(group):
+    ordered = group.sort_values('loading_rank')
+    dominant = ordered.iloc[0]
+    high_i = ordered[(ordered.ei == 'i') & (ordered.loading_magnitude > HIGH_LOADING_THRESHOLD)]
+    high_all = ordered[ordered.loading_magnitude > HIGH_LOADING_THRESHOLD]
+    return {
+        'mode': int(dominant['mode']),
+        'dominant_region': dominant.region,
+        'dominant_cell_type': dominant.cell_type,
+        'dominant_loading': dominant.loading_magnitude,
+        'eigenvalue_real': dominant.eigenvalue_real,
+        'eigenvalue_imag': dominant.eigenvalue_imag,
+        'eigenvalue_magnitude': dominant.eigenvalue_magnitude,
+        'n_high_loading_cells': len(high_all),
+        'n_high_loading_inhibitory': len(high_i),
+        'high_loading_inhibitory_cells': ', '.join(high_i.cell_type),
+    }
+
+mode_summary = pd.DataFrame(
+    summarize_mode(group) for _, group in loadings.groupby('mode', sort=True)
+)
+mode_summary = mode_summary.sort_values(['dominant_region', 'eigenvalue_magnitude'], ascending=[True, False])
+display(mode_summary)
+CELL 11 [None]
+## Print modes by dominant region
+CELL 12 [None]
+print(f'High-loading threshold: |loading| > {HIGH_LOADING_THRESHOLD}')
+for region, table in mode_summary.groupby('dominant_region', sort=True):
+    print(f'\n=== {region}: {len(table)} dominant modes ===')
+    print(table[[
+        'mode', 'dominant_cell_type', 'dominant_loading',
+        'eigenvalue_magnitude', 'n_high_loading_inhibitory',
+        'high_loading_inhibitory_cells'
+    ]].to_string(index=False))
+CELL 13 [None]
+## Region-level overview
+CELL 14 [None]
+region_summary = (
+    mode_summary.groupby('dominant_region')
+    .agg(
+        n_modes=('mode', 'size'),
+        mean_high_loading_inhibitory=('n_high_loading_inhibitory', 'mean'),
+        max_high_loading_inhibitory=('n_high_loading_inhibitory', 'max'),
+        mean_dominant_loading=('dominant_loading', 'mean'),
+    )
+    .sort_values('n_modes', ascending=False)
+)
+display(region_summary)
+CELL 15 [None]
+## Inspect or filter individual modes
+CELL 16 [None]
+MODE_TO_INSPECT = 0
+MIN_LOADING_TO_SHOW = 0.05
+
+display(
+    loadings.query('mode == @MODE_TO_INSPECT and loading_magnitude > @MIN_LOADING_TO_SHOW')
+    [['loading_rank', 'cell_type', 'region', 'ei', 'loading_real', 'loading_imag', 'loading_magnitude', 'energy_fraction']]
+)
+
+# Example filters to edit:
+# display(mode_summary.query("dominant_region == 'CA1'"))
+# display(mode_summary.query('n_high_loading_inhibitory >= 5'))
+# display(loadings.query("region == 'DG' and ei == 'i' and loading_magnitude > 0.05"))
+CELL 17 [None]
+## Save reusable outputs
+
+The NPZ is the exact numerical archive (`Q`, `T`, `A`, eigenvalues, labels). The CSV files are convenient for EDA and plotting in any notebook.
+CELL 18 [None]
+np.savez_compressed(
+    OUTPUT_DIR / 'schur_modes.npz',
+    A=model.A,
+    T=model.T,
+    Q=model.Q,
+    eigenvalues=model.eigenvalues,
+    labels=np.asarray(model.labels),
+)
+loadings.to_csv(OUTPUT_DIR / 'schur_mode_loadings.csv', index=False)
+mode_summary.to_csv(OUTPUT_DIR / 'schur_mode_summary.csv', index=False)
+region_summary.to_csv(OUTPUT_DIR / 'schur_region_summary.csv')
+
+metadata = {
+    'matrix_path': str(MATRIX_PATH),
+    'normalization': model.normalization,
+    'target_spectral_radius': TARGET_SPECTRAL_RADIUS,
+    'scale_factor': model.scale_factor,
+    'original_spectral_radius': model.original_spectral_radius,
+    'high_loading_threshold': HIGH_LOADING_THRESHOLD,
+    'mode_indexing': 'zero-based Schur order',
+}
+with (OUTPUT_DIR / 'schur_modes_metadata.json').open('w') as handle:
+    json.dump(metadata, handle, indent=2)
+
+print(f'Saved reusable Schur outputs to {OUTPUT_DIR.resolve()}')
+CELL 19 [None]
+## Reload in another notebook
+CELL 20 [None]
+# Exact arrays:
+archive = np.load('outputs/schur_modes/schur_modes.npz')
+Q_reloaded = archive['Q']
+T_reloaded = archive['T']
+labels_reloaded = archive['labels'].astype(str)
+
+# Or tidy tables:
+loadings_reloaded = pd.read_csv('outputs/schur_modes/schur_mode_loadings.csv')
+summary_reloaded = pd.read_csv('outputs/schur_modes/schur_mode_summary.csv')
+
+print(Q_reloaded.shape, T_reloaded.shape, loadings_reloaded.shape, summary_reloaded.shape)

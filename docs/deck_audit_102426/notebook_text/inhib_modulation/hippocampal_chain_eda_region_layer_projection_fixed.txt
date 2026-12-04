@@ -1,0 +1,3363 @@
+CELL 1 [None]
+
+# Exploratory data analysis of directed hippocampal E/I chains
+
+This notebook analyzes **directed 3-node / 2-edge chains** in a signed, weighted hippocampal connectivity netlist such as `mij_netlist.csv`.
+
+Primary outputs:
+
+- Counts and percentages of all 8 E/I chain signatures: `EEE`, `EEI`, `EIE`, `EII`, `IEE`, `IEI`, `IIE`, `III`
+- Absolute chain-weight totals and percentages
+- Signed chain-weight totals
+- Weighted-motif intensity (geometric mean)
+- Region composition, overall and within each E/I signature
+- Region pathway composition (for example `DG → CA3 → CA1`)
+- Cell-type composition **after removing region prefixes**
+- Cell-type pathway composition
+- Position-specific breakdowns for source, middle, and target nodes
+- Figures for every major summary
+- CSV exports of all summary tables
+
+## Definition of chain weight
+
+For a chain \(A \rightarrow B \rightarrow C\) with edge weights \(w_1\) and \(w_2\):
+
+\[
+W_{\mathrm{signed}} = w_1w_2
+\]
+
+\[
+W_{\mathrm{abs}} = |w_1w_2|
+\]
+
+\[
+I = \sqrt{|w_1w_2|}
+\]
+
+`abs_chain_weight` is used for percentage-of-chain-weight calculations because signed sums can cancel excitation and inhibition. `signed_chain_weight` is retained separately.
+
+The geometric-mean quantity follows the weighted-subgraph **intensity** concept introduced by Onnela et al. (2005). Because every chain here has the same number of edges, the raw product and geometric mean provide equivalent rankings, although their numerical scales differ.
+
+A global positive rescaling of the entire matrix changes raw chain products but **does not change the percentage share of chain weight**, because every two-edge chain is multiplied by the same scale factor squared. Thus, global normalization is not required merely to calculate within-matrix chain-weight percentages.
+
+### References
+
+1. Onnela J-P, Saramäki J, Kertész J, Kaski K. *Intensity and coherence of motifs in weighted complex networks.* Physical Review E. 2005;71:065103. https://doi.org/10.1103/PhysRevE.71.065103
+2. NetworkX documentation, `all_simple_paths`: a simple path contains no repeated nodes. https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.all_simple_paths.html
+
+> This notebook uses a vectorized edge-join instead of `networkx.all_simple_paths` because only fixed-length, two-edge chains are required. The resulting definition is the same simple-path concept when `SIMPLE_CHAINS_ONLY=True`.
+
+CELL 2 [1]
+
+from pathlib import Path
+import os
+import re
+import warnings
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import display
+
+pd.set_option("display.max_columns", 100)
+pd.set_option("display.max_rows", 100)
+
+CELL 3 [None]
+## 1. Configuration
+CELL 4 [2]
+
+# Input file. You may override this without editing the notebook:
+#   Windows PowerShell: $env:MIJ_NETLIST_PATH="C:\path\mij_netlist.csv"
+#   Bash:              export MIJ_NETLIST_PATH=/path/mij_netlist.csv
+DATA_PATH = Path(os.getenv("MIJ_NETLIST_PATH", "mij_netlist.csv"))
+
+# Expected columns in the current Hippocampome netlist.
+COL = {
+    "pre": "pre_neuron",
+    "post": "post_neuron",
+    "pre_ei": "pre_ei",
+    "post_ei": "post_ei",
+    "weight": "m_ij",
+}
+
+# If the netlist already contains explicit metadata columns, set these names.
+# Leave as None to infer metadata from neuron labels.
+OPTIONAL_COL = {
+    "pre_region": None,       # e.g. "pre_region"
+    "post_region": None,      # e.g. "post_region"
+    "pre_layer": None,        # e.g. "pre_layer"
+    "post_layer": None,       # e.g. "post_layer"
+    "pre_cell_type": None,    # e.g. "pre_cell_type"
+    "post_cell_type": None,   # e.g. "post_cell_type"
+}
+
+# A "simple" 3-node chain requires A, B, and C to be distinct.
+# A->B->A return paths are excluded when True.
+SIMPLE_CHAINS_ONLY = True
+
+# Self-connections never constitute one of the two chain edges.
+EXCLUDE_SELF_EDGES = True
+
+# Duplicate directed edges between the same pair are summed before chain enumeration.
+AGGREGATE_DUPLICATE_EDGES = True
+
+# Plot/export controls.
+TOP_N_CELL_TYPES = 20
+TOP_N_PATHWAYS = 20
+PLOT_EACH_SIGNATURE = True
+SAVE_FIGURES = True
+EXPORT_CHAIN_TABLE = False  # turn on only if you want the potentially large chain-level CSV
+
+OUTPUT_DIR = Path("chain_eda_outputs")
+FIG_DIR = OUTPUT_DIR / "figures"
+OUTPUT_DIR.mkdir(exist_ok=True)
+FIG_DIR.mkdir(exist_ok=True)
+
+SIGNATURE_ORDER = ["EEE", "EEI", "EIE", "EII", "IEE", "IEI", "IIE", "III"]
+
+print("DATA_PATH:", DATA_PATH.resolve())
+print("OUTPUT_DIR:", OUTPUT_DIR.resolve())
+
+DATA_PATH: C:\Users\ranic\Documents\GitHub\AscoliLab\inhib_modulation\mij_netlist.csv
+OUTPUT_DIR: C:\Users\ranic\Documents\GitHub\AscoliLab\inhib_modulation\chain_eda_outputs
+
+
+CELL 5 [None]
+
+## 2. Helper functions
+
+Region inference defaults to the **first whitespace-delimited token** in the Hippocampome label.
+
+Layer tokens immediately following the region are parsed separately and removed from the collapsed cell-type name. Examples:
+
+- `DG Granule` → region `DG`, layer `Unspecified`, cell type `Granule`
+- `CA3 Pyramidal` → region `CA3`, layer `Unspecified`, cell type `Pyramidal`
+- `MEC LII Stellate` → region `MEC`, layer `LII`, cell type `Stellate`
+- `EC LI II Multipolar Pyramidal` → region `EC`, layer `LI-II`, cell type `Multipolar Pyramidal`
+- `MEC LIII Multipolar Principal` → region `MEC`, layer `LIII`, cell type `Multipolar Principal`
+
+The parser recognizes common Roman-numeral layer forms such as `LI`, `LII`, `LIII`, `LIV`, `LV`, `LVI`, as well as split forms such as `LI II` or `LII III`.
+
+If your netlist already contains explicit region, layer, or cell-type columns, you can map them in `OPTIONAL_COL` instead of relying on this parser.
+
+
+### Projection-target cleanup
+
+Some Hippocampome names encode a projection target after the anatomical region, for example:
+
+- `SUB CA1 Projecting Pyramidal` → region `SUB`, projection target `CA1`, cell type `Projecting Pyramidal`
+
+This prevents projection-target region names such as `CA1` from being counted as part of the collapsed cell type while retaining the information in `projection_target`.
+
+CELL 6 [3]
+
+def normalize_ei(x):
+    """Normalize E/I labels to uppercase E or I."""
+    s = str(x).strip().upper()
+    aliases = {
+        "EXCITATORY": "E",
+        "EXC": "E",
+        "+": "E",
+        "INHIBITORY": "I",
+        "INH": "I",
+        "-": "I",
+    }
+    s = aliases.get(s, s)
+    if s not in {"E", "I"}:
+        raise ValueError(f"Unrecognized E/I label: {x!r}")
+    return s
+
+
+def infer_region(label):
+    """Infer anatomical region from the first token of a Hippocampome-style label."""
+    text = str(label).strip()
+    if not text:
+        return "UNKNOWN"
+    return text.split()[0]
+
+
+ROMAN_LAYER_TOKENS = {"I", "II", "III", "IV", "V", "VI"}
+LAYER_PREFIX_RE = re.compile(r"^L(?P<roman>I{1,3}|IV|V|VI)$", flags=re.IGNORECASE)
+
+
+def _normalize_layer_tokens(tokens):
+    """
+    Consume leading layer tokens after the region and return:
+      (normalized_layer, number_of_consumed_tokens)
+
+    Examples:
+      ['LII', 'Stellate'] -> ('LII', 1)
+      ['LI', 'II', 'Multipolar', 'Pyramidal'] -> ('LI-II', 2)
+      ['LII', 'III', 'Pyramidal'] -> ('LII-LIII', 2)
+    """
+    if not tokens:
+        return "Unspecified", 0
+
+    first = tokens[0].upper()
+
+    # Case 1: compact token such as LI, LII, LIII, LIV, LV, LVI.
+    m = LAYER_PREFIX_RE.match(first)
+    if m:
+        layers = [f"L{m.group('roman').upper()}"]
+        consumed = 1
+
+        # Hippocampome labels sometimes continue with a bare Roman numeral:
+        # "LI II" -> LI + LII.
+        if len(tokens) > 1 and tokens[1].upper() in ROMAN_LAYER_TOKENS:
+            layers.append(f"L{tokens[1].upper()}")
+            consumed += 1
+
+        return "-".join(layers), consumed
+
+    # Case 2: a bare Roman numeral appears directly after region.
+    if first in ROMAN_LAYER_TOKENS:
+        layers = [f"L{first}"]
+        consumed = 1
+        if len(tokens) > 1 and tokens[1].upper() in ROMAN_LAYER_TOKENS:
+            layers.append(f"L{tokens[1].upper()}")
+            consumed += 1
+        return "-".join(layers), consumed
+
+    return "Unspecified", 0
+
+
+KNOWN_REGION_TOKENS = {
+    "DG", "CA1", "CA2", "CA3", "CA3C",
+    "SUB", "SUBICULUM",
+    "EC", "MEC", "LEC"
+}
+
+
+def parse_region_layer_cell_type(label):
+    """
+    Parse a Hippocampome-style population label into:
+      region, layer, projection_target, collapsed_cell_type
+
+    Leading region-like tokens that occur *after* the anatomical region/layer
+    are treated as projection targets when followed by 'Projecting'.
+
+    Examples
+    --------
+    EC LI II Multipolar Pyramidal
+        -> EC, LI-LII, Unspecified, Multipolar Pyramidal
+
+    MEC LIII Multipolar Principal
+        -> MEC, LIII, Unspecified, Multipolar Principal
+
+    SUB CA1 Projecting Pyramidal
+        -> SUB, Unspecified, CA1, Projecting Pyramidal
+    """
+    text = str(label).strip()
+    if not text:
+        return "UNKNOWN", "Unspecified", "Unspecified", "UNKNOWN"
+
+    parts = text.split()
+    region = parts[0]
+    remainder = parts[1:]
+
+    layer, consumed = _normalize_layer_tokens(remainder)
+    cell_tokens = remainder[consumed:]
+
+    projection_target = "Unspecified"
+
+    # Hippocampome labels may encode a projection target before the actual
+    # cell-class description, e.g. "SUB CA1 Projecting Pyramidal".
+    if (
+        len(cell_tokens) >= 2
+        and cell_tokens[0].upper() in KNOWN_REGION_TOKENS
+        and cell_tokens[1].lower().startswith("project")
+    ):
+        projection_target = cell_tokens[0]
+        cell_tokens = cell_tokens[1:]
+
+    cell_type = " ".join(cell_tokens).strip()
+
+    if not cell_type:
+        cell_type = region if not remainder else "UNKNOWN"
+
+    return region, layer, projection_target, cell_type
+
+
+def infer_layer(label):
+    return parse_region_layer_cell_type(label)[1]
+
+
+def infer_projection_target(label):
+    return parse_region_layer_cell_type(label)[2]
+
+
+def infer_cell_type(label):
+    """Remove anatomical region, layer, and projection-target region from the cell type."""
+    return parse_region_layer_cell_type(label)[3]
+
+
+def _resolve_optional_metadata(df, side, neuron_col):
+    region_col = OPTIONAL_COL[f"{side}_region"]
+    layer_col = OPTIONAL_COL[f"{side}_layer"]
+    cell_col = OPTIONAL_COL[f"{side}_cell_type"]
+
+    if region_col is not None:
+        if region_col not in df.columns:
+            raise ValueError(f"Configured column {region_col!r} is not present.")
+        region = df[region_col].astype(str).str.strip()
+    else:
+        region = df[neuron_col].map(infer_region)
+
+    if layer_col is not None:
+        if layer_col not in df.columns:
+            raise ValueError(f"Configured column {layer_col!r} is not present.")
+        layer = df[layer_col].astype(str).str.strip()
+    else:
+        layer = df[neuron_col].map(infer_layer)
+
+    if cell_col is not None:
+        if cell_col not in df.columns:
+            raise ValueError(f"Configured column {cell_col!r} is not present.")
+        cell_type = df[cell_col].astype(str).str.strip()
+    else:
+        cell_type = df[neuron_col].map(infer_cell_type)
+
+    projection_target = df[neuron_col].map(infer_projection_target)
+
+    return region, layer, projection_target, cell_type
+
+
+def load_and_validate_netlist(path):
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} was not found. Put mij_netlist.csv beside the notebook, "
+            "change DATA_PATH, or set the MIJ_NETLIST_PATH environment variable."
+        )
+
+    df = pd.read_csv(path).copy()
+
+    required = set(COL.values())
+    missing = required - set(df.columns)
+    if missing:
+        raise ValueError(
+            f"Missing required columns: {sorted(missing)}\\n"
+            f"Available columns: {list(df.columns)}"
+        )
+
+    # Standardize core fields.
+    for key in ["pre", "post"]:
+        df[COL[key]] = df[COL[key]].astype(str).str.strip()
+
+    df[COL["pre_ei"]] = df[COL["pre_ei"]].map(normalize_ei)
+    df[COL["post_ei"]] = df[COL["post_ei"]].map(normalize_ei)
+    df[COL["weight"]] = pd.to_numeric(df[COL["weight"]], errors="coerce")
+
+    if df[COL["weight"]].isna().any():
+        bad = df[df[COL["weight"]].isna()]
+        raise ValueError(
+            f"{len(bad)} rows have nonnumeric or missing {COL['weight']!r} values."
+        )
+
+    if not np.isfinite(df[COL["weight"]]).all():
+        raise ValueError("Weight column contains Inf/-Inf.")
+
+    # Metadata.
+    df["pre_region"], df["pre_layer"], df["pre_projection_target"], df["pre_cell_type_collapsed"] = _resolve_optional_metadata(
+        df, "pre", COL["pre"]
+    )
+    df["post_region"], df["post_layer"], df["post_projection_target"], df["post_cell_type_collapsed"] = _resolve_optional_metadata(
+        df, "post", COL["post"]
+    )
+
+    return df
+
+
+def build_node_metadata(df):
+    """Create one validated metadata row per population."""
+    pre = df[
+        [COL["pre"], COL["pre_ei"], "pre_region", "pre_layer", "pre_projection_target", "pre_cell_type_collapsed"]
+    ].rename(
+        columns={
+            COL["pre"]: "node",
+            COL["pre_ei"]: "ei",
+            "pre_region": "region",
+            "pre_layer": "layer",
+            "pre_projection_target": "projection_target",
+            "pre_cell_type_collapsed": "cell_type",
+        }
+    )
+
+    post = df[
+        [COL["post"], COL["post_ei"], "post_region", "post_layer", "post_projection_target", "post_cell_type_collapsed"]
+    ].rename(
+        columns={
+            COL["post"]: "node",
+            COL["post_ei"]: "ei",
+            "post_region": "region",
+            "post_layer": "layer",
+            "post_projection_target": "projection_target",
+            "post_cell_type_collapsed": "cell_type",
+        }
+    )
+
+    meta = pd.concat([pre, post], ignore_index=True).drop_duplicates()
+
+    # Validate E/I identity.
+    conflicts = meta.groupby("node")["ei"].nunique()
+    bad = conflicts[conflicts > 1]
+    if len(bad):
+        raise ValueError(
+            "Conflicting E/I assignments for: " + ", ".join(bad.index.astype(str))
+        )
+
+    # Validate region/cell-type identity too.
+    for field in ["region", "layer", "projection_target", "cell_type"]:
+        conflicts = meta.groupby("node")[field].nunique()
+        bad = conflicts[conflicts > 1]
+        if len(bad):
+            warnings.warn(
+                f"Conflicting {field} assignments for {len(bad)} nodes; "
+                "the first observed value will be retained."
+            )
+
+    return (
+        meta.sort_values("node")
+        .drop_duplicates("node", keep="first")
+        .reset_index(drop=True)
+    )
+
+
+def prepare_edges(df):
+    """Collapse the netlist to one weighted directed edge per ordered population pair."""
+    e = df[
+        [
+            COL["pre"], COL["post"], COL["pre_ei"], COL["post_ei"],
+            COL["weight"], "pre_region", "post_region",
+            "pre_layer", "post_layer",
+            "pre_cell_type_collapsed", "post_cell_type_collapsed",
+        ]
+    ].copy()
+
+    e = e.rename(
+        columns={
+            COL["pre"]: "source",
+            COL["post"]: "target",
+            COL["pre_ei"]: "source_ei",
+            COL["post_ei"]: "target_ei",
+            COL["weight"]: "weight",
+            "pre_region": "source_region",
+            "post_region": "target_region",
+            "pre_layer": "source_layer",
+            "post_layer": "target_layer",
+            "pre_cell_type_collapsed": "source_cell_type",
+            "post_cell_type_collapsed": "target_cell_type",
+        }
+    )
+
+    if EXCLUDE_SELF_EDGES:
+        e = e[e["source"] != e["target"]].copy()
+
+    if AGGREGATE_DUPLICATE_EDGES:
+        # Metadata should be identical for duplicated source/target rows.
+        group_cols = [
+            "source", "target", "source_ei", "target_ei",
+            "source_region", "target_region",
+            "source_layer", "target_layer",
+            "source_cell_type", "target_cell_type",
+        ]
+        e = e.groupby(group_cols, as_index=False, dropna=False)["weight"].sum()
+
+    e["edge_signature"] = e["source_ei"] + e["target_ei"]
+    e["abs_weight"] = e["weight"].abs()
+    return e.reset_index(drop=True)
+
+
+def enumerate_3node_chains(edges, simple_only=True):
+    """
+    Enumerate every directed A->B->C chain by joining incoming and outgoing
+    edges at the middle node B.
+    """
+    left = edges.rename(
+        columns={
+            "source": "node_1",
+            "target": "node_2",
+            "source_ei": "ei_1",
+            "target_ei": "ei_2",
+            "source_region": "region_1",
+            "target_region": "region_2",
+            "source_layer": "layer_1",
+            "target_layer": "layer_2",
+            "source_cell_type": "cell_type_1",
+            "target_cell_type": "cell_type_2",
+            "weight": "w_12",
+            "abs_weight": "abs_w_12",
+        }
+    )[
+        [
+            "node_1", "node_2", "ei_1", "ei_2",
+            "region_1", "region_2",
+            "layer_1", "layer_2",
+            "cell_type_1", "cell_type_2",
+            "w_12", "abs_w_12",
+        ]
+    ]
+
+    right = edges.rename(
+        columns={
+            "source": "node_2",
+            "target": "node_3",
+            "source_ei": "ei_2_right",
+            "target_ei": "ei_3",
+            "source_region": "region_2_right",
+            "target_region": "region_3",
+            "source_layer": "layer_2_right",
+            "target_layer": "layer_3",
+            "source_cell_type": "cell_type_2_right",
+            "target_cell_type": "cell_type_3",
+            "weight": "w_23",
+            "abs_weight": "abs_w_23",
+        }
+    )[
+        [
+            "node_2", "node_3", "ei_2_right", "ei_3",
+            "region_2_right", "region_3",
+            "layer_2_right", "layer_3",
+            "cell_type_2_right", "cell_type_3",
+            "w_23", "abs_w_23",
+        ]
+    ]
+
+    chains = left.merge(right, on="node_2", how="inner")
+
+    # Internal consistency at the joined middle node.
+    mismatch = chains["ei_2"] != chains["ei_2_right"]
+    if mismatch.any():
+        raise ValueError("E/I metadata mismatch at joined middle nodes.")
+
+    if simple_only:
+        chains = chains[
+            (chains["node_1"] != chains["node_2"])
+            & (chains["node_2"] != chains["node_3"])
+            & (chains["node_1"] != chains["node_3"])
+        ].copy()
+
+    chains["signature"] = chains["ei_1"] + chains["ei_2"] + chains["ei_3"]
+
+    chains["signed_chain_weight"] = chains["w_12"] * chains["w_23"]
+    chains["abs_chain_weight"] = chains["abs_w_12"] * chains["abs_w_23"]
+    chains["intensity_geomean"] = np.sqrt(chains["abs_chain_weight"])
+
+    chains["region_pathway"] = (
+        chains["region_1"].astype(str)
+        + " → " + chains["region_2"].astype(str)
+        + " → " + chains["region_3"].astype(str)
+    )
+
+    chains["layer_pathway"] = (
+        chains["layer_1"].astype(str)
+        + " → " + chains["layer_2"].astype(str)
+        + " → " + chains["layer_3"].astype(str)
+    )
+    chains["region_layer_pathway"] = (
+        chains["region_1"].astype(str) + ":" + chains["layer_1"].astype(str)
+        + " → " + chains["region_2"].astype(str) + ":" + chains["layer_2"].astype(str)
+        + " → " + chains["region_3"].astype(str) + ":" + chains["layer_3"].astype(str)
+    )
+    chains["cell_type_pathway"] = (
+        chains["cell_type_1"].astype(str)
+        + " → " + chains["cell_type_2"].astype(str)
+        + " → " + chains["cell_type_3"].astype(str)
+    )
+    chains["node_pathway"] = (
+        chains["node_1"].astype(str)
+        + " → " + chains["node_2"].astype(str)
+        + " → " + chains["node_3"].astype(str)
+    )
+
+    return chains.reset_index(drop=True)
+
+
+def signature_summary(chains):
+    if len(chains) == 0:
+        raise ValueError("No valid chains were found.")
+
+    total_count = len(chains)
+    total_abs = chains["abs_chain_weight"].sum()
+
+    s = (
+        chains.groupby("signature", as_index=False)
+        .agg(
+            chain_count=("signature", "size"),
+            abs_chain_weight=("abs_chain_weight", "sum"),
+            signed_chain_weight=("signed_chain_weight", "sum"),
+            mean_abs_chain_weight=("abs_chain_weight", "mean"),
+            median_abs_chain_weight=("abs_chain_weight", "median"),
+            mean_intensity=("intensity_geomean", "mean"),
+            median_intensity=("intensity_geomean", "median"),
+        )
+        .set_index("signature")
+        .reindex(SIGNATURE_ORDER, fill_value=0)
+        .reset_index()
+    )
+
+    s["chain_count_pct"] = 100 * s["chain_count"] / total_count
+    s["abs_chain_weight_pct"] = np.where(
+        total_abs > 0, 100 * s["abs_chain_weight"] / total_abs, np.nan
+    )
+    s["signed_to_abs_ratio"] = np.where(
+        s["abs_chain_weight"] > 0,
+        s["signed_chain_weight"] / s["abs_chain_weight"],
+        np.nan,
+    )
+
+    return s
+
+
+def expand_node_participation(chains):
+    """
+    Expand each chain into 3 node-position rows.
+
+    One third of each chain's weight is allocated to each node so that
+    allocated weights sum back to the original total chain weight.
+    """
+    parts = []
+    position_map = {1: "source", 2: "middle", 3: "target"}
+
+    for k, pos in position_map.items():
+        part = pd.DataFrame(
+            {
+                "signature": chains["signature"].to_numpy(),
+                "position": pos,
+                "node": chains[f"node_{k}"].to_numpy(),
+                "ei": chains[f"ei_{k}"].to_numpy(),
+                "region": chains[f"region_{k}"].to_numpy(),
+                "layer": chains[f"layer_{k}"].to_numpy(),
+                "cell_type": chains[f"cell_type_{k}"].to_numpy(),
+                "abs_chain_weight_allocated": chains["abs_chain_weight"].to_numpy() / 3.0,
+                "signed_chain_weight_allocated": chains["signed_chain_weight"].to_numpy() / 3.0,
+            }
+        )
+        part["region_layer"] = part["region"].astype(str) + ":" + part["layer"].astype(str)
+        parts.append(part)
+
+    return pd.concat(parts, ignore_index=True)
+
+
+def composition_summary(participation, group_col):
+    """
+    Summarize region or collapsed cell-type participation within each E/I signature.
+    """
+    g = (
+        participation.groupby(["signature", group_col], as_index=False)
+        .agg(
+            node_occurrences=("node", "size"),
+            unique_populations=("node", "nunique"),
+            abs_chain_weight_allocated=("abs_chain_weight_allocated", "sum"),
+            signed_chain_weight_allocated=("signed_chain_weight_allocated", "sum"),
+        )
+    )
+
+    g["occurrence_pct_within_signature"] = (
+        100
+        * g["node_occurrences"]
+        / g.groupby("signature")["node_occurrences"].transform("sum")
+    )
+    g["weight_pct_within_signature"] = (
+        100
+        * g["abs_chain_weight_allocated"]
+        / g.groupby("signature")["abs_chain_weight_allocated"].transform("sum")
+    )
+    return g.sort_values(
+        ["signature", "abs_chain_weight_allocated"], ascending=[True, False]
+    ).reset_index(drop=True)
+
+
+def overall_participation_summary(participation, group_col):
+    g = (
+        participation.groupby(group_col, as_index=False)
+        .agg(
+            node_occurrences=("node", "size"),
+            unique_populations=("node", "nunique"),
+            abs_chain_weight_allocated=("abs_chain_weight_allocated", "sum"),
+            signed_chain_weight_allocated=("signed_chain_weight_allocated", "sum"),
+        )
+    )
+    g["occurrence_pct"] = 100 * g["node_occurrences"] / g["node_occurrences"].sum()
+    g["weight_pct"] = (
+        100
+        * g["abs_chain_weight_allocated"]
+        / g["abs_chain_weight_allocated"].sum()
+    )
+    return g.sort_values("abs_chain_weight_allocated", ascending=False).reset_index(drop=True)
+
+
+def pathway_summary(chains, pathway_col):
+    g = (
+        chains.groupby(pathway_col, as_index=False)
+        .agg(
+            chain_count=(pathway_col, "size"),
+            abs_chain_weight=("abs_chain_weight", "sum"),
+            signed_chain_weight=("signed_chain_weight", "sum"),
+            mean_intensity=("intensity_geomean", "mean"),
+        )
+    )
+    g["chain_count_pct"] = 100 * g["chain_count"] / g["chain_count"].sum()
+    g["abs_chain_weight_pct"] = (
+        100 * g["abs_chain_weight"] / g["abs_chain_weight"].sum()
+    )
+    return g.sort_values("abs_chain_weight", ascending=False).reset_index(drop=True)
+
+
+def signature_pathway_summary(chains, pathway_col):
+    g = (
+        chains.groupby(["signature", pathway_col], as_index=False)
+        .agg(
+            chain_count=(pathway_col, "size"),
+            abs_chain_weight=("abs_chain_weight", "sum"),
+            signed_chain_weight=("signed_chain_weight", "sum"),
+        )
+    )
+    g["weight_pct_within_signature"] = (
+        100
+        * g["abs_chain_weight"]
+        / g.groupby("signature")["abs_chain_weight"].transform("sum")
+    )
+    g["count_pct_within_signature"] = (
+        100
+        * g["chain_count"]
+        / g.groupby("signature")["chain_count"].transform("sum")
+    )
+    return g.sort_values(
+        ["signature", "abs_chain_weight"], ascending=[True, False]
+    ).reset_index(drop=True)
+
+
+def savefig(name):
+    if SAVE_FIGURES:
+        plt.savefig(FIG_DIR / f"{name}.png", dpi=200, bbox_inches="tight")
+
+
+def barh(df, label_col, value_col, title, xlabel, filename=None, top_n=None):
+    plot_df = df.copy()
+    if top_n is not None:
+        plot_df = plot_df.nlargest(top_n, value_col)
+    plot_df = plot_df.sort_values(value_col, ascending=True)
+
+    fig, ax = plt.subplots(figsize=(10, max(4, 0.38 * len(plot_df))))
+    ax.barh(plot_df[label_col].astype(str), plot_df[value_col])
+    ax.set_title(title)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel("")
+    fig.tight_layout()
+    if filename:
+        savefig(filename)
+    plt.show()
+
+
+def heatmap_from_pivot(pivot, title, cbar_label, filename=None, figsize=None):
+    if pivot.empty:
+        print(f"No data available for: {title}")
+        return
+
+    if figsize is None:
+        figsize = (max(8, 0.8 * len(pivot.columns)), max(4, 0.55 * len(pivot.index)))
+
+    fig, ax = plt.subplots(figsize=figsize)
+    im = ax.imshow(pivot.to_numpy(), aspect="auto")
+    ax.set_xticks(np.arange(len(pivot.columns)))
+    ax.set_xticklabels(pivot.columns, rotation=45, ha="right")
+    ax.set_yticks(np.arange(len(pivot.index)))
+    ax.set_yticklabels(pivot.index)
+    ax.set_title(title)
+    cbar = fig.colorbar(im, ax=ax)
+    cbar.set_label(cbar_label)
+    fig.tight_layout()
+    if filename:
+        savefig(filename)
+    plt.show()
+
+
+def plot_signature_position_composition(participation, signature, group_col, top_n=12):
+    subset = participation[participation["signature"] == signature].copy()
+    if subset.empty:
+        print(f"{signature}: no chains")
+        return
+
+    weighted = (
+        subset.groupby(["position", group_col], as_index=False)["abs_chain_weight_allocated"]
+        .sum()
+    )
+
+    # Convert to percent within each chain position.
+    weighted["pct"] = (
+        100
+        * weighted["abs_chain_weight_allocated"]
+        / weighted.groupby("position")["abs_chain_weight_allocated"].transform("sum")
+    )
+
+    top_groups = (
+        weighted.groupby(group_col)["abs_chain_weight_allocated"]
+        .sum()
+        .nlargest(top_n)
+        .index
+    )
+    weighted = weighted[weighted[group_col].isin(top_groups)]
+
+    pivot = weighted.pivot(index="position", columns=group_col, values="pct").fillna(0)
+    pivot = pivot.reindex(["source", "middle", "target"]).fillna(0)
+
+    fig, ax = plt.subplots(figsize=(11, 5))
+    pivot.plot(kind="bar", stacked=True, ax=ax)
+    ax.set_title(f"{signature}: {group_col.replace('_', ' ')} composition by chain position")
+    ax.set_xlabel("Chain position")
+    ax.set_ylabel("Absolute chain-weight share within position (%)")
+    ax.legend(title=group_col.replace("_", " "), bbox_to_anchor=(1.02, 1), loc="upper left")
+    fig.tight_layout()
+    savefig(f"{signature}_{group_col}_by_position")
+    plt.show()
+
+CELL 7 [None]
+## 3. Load, validate, and profile the netlist
+CELL 8 [4]
+
+netlist = load_and_validate_netlist(DATA_PATH)
+nodes = build_node_metadata(netlist)
+edges = prepare_edges(netlist)
+
+print(f"Netlist rows:             {len(netlist):,}")
+print(f"Unique populations:       {nodes['node'].nunique():,}")
+print(f"Directed non-self edges:  {len(edges):,}")
+print(f"Excitatory populations:   {(nodes['ei'] == 'E').sum():,}")
+print(f"Inhibitory populations:   {(nodes['ei'] == 'I').sum():,}")
+print(f"Regions:                  {nodes['region'].nunique():,}")
+print(f"Layers:                   {nodes['layer'].nunique():,}")
+print(f"Collapsed cell types:     {nodes['cell_type'].nunique():,}")
+
+display(nodes.head(15))
+display(edges.head(15))
+
+Netlist rows:             1,641
+Unique populations:       85
+Directed non-self edges:  1,570
+Excitatory populations:   32
+Inhibitory populations:   53
+Regions:                  9
+Layers:                   10
+Collapsed cell types:     64
+
+
+
+                            node ei region        layer projection_target  \
+0                 CA1 Axo Axonic  I    CA1  Unspecified       Unspecified   
+1            CA1 Back Projection  I    CA1  Unspecified       Unspecified   
+2                     CA1 Basket  I    CA1  Unspecified       Unspecified   
+3                CA1 Basket CCK+  I    CA1  Unspecified       Unspecified   
+4               CA1 Bistratified  I    CA1  Unspecified       Unspecified   
+5      CA1 Horizontal Axo Axonic  I    CA1  Unspecified       Unspecified   
+6          CA1 Horizontal Basket  I    CA1  Unspecified       Unspecified   
+7                        CA1 Ivy  I    CA1  Unspecified       Unspecified   
+8                        CA1 LMR  I    CA1  Unspecified       Unspecified   
+9              CA1 Neurogliaform  I    CA1  Unspecified       Unspecified   
+10  CA1 Neurogliaform Projecting  I    CA1  Unspecified       Unspecified   
+11                      CA1 O LM  I    CA1  Unspecified       Unspecified   
+12                     CA1 O LMR  I    CA1  Unspecified       Unspecified   
+13                     CA1 OR LM  I    CA1  Unspecified       Unspecified   
+14             CA1 Oriens Alveus  I    CA1  Unspecified       Unspecified   
+
+                   cell_type  
+0                 Axo Axonic  
+1            Back Projection  
+2                     Basket  
+3                Basket CCK+  
+4               Bistratified  
+5      Horizontal Axo Axonic  
+6          Horizontal Basket  
+7                        Ivy  
+8                        LMR  
+9              Neurogliaform  
+10  Neurogliaform Projecting  
+11                      O LM  
+12                     O LMR  
+13                     OR LM  
+14             Oriens Alveus  
+
+                 source                        target source_ei target_ei  \
+0        CA1 Axo Axonic                 CA1 Pyramidal         I         E   
+1        CA1 Axo Axonic            CA1 Radiatum Giant         I         E   
+2   CA1 Back Projection                CA1 Axo Axonic         I         I   
+3   CA1 Back Projection                    CA1 Basket         I         I   
+4   CA1 Back Projection               CA1 Basket CCK+         I         I   
+5   CA1 Back Projection              CA1 Bistratified         I         I   
+6   CA1 Back Projection     CA1 Horizontal Axo Axonic         I         I   
+7   CA1 Back Projection         CA1 Horizontal Basket         I         I   
+8   CA1 Back Projection                       CA1 Ivy         I         I   
+9   CA1 Back Projection                       CA1 LMR         I         I   
+10  CA1 Back Projection             CA1 Neurogliaform         I         I   
+11  CA1 Back Projection  CA1 Neurogliaform Projecting         I         I   
+12  CA1 Back Projection                      CA1 O LM         I         I   
+13  CA1 Back Projection                     CA1 O LMR         I         I   
+14  CA1 Back Projection                     CA1 OR LM         I         I   
+
+   source_region target_region source_layer target_layer source_cell_type  \
+0            CA1           CA1  Unspecified  Unspecified       Axo Axonic   
+1            CA1           CA1  Unspecified  Unspecified       Axo Axonic   
+2            CA1           CA1  Unspecified  Unspecified  Back Projection   
+3            CA1           CA1  Unspecified  Unspecified  Back Projection   
+4            CA1           CA1  Unspecified  Unspecified  Back Projection   
+5            CA1           CA1  Unspecified  Unspecified  Back Projection   
+6            CA1           CA1  Unspecified  Unspecified  Back Projection   
+7            CA1           CA1  Unspecified  Unspecified  Back Projection   
+8            CA1           CA1  Unspecified  Unspecified  Back Projection   
+9            CA1           CA1  Unspecified  Unspecified  Back Projection   
+10           CA1           CA1  Unspecified  Unspecified  Back Projection   
+11           CA1           CA1  Unspecified  Unspecified  Back Projection   
+12           CA1           CA1  Unspecified  Unspecified  Back Projection   
+13           CA1           CA1  Unspecified  Unspecified  Back Projection   
+14           CA1           CA1  Unspecified  Unspecified  Back Projection   
+
+            target_cell_type      weight edge_signature  abs_weight  
+0                  Pyramidal   -6.503272             IE    6.503272  
+1             Radiatum Giant   -0.470889             IE    0.470889  
+2                 Axo Axonic -165.950861             II  165.950861  
+3                     Basket -370.357839             II  370.357839  
+4                Basket CCK+ -344.975192             II  344.975192  
+5               Bistratified -155.664261             II  155.664261  
+6      Horizontal Axo Axonic -161.942236             II  161.942236  
+7          Horizontal Basket -228.555369             II  228.555369  
+8                        Ivy  -93.674019             II   93.674019  
+9                        LMR -607.449246             II  607.449246  
+10             Neurogliaform  -68.306998             II   68.306998  
+11  Neurogliaform Projecting  -19.657243             II   19.657243  
+12                      O LM  -29.982951             II   29.982951  
+13                     O LMR  -52.181406             II   52.181406  
+14                     OR LM -103.187348             II  103.187348  
+CELL 9 [5]
+# Audit parsed labels that contain projection-target information.
+projection_audit = nodes[nodes["projection_target"] != "Unspecified"][
+    ["node", "region", "layer", "projection_target", "cell_type", "ei"]
+].sort_values(["projection_target", "node"])
+
+print(f"Populations with parsed projection targets: {len(projection_audit):,}")
+display(projection_audit)
+
+Populations with parsed projection targets: 1
+
+
+
+                            node region        layer projection_target  \
+84  SUB CA1 Projecting Pyramidal    SUB  Unspecified               CA1   
+
+               cell_type ei  
+84  Projecting Pyramidal  E  
+CELL 10 [6]
+
+# Data-quality audit: does the numerical edge sign agree with presynaptic E/I identity?
+nonzero = edges[edges["weight"] != 0].copy()
+nonzero["expected_sign"] = np.where(nonzero["source_ei"] == "E", 1, -1)
+nonzero["observed_sign"] = np.sign(nonzero["weight"]).astype(int)
+nonzero["sign_concordant"] = nonzero["expected_sign"] == nonzero["observed_sign"]
+
+sign_audit = (
+    nonzero.groupby("source_ei", as_index=False)
+    .agg(
+        nonzero_edges=("weight", "size"),
+        concordant_edges=("sign_concordant", "sum"),
+    )
+)
+sign_audit["concordance_pct"] = (
+    100 * sign_audit["concordant_edges"] / sign_audit["nonzero_edges"]
+)
+
+display(sign_audit)
+
+mismatches = nonzero[~nonzero["sign_concordant"]]
+print(f"Numerical-sign / presynaptic-EI mismatches: {len(mismatches):,}")
+if len(mismatches):
+    display(mismatches.head(20))
+
+
+  source_ei  nonzero_edges  concordant_edges  concordance_pct
+0         E            707               707            100.0
+1         I            863               863            100.0
+Numerical-sign / presynaptic-EI mismatches: 0
+
+
+CELL 11 [7]
+
+# Baseline edge-class summary before chain enumeration.
+edge_class_summary = (
+    edges.groupby("edge_signature", as_index=False)
+    .agg(
+        edge_count=("edge_signature", "size"),
+        abs_edge_weight=("abs_weight", "sum"),
+        signed_edge_weight=("weight", "sum"),
+    )
+)
+edge_class_summary["edge_count_pct"] = (
+    100 * edge_class_summary["edge_count"] / edge_class_summary["edge_count"].sum()
+)
+edge_class_summary["abs_edge_weight_pct"] = (
+    100 * edge_class_summary["abs_edge_weight"] / edge_class_summary["abs_edge_weight"].sum()
+)
+
+display(edge_class_summary.sort_values("edge_signature"))
+
+barh(
+    edge_class_summary,
+    "edge_signature",
+    "edge_count",
+    "Directed E/I edge counts",
+    "Edge count",
+    filename="00_edge_class_counts",
+)
+barh(
+    edge_class_summary,
+    "edge_signature",
+    "abs_edge_weight_pct",
+    "Absolute edge-weight share by E/I edge class",
+    "Absolute edge-weight share (%)",
+    filename="01_edge_class_weight_share",
+)
+
+
+  edge_signature  edge_count  abs_edge_weight  signed_edge_weight  \
+0             EE         355     7.881406e+05        7.881406e+05   
+1             EI         352     1.132172e+07        1.132172e+07   
+2             IE         171     1.115097e+04       -1.115097e+04   
+3             II         692     1.013399e+05       -1.013399e+05   
+
+   edge_count_pct  abs_edge_weight_pct  
+0       22.611465             6.448356  
+1       22.420382            92.631274  
+2       10.891720             0.091234  
+3       44.076433             0.829136  
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x400 with 1 Axes>
+CELL 12 [None]
+## 4. Enumerate all 3-node directed chains
+CELL 13 [8]
+
+chains = enumerate_3node_chains(edges, simple_only=SIMPLE_CHAINS_ONLY)
+
+print(f"Enumerated chains: {len(chains):,}")
+print(f"Unique node pathways: {chains['node_pathway'].nunique():,}")
+print(f"Unique region pathways: {chains['region_pathway'].nunique():,}")
+print(f"Unique collapsed-cell-type pathways: {chains['cell_type_pathway'].nunique():,}")
+
+display(
+    chains[
+        [
+            "node_pathway", "signature", "w_12", "w_23",
+            "signed_chain_weight", "abs_chain_weight",
+            "intensity_geomean", "region_pathway", "layer_pathway",
+            "region_layer_pathway", "cell_type_pathway"
+        ]
+    ].head(20)
+)
+
+Enumerated chains: 28,037
+Unique node pathways: 28,037
+Unique region pathways: 230
+Unique collapsed-cell-type pathways: 19,402
+
+
+
+                                         node_pathway signature      w_12  \
+0   CA1 Axo Axonic → CA1 Pyramidal → CA1 Back Proj...       IEI -6.503272   
+1         CA1 Axo Axonic → CA1 Pyramidal → CA1 Basket       IEI -6.503272   
+2    CA1 Axo Axonic → CA1 Pyramidal → CA1 Basket CCK+       IEI -6.503272   
+3   CA1 Axo Axonic → CA1 Pyramidal → CA1 Bistratified       IEI -6.503272   
+4   CA1 Axo Axonic → CA1 Pyramidal → CA1 Horizonta...       IEI -6.503272   
+5   CA1 Axo Axonic → CA1 Pyramidal → CA1 Horizonta...       IEI -6.503272   
+6            CA1 Axo Axonic → CA1 Pyramidal → CA1 Ivy       IEI -6.503272   
+7           CA1 Axo Axonic → CA1 Pyramidal → CA1 O LM       IEI -6.503272   
+8          CA1 Axo Axonic → CA1 Pyramidal → CA1 O LMR       IEI -6.503272   
+9          CA1 Axo Axonic → CA1 Pyramidal → CA1 OR LM       IEI -6.503272   
+10  CA1 Axo Axonic → CA1 Pyramidal → CA1 Oriens Al...       IEI -6.503272   
+11  CA1 Axo Axonic → CA1 Pyramidal → CA1 Oriens Bi...       IEI -6.503272   
+12  CA1 Axo Axonic → CA1 Pyramidal → CA1 Perforant...       IEI -6.503272   
+13  CA1 Axo Axonic → CA1 Pyramidal → CA1 Quadrilam...       IEI -6.503272   
+14  CA1 Axo Axonic → CA1 Pyramidal → CA1 Radial Tr...       IEI -6.503272   
+15  CA1 Axo Axonic → CA1 Pyramidal → CA1 Recurrent...       IEI -6.503272   
+16         CA1 Axo Axonic → CA1 Pyramidal → CA1 SO SO       IEI -6.503272   
+17    CA1 Axo Axonic → CA1 Pyramidal → CA1 Trilaminar       IEI -6.503272   
+18  CA1 Axo Axonic → CA1 Pyramidal → EC LIII V Bip...       IEE -6.503272   
+19  CA1 Axo Axonic → CA1 Pyramidal → EC LIV VI Dee...       IEE -6.503272   
+
+            w_23  signed_chain_weight  abs_chain_weight  intensity_geomean  \
+0   13696.703682        -89073.384685      89073.384685         298.451645   
+1    7061.742022        -45924.426652      45924.426652         214.299852   
+2    6573.981003        -42752.384248      42752.384248         206.766497   
+3    6747.331038        -43879.726617      43879.726617         209.474883   
+4   11541.441607        -75057.129941      75057.129941         273.965563   
+5   17544.242040       -114094.971790     114094.971790         337.779472   
+6    3436.355407        -22347.552677      22347.552677         149.490979   
+7    2791.715371        -18155.283411      18155.283411         134.741543   
+8    3039.925395        -19769.460625      19769.460625         140.603914   
+9    9137.956267        -59426.611881      59426.611881         243.775741   
+10   7579.454651        -49291.252514      49291.252514         222.016334   
+11    983.611041         -6396.689791       6396.689791          79.979309   
+12  17183.209100       -111747.076505     111747.076505         334.285920   
+13   4107.506974        -26712.233636      26712.233636         163.438776   
+14   4368.194651        -28407.556414      28407.556414         168.545414   
+15   5621.753200        -36559.788178      36559.788178         191.206141   
+16  15427.927298       -100332.002132     100332.002132         316.752272   
+17  80625.288668       -524328.153649     524328.153649         724.105071   
+18   5659.759260        -36806.951911      36806.951911         191.851380   
+19   5382.001268        -35000.616239      35000.616239         187.084516   
+
+     region_pathway                            layer_pathway  \
+0   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+1   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+2   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+3   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+4   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+5   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+6   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+7   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+8   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+9   CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+10  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+11  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+12  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+13  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+14  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+15  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+16  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+17  CA1 → CA1 → CA1  Unspecified → Unspecified → Unspecified   
+18   CA1 → CA1 → EC      Unspecified → Unspecified → LIII-LV   
+19   CA1 → CA1 → EC      Unspecified → Unspecified → LIV-LVI   
+
+                                 region_layer_pathway  \
+0   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+1   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+2   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+3   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+4   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+5   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+6   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+7   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+8   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+9   CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+10  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+11  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+12  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+13  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+14  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+15  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+16  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+17  CA1:Unspecified → CA1:Unspecified → CA1:Unspec...   
+18     CA1:Unspecified → CA1:Unspecified → EC:LIII-LV   
+19     CA1:Unspecified → CA1:Unspecified → EC:LIV-LVI   
+
+                                    cell_type_pathway  
+0            Axo Axonic → Pyramidal → Back Projection  
+1                     Axo Axonic → Pyramidal → Basket  
+2                Axo Axonic → Pyramidal → Basket CCK+  
+3               Axo Axonic → Pyramidal → Bistratified  
+4      Axo Axonic → Pyramidal → Horizontal Axo Axonic  
+5          Axo Axonic → Pyramidal → Horizontal Basket  
+6                        Axo Axonic → Pyramidal → Ivy  
+7                       Axo Axonic → Pyramidal → O LM  
+8                      Axo Axonic → Pyramidal → O LMR  
+9                      Axo Axonic → Pyramidal → OR LM  
+10             Axo Axonic → Pyramidal → Oriens Alveus  
+11       Axo Axonic → Pyramidal → Oriens Bistratified  
+12  Axo Axonic → Pyramidal → Perforant Path Associ...  
+13             Axo Axonic → Pyramidal → Quadrilaminar  
+14         Axo Axonic → Pyramidal → Radial Trilaminar  
+15            Axo Axonic → Pyramidal → Recurrent O LM  
+16                     Axo Axonic → Pyramidal → SO SO  
+17                Axo Axonic → Pyramidal → Trilaminar  
+18         Axo Axonic → Pyramidal → Bipolar Pyramidal  
+19  Axo Axonic → Pyramidal → Deep Multipolar Princ...  
+CELL 14 [None]
+## 5. E/I signature statistics
+CELL 15 [9]
+
+sig = signature_summary(chains)
+display(sig)
+
+sig.to_csv(OUTPUT_DIR / "ei_signature_summary.csv", index=False)
+
+
+  signature  chain_count  abs_chain_weight  signed_chain_weight  \
+0       EEE         4224      1.846049e+10         1.846049e+10   
+1       EEI         2940      1.796373e+11         1.796373e+11   
+2       EIE         1217      3.652728e+09        -3.652728e+09   
+3       EII         4150      2.134710e+10        -2.134710e+10   
+4       IEE         1238      3.877988e+08        -3.877988e+08   
+5       IEI         3258      9.490820e+09        -9.490820e+09   
+6       IIE         1805      2.225534e+07         2.225534e+07   
+7       III         9205      1.678702e+08         1.678702e+08   
+
+   mean_abs_chain_weight  median_abs_chain_weight  mean_intensity  \
+0           4.370382e+06             68361.502259      789.607148   
+1           6.110114e+07            793125.286381     3519.691382   
+2           3.001420e+06             39808.365647      632.706835   
+3           5.143880e+06             89290.586337     1038.903213   
+4           3.132462e+05             19720.990080      296.829190   
+5           2.913082e+06             43464.449172      717.542803   
+6           1.232983e+04               198.093308       47.820013   
+7           1.823685e+04               726.295000       65.752376   
+
+   median_intensity  chain_count_pct  abs_chain_weight_pct  \
+0        261.460276        15.065806              7.917304   
+1        890.574342        10.486143             77.042547   
+2        199.520339         4.340693              1.566576   
+3        298.815286        14.801869              9.155308   
+4        140.431441         4.415594              0.166318   
+5        208.481241        11.620359              4.070406   
+6         14.074562         6.437921              0.009545   
+7         26.949861        32.831615              0.071996   
+
+   signed_to_abs_ratio  
+0                  1.0  
+1                  1.0  
+2                 -1.0  
+3                 -1.0  
+4                 -1.0  
+5                 -1.0  
+6                  1.0  
+7                  1.0  
+CELL 16 [10]
+
+barh(
+    sig,
+    "signature",
+    "chain_count",
+    "Count of directed 3-node chains by E/I signature",
+    "Chain count",
+    filename="02_signature_chain_count",
+)
+
+barh(
+    sig,
+    "signature",
+    "chain_count_pct",
+    "Share of chain count by E/I signature",
+    "Chain count (%)",
+    filename="03_signature_chain_count_pct",
+)
+
+barh(
+    sig,
+    "signature",
+    "abs_chain_weight_pct",
+    "Share of total absolute chain weight by E/I signature",
+    "Absolute chain-weight share (%)",
+    filename="04_signature_abs_weight_pct",
+)
+
+barh(
+    sig,
+    "signature",
+    "signed_chain_weight",
+    "Net signed chain weight by E/I signature",
+    "Signed chain-weight sum",
+    filename="05_signature_signed_weight",
+)
+
+barh(
+    sig,
+    "signature",
+    "mean_intensity",
+    "Mean weighted-chain intensity by E/I signature",
+    "Mean geometric-mean intensity",
+    filename="06_signature_mean_intensity",
+)
+
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x400 with 1 Axes>
+CELL 17 [None]
+
+### How to read the signature summary
+
+- `chain_count_pct`: structural prevalence of the signature.
+- `abs_chain_weight_pct`: how much of total two-edge coupling strength is carried by that signature.
+- `signed_chain_weight`: direction of the net multiplicative effect after preserving signs.
+- `signed_to_abs_ratio`: ranges from approximately `-1` to `+1`; values near zero indicate substantial cancellation among signed chain products.
+- `mean_intensity`: typical weighted strength of chains in that signature, independent of how many chains exist.
+
+A signature can therefore be **rare but strong**, **common but weak**, or both common and strong.
+
+CELL 18 [None]
+## 6. Region composition
+CELL 19 [11]
+
+participation = expand_node_participation(chains)
+
+sig_region = composition_summary(participation, "region")
+overall_region = overall_participation_summary(participation, "region")
+region_paths = pathway_summary(chains, "region_pathway")
+sig_region_paths = signature_pathway_summary(chains, "region_pathway")
+
+display(overall_region)
+display(sig_region.head(50))
+display(region_paths.head(TOP_N_PATHWAYS))
+
+overall_region.to_csv(OUTPUT_DIR / "region_participation_overall.csv", index=False)
+sig_region.to_csv(OUTPUT_DIR / "region_composition_by_signature.csv", index=False)
+region_paths.to_csv(OUTPUT_DIR / "region_pathway_summary.csv", index=False)
+sig_region_paths.to_csv(OUTPUT_DIR / "region_pathways_by_signature.csv", index=False)
+
+
+  region  node_occurrences  unique_populations  abs_chain_weight_allocated  \
+0    CA1             36896                  28                6.690287e+10   
+1   CA3c              2375                   1                4.185666e+10   
+2     DG             11031                  14                3.146364e+10   
+3    CA3              9450                  13                3.066995e+10   
+4     EC              8798                   9                2.160467e+10   
+5    CA2              4025                   5                2.035423e+10   
+6    MEC              9327                  11                1.843398e+10   
+7    LEC              1310                   3                1.057159e+09   
+8    SUB               899                   1                8.232614e+08   
+
+   signed_chain_weight_allocated  occurrence_pct  weight_pct  
+0                   3.738394e+10       43.865844   28.693186  
+1                   3.104112e+10        2.823650   17.951410  
+2                   2.230026e+10       13.114813   13.494070  
+3                   1.831582e+10       11.235154   13.153673  
+4                   2.021534e+10       10.459987    9.265771  
+5                   1.711624e+10        4.785343    8.729485  
+6                   1.640054e+10       11.088918    7.905933  
+7                   1.042984e+09        1.557466    0.453393  
+8                  -4.067351e+08        1.068826    0.353079  
+
+   signature region  node_occurrences  unique_populations  \
+0        EEE     EC              5423                   9   
+1        EEE    MEC              4977                   9   
+2        EEE    CA1               322                   2   
+3        EEE   CA3c               122                   1   
+4        EEE     DG               400                   4   
+5        EEE    CA3               142                   2   
+6        EEE    LEC              1063                   3   
+7        EEE    CA2                84                   1   
+8        EEE    SUB               139                   1   
+9        EEI    CA1              1589                  28   
+10       EEI   CA3c               485                   1   
+11       EEI     DG              1540                  14   
+12       EEI    CA3               935                  13   
+13       EEI    CA2               456                   5   
+14       EEI     EC              1667                   9   
+15       EEI    MEC              1784                  10   
+16       EEI    LEC               155                   3   
+17       EEI    SUB               209                   1   
+18       EIE    CA1               623                  27   
+19       EIE    MEC               926                  10   
+20       EIE   CA3c               181                   1   
+21       EIE    SUB                62                   1   
+22       EIE     EC               536                   8   
+23       EIE     DG               735                  14   
+24       EIE    CA3               407                  13   
+25       EIE    CA2               181                   5   
+26       EII    CA1              5921                  28   
+27       EII     DG              2001                  14   
+28       EII   CA3c               627                   1   
+29       EII    CA3              1768                  13   
+30       EII    CA2              1004                   5   
+31       EII    MEC               272                  10   
+32       EII     EC               524                   7   
+33       EII    SUB               333                   1   
+34       IEE     DG               517                  14   
+35       IEE    CA1               730                  27   
+36       IEE    CA3               400                  13   
+37       IEE    MEC              1040                  11   
+38       IEE   CA3c               205                   1   
+39       IEE     EC               534                   9   
+40       IEE    CA2               136                   5   
+41       IEE    LEC                92                   3   
+42       IEE    SUB                60                   1   
+43       IEI    CA3              2339                  13   
+44       IEI    CA1              3882                  28   
+45       IEI   CA3c               631                   1   
+46       IEI     DG              1820                  14   
+47       IEI    CA2               694                   5   
+48       IEI    MEC               254                   9   
+49       IEI     EC                98                   7   
+
+    abs_chain_weight_allocated  signed_chain_weight_allocated  \
+0                 5.577379e+09                   5.577379e+09   
+1                 3.327373e+09                   3.327373e+09   
+2                 2.670755e+09                   2.670755e+09   
+3                 2.447265e+09                   2.447265e+09   
+4                 1.879227e+09                   1.879227e+09   
+5                 9.367877e+08                   9.367877e+08   
+6                 8.182318e+08                   8.182318e+08   
+7                 6.281710e+08                   6.281710e+08   
+8                 1.753050e+08                   1.753050e+08   
+9                 4.937628e+10                   4.937628e+10   
+10                3.400071e+10                   3.400071e+10   
+11                2.496621e+10                   2.496621e+10   
+12                2.351773e+10                   2.351773e+10   
+13                1.809497e+10                   1.809497e+10   
+14                1.533226e+10                   1.533226e+10   
+15                1.408584e+10                   1.408584e+10   
+16                2.318399e+08                   2.318399e+08   
+17                3.150042e+07                   3.150042e+07   
+18                8.939639e+08                  -8.939639e+08   
+19                6.212218e+08                  -6.212218e+08   
+20                6.173406e+08                  -6.173406e+08   
+21                6.031298e+08                  -6.031298e+08   
+22                4.062902e+08                  -4.062902e+08   
+23                2.998790e+08                  -2.998790e+08   
+24                1.291085e+08                  -1.291085e+08   
+25                8.179460e+07                  -8.179460e+07   
+26                1.071542e+10                  -1.071542e+10   
+27                3.385711e+09                  -3.385711e+09   
+28                2.988515e+09                  -2.988515e+09   
+29                2.863509e+09                  -2.863509e+09   
+30                9.012469e+08                  -9.012469e+08   
+31                2.596523e+08                  -2.596523e+08   
+32                2.280013e+08                  -2.280013e+08   
+33                5.045476e+06                  -5.045476e+06   
+34                8.518096e+07                  -8.518096e+07   
+35                8.128657e+07                  -8.128657e+07   
+36                5.739083e+07                  -5.739083e+07   
+37                5.188754e+07                  -5.188754e+07   
+38                4.434281e+07                  -4.434281e+07   
+39                3.110370e+07                  -3.110370e+07   
+40                2.730989e+07                  -2.730989e+07   
+41                7.087659e+06                  -7.087659e+06   
+42                2.208817e+06                  -2.208817e+06   
+43                3.127054e+09                  -3.127054e+09   
+44                3.068795e+09                  -3.068795e+09   
+45                1.757573e+09                  -1.757573e+09   
+46                8.109176e+08                  -8.109176e+08   
+47                6.086410e+08                  -6.086410e+08   
+48                8.395823e+07                  -8.395823e+07   
+49                2.926768e+07                  -2.926768e+07   
+
+    occurrence_pct_within_signature  weight_pct_within_signature  
+0                         42.795139                    30.212511  
+1                         39.275568                    18.024290  
+2                          2.541035                    14.467408  
+3                          0.962753                    13.256768  
+4                          3.156566                    10.179721  
+5                          1.120581                     5.074554  
+6                          8.388573                     4.432340  
+7                          0.662879                     3.402786  
+8                          1.096907                     0.949622  
+9                         18.015873                    27.486644  
+10                         5.498866                    18.927415  
+11                        17.460317                    13.898120  
+12                        10.600907                    13.091784  
+13                         5.170068                    10.073054  
+14                        18.900227                     8.535121  
+15                        20.226757                     7.841267  
+16                         1.757370                     0.129060  
+17                         2.369615                     0.017536  
+18                        17.063818                    24.473866  
+19                        25.362914                    17.007062  
+20                         4.957546                    16.900808  
+21                         1.698165                    16.511762  
+22                        14.680909                    11.122925  
+23                        20.131471                     8.209726  
+24                        11.147631                     3.534577  
+25                         4.957546                     2.239274  
+26                        47.558233                    50.196137  
+27                        16.072289                    15.860284  
+28                         5.036145                    13.999628  
+29                        14.200803                    13.414043  
+30                         8.064257                     4.221870  
+31                         2.184739                     1.216335  
+32                         4.208835                     1.068067  
+33                         2.674699                     0.023635  
+34                        13.920302                    21.965246  
+35                        19.655358                    20.961018  
+36                        10.770059                    14.799127  
+37                        28.002154                    13.380015  
+38                         5.519655                    11.434490  
+39                        14.378029                     8.020578  
+40                         3.661820                     7.042284  
+41                         2.477114                     1.827664  
+42                         1.615509                     0.569578  
+43                        23.930837                    32.948193  
+44                        39.717618                    32.334348  
+45                         6.455903                    18.518663  
+46                        18.620831                     8.544231  
+47                         7.100471                     6.412944  
+48                         2.598731                     0.884626  
+49                         1.002660                     0.308379  
+
+      region_pathway  chain_count  abs_chain_weight  signed_chain_weight  \
+0   CA3 → CA3c → CA1          338      3.921893e+10         3.165851e+10   
+1   CA3c → CA1 → CA1          458      2.707702e+10         1.084914e+10   
+2   CA2 → CA3c → CA1           52      1.232336e+10         1.081519e+10   
+3   CA3c → CA2 → CA1           62      1.187275e+10         1.143527e+10   
+4    DG → CA3c → CA1          104      1.046112e+10         1.045972e+10   
+5    MEC → CA3 → CA1           26      9.783786e+09         9.783786e+09   
+6      EC → EC → MEC          333      8.531221e+09         8.531221e+09   
+7    CA3 → CA1 → CA1          929      8.032817e+09        -3.123387e+09   
+8      MEC → DG → DG          219      7.996889e+09         7.611918e+09   
+9       DG → DG → DG         1226      7.558965e+09         5.120569e+08   
+10      EC → DG → DG          206      7.415051e+09         7.096270e+09   
+11     EC → EC → CA1          190      6.523836e+09         6.523836e+09   
+12   CA3 → CA2 → CA1          102      6.028579e+09         5.869017e+09   
+13    CA3c → DG → DG          118      5.757010e+09         5.175451e+09   
+14    EC → MEC → MEC          560      3.686995e+09         2.045627e+09   
+15   CA2 → CA3 → CA1           79      3.291301e+09         2.635628e+09   
+16   MEC → CA2 → CA1           36      2.925392e+09         2.843778e+09   
+17    EC → MEC → CA3           18      2.506266e+09         2.506266e+09   
+18   CA3 → CA3 → CA1          395      2.044135e+09        -2.039380e+09   
+19  CA3 → CA3c → CA2           65      2.040414e+09         1.647074e+09   
+
+    mean_intensity  chain_count_pct  abs_chain_weight_pct  
+0      4049.825875         1.205550             16.820144  
+1      3702.395696         1.633556             11.612743  
+2     10974.325811         0.185469              5.285221  
+3      8257.279138         0.221136              5.091962  
+4      5308.080114         0.370938              4.486548  
+5     14169.039436         0.092735              4.196053  
+6      1735.629225         1.187716              3.658855  
+7      1143.268322         3.313479              3.445100  
+8      1993.325302         0.781111              3.429692  
+9       834.445780         4.372793              3.241875  
+10     2296.560120         0.734743              3.180154  
+11     3251.713699         0.677676              2.797931  
+12     3551.286807         0.363805              2.585527  
+13     2922.156968         0.420872              2.469056  
+14     1182.242415         1.997361              1.581272  
+15     3474.423596         0.281771              1.411567  
+16     6873.094532         0.128402              1.254637  
+17    10228.732846         0.064201              1.074883  
+18     1030.254526         1.408853              0.876685  
+19     2398.057996         0.231837              0.875089  
+CELL 20 [12]
+
+barh(
+    overall_region,
+    "region",
+    "weight_pct",
+    "Overall regional makeup of chain weight",
+    "Allocated absolute chain-weight share (%)",
+    filename="07_overall_region_weight_share",
+)
+
+barh(
+    overall_region,
+    "region",
+    "occurrence_pct",
+    "Overall regional makeup of chain-node occurrences",
+    "Node-occurrence share (%)",
+    filename="08_overall_region_occurrence_share",
+)
+
+barh(
+    region_paths,
+    "region_pathway",
+    "abs_chain_weight_pct",
+    f"Top {TOP_N_PATHWAYS} region pathways by absolute chain weight",
+    "Absolute chain-weight share (%)",
+    filename="09_top_region_pathways",
+    top_n=TOP_N_PATHWAYS,
+)
+
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x760 with 1 Axes>
+CELL 21 [13]
+
+# Heatmap: within each E/I signature, what percentage of allocated chain weight
+# is associated with each region?
+region_heat = (
+    sig_region.pivot(
+        index="signature",
+        columns="region",
+        values="weight_pct_within_signature",
+    )
+    .reindex(SIGNATURE_ORDER)
+    .fillna(0)
+)
+
+heatmap_from_pivot(
+    region_heat,
+    "Regional composition within each E/I chain signature",
+    "Within-signature chain-weight share (%)",
+    filename="10_signature_region_heatmap",
+)
+
+
+<Figure size 800x440 with 2 Axes>
+CELL 22 [None]
+## 7. Cell-type composition regardless of region
+CELL 23 [14]
+
+sig_cell = composition_summary(participation, "cell_type")
+overall_cell = overall_participation_summary(participation, "cell_type")
+cell_paths = pathway_summary(chains, "cell_type_pathway")
+sig_cell_paths = signature_pathway_summary(chains, "cell_type_pathway")
+
+display(overall_cell.head(50))
+display(sig_cell.head(100))
+display(cell_paths.head(TOP_N_PATHWAYS))
+
+overall_cell.to_csv(OUTPUT_DIR / "cell_type_participation_overall.csv", index=False)
+sig_cell.to_csv(OUTPUT_DIR / "cell_type_composition_by_signature.csv", index=False)
+cell_paths.to_csv(OUTPUT_DIR / "cell_type_pathway_summary.csv", index=False)
+sig_cell_paths.to_csv(OUTPUT_DIR / "cell_type_pathways_by_signature.csv", index=False)
+
+
+                             cell_type  node_occurrences  unique_populations  \
+0                            Pyramidal             10865                   6   
+1                              Granule              1706                   2   
+2                           Trilaminar              2443                   2   
+3                 Multipolar Pyramidal              1728                   3   
+4                             Stellate              1948                   2   
+5      Perforant Path Associated QuadD              1130                   1   
+6                               Basket              2542                   4   
+7            Perforant Path Associated              1540                   1   
+8                           Axo Axonic              1888                   3   
+9                          Basket CCK+              1679                   2   
+10                       Pyramidal Fan              1064                   1   
+11                              AIPRIM               781                   1   
+12  Superficial Multipolar Interneuron               822                   1   
+13        R Receiving Apical Targeting               956                   1   
+14                  Pyramidal Tripolar              1369                   1   
+15                  Pyramidal Stellate              1303                   1   
+16                        Bistratified              2582                   2   
+17                               OR LM              1197                   1   
+18                                 LMR              1290                   1   
+19                     Back Projection              2177                   1   
+20                       Oriens Alveus              1573                   1   
+21                               Mossy               498                   1   
+22                   Horizontal Basket               805                   1   
+23                               HICAP               749                   1   
+24                   Radial Trilaminar              2051                   1   
+25                               SO SO              1033                   1   
+26                   Wide Arbor Basket              1192                   1   
+27                       Quadrilaminar              1895                   1   
+28               Horizontal Axo Axonic               685                   2   
+29                   Semilunar Granule               976                   1   
+30                   Complex Pyramidal              1354                   2   
+31                               MOLAX               856                   1   
+32               Total Molecular Layer               919                   1   
+33                Projecting Pyramidal               899                   1   
+34                            Radiatum               887                   1   
+35                                 Ivy              1684                   1   
+36      Schaffer Collateral Associated              1652                   1   
+37                                O LM              1282                   2   
+38                              HIPROM              1144                   1   
+39               Pyramidal Polymorphic               219                   1   
+40                      Recurrent O LM              1249                   1   
+41                 Pyramidal Multiform               893                   1   
+42                   Bipolar Pyramidal              1005                   1   
+43               Hilar Ectopic Granule              1144                   1   
+44           Bipolar Complex Pyramidal               876                   1   
+45        Mossy Fiber Associated ORDEN               937                   1   
+46           Deep Multipolar Principal               606                   1   
+47                Multipolar Principal               520                   1   
+48                       Neurogliaform              1230                   2   
+49                               O LMR              1063                   1   
+
+    abs_chain_weight_allocated  signed_chain_weight_allocated  occurrence_pct  \
+0                 9.886837e+10                   7.934207e+10       12.917454   
+1                 1.522784e+10                   1.288890e+10        2.028272   
+2                 9.545244e+09                   5.052860e+09        2.904495   
+3                 9.058087e+09                   8.424977e+09        2.054428   
+4                 8.322312e+09                   7.966765e+09        2.315987   
+5                 7.205934e+09                   4.910834e+09        1.343463   
+6                 6.829497e+09                   2.248169e+09        3.022197   
+7                 5.954713e+09                   2.838500e+09        1.830914   
+8                 5.432363e+09                   3.743127e+09        2.244653   
+9                 4.881143e+09                  -6.871538e+08        1.996172   
+10                4.639288e+09                   4.498794e+09        1.264995   
+11                4.281884e+09                   1.902882e+09        0.928535   
+12                3.729639e+09                   2.906315e+09        0.977280   
+13                3.621760e+09                   2.613384e+09        1.136593   
+14                3.535457e+09                   3.428407e+09        1.627611   
+15                3.150653e+09                   2.778439e+09        1.549143   
+16                2.807237e+09                   1.106796e+09        3.069753   
+17                2.718733e+09                   1.812398e+09        1.423119   
+18                2.364898e+09                   1.269954e+09        1.533688   
+19                2.286942e+09                  -1.801664e+08        2.588246   
+20                2.037032e+09                   1.173728e+09        1.870148   
+21                1.987180e+09                   1.751598e+09        0.592075   
+22                1.750536e+09                   3.629571e+08        0.957069   
+23                1.686133e+09                   9.032381e+08        0.890490   
+24                1.434906e+09                   1.440832e+08        2.438444   
+25                1.434102e+09                   9.834046e+08        1.228139   
+26                1.245335e+09                  -2.784903e+08        1.417175   
+27                1.026045e+09                   6.519398e+08        2.252975   
+28                1.012871e+09                   6.641740e+08        0.814400   
+29                9.298641e+08                   6.262978e+08        1.160371   
+30                9.200365e+08                   7.495297e+08        1.609778   
+31                9.186919e+08                   3.803800e+08        1.017703   
+32                8.981328e+08                   3.218201e+08        1.092604   
+33                8.232614e+08                  -4.067351e+08        1.068826   
+34                8.177266e+08                   6.169227e+08        1.054559   
+35                7.884140e+08                   1.674210e+08        2.002116   
+36                6.666400e+08                   2.838412e+08        1.964071   
+37                5.992729e+08                   1.368462e+08        1.524176   
+38                5.683714e+08                   3.490806e+08        1.360107   
+39                5.654896e+08                   5.535349e+08        0.260370   
+40                5.024129e+08                   3.952592e+08        1.484943   
+41                4.416232e+08                   3.463201e+08        1.061692   
+42                4.413759e+08                   4.194188e+08        1.194850   
+43                4.275890e+08                   2.967141e+08        1.360107   
+44                4.250949e+08                   2.603721e+08        1.041481   
+45                3.899557e+08                   1.280669e+08        1.114004   
+46                3.775434e+08                   3.730968e+08        0.720477   
+47                3.757806e+08                   3.722174e+08        0.618231   
+48                3.536330e+08                   2.320602e+08        1.462353   
+49                3.488390e+08                   2.099126e+08        1.263806   
+
+    weight_pct  
+0    42.402490  
+1     6.530889  
+2     4.093747  
+3     3.884817  
+4     3.569258  
+5     3.090468  
+6     2.929023  
+7     2.553847  
+8     2.329822  
+9     2.093416  
+10    1.989690  
+11    1.836407  
+12    1.599561  
+13    1.553294  
+14    1.516280  
+15    1.351247  
+16    1.203963  
+17    1.166006  
+18    1.014253  
+19    0.980820  
+20    0.873639  
+21    0.852258  
+22    0.750767  
+23    0.723146  
+24    0.615400  
+25    0.615055  
+26    0.534097  
+27    0.440048  
+28    0.434398  
+29    0.398798  
+30    0.394584  
+31    0.394007  
+32    0.385190  
+33    0.353079  
+34    0.350705  
+35    0.338134  
+36    0.285907  
+37    0.257015  
+38    0.243762  
+39    0.242526  
+40    0.215474  
+41    0.189403  
+42    0.189296  
+43    0.183384  
+44    0.182314  
+45    0.167244  
+46    0.161920  
+47    0.161164  
+48    0.151666  
+49    0.149609  
+
+   signature                           cell_type  node_occurrences  \
+0        EEE                           Pyramidal              1999   
+1        EEE                Multipolar Pyramidal              1261   
+2        EEE                            Stellate              1075   
+3        EEE                             Granule               165   
+4        EEE                       Pyramidal Fan               562   
+5        EEE                  Pyramidal Tripolar               780   
+6        EEE               Pyramidal Polymorphic               177   
+7        EEE                               Mossy                51   
+8        EEE                   Complex Pyramidal              1039   
+9        EEE               Hilar Ectopic Granule               116   
+10       EEE                  Pyramidal Stellate               609   
+11       EEE                   Bipolar Pyramidal               752   
+12       EEE                      Deep Pyramidal               451   
+13       EEE           Deep Multipolar Principal               505   
+14       EEE           Bipolar Complex Pyramidal               633   
+15       EEE                 Pyramidal Multiform               648   
+16       EEE                Multipolar Principal               420   
+17       EEE                Projecting Pyramidal               139   
+18       EEE                   Oblique Pyramidal               372   
+19       EEE               Superficial Pyramidal               731   
+20       EEE                   Semilunar Granule               110   
+21       EEE                      Radiatum Giant                77   
+22       EEI                           Pyramidal              2071   
+23       EEI                             Granule               404   
+24       EEI                          Trilaminar                47   
+25       EEI                            Stellate               462   
+26       EEI     Perforant Path Associated QuadD                74   
+27       EEI                Multipolar Pyramidal               243   
+28       EEI                          Axo Axonic               211   
+29       EEI                              Basket               243   
+30       EEI           Perforant Path Associated                61   
+31       EEI                       Pyramidal Fan               264   
+32       EEI  Superficial Multipolar Interneuron               212   
+33       EEI        R Receiving Apical Targeting                26   
+34       EEI                              AIPRIM                86   
+35       EEI                  Pyramidal Stellate               346   
+36       EEI                  Pyramidal Tripolar               341   
+37       EEI                               OR LM                39   
+38       EEI                         Basket CCK+               125   
+39       EEI                        Bistratified                63   
+40       EEI                                 LMR                61   
+41       EEI                       Oriens Alveus                74   
+42       EEI                               Mossy                91   
+43       EEI                               HICAP                86   
+44       EEI                               SO SO                30   
+45       EEI                   Horizontal Basket                30   
+46       EEI                     Back Projection                39   
+47       EEI                       Quadrilaminar                74   
+48       EEI               Horizontal Axo Axonic                47   
+49       EEI                   Radial Trilaminar                74   
+50       EEI                   Semilunar Granule               223   
+51       EEI                            Radiatum                26   
+52       EEI                               MOLAX                86   
+53       EEI               Total Molecular Layer                86   
+54       EEI                   Wide Arbor Basket                41   
+55       EEI      Schaffer Collateral Associated                61   
+56       EEI                                 Ivy                39   
+57       EEI                              HIPROM                51   
+58       EEI                      Recurrent O LM                30   
+59       EEI                   Complex Pyramidal               181   
+60       EEI                                O LM                47   
+61       EEI                       Neurogliaform                93   
+62       EEI                               O LMR                30   
+63       EEI                        Lucidum ORAX                43   
+64       EEI        Mossy Fiber Associated ORDEN                43   
+65       EEI              Mossy Fiber Associated                43   
+66       EEI  Superficial Trilayered Interneuron               212   
+67       EEI                                HIPP                37   
+68       EEI                       LMR Targeting                51   
+69       EEI                 Pyramidal Multiform               123   
+70       EEI                Multipolar Principal                56   
+71       EEI           Deep Multipolar Principal                53   
+72       EEI                   Bipolar Pyramidal               103   
+73       EEI                               SP SR                17   
+74       EEI           Bipolar Complex Pyramidal               123   
+75       EEI                 Oriens Bistratified                30   
+76       EEI            Neurogliaform Projecting                93   
+77       EEI               Superficial Pyramidal               129   
+78       EEI                Projecting Pyramidal               209   
+79       EEI                       Spiny Lucidum                30   
+80       EEI                   Oblique Pyramidal                71   
+81       EEI                                MOPP                49   
+82       EEI                      Radiatum Giant               133   
+83       EEI                      Deep Pyramidal                18   
+84       EEI               Hilar Ectopic Granule               236   
+85       EIE                           Pyramidal               812   
+86       EIE           Perforant Path Associated                35   
+87       EIE                Projecting Pyramidal                62   
+88       EIE  Superficial Multipolar Interneuron               211   
+89       EIE                Multipolar Pyramidal                86   
+90       EIE                             Granule               210   
+91       EIE                              AIPRIM                36   
+92       EIE                   Complex Pyramidal                56   
+93       EIE           Bipolar Complex Pyramidal                56   
+94       EIE                            Stellate               157   
+95       EIE                  Pyramidal Stellate                83   
+96       EIE               Hilar Ectopic Granule               144   
+97       EIE                         Basket CCK+                28   
+98       EIE                 Pyramidal Multiform                56   
+99       EIE                              Basket                41   
+
+    unique_populations  abs_chain_weight_allocated  \
+0                    6                7.129668e+09   
+1                    3                2.688278e+09   
+2                    2                1.216623e+09   
+3                    2                1.176293e+09   
+4                    1                9.757195e+08   
+5                    1                8.847963e+08   
+6                    1                5.595122e+08   
+7                    1                5.467413e+08   
+8                    2                4.640276e+08   
+9                    1                3.610862e+08   
+10                   1                3.278041e+08   
+11                   1                3.203930e+08   
+12                   1                2.999441e+08   
+13                   1                2.632667e+08   
+14                   1                2.565988e+08   
+15                   1                2.534683e+08   
+16                   1                2.496870e+08   
+17                   1                1.753050e+08   
+18                   1                1.455829e+08   
+19                   1                1.016619e+08   
+20                   1                4.094630e+07   
+21                   1                2.309144e+07   
+22                   6                8.197266e+10   
+23                   2                1.288134e+10   
+24                   2                7.290468e+09   
+25                   2                6.927701e+09   
+26                   1                6.055129e+09   
+27                   3                6.053212e+09   
+28                   3                4.579127e+09   
+29                   4                4.513752e+09   
+30                   1                4.392520e+09   
+31                   1                3.593315e+09   
+32                   1                3.316509e+09   
+33                   1                3.116151e+09   
+34                   1                3.082420e+09   
+35                   1                2.636683e+09   
+36                   1                2.597086e+09   
+37                   1                2.262843e+09   
+38                   2                2.073079e+09   
+39                   2                1.947499e+09   
+40                   1                1.815537e+09   
+41                   1                1.603063e+09   
+42                   1                1.322309e+09   
+43                   1                1.291106e+09   
+44                   1                1.207411e+09   
+45                   1                1.047326e+09   
+46                   1                1.043536e+09   
+47                   1                8.384160e+08   
+48                   2                8.380208e+08   
+49                   1                7.837140e+08   
+50                   1                7.370981e+08   
+51                   1                7.170296e+08   
+52                   1                6.452810e+08   
+53                   1                6.034671e+08   
+54                   1                4.732077e+08   
+55                   1                4.725708e+08   
+56                   1                4.722240e+08   
+57                   1                4.578982e+08   
+58                   1                4.485202e+08   
+59                   2                3.704176e+08   
+60                   2                3.652027e+08   
+61                   2                2.920496e+08   
+62                   1                2.786846e+08   
+63                   1                2.736143e+08   
+64                   1                2.533737e+08   
+65                   1                2.496505e+08   
+66                   1                2.202073e+08   
+67                   1                1.741588e+08   
+68                   1                1.483491e+08   
+69                   1                1.403201e+08   
+70                   1                1.243120e+08   
+71                   1                1.120534e+08   
+72                   1                1.099866e+08   
+73                   1                1.048918e+08   
+74                   1                8.578826e+07   
+75                   1                6.541062e+07   
+76                   1                3.396791e+07   
+77                   1                3.349750e+07   
+78                   1                3.150042e+07   
+79                   1                2.074319e+07   
+80                   1                1.300022e+07   
+81                   1                1.098556e+07   
+82                   1                9.415306e+06   
+83                   1                5.975809e+06   
+84                   1                5.486533e+05   
+85                   6                9.435018e+08   
+86                   1                6.096018e+08   
+87                   1                6.031298e+08   
+88                   1                3.079566e+08   
+89                   2                2.329247e+08   
+90                   2                9.266365e+07   
+91                   1                7.996016e+07   
+92                   1                7.985095e+07   
+93                   1                7.932869e+07   
+94                   2                7.714137e+07   
+95                   1                5.825175e+07   
+96                   1                5.426730e+07   
+97                   2                4.957960e+07   
+98                   1                4.441800e+07   
+99                   4                4.436338e+07   
+
+    signed_chain_weight_allocated  occurrence_pct_within_signature  \
+0                    7.129668e+09                        15.774937   
+1                    2.688278e+09                         9.951073   
+2                    1.216623e+09                         8.483270   
+3                    1.176293e+09                         1.302083   
+4                    9.757195e+08                         4.434975   
+5                    8.847963e+08                         6.155303   
+6                    5.595122e+08                         1.396780   
+7                    5.467413e+08                         0.402462   
+8                    4.640276e+08                         8.199179   
+9                    3.610862e+08                         0.915404   
+10                   3.278041e+08                         4.805871   
+11                   3.203930e+08                         5.934343   
+12                   2.999441e+08                         3.559028   
+13                   2.632667e+08                         3.985164   
+14                   2.565988e+08                         4.995265   
+15                   2.534683e+08                         5.113636   
+16                   2.496870e+08                         3.314394   
+17                   1.753050e+08                         1.096907   
+18                   1.455829e+08                         2.935606   
+19                   1.016619e+08                         5.768624   
+20                   4.094630e+07                         0.868056   
+21                   2.309144e+07                         0.607639   
+22                   8.197266e+10                        23.480726   
+23                   1.288134e+10                         4.580499   
+24                   7.290468e+09                         0.532880   
+25                   6.927701e+09                         5.238095   
+26                   6.055129e+09                         0.839002   
+27                   6.053212e+09                         2.755102   
+28                   4.579127e+09                         2.392290   
+29                   4.513752e+09                         2.755102   
+30                   4.392520e+09                         0.691610   
+31                   3.593315e+09                         2.993197   
+32                   3.316509e+09                         2.403628   
+33                   3.116151e+09                         0.294785   
+34                   3.082420e+09                         0.975057   
+35                   2.636683e+09                         3.922902   
+36                   2.597086e+09                         3.866213   
+37                   2.262843e+09                         0.442177   
+38                   2.073079e+09                         1.417234   
+39                   1.947499e+09                         0.714286   
+40                   1.815537e+09                         0.691610   
+41                   1.603063e+09                         0.839002   
+42                   1.322309e+09                         1.031746   
+43                   1.291106e+09                         0.975057   
+44                   1.207411e+09                         0.340136   
+45                   1.047326e+09                         0.340136   
+46                   1.043536e+09                         0.442177   
+47                   8.384160e+08                         0.839002   
+48                   8.380208e+08                         0.532880   
+49                   7.837140e+08                         0.839002   
+50                   7.370981e+08                         2.528345   
+51                   7.170296e+08                         0.294785   
+52                   6.452810e+08                         0.975057   
+53                   6.034671e+08                         0.975057   
+54                   4.732077e+08                         0.464853   
+55                   4.725708e+08                         0.691610   
+56                   4.722240e+08                         0.442177   
+57                   4.578982e+08                         0.578231   
+58                   4.485202e+08                         0.340136   
+59                   3.704176e+08                         2.052154   
+60                   3.652027e+08                         0.532880   
+61                   2.920496e+08                         1.054422   
+62                   2.786846e+08                         0.340136   
+63                   2.736143e+08                         0.487528   
+64                   2.533737e+08                         0.487528   
+65                   2.496505e+08                         0.487528   
+66                   2.202073e+08                         2.403628   
+67                   1.741588e+08                         0.419501   
+68                   1.483491e+08                         0.578231   
+69                   1.403201e+08                         1.394558   
+70                   1.243120e+08                         0.634921   
+71                   1.120534e+08                         0.600907   
+72                   1.099866e+08                         1.167800   
+73                   1.048918e+08                         0.192744   
+74                   8.578826e+07                         1.394558   
+75                   6.541062e+07                         0.340136   
+76                   3.396791e+07                         1.054422   
+77                   3.349750e+07                         1.462585   
+78                   3.150042e+07                         2.369615   
+79                   2.074319e+07                         0.340136   
+80                   1.300022e+07                         0.804989   
+81                   1.098556e+07                         0.555556   
+82                   9.415306e+06                         1.507937   
+83                   5.975809e+06                         0.204082   
+84                   5.486533e+05                         2.675737   
+85                  -9.435018e+08                        22.240482   
+86                  -6.096018e+08                         0.958641   
+87                  -6.031298e+08                         1.698165   
+88                  -3.079566e+08                         5.779239   
+89                  -2.329247e+08                         2.355519   
+90                  -9.266365e+07                         5.751849   
+91                  -7.996016e+07                         0.986031   
+92                  -7.985095e+07                         1.533826   
+93                  -7.932869e+07                         1.533826   
+94                  -7.714137e+07                         4.300192   
+95                  -5.825175e+07                         2.273350   
+96                  -5.426730e+07                         3.944125   
+97                  -4.957960e+07                         0.766913   
+98                  -4.441800e+07                         1.533826   
+99                  -4.436338e+07                         1.122980   
+
+    weight_pct_within_signature  
+0                     38.621220  
+1                     14.562329  
+2                      6.590414  
+3                      6.371946  
+4                      5.285446  
+5                      4.792918  
+6                      3.030863  
+7                      2.961683  
+8                      2.513625  
+9                      1.955994  
+10                     1.775706  
+11                     1.735560  
+12                     1.624789  
+13                     1.426109  
+14                     1.389989  
+15                     1.373031  
+16                     1.352548  
+17                     0.949622  
+18                     0.788619  
+19                     0.550700  
+20                     0.221805  
+21                     0.125086  
+22                    45.632307  
+23                     7.170749  
+24                     4.058437  
+25                     3.856493  
+26                     3.370752  
+27                     3.369684  
+28                     2.549095  
+29                     2.512703  
+30                     2.445216  
+31                     2.000316  
+32                     1.846225  
+33                     1.734690  
+34                     1.715913  
+35                     1.467781  
+36                     1.445739  
+37                     1.259673  
+38                     1.154036  
+39                     1.084128  
+40                     1.010668  
+41                     0.892388  
+42                     0.736099  
+43                     0.718729  
+44                     0.672138  
+45                     0.583022  
+46                     0.580913  
+47                     0.466727  
+48                     0.466507  
+49                     0.436276  
+50                     0.410326  
+51                     0.399154  
+52                     0.359213  
+53                     0.335936  
+54                     0.263424  
+55                     0.263069  
+56                     0.262876  
+57                     0.254901  
+58                     0.249681  
+59                     0.206203  
+60                     0.203300  
+61                     0.162577  
+62                     0.155137  
+63                     0.152315  
+64                     0.141047  
+65                     0.138975  
+66                     0.122584  
+67                     0.096950  
+68                     0.082583  
+69                     0.078113  
+70                     0.069202  
+71                     0.062378  
+72                     0.061227  
+73                     0.058391  
+74                     0.047756  
+75                     0.036413  
+76                     0.018909  
+77                     0.018647  
+78                     0.017536  
+79                     0.011547  
+80                     0.007237  
+81                     0.006115  
+82                     0.005241  
+83                     0.003327  
+84                     0.000305  
+85                    25.830055  
+86                    16.688944  
+87                    16.511762  
+88                     8.430865  
+89                     6.376731  
+90                     2.536834  
+91                     2.189053  
+92                     2.186063  
+93                     2.171765  
+94                     2.111884  
+95                     1.594746  
+96                     1.485665  
+97                     1.357331  
+98                     1.216023  
+99                     1.214527  
+
+                                    cell_type_pathway  chain_count  \
+0                  Pyramidal → Pyramidal → Trilaminar           16   
+1   Pyramidal → Pyramidal → Perforant Path Associa...           11   
+2   Pyramidal → Pyramidal → Perforant Path Associated            7   
+3   Pyramidal → Pyramidal → R Receiving Apical Tar...            6   
+4                      Pyramidal → Pyramidal → Basket           29   
+5                       Pyramidal → Pyramidal → OR LM           10   
+6                   Stellate → Pyramidal → Trilaminar            4   
+7                 Pyramidal → Pyramidal → Basket CCK+           17   
+8                Pyramidal → Pyramidal → Bistratified           16   
+9                        Pyramidal → Granule → AIPRIM            2   
+10                        Pyramidal → Pyramidal → LMR            7   
+11              Pyramidal → Pyramidal → Oriens Alveus           11   
+12                 Pyramidal → Pyramidal → Axo Axonic           23   
+13                   Pyramidal → Granule → Axo Axonic            7   
+14  Pyramidal Fan → Multipolar Pyramidal → Superfi...            1   
+15                      Pyramidal → Pyramidal → SO SO           10   
+16          Pyramidal → Pyramidal → Horizontal Basket           10   
+17            Pyramidal → Pyramidal → Back Projection           10   
+18  Granule → Pyramidal → Perforant Path Associate...            5   
+19              Pyramidal → Pyramidal → Quadrilaminar           11   
+
+    abs_chain_weight  signed_chain_weight  mean_intensity  chain_count_pct  \
+0       1.504222e+10         1.504222e+10    21424.934983         0.057067   
+1       1.328888e+10         1.328888e+10    26141.921750         0.039234   
+2       9.198250e+09         9.198250e+09    27281.541478         0.024967   
+3       7.399025e+09         7.399025e+09    29576.715734         0.021400   
+4       6.913206e+09         6.913206e+09    11374.993319         0.103435   
+5       5.445254e+09         5.445254e+09    18624.987401         0.035667   
+6       5.371339e+09         5.371339e+09    24234.835286         0.014267   
+7       4.340820e+09         4.340820e+09    10253.770272         0.060634   
+8       4.149025e+09         4.149025e+09    13028.469303         0.057067   
+9       3.751296e+09         3.751296e+09    43195.722411         0.007133   
+10      3.742573e+09         3.742573e+09    16817.637350         0.024967   
+11      3.592144e+09         3.592144e+09    13097.216366         0.039234   
+12      3.540852e+09         3.540852e+09     9616.618099         0.082034   
+13      3.372041e+09         3.372041e+09    14031.439115         0.024967   
+14      3.049854e+09         3.049854e+09    55225.481941         0.003567   
+15      2.596101e+09         2.596101e+09    13595.959781         0.035667   
+16      2.432442e+09         2.432442e+09    12463.645096         0.035667   
+17      2.223565e+09         2.223565e+09    12545.153045         0.035667   
+18      2.001219e+09         2.001219e+09    13146.448230         0.017834   
+19      1.904540e+09         1.904540e+09     9543.499132         0.039234   
+
+    abs_chain_weight_pct  
+0               6.451280  
+1               5.699313  
+2               3.944929  
+3               3.173281  
+4               2.964923  
+5               2.335351  
+6               2.303650  
+7               1.861683  
+8               1.779427  
+9               1.608849  
+10              1.605108  
+11              1.540593  
+12              1.518595  
+13              1.446195  
+14              1.308016  
+15              1.113411  
+16              1.043222  
+17              0.953639  
+18              0.858279  
+19              0.816816  
+CELL 24 [15]
+
+barh(
+    overall_cell,
+    "cell_type",
+    "weight_pct",
+    f"Top {TOP_N_CELL_TYPES} cell types by chain-weight participation",
+    "Allocated absolute chain-weight share (%)",
+    filename="11_top_cell_types_weight_share",
+    top_n=TOP_N_CELL_TYPES,
+)
+
+barh(
+    overall_cell,
+    "cell_type",
+    "occurrence_pct",
+    f"Top {TOP_N_CELL_TYPES} cell types by chain-node occurrence",
+    "Node-occurrence share (%)",
+    filename="12_top_cell_types_occurrence_share",
+    top_n=TOP_N_CELL_TYPES,
+)
+
+barh(
+    cell_paths,
+    "cell_type_pathway",
+    "abs_chain_weight_pct",
+    f"Top {TOP_N_PATHWAYS} collapsed cell-type pathways",
+    "Absolute chain-weight share (%)",
+    filename="13_top_cell_type_pathways",
+    top_n=TOP_N_PATHWAYS,
+)
+
+
+<Figure size 1000x760 with 1 Axes>
+
+<Figure size 1000x760 with 1 Axes>
+
+<Figure size 1000x760 with 1 Axes>
+CELL 25 [16]
+
+# Choose the globally strongest cell types, then show their contribution
+# within every E/I signature.
+top_cell_types = overall_cell.head(TOP_N_CELL_TYPES)["cell_type"]
+
+cell_heat = (
+    sig_cell[sig_cell["cell_type"].isin(top_cell_types)]
+    .pivot(
+        index="signature",
+        columns="cell_type",
+        values="weight_pct_within_signature",
+    )
+    .reindex(SIGNATURE_ORDER)
+    .fillna(0)
+)
+
+heatmap_from_pivot(
+    cell_heat,
+    f"Top {TOP_N_CELL_TYPES} cell types within each E/I signature",
+    "Within-signature chain-weight share (%)",
+    filename="14_signature_cell_type_heatmap",
+    figsize=(max(12, 0.7 * len(cell_heat.columns)), 6),
+)
+
+
+<Figure size 1400x600 with 2 Axes>
+CELL 26 [None]
+## 8. Region × layer analysis
+
+This section treats the anatomical **region** and cortical/hippocampal **layer** as separate attributes.
+
+Examples:
+
+- `EC LI II Multipolar Pyramidal` contributes to region `EC`, layer `LI-LII`, cell type `Multipolar Pyramidal`.
+- `MEC LIII Multipolar Principal` contributes to region `MEC`, layer `LIII`, cell type `Multipolar Principal`.
+
+This makes it possible to ask whether a chain signature is concentrated not merely in a region, but in a specific **region-layer compartment**.
+
+CELL 27 [17]
+
+# Overall layer and region-layer participation.
+sig_layer = composition_summary(participation, "layer")
+overall_layer = overall_participation_summary(participation, "layer")
+
+sig_region_layer = composition_summary(participation, "region_layer")
+overall_region_layer = overall_participation_summary(participation, "region_layer")
+
+layer_paths = pathway_summary(chains, "layer_pathway")
+region_layer_paths = pathway_summary(chains, "region_layer_pathway")
+sig_region_layer_paths = signature_pathway_summary(chains, "region_layer_pathway")
+
+display(overall_layer)
+display(overall_region_layer.head(50))
+display(region_layer_paths.head(TOP_N_PATHWAYS))
+
+overall_layer.to_csv(OUTPUT_DIR / "layer_participation_overall.csv", index=False)
+sig_layer.to_csv(OUTPUT_DIR / "layer_composition_by_signature.csv", index=False)
+overall_region_layer.to_csv(OUTPUT_DIR / "region_layer_participation_overall.csv", index=False)
+sig_region_layer.to_csv(OUTPUT_DIR / "region_layer_composition_by_signature.csv", index=False)
+layer_paths.to_csv(OUTPUT_DIR / "layer_pathway_summary.csv", index=False)
+region_layer_paths.to_csv(OUTPUT_DIR / "region_layer_pathway_summary.csv", index=False)
+sig_region_layer_paths.to_csv(
+    OUTPUT_DIR / "region_layer_pathways_by_signature.csv", index=False
+)
+
+
+         layer  node_occurrences  unique_populations  \
+0  Unspecified             64676                  62   
+1       LI-LII              1798                   2   
+2         LIII              7847                   9   
+3          LII              1782                   2   
+4           LV              3574                   4   
+5     LII-LIII              2262                   2   
+6       LV-LVI               219                   1   
+7      LIII-LV              1005                   1   
+8          LVI               342                   1   
+9      LIV-LVI               606                   1   
+
+   abs_chain_weight_allocated  signed_chain_weight_allocated  occurrence_pct  \
+0                1.920706e+11                   1.257506e+11       76.893629   
+1                1.307972e+10                   1.232092e+10        2.137651   
+2                9.658771e+09                   7.755781e+09        9.329339   
+3                8.218967e+09                   7.884077e+09        2.118629   
+4                4.357752e+09                   4.166721e+09        4.249147   
+5                3.977080e+09                   3.774727e+09        2.689303   
+6                5.654896e+08                   5.535349e+08        0.260370   
+7                4.413759e+08                   4.194188e+08        1.194850   
+8                4.191051e+08                   4.105928e+08        0.406606   
+9                3.775434e+08                   3.730968e+08        0.720477   
+
+   weight_pct  
+0   82.374904  
+1    5.609608  
+2    4.142437  
+3    3.524936  
+4    1.868945  
+5    1.705683  
+6    0.242526  
+7    0.189296  
+8    0.179745  
+9    0.161920  
+
+        region_layer  node_occurrences  unique_populations  \
+0    CA1:Unspecified             36896                  28   
+1   CA3c:Unspecified              2375                   1   
+2     DG:Unspecified             11031                  14   
+3    CA3:Unspecified              9450                  13   
+4    CA2:Unspecified              4025                   5   
+5          EC:LI-LII              1798                   2   
+6            MEC:LII              1782                   2   
+7           MEC:LIII              3426                   4   
+8             MEC:LV              3007                   3   
+9            EC:LIII              3453                   3   
+10       EC:LII-LIII              1369                   1   
+11   SUB:Unspecified               899                   1   
+12          LEC:LIII               968                   2   
+13        MEC:LV-LVI               219                   1   
+14      MEC:LII-LIII               893                   1   
+15        EC:LIII-LV              1005                   1   
+16           LEC:LVI               342                   1   
+17        EC:LIV-LVI               606                   1   
+18             EC:LV               567                   1   
+
+    abs_chain_weight_allocated  signed_chain_weight_allocated  occurrence_pct  \
+0                 6.690287e+10                   3.738394e+10       43.865844   
+1                 4.185666e+10                   3.104112e+10        2.823650   
+2                 3.146364e+10                   2.230026e+10       13.114813   
+3                 3.066995e+10                   1.831582e+10       11.235154   
+4                 2.035423e+10                   1.711624e+10        4.785343   
+5                 1.307972e+10                   1.232092e+10        2.137651   
+6                 8.218967e+09                   7.884077e+09        2.118629   
+7                 5.160725e+09                   3.751165e+09        4.073189   
+8                 4.047175e+09                   3.865444e+09        3.575038   
+9                 3.859992e+09                   3.372224e+09        4.105289   
+10                3.535457e+09                   3.428407e+09        1.627611   
+11                8.232614e+08                  -4.067351e+08        1.068826   
+12                6.380543e+08                   6.323912e+08        1.150860   
+13                5.654896e+08                   5.535349e+08        0.260370   
+14                4.416232e+08                   3.463201e+08        1.061692   
+15                4.413759e+08                   4.194188e+08        1.194850   
+16                4.191051e+08                   4.105928e+08        0.406606   
+17                3.775434e+08                   3.730968e+08        0.720477   
+18                3.105770e+08                   3.012768e+08        0.674109   
+
+    weight_pct  
+0    28.693186  
+1    17.951410  
+2    13.494070  
+3    13.153673  
+4     8.729485  
+5     5.609608  
+6     3.524936  
+7     2.213323  
+8     1.735745  
+9     1.655466  
+10    1.516280  
+11    0.353079  
+12    0.273648  
+13    0.242526  
+14    0.189403  
+15    0.189296  
+16    0.179745  
+17    0.161920  
+18    0.133200  
+
+                                 region_layer_pathway  chain_count  \
+0   CA3:Unspecified → CA3c:Unspecified → CA1:Unspe...          338   
+1   CA3c:Unspecified → CA1:Unspecified → CA1:Unspe...          458   
+2   CA2:Unspecified → CA3c:Unspecified → CA1:Unspe...           52   
+3   CA3c:Unspecified → CA2:Unspecified → CA1:Unspe...           62   
+4   DG:Unspecified → CA3c:Unspecified → CA1:Unspec...          104   
+5         MEC:LII → CA3:Unspecified → CA1:Unspecified           26   
+6   CA3:Unspecified → CA1:Unspecified → CA1:Unspec...          929   
+7    DG:Unspecified → DG:Unspecified → DG:Unspecified         1226   
+8            MEC:LV → DG:Unspecified → DG:Unspecified          116   
+9   CA3:Unspecified → CA2:Unspecified → CA1:Unspec...          102   
+10  CA3c:Unspecified → DG:Unspecified → DG:Unspeci...          118   
+11              EC:LI-LII → EC:LIII → CA1:Unspecified           56   
+12        EC:LI-LII → DG:Unspecified → DG:Unspecified          103   
+13                   EC:LI-LII → EC:LI-LII → MEC:LIII            8   
+14  CA2:Unspecified → CA3:Unspecified → CA1:Unspec...           79   
+15        MEC:LII → CA2:Unspecified → CA1:Unspecified           36   
+16              EC:LI-LII → MEC:LII → CA3:Unspecified           12   
+17      EC:LII-LIII → DG:Unspecified → DG:Unspecified          103   
+18                 EC:LII-LIII → EC:LI-LII → MEC:LIII            8   
+19  CA3:Unspecified → CA3:Unspecified → CA1:Unspec...          395   
+
+    abs_chain_weight  signed_chain_weight  mean_intensity  chain_count_pct  \
+0       3.921893e+10         3.165851e+10     4049.825875         1.205550   
+1       2.707702e+10         1.084914e+10     3702.395696         1.633556   
+2       1.232336e+10         1.081519e+10    10974.325811         0.185469   
+3       1.187275e+10         1.143527e+10     8257.279138         0.221136   
+4       1.046112e+10         1.045972e+10     5308.080114         0.370938   
+5       9.783786e+09         9.783786e+09    14169.039436         0.092735   
+6       8.032817e+09        -3.123387e+09     1143.268322         3.313479   
+7       7.558965e+09         5.120569e+08      834.445780         4.372793   
+8       7.416465e+09         7.056226e+09     2938.456803         0.413739   
+9       6.028579e+09         5.869017e+09     3551.286807         0.363805   
+10      5.757010e+09         5.175451e+09     2922.156968         0.420872   
+11      5.617164e+09         5.617164e+09     6893.294506         0.199736   
+12      5.233565e+09         5.008108e+09     2792.709469         0.367372   
+13      3.730790e+09         3.730790e+09    14228.091389         0.028534   
+14      3.291301e+09         2.635628e+09     3474.423596         0.281771   
+15      2.925392e+09         2.843778e+09     6873.094532         0.128402   
+16      2.258149e+09         2.258149e+09    12267.848132         0.042801   
+17      2.181485e+09         2.088162e+09     1800.410771         0.367372   
+18      2.045764e+09         2.045764e+09     9795.559293         0.028534   
+19      2.044135e+09        -2.039380e+09     1030.254526         1.408853   
+
+    abs_chain_weight_pct  
+0              16.820144  
+1              11.612743  
+2               5.285221  
+3               5.091962  
+4               4.486548  
+5               4.196053  
+6               3.445100  
+7               3.241875  
+8               3.180760  
+9               2.585527  
+10              2.469056  
+11              2.409080  
+12              2.244562  
+13              1.600055  
+14              1.411567  
+15              1.254637  
+16              0.968471  
+17              0.935592  
+18              0.877384  
+19              0.876685  
+CELL 28 [18]
+
+barh(
+    overall_layer,
+    "layer",
+    "weight_pct",
+    "Overall layer makeup of chain weight",
+    "Allocated absolute chain-weight share (%)",
+    filename="17_overall_layer_weight_share",
+)
+
+barh(
+    overall_region_layer,
+    "region_layer",
+    "weight_pct",
+    f"Top {TOP_N_PATHWAYS} region-layer compartments by chain weight",
+    "Allocated absolute chain-weight share (%)",
+    filename="18_top_region_layer_weight_share",
+    top_n=TOP_N_PATHWAYS,
+)
+
+barh(
+    region_layer_paths,
+    "region_layer_pathway",
+    "abs_chain_weight_pct",
+    f"Top {TOP_N_PATHWAYS} region-layer pathways",
+    "Absolute chain-weight share (%)",
+    filename="19_top_region_layer_pathways",
+    top_n=TOP_N_PATHWAYS,
+)
+
+
+<Figure size 1000x400 with 1 Axes>
+
+<Figure size 1000x722 with 1 Axes>
+
+<Figure size 1000x760 with 1 Axes>
+CELL 29 [19]
+
+# Heatmap: layer composition within each E/I signature.
+layer_heat = (
+    sig_layer.pivot(
+        index="signature",
+        columns="layer",
+        values="weight_pct_within_signature",
+    )
+    .reindex(SIGNATURE_ORDER)
+    .fillna(0)
+)
+
+heatmap_from_pivot(
+    layer_heat,
+    "Layer composition within each E/I chain signature",
+    "Within-signature chain-weight share (%)",
+    filename="20_signature_layer_heatmap",
+)
+
+
+<Figure size 800x440 with 2 Axes>
+CELL 30 [20]
+
+# Heatmap: strongest region-layer compartments within each E/I signature.
+top_region_layers = overall_region_layer.head(TOP_N_CELL_TYPES)["region_layer"]
+
+region_layer_heat = (
+    sig_region_layer[sig_region_layer["region_layer"].isin(top_region_layers)]
+    .pivot(
+        index="signature",
+        columns="region_layer",
+        values="weight_pct_within_signature",
+    )
+    .reindex(SIGNATURE_ORDER)
+    .fillna(0)
+)
+
+heatmap_from_pivot(
+    region_layer_heat,
+    f"Top {TOP_N_CELL_TYPES} region-layer compartments within each E/I signature",
+    "Within-signature chain-weight share (%)",
+    filename="21_signature_region_layer_heatmap",
+    figsize=(max(12, 0.75 * len(region_layer_heat.columns)), 6),
+)
+
+
+<Figure size 1425x600 with 2 Axes>
+CELL 31 [21]
+
+# Region x layer matrix across all chains.
+region_layer_matrix = (
+    participation.groupby(["region", "layer"], as_index=False)
+    ["abs_chain_weight_allocated"].sum()
+)
+
+region_layer_pivot = (
+    region_layer_matrix.pivot(
+        index="region",
+        columns="layer",
+        values="abs_chain_weight_allocated",
+    )
+    .fillna(0)
+)
+
+# Convert each region to percentages across its own layers.
+region_layer_pct = region_layer_pivot.div(
+    region_layer_pivot.sum(axis=1).replace(0, np.nan),
+    axis=0
+) * 100
+region_layer_pct = region_layer_pct.fillna(0)
+
+heatmap_from_pivot(
+    region_layer_pct,
+    "Layer composition within each anatomical region",
+    "Within-region chain-weight share (%)",
+    filename="22_region_by_layer_heatmap",
+)
+
+
+<Figure size 800x495 with 2 Axes>
+CELL 32 [22]
+
+# Position-specific region-layer composition for every observed signature.
+if PLOT_EACH_SIGNATURE:
+    observed = set(chains["signature"])
+    for signature in SIGNATURE_ORDER:
+        if signature not in observed:
+            continue
+
+        plot_signature_position_composition(
+            participation,
+            signature,
+            "layer",
+            top_n=12,
+        )
+        plot_signature_position_composition(
+            participation,
+            signature,
+            "region_layer",
+            top_n=12,
+        )
+
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+CELL 33 [None]
+### Interpreting region × layer results
+
+Use these views to separate three different questions:
+
+1. **Region effect:** Is a signature concentrated in DG, CA3, CA1, EC, MEC, SUB, etc.?
+2. **Layer effect:** Is it concentrated in superficial or deeper layers independent of region?
+3. **Region-layer interaction:** Is a signature specifically concentrated in compartments such as `EC:LI-LII` or `MEC:LIII`?
+
+This is especially useful when the same broad cell class occurs in multiple regions or layers. The collapsed cell-type analysis now removes both region and leading layer notation, while this section preserves layer information explicitly rather than discarding it.
+
+CELL 34 [None]
+## 9. Region-to-region chain flow
+CELL 35 [23]
+
+# Collapse each 3-node chain to its source and target regions.
+# The middle region is ignored in this particular summary.
+region_flow = (
+    chains.groupby(["region_1", "region_3"], as_index=False)
+    .agg(
+        chain_count=("signature", "size"),
+        abs_chain_weight=("abs_chain_weight", "sum"),
+    )
+)
+
+flow_pivot = (
+    region_flow.pivot(index="region_1", columns="region_3", values="abs_chain_weight")
+    .fillna(0)
+)
+
+heatmap_from_pivot(
+    flow_pivot,
+    "Two-edge chain weight from source region to target region",
+    "Absolute chain weight",
+    filename="15_region_source_target_flow",
+)
+
+
+<Figure size 800x495 with 2 Axes>
+CELL 36 [None]
+## 10. Position-specific composition for every E/I signature
+CELL 37 [24]
+
+# These plots distinguish source, middle, and target composition.
+# Example: for EII, they show which regions/cell types occupy the E source,
+# first I middle node, and second I target node.
+
+if PLOT_EACH_SIGNATURE:
+    observed = set(chains["signature"])
+    for signature in SIGNATURE_ORDER:
+        if signature not in observed:
+            print(f"{signature}: no observed chains")
+            continue
+
+        plot_signature_position_composition(
+            participation,
+            signature,
+            "region",
+            top_n=12,
+        )
+        plot_signature_position_composition(
+            participation,
+            signature,
+            "cell_type",
+            top_n=12,
+        )
+
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+
+<Figure size 1100x500 with 1 Axes>
+CELL 38 [None]
+## 11. Drill-down tables for a selected signature
+CELL 39 [25]
+
+SELECT_SIGNATURE = "EII"
+
+if SELECT_SIGNATURE not in SIGNATURE_ORDER:
+    raise ValueError(f"SELECT_SIGNATURE must be one of {SIGNATURE_ORDER}")
+
+selected = chains[chains["signature"] == SELECT_SIGNATURE].copy()
+
+print(f"{SELECT_SIGNATURE} chains: {len(selected):,}")
+print(
+    f"{SELECT_SIGNATURE} share of all absolute chain weight: "
+    f"{sig.set_index('signature').loc[SELECT_SIGNATURE, 'abs_chain_weight_pct']:.2f}%"
+)
+
+print("\nTop individual chains:")
+display(
+    selected.nlargest(25, "abs_chain_weight")[
+        [
+            "node_pathway", "region_pathway", "cell_type_pathway",
+            "w_12", "w_23", "signed_chain_weight",
+            "abs_chain_weight", "intensity_geomean"
+        ]
+    ]
+)
+
+print("\nTop regions within signature:")
+display(
+    sig_region[sig_region["signature"] == SELECT_SIGNATURE]
+    .head(25)
+)
+
+print("\nTop collapsed cell types within signature:")
+display(
+    sig_cell[sig_cell["signature"] == SELECT_SIGNATURE]
+    .head(25)
+)
+
+print("\nTop region pathways within signature:")
+display(
+    sig_region_paths[sig_region_paths["signature"] == SELECT_SIGNATURE]
+    .head(25)
+)
+
+print("\nTop cell-type pathways within signature:")
+display(
+    sig_cell_paths[sig_cell_paths["signature"] == SELECT_SIGNATURE]
+    .head(25)
+)
+
+EII chains: 4,150
+EII share of all absolute chain weight: 9.16%
+
+Top individual chains:
+
+
+
+                                            node_pathway    region_pathway  \
+14509  CA3 Pyramidal → CA1 Trilaminar → CA1 Perforant...   CA3 → CA1 → CA1   
+16002  CA3c Pyramidal → CA1 Basket CCK+ → CA1 Horizon...  CA3c → CA1 → CA1   
+16006  CA3c Pyramidal → CA1 Basket CCK+ → CA1 Radial ...  CA3c → CA1 → CA1   
+17495                  DG Granule → DG AIPRIM → DG HICAP      DG → DG → DG   
+17493             DG Granule → DG AIPRIM → DG Axo Axonic      DG → DG → DG   
+16000      CA3c Pyramidal → CA1 Basket CCK+ → CA1 Basket  CA3c → CA1 → CA1   
+16183  CA3c Pyramidal → CA1 Perforant Path Associated...  CA3c → CA1 → CA1   
+16001  CA3c Pyramidal → CA1 Basket CCK+ → CA1 Bistrat...  CA3c → CA1 → CA1   
+15993  CA3c Pyramidal → CA1 Basket → CA1 Horizontal B...  CA3c → CA1 → CA1   
+14513  CA3 Pyramidal → CA1 Trilaminar → CA1 Radial Tr...   CA3 → CA1 → CA1   
+14496        CA3 Pyramidal → CA1 Trilaminar → CA1 Basket   CA3 → CA1 → CA1   
+14506  CA3 Pyramidal → CA1 Trilaminar → CA1 Oriens Al...   CA3 → CA1 → CA1   
+16004       CA3c Pyramidal → CA1 Basket CCK+ → CA1 OR LM  CA3c → CA1 → CA1   
+15997  CA3c Pyramidal → CA1 Basket → CA1 Radial Trila...  CA3c → CA1 → CA1   
+14497   CA3 Pyramidal → CA1 Trilaminar → CA1 Basket CCK+   CA3 → CA1 → CA1   
+14027  CA3 Pyramidal → CA1 Back Projection → CA1 Perf...   CA3 → CA1 → CA1   
+16187  CA3c Pyramidal → CA1 Perforant Path Associated...  CA3c → CA1 → CA1   
+15999  CA3c Pyramidal → CA1 Basket CCK+ → CA1 Axo Axonic  CA3c → CA1 → CA1   
+17499                  DG Granule → DG AIPRIM → DG MOLAX      DG → DG → DG   
+14502           CA3 Pyramidal → CA1 Trilaminar → CA1 LMR   CA3 → CA1 → CA1   
+17494                 DG Granule → DG AIPRIM → DG Basket      DG → DG → DG   
+14500  CA3 Pyramidal → CA1 Trilaminar → CA1 Horizonta...   CA3 → CA1 → CA1   
+16022  CA3c Pyramidal → CA1 Bistratified → CA1 Perfor...  CA3c → CA1 → CA1   
+15991      CA3c Pyramidal → CA1 Basket → CA1 Basket CCK+  CA3c → CA1 → CA1   
+16003         CA3c Pyramidal → CA1 Basket CCK+ → CA1 Ivy  CA3c → CA1 → CA1   
+
+                                       cell_type_pathway          w_12  \
+14509  Pyramidal → Trilaminar → Perforant Path Associ...  1.227403e+06   
+16002        Pyramidal → Basket CCK+ → Horizontal Basket  3.490040e+05   
+16006        Pyramidal → Basket CCK+ → Radial Trilaminar  3.490040e+05   
+17495                           Granule → AIPRIM → HICAP  2.242495e+05   
+17493                      Granule → AIPRIM → Axo Axonic  2.242495e+05   
+16000                   Pyramidal → Basket CCK+ → Basket  3.490040e+05   
+16183        Pyramidal → Perforant Path Associated → LMR  7.737279e+05   
+16001             Pyramidal → Basket CCK+ → Bistratified  3.490040e+05   
+15993             Pyramidal → Basket → Horizontal Basket  3.525306e+05   
+14513         Pyramidal → Trilaminar → Radial Trilaminar  1.227403e+06   
+14496                    Pyramidal → Trilaminar → Basket  1.227403e+06   
+14506             Pyramidal → Trilaminar → Oriens Alveus  1.227403e+06   
+16004                    Pyramidal → Basket CCK+ → OR LM  3.490040e+05   
+15997             Pyramidal → Basket → Radial Trilaminar  3.525306e+05   
+14497               Pyramidal → Trilaminar → Basket CCK+  1.227403e+06   
+14027  Pyramidal → Back Projection → Perforant Path A...  1.634949e+05   
+16187  Pyramidal → Perforant Path Associated → Perfor...  7.737279e+05   
+15999               Pyramidal → Basket CCK+ → Axo Axonic  3.490040e+05   
+17499                           Granule → AIPRIM → MOLAX  2.242495e+05   
+14502                       Pyramidal → Trilaminar → LMR  1.227403e+06   
+17494                          Granule → AIPRIM → Basket  2.242495e+05   
+14500         Pyramidal → Trilaminar → Horizontal Basket  1.227403e+06   
+16022  Pyramidal → Bistratified → Perforant Path Asso...  1.944329e+05   
+15991                   Pyramidal → Basket → Basket CCK+  3.525306e+05   
+16003                      Pyramidal → Basket CCK+ → Ivy  3.490040e+05   
+
+              w_23  signed_chain_weight  abs_chain_weight  intensity_geomean  
+14509  -607.617548        -7.457915e+08      7.457915e+08       27309.184129  
+16002 -1523.625908        -5.317515e+08      5.317515e+08       23059.737358  
+16006 -1509.177757        -5.267090e+08      5.267090e+08       22950.142157  
+17495 -2095.507601        -4.699165e+08      4.699165e+08       21677.556495  
+17493 -2091.281900        -4.689688e+08      4.689688e+08       21655.688503  
+16000 -1334.263907        -4.656634e+08      4.656634e+08       21579.235328  
+16183  -393.002849        -3.040773e+08      3.040773e+08       17437.811399  
+16001  -744.309499        -2.597670e+08      2.597670e+08       16117.287866  
+15993  -730.807386        -2.576320e+08      2.576320e+08       16050.917806  
+14513  -194.863319        -2.391758e+08      2.391758e+08       15465.309615  
+14496  -192.294854        -2.360233e+08      2.360233e+08       15363.048535  
+14506  -191.553702        -2.351136e+08      2.351136e+08       15333.413452  
+16004  -668.937038        -2.334617e+08      2.334617e+08       15279.452878  
+15997  -631.117153        -2.224881e+08      2.224881e+08       14916.035174  
+14497  -174.560214        -2.142557e+08      2.142557e+08       14637.476296  
+14027 -1291.823842        -2.112066e+08      2.112066e+08       14532.949366  
+16187  -271.380441        -2.099746e+08      2.099746e+08       14490.500915  
+15999  -601.336194        -2.098687e+08      2.098687e+08       14486.846359  
+17499  -904.959059        -2.029366e+08      2.029366e+08       14245.581197  
+14502  -160.485462        -1.969803e+08      1.969803e+08       14034.967802  
+17494  -814.961327        -1.827546e+08      1.827546e+08       13518.677467  
+14500  -148.112448        -1.817936e+08      1.817936e+08       13483.087475  
+16022  -932.866406        -1.813799e+08      1.813799e+08       13467.734984  
+15991  -512.455720        -1.806563e+08      1.806563e+08       13440.845201  
+16003  -482.591255        -1.684263e+08      1.684263e+08       12977.914420  
+
+Top regions within signature:
+
+
+
+   signature region  node_occurrences  unique_populations  \
+26       EII    CA1              5921                  28   
+27       EII     DG              2001                  14   
+28       EII   CA3c               627                   1   
+29       EII    CA3              1768                  13   
+30       EII    CA2              1004                   5   
+31       EII    MEC               272                  10   
+32       EII     EC               524                   7   
+33       EII    SUB               333                   1   
+
+    abs_chain_weight_allocated  signed_chain_weight_allocated  \
+26                1.071542e+10                  -1.071542e+10   
+27                3.385711e+09                  -3.385711e+09   
+28                2.988515e+09                  -2.988515e+09   
+29                2.863509e+09                  -2.863509e+09   
+30                9.012469e+08                  -9.012469e+08   
+31                2.596523e+08                  -2.596523e+08   
+32                2.280013e+08                  -2.280013e+08   
+33                5.045476e+06                  -5.045476e+06   
+
+    occurrence_pct_within_signature  weight_pct_within_signature  
+26                        47.558233                    50.196137  
+27                        16.072289                    15.860284  
+28                         5.036145                    13.999628  
+29                        14.200803                    13.414043  
+30                         8.064257                     4.221870  
+31                         2.184739                     1.216335  
+32                         4.208835                     1.068067  
+33                         2.674699                     0.023635  
+
+Top collapsed cell types within signature:
+
+
+
+    signature                        cell_type  node_occurrences  \
+145       EII                        Pyramidal              2434   
+146       EII                       Trilaminar               318   
+147       EII                           Basket               472   
+148       EII                      Basket CCK+               295   
+149       EII                           AIPRIM               159   
+150       EII                  Back Projection               339   
+151       EII                          Granule               257   
+152       EII  Perforant Path Associated QuadD               209   
+153       EII                     Bistratified               381   
+154       EII                       Axo Axonic               340   
+155       EII        Perforant Path Associated               224   
+156       EII                Horizontal Basket               132   
+157       EII                Radial Trilaminar               340   
+158       EII                              LMR               206   
+159       EII                            HICAP               159   
+160       EII                    Oriens Alveus               273   
+161       EII     R Receiving Apical Targeting               136   
+162       EII                            OR LM               193   
+163       EII                Wide Arbor Basket               186   
+164       EII                              Ivy               259   
+165       EII            Total Molecular Layer               199   
+166       EII                            MOLAX               189   
+167       EII   Schaffer Collateral Associated               254   
+168       EII                            SO SO               160   
+169       EII                    Quadrilaminar               329   
+
+     unique_populations  abs_chain_weight_allocated  \
+145                   6                5.849276e+09   
+146                   2                1.603944e+09   
+147                   4                1.370544e+09   
+148                   2                1.368435e+09   
+149                   1                9.780455e+08   
+150                   1                8.615818e+08   
+151                   2                7.774445e+08   
+152                   1                7.612248e+08   
+153                   2                7.135377e+08   
+154                   3                6.790113e+08   
+155                   1                6.682606e+08   
+156                   1                6.268347e+08   
+157                   1                5.961680e+08   
+158                   1                4.298470e+08   
+159                   1                3.494026e+08   
+160                   1                3.318867e+08   
+161                   1                3.094480e+08   
+162                   1                3.094170e+08   
+163                   1                3.055214e+08   
+164                   1                2.775091e+08   
+165                   1                2.072159e+08   
+166                   1                2.025819e+08   
+167                   1                1.534344e+08   
+168                   1                1.447017e+08   
+169                   1                1.354672e+08   
+
+     signed_chain_weight_allocated  occurrence_pct_within_signature  \
+145                  -5.849276e+09                        19.550201   
+146                  -1.603944e+09                         2.554217   
+147                  -1.370544e+09                         3.791165   
+148                  -1.368435e+09                         2.369478   
+149                  -9.780455e+08                         1.277108   
+150                  -8.615818e+08                         2.722892   
+151                  -7.774445e+08                         2.064257   
+152                  -7.612248e+08                         1.678715   
+153                  -7.135377e+08                         3.060241   
+154                  -6.790113e+08                         2.730924   
+155                  -6.682606e+08                         1.799197   
+156                  -6.268347e+08                         1.060241   
+157                  -5.961680e+08                         2.730924   
+158                  -4.298470e+08                         1.654618   
+159                  -3.494026e+08                         1.277108   
+160                  -3.318867e+08                         2.192771   
+161                  -3.094480e+08                         1.092369   
+162                  -3.094170e+08                         1.550201   
+163                  -3.055214e+08                         1.493976   
+164                  -2.775091e+08                         2.080321   
+165                  -2.072159e+08                         1.598394   
+166                  -2.025819e+08                         1.518072   
+167                  -1.534344e+08                         2.040161   
+168                  -1.447017e+08                         1.285141   
+169                  -1.354672e+08                         2.642570   
+
+     weight_pct_within_signature  
+145                    27.400794  
+146                     7.513639  
+147                     6.420283  
+148                     6.410400  
+149                     4.581631  
+150                     4.036060  
+151                     3.641920  
+152                     3.565940  
+153                     3.342551  
+154                     3.180813  
+155                     3.130451  
+156                     2.936392  
+157                     2.792735  
+158                     2.013608  
+159                     1.636768  
+160                     1.554715  
+161                     1.449602  
+162                     1.449457  
+163                     1.431208  
+164                     1.299985  
+165                     0.970698  
+166                     0.948990  
+167                     0.718760  
+168                     0.677852  
+169                     0.634593  
+
+Top region pathways within signature:
+
+
+
+    signature    region_pathway  chain_count  abs_chain_weight  \
+317       EII  CA3c → CA1 → CA1          377      7.863461e+09   
+318       EII   CA3 → CA1 → CA1          377      5.475338e+09   
+319       EII      DG → DG → DG          208      2.591580e+09   
+320       EII   CA2 → CA1 → CA1          377      7.060249e+08   
+321       EII   CA3 → CA1 → CA3           11      5.858470e+08   
+322       EII   CA1 → CA1 → CA1          594      5.075407e+08   
+323       EII    EC → CA1 → CA1          348      3.635150e+08   
+324       EII    CA3c → DG → DG           52      2.604429e+08   
+325       EII     CA2 → DG → DG           52      2.373019e+08   
+326       EII   CA3c → CA1 → DG           16      2.127257e+08   
+327       EII  CA3c → CA2 → CA1           32      2.110674e+08   
+328       EII   CA3 → CA3 → CA3           98      1.872008e+08   
+329       EII  CA3c → CA2 → CA2           12      1.854392e+08   
+330       EII    CA3 → CA1 → DG           16      1.839407e+08   
+331       EII     MEC → DG → DG          107      1.720276e+08   
+332       EII    EC → MEC → MEC           14      1.636053e+08   
+333       EII      EC → DG → DG           98      1.413699e+08   
+334       EII   MEC → CA3 → CA3           12      1.203135e+08   
+335       EII  CA3c → CA2 → CA3            4      1.135218e+08   
+336       EII    DG → CA2 → CA1           32      8.825750e+07   
+337       EII  CA3c → CA1 → CA3           11      8.750305e+07   
+338       EII    DG → CA2 → CA2            9      8.106369e+07   
+339       EII   CA3 → CA2 → CA1           32      7.699695e+07   
+340       EII   CA3 → CA2 → CA2           12      7.692243e+07   
+341       EII   CA2 → CA3 → CA3           62      6.928814e+07   
+
+     signed_chain_weight  weight_pct_within_signature  \
+317        -7.863461e+09                    36.836197   
+318        -5.475338e+09                    25.649091   
+319        -2.591580e+09                    12.140196   
+320        -7.060249e+08                     3.307357   
+321        -5.858470e+08                     2.744387   
+322        -5.075407e+08                     2.377563   
+323        -3.635150e+08                     1.702878   
+324        -2.604429e+08                     1.220039   
+325        -2.373019e+08                     1.111635   
+326        -2.127257e+08                     0.996509   
+327        -2.110674e+08                     0.988740   
+328        -1.872008e+08                     0.876938   
+329        -1.854392e+08                     0.868686   
+330        -1.839407e+08                     0.861666   
+331        -1.720276e+08                     0.805859   
+332        -1.636053e+08                     0.766405   
+333        -1.413699e+08                     0.662244   
+334        -1.203135e+08                     0.563606   
+335        -1.135218e+08                     0.531790   
+336        -8.825750e+07                     0.413440   
+337        -8.750305e+07                     0.409906   
+338        -8.106369e+07                     0.379741   
+339        -7.699695e+07                     0.360690   
+340        -7.692243e+07                     0.360341   
+341        -6.928814e+07                     0.324579   
+
+     count_pct_within_signature  
+317                    9.084337  
+318                    9.084337  
+319                    5.012048  
+320                    9.084337  
+321                    0.265060  
+322                   14.313253  
+323                    8.385542  
+324                    1.253012  
+325                    1.253012  
+326                    0.385542  
+327                    0.771084  
+328                    2.361446  
+329                    0.289157  
+330                    0.385542  
+331                    2.578313  
+332                    0.337349  
+333                    2.361446  
+334                    0.289157  
+335                    0.096386  
+336                    0.771084  
+337                    0.265060  
+338                    0.216867  
+339                    0.771084  
+340                    0.289157  
+341                    1.493976  
+
+Top cell-type pathways within signature:
+
+
+
+     signature                                  cell_type_pathway  \
+4802       EII  Pyramidal → Trilaminar → Perforant Path Associ...   
+4803       EII        Pyramidal → Basket CCK+ → Horizontal Basket   
+4804       EII        Pyramidal → Basket CCK+ → Radial Trilaminar   
+4805       EII                   Pyramidal → Basket CCK+ → Basket   
+4806       EII                           Granule → AIPRIM → HICAP   
+4807       EII                      Granule → AIPRIM → Axo Axonic   
+4808       EII        Pyramidal → Perforant Path Associated → LMR   
+4809       EII         Pyramidal → Trilaminar → Radial Trilaminar   
+4810       EII             Pyramidal → Basket → Horizontal Basket   
+4811       EII                    Pyramidal → Trilaminar → Basket   
+4812       EII             Pyramidal → Trilaminar → Oriens Alveus   
+4813       EII             Pyramidal → Basket CCK+ → Bistratified   
+4814       EII               Pyramidal → Back Projection → Basket   
+4815       EII               Pyramidal → Trilaminar → Basket CCK+   
+4816       EII  Pyramidal → Back Projection → Perforant Path A...   
+4817       EII             Pyramidal → Basket → Radial Trilaminar   
+4818       EII                  Pyramidal → Basket → Bistratified   
+4819       EII                    Pyramidal → Basket CCK+ → OR LM   
+4820       EII               Pyramidal → Basket CCK+ → Axo Axonic   
+4821       EII                       Pyramidal → Trilaminar → LMR   
+4822       EII                   Pyramidal → Basket → Basket CCK+   
+4823       EII  Pyramidal → Perforant Path Associated → Perfor...   
+4824       EII         Pyramidal → Trilaminar → Horizontal Basket   
+4825       EII  Pyramidal → Bistratified → Perforant Path Asso...   
+4826       EII           Pyramidal → Trilaminar → Back Projection   
+
+      chain_count  abs_chain_weight  signed_chain_weight  \
+4802            7      9.519075e+08        -9.519075e+08   
+4803            5      5.892685e+08        -5.892685e+08   
+4804            5      5.836806e+08        -5.836806e+08   
+4805            8      5.633517e+08        -5.633517e+08   
+4806            1      4.699165e+08        -4.699165e+08   
+4807            1      4.689688e+08        -4.689688e+08   
+4808            4      3.468930e+08        -3.468930e+08   
+4809            7      3.051906e+08        -3.051906e+08   
+4810            5      3.030530e+08        -3.030530e+08   
+4811           10      3.018567e+08        -3.018567e+08   
+4812            7      2.999726e+08        -2.999726e+08   
+4813            5      2.878647e+08        -2.878647e+08   
+4814           12      2.818462e+08        -2.818462e+08   
+4815           10      2.736302e+08        -2.736302e+08   
+4816            4      2.724200e+08        -2.724200e+08   
+4817            5      2.617132e+08        -2.617132e+08   
+4818            8      2.600227e+08        -2.600227e+08   
+4819            5      2.587141e+08        -2.587141e+08   
+4820            8      2.543496e+08        -2.543496e+08   
+4821            7      2.512067e+08        -2.512067e+08   
+4822            8      2.451103e+08        -2.451103e+08   
+4823            4      2.395402e+08        -2.395402e+08   
+4824            7      2.321829e+08        -2.321829e+08   
+4825            7      2.071990e+08        -2.071990e+08   
+4826            7      2.045808e+08        -2.045808e+08   
+
+      weight_pct_within_signature  count_pct_within_signature  
+4802                     4.459188                    0.168675  
+4803                     2.760415                    0.120482  
+4804                     2.734238                    0.120482  
+4805                     2.639008                    0.192771  
+4806                     2.201313                    0.024096  
+4807                     2.196874                    0.024096  
+4808                     1.625012                    0.096386  
+4809                     1.429658                    0.168675  
+4810                     1.419645                    0.120482  
+4811                     1.414040                    0.240964  
+4812                     1.405215                    0.168675  
+4813                     1.348496                    0.120482  
+4814                     1.320302                    0.289157  
+4815                     1.281814                    0.240964  
+4816                     1.276145                    0.096386  
+4817                     1.225989                    0.120482  
+4818                     1.218070                    0.192771  
+4819                     1.211940                    0.120482  
+4820                     1.191495                    0.192771  
+4821                     1.176772                    0.168675  
+4822                     1.148214                    0.192771  
+4823                     1.122120                    0.096386  
+4824                     1.087656                    0.168675  
+4825                     0.970619                    0.168675  
+4826                     0.958354                    0.168675  
+CELL 40 [None]
+## 12. Compare count share with weight share
+CELL 41 [26]
+
+# Positive values indicate a signature carries more chain weight than expected
+# from its prevalence alone; negative values indicate the reverse.
+sig_compare = sig.copy()
+sig_compare["weight_minus_count_pct_points"] = (
+    sig_compare["abs_chain_weight_pct"] - sig_compare["chain_count_pct"]
+)
+sig_compare = sig_compare.sort_values("weight_minus_count_pct_points", ascending=False)
+
+display(
+    sig_compare[
+        [
+            "signature",
+            "chain_count_pct",
+            "abs_chain_weight_pct",
+            "weight_minus_count_pct_points",
+            "mean_intensity",
+        ]
+    ]
+)
+
+barh(
+    sig_compare,
+    "signature",
+    "weight_minus_count_pct_points",
+    "Chain-weight share minus chain-count share",
+    "Percentage-point difference",
+    filename="16_signature_weight_minus_count",
+)
+
+
+  signature  chain_count_pct  abs_chain_weight_pct  \
+1       EEI        10.486143             77.042547   
+2       EIE         4.340693              1.566576   
+4       IEE         4.415594              0.166318   
+3       EII        14.801869              9.155308   
+6       IIE         6.437921              0.009545   
+0       EEE        15.065806              7.917304   
+5       IEI        11.620359              4.070406   
+7       III        32.831615              0.071996   
+
+   weight_minus_count_pct_points  mean_intensity  
+1                      66.556404     3519.691382  
+2                      -2.774117      632.706835  
+4                      -4.249275      296.829190  
+3                      -5.646561     1038.903213  
+6                      -6.428376       47.820013  
+0                      -7.148502      789.607148  
+5                      -7.549953      717.542803  
+7                     -32.759619       65.752376  
+
+<Figure size 1000x400 with 1 Axes>
+CELL 42 [None]
+## 13. Export all analysis tables
+CELL 43 [27]
+
+edge_class_summary.to_csv(OUTPUT_DIR / "edge_class_summary.csv", index=False)
+nodes.to_csv(OUTPUT_DIR / "node_metadata.csv", index=False)
+sig_compare.to_csv(OUTPUT_DIR / "ei_signature_count_vs_weight.csv", index=False)
+region_flow.to_csv(OUTPUT_DIR / "region_source_target_flow.csv", index=False)
+
+if EXPORT_CHAIN_TABLE:
+    chains.to_csv(OUTPUT_DIR / "all_3node_chains.csv", index=False)
+    participation.to_csv(OUTPUT_DIR / "all_chain_node_participation.csv", index=False)
+
+print("Exported summary files:")
+for p in sorted(OUTPUT_DIR.glob("*.csv")):
+    print(" -", p.name)
+
+if SAVE_FIGURES:
+    print(f"\nSaved figures: {len(list(FIG_DIR.glob('*.png')))}")
+    print("Figure directory:", FIG_DIR.resolve())
+
+Exported summary files:
+ - cell_type_composition_by_signature.csv
+ - cell_type_participation_overall.csv
+ - cell_type_pathway_summary.csv
+ - cell_type_pathways_by_signature.csv
+ - edge_class_summary.csv
+ - ei_signature_count_vs_weight.csv
+ - ei_signature_summary.csv
+ - layer_composition_by_signature.csv
+ - layer_participation_overall.csv
+ - layer_pathway_summary.csv
+ - node_metadata.csv
+ - region_composition_by_signature.csv
+ - region_layer_composition_by_signature.csv
+ - region_layer_participation_overall.csv
+ - region_layer_pathway_summary.csv
+ - region_layer_pathways_by_signature.csv
+ - region_participation_overall.csv
+ - region_pathway_summary.csv
+ - region_pathways_by_signature.csv
+ - region_source_target_flow.csv
+
+Saved figures: 55
+Figure directory: C:\Users\ranic\Documents\GitHub\AscoliLab\inhib_modulation\chain_eda_outputs\figures
+
+
+CELL 44 [None]
+
+## 13. Suggested interpretation sequence
+
+1. **Start with `ei_signature_summary.csv`.**  
+   Identify signatures that are common by count versus dominant by weight.
+
+2. **Compare count share and weight share.**  
+   A large positive `weight_minus_count_pct_points` indicates a signature is disproportionately strong.
+
+3. **Inspect the region heatmap.**  
+   This shows whether a signature is concentrated in DG, CA3, CA1, EC/MEC, SUB, or another anatomical compartment.
+
+4. **Inspect the collapsed cell-type heatmap.**  
+   This determines whether signatures are driven by recurring cell classes regardless of anatomical region.
+
+5. **Use position-specific plots.**  
+   These distinguish whether a region or cell type appears mainly as the chain source, intermediary, or target.
+
+6. **Inspect top region and cell-type pathways.**  
+   This moves from composition to actual ordered pathways.
+
+7. **Drill into individual high-weight chains.**  
+   Set `SELECT_SIGNATURE` to signatures such as `EII`, `IEI`, or `EEI` and inspect the strongest node-level chains.
+
+### Important interpretation note
+
+This is a **chain/path analysis**, not an induced-triad census. A chain `A → B → C` is counted whenever those two ordered edges exist, even if other edges among A, B, and C also exist. That makes this analysis appropriate for questions about sequential coupling and E/I routing. If the question changes to *which complete 3-node directed motif is present*, use the separate directed-triad / Rees-style motif census workflow.

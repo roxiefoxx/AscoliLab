@@ -1,0 +1,719 @@
+CELL 1
+# ============================================================
+# Stage 2 — Aguiar et al. (2025) ODE-class mapping
+# Maps each Rees superpattern × E/I assignment to the
+# corresponding Aguiar REI arrow-multiplicity class,
+# and compares dynamics of E1→I1→E2 under both frameworks.
+#
+# Reference: Aguiar, Dias & Stewart (2025) Mathematical Biosciences
+#            Rees et al. (2016) eNeuro
+# ============================================================
+
+import numpy as np
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from scipy.integrate import solve_ivp
+from scipy.optimize import fsolve
+from scipy.linalg import eigvals
+from itertools import permutations
+from pathlib import Path
+
+FIG_DIR = Path('outputs/figures')
+FIG_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# ── 1. Aguiar arrow semantics (Fig. 5, paper convention) ────────────────────
+# A3[i,j] = excitatory arrows from node j to node i  (nodes: 1=E, 2=E, 3=I)
+# A4[i,j] = inhibitory arrows from node j to node i
+#
+#  alpha : E1 → E1  (excitatory autoregulation)
+#  delta : E2 → E2  (excitatory autoregulation)
+#  tau   : I3 → I3  (inhibitory autoregulation)
+#  beta1 : E1 → I3
+#  beta2 : E1 → E2
+#  beta3 : E2 → E1
+#  beta4 : E2 → I3
+#  gamma1: I3 → E1
+#  gamma2: I3 → E2
+
+ARROW_NAMES = ['alpha', 'delta', 'tau', 'beta1', 'beta2', 'beta3', 'beta4',
+               'gamma1', 'gamma2']
+
+ARROW_SEMANTICS = {
+    'alpha' : ('E1', 'E1', 'E'),
+    'delta' : ('E2', 'E2', 'E'),
+    'tau'   : ('I3', 'I3', 'I'),
+    'beta1' : ('E1', 'I3', 'E'),   # from E1 to I3 (excitatory output of E1)
+    'beta2' : ('E1', 'E2', 'E'),   # from E1 to E2
+    'beta3' : ('E2', 'E1', 'E'),   # from E2 to E1
+    'beta4' : ('E2', 'I3', 'E'),   # from E2 to I3
+    'gamma1': ('I3', 'E1', 'I'),   # from I3 to E1 (inhibitory output of I3)
+    'gamma2': ('I3', 'E2', 'I'),   # from I3 to E2
+}
+
+
+# ── 2. Rees → Aguiar mapping function ───────────────────────────────────────
+
+# Rees canonical superpatterns (edges on nodes 0,1,2)
+REES_SUPERPATTERNS = {
+    'A': [(0,1)],
+    'B': [(0,1), (1,2)],
+    'C': [(0,1), (0,2)],
+    'D': [(0,1), (1,2), (2,1)],
+    'E': [(0,1), (0,2), (1,2)],
+    'F': [(0,1), (1,0), (0,2)],
+    'G': [(0,1), (1,2), (2,0)],
+    'H': [(0,1), (0,2), (1,2), (2,1)],
+    'I': [(0,1), (1,0), (1,2), (2,1)],
+    'J': [(0,1), (1,0), (0,2), (2,0)],
+    'K': [(0,1), (1,0), (0,2), (1,2)],
+    'L': [(0,1), (1,0), (1,2), (2,1), (0,2)],
+    'M': [(0,1), (1,0), (0,2), (2,0), (1,2), (2,1)],
+}
+
+# Aguiar node roles (fixed): node1=E, node2=E, node3=I
+# Map Rees node labels 0,1,2 to Aguiar roles E1=0, E2=1, I3=2
+# We try all permutations and pick the one that places exactly one I-node at position 2
+
+def rees_to_aguiar(sp_label, ei_assignment):
+    """
+    Map a Rees superpattern + E/I node assignment to Aguiar arrow multiplicities.
+
+    Parameters
+    ----------
+    sp_label : str
+        Rees superpattern label (e.g. 'B')
+    ei_assignment : tuple of str
+        E/I for each of the 3 Rees nodes (e.g. ('E','I','E'))
+        Must have exactly 1 or 2 I-nodes for REI validity.
+
+    Returns
+    -------
+    dict with keys from ARROW_NAMES, values 0 or 1
+    str: Aguiar connectivity class description
+    str: ODE admissible system (symbolic)
+    bool: is_valid_rei (False if 0 or 3 inhibitory nodes — not REI)
+    """
+    ei = list(ei_assignment)
+
+    # REI requires exactly 1 or 2 inhibitory nodes.
+    # Aguiar works up to duality (swap E↔I), so 2I/1E is the dual of 1I/2E.
+    # We handle both by noting duality.
+    n_I = ei.count('I')
+
+    if n_I == 0 or n_I == 3:
+        return None, 'Not REI (all same type)', '', False
+
+    # For duality: if 2 I nodes, we note the network is dual to the 1-I version
+    is_dual = (n_I == 2)
+
+    # Find a permutation mapping Rees nodes → Aguiar roles (E1=slot0, E2=slot1, I3=slot2)
+    # We want: perm[0] = one E-node, perm[1] = the other E-node, perm[2] = the I-node
+    # For dual case (2 I): perm[2] = one E-node, perm[0,1] = the two I-nodes
+
+    edges = REES_SUPERPATTERNS[sp_label]
+
+    best_perm = None
+    best_mults = None
+
+    for perm in permutations([0, 1, 2]):
+        # perm[i] = Rees node that maps to Aguiar role i
+        # Role 0 = E1, Role 1 = E2, Role 2 = I3
+        assigned_types = [ei[perm[0]], ei[perm[1]], ei[perm[2]]]
+
+        if not is_dual:
+            target = ['E', 'E', 'I']
+        else:
+            target = ['I', 'I', 'E']  # dual: roles 0,1 are I, role 2 is E
+
+        if assigned_types != target:
+            continue
+
+        # Valid permutation found — compute arrow multiplicities
+        # Map Rees edge (u,v) to Aguiar roles: src_role=inv_perm[u], tgt_role=inv_perm[v]
+        inv_perm = {perm[i]: i for i in range(3)}
+
+        mults = {k: 0 for k in ARROW_NAMES}
+
+        for (u, v) in edges:
+            src_role = inv_perm[u]   # 0=E1, 1=E2, 2=I3
+            tgt_role = inv_perm[v]
+
+            # Determine which Aguiar arrow this corresponds to
+            src_type = assigned_types[src_role] if not is_dual else target[src_role]
+            tgt_type = assigned_types[tgt_role] if not is_dual else target[tgt_role]
+
+            # Use the non-dual mapping (roles 0=E1,1=E2,2=I3 regardless of duality)
+            arrow = _role_pair_to_arrow(src_role, tgt_role, is_dual)
+            if arrow:
+                mults[arrow] += 1
+
+        # Only keep first valid permutation (they give the same ODE-class up to node swap)
+        best_perm = perm
+        best_mults = mults
+        break
+
+    if best_mults is None:
+        return None, 'No valid REI permutation found', '', False
+
+    nonzero = frozenset(k for k, v in best_mults.items() if v > 0)
+    class_str = _describe_aguiar_class(nonzero, is_dual)
+    ode_str   = _write_admissible_ode(best_mults, is_dual)
+
+    return best_mults, class_str, ode_str, True
+
+
+def _role_pair_to_arrow(src_role, tgt_role, is_dual):
+    """
+    Convert (src_role, tgt_role) in Aguiar role space (0=E1,1=E2,2=I3)
+    to the corresponding arrow name, accounting for duality.
+    """
+    if not is_dual:
+        # Standard: roles 0=E1, 1=E2, 2=I3
+        table = {
+            (0, 0): 'alpha',   # E1->E1
+            (1, 1): 'delta',   # E2->E2
+            (2, 2): 'tau',     # I3->I3
+            (2, 0): 'beta1',   # E1->I3  (src=role0=E1, tgt=role2=I3)
+            (2, 1): 'beta4',   # E2->I3
+            (1, 0): 'beta2',   # E1->E2  (src=role0=E1, tgt=role1=E2)
+            (0, 1): 'beta3',   # E2->E1
+            (0, 2): 'gamma1',  # I3->E1  (src=role2=I3, tgt=role0=E1)
+            (1, 2): 'gamma2',  # I3->E2
+        }
+    else:
+        # Dual: roles 0=I1, 1=I2, 2=E3 (all labels flipped)
+        # We still use the same arrow names but the semantics are dual
+        table = {
+            (0, 0): 'alpha',
+            (1, 1): 'delta',
+            (2, 2): 'tau',
+            (2, 0): 'beta1',
+            (2, 1): 'beta4',
+            (1, 0): 'beta2',
+            (0, 1): 'beta3',
+            (0, 2): 'gamma1',
+            (1, 2): 'gamma2',
+        }
+    return table.get((tgt_role, src_role))  # note: tgt,src because A[i,j]=arrows from j to i
+
+
+def _describe_aguiar_class(nonzero, is_dual):
+    """Human-readable Aguiar ODE-class description."""
+    excit = {k for k in nonzero if k in ['alpha','delta','beta1','beta2','beta3','beta4']}
+    inhib = {k for k in nonzero if k in ['tau','gamma1','gamma2']}
+    autoR = {k for k in nonzero if k in ['alpha','delta','tau']}
+
+    has_both = bool(excit - autoR) and bool(inhib - autoR)
+    has_auto = bool(autoR)
+
+    parts = sorted(nonzero)
+    duality_note = ' [dual: 2I/1E]' if is_dual else ''
+
+    # Classify valence
+    # valence of each node = number of incoming arrows (excluding self)
+    # Node E1 receives: beta3 (from E2), gamma1 (from I3)
+    # Node E2 receives: beta2 (from E1), gamma2 (from I3)
+    # Node I3 receives: beta1 (from E1), beta4 (from E2)
+    valences = {
+        'E1': (1 if 'beta3' in nonzero else 0) + (1 if 'gamma1' in nonzero else 0),
+        'E2': (1 if 'beta2' in nonzero else 0) + (1 if 'gamma2' in nonzero else 0),
+        'I3': (1 if 'beta1' in nonzero else 0) + (1 if 'beta4' in nonzero else 0),
+    }
+    max_val = max(valences.values())
+
+    transitive = _is_transitive(nonzero)
+    connectivity = 'transitive' if transitive else 'feedforward'
+
+    return (f"Aguiar REI class: {{{', '.join(parts)}}}{duality_note} | "
+            f"{connectivity} | max_valence={max_val} | "
+            f"{'auto' if has_auto else 'no auto'} | "
+            f"{'E+I arrows' if has_both else 'single arrow-type'}")
+
+
+def _is_transitive(nonzero):
+    """
+    Check if the network has a directed cycle through all 3 nodes.
+    E1=0, E2=1, I3=2
+    """
+    edges = []
+    arrow_to_edge = {
+        'beta1': (0, 2), 'beta2': (0, 1), 'beta3': (1, 0), 'beta4': (1, 2),
+        'gamma1': (2, 0), 'gamma2': (2, 1),
+        'alpha': (0, 0), 'delta': (1, 1), 'tau': (2, 2),
+    }
+    for a in nonzero:
+        if a in arrow_to_edge:
+            edges.append(arrow_to_edge[a])
+    # Check for directed 3-cycle (excluding self-loops)
+    non_self = [(u, v) for u, v in edges if u != v]
+    edge_set = set(non_self)
+    nodes = [0, 1, 2]
+    for start in nodes:
+        visited = {start}
+        stack = [start]
+        while stack:
+            curr = stack.pop()
+            for (u, v) in non_self:
+                if u == curr and v not in visited:
+                    visited.add(v)
+                    stack.append(v)
+                    if v == start and len(visited) == 3:
+                        return True
+    return False
+
+
+def _write_admissible_ode(mults, is_dual):
+    """Write the admissible ODE system for the network."""
+    nz = {k for k, v in mults.items() if v > 0}
+
+    # Build input lists for each node
+    e1_inputs_e = ['x2⁺' if 'beta3' in nz else ''][0]  # E2->E1
+    e1_inputs_i = ['x3⁻' if 'gamma1' in nz else ''][0]  # I3->E1
+    e2_inputs_e = ['x1⁺' if 'beta2' in nz else ''][0]
+    e2_inputs_i = ['x3⁻' if 'gamma2' in nz else ''][0]
+    i3_inputs_e = []
+    if 'beta1' in nz: i3_inputs_e.append('x1⁺')
+    if 'beta4' in nz: i3_inputs_e.append('x2⁺')
+
+    def fmt_node(self_var, excit_inputs, inhib_inputs, self_excit=False, self_inhib=False):
+        args = [self_var]
+        if self_excit: args.append(f'{self_var}(self-E)')
+        if self_inhib: args.append(f'{self_var}(self-I)')
+        if excit_inputs: args.extend(excit_inputs if isinstance(excit_inputs, list) else [excit_inputs])
+        if inhib_inputs: args.extend(inhib_inputs if isinstance(inhib_inputs, list) else [inhib_inputs])
+        return '; '.join(a for a in args if a)
+
+    e1_args = fmt_node('x1⁺',
+                       ['x2⁺'] if 'beta3' in nz else [],
+                       ['x3⁻'] if 'gamma1' in nz else [],
+                       'alpha' in nz, False)
+    e2_args = fmt_node('x2⁺',
+                       ['x1⁺'] if 'beta2' in nz else [],
+                       ['x3⁻'] if 'gamma2' in nz else [],
+                       'delta' in nz, False)
+    i3_args = fmt_node('x3⁻',
+                       i3_inputs_e,
+                       [],
+                       False, 'tau' in nz)
+
+    lines = [
+        f"  ẋ1⁺ = f(  {e1_args}  )",
+        f"  ẋ2⁺ = g(  {e2_args}  )",
+        f"  ẋ3⁻ = h(  {i3_args}  )",
+    ]
+    return '\n'.join(lines)
+CELL 2
+# ── 3. Build the full mapping table ─────────────────────────────────────────
+
+# All E/I patterns for 3 nodes (excluding all-E and all-I which are not REI)
+EI_PATTERNS_REI = [
+    ('E','E','I'), ('E','I','E'), ('I','E','E'),
+    ('E','I','I'), ('I','E','I'), ('I','I','E'),
+]
+
+print("=" * 90)
+print("Rees superpattern → Aguiar REI ODE-class mapping")
+print("(No autoregulation; valence ≤ 2; minimal representative)")
+print("=" * 90)
+
+mapping_records = []
+
+for sp in ['A','B','C','D','E','F','G','H','I','J','K','L','M']:
+    print(f"\n{'─'*90}")
+    print(f"Superpattern {sp}: {len(REES_SUPERPATTERNS[sp])} edges")
+    for ei in EI_PATTERNS_REI:
+        mults, class_str, ode_str, valid = rees_to_aguiar(sp, ei)
+        ei_str = ''.join(ei)
+        if valid:
+            nonzero = frozenset(k for k,v in mults.items() if v > 0)
+            print(f"  [{ei_str}]  {class_str}")
+            mapping_records.append({
+                'rees_sp':    sp,
+                'ei_pattern': ei_str,
+                'nonzero':    nonzero,
+                'class_str':  class_str,
+                'ode_str':    ode_str,
+                'n_arrows':   len(REES_SUPERPATTERNS[sp]),
+            })
+==========================================================================================
+Rees superpattern → Aguiar REI ODE-class mapping
+(No autoregulation; valence ≤ 2; minimal representative)
+==========================================================================================
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern A: 1 edges
+  [EEI]  Aguiar REI class: {beta2} | feedforward | max_valence=1 | no auto | single arrow-type
+  [EIE]  Aguiar REI class: {beta1} | feedforward | max_valence=1 | no auto | single arrow-type
+  [IEE]  Aguiar REI class: {gamma1} | feedforward | max_valence=1 | no auto | single arrow-type
+  [EII]  Aguiar REI class: {gamma1} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+  [IEI]  Aguiar REI class: {beta1} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+  [IIE]  Aguiar REI class: {beta2} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern B: 2 edges
+  [EEI]  Aguiar REI class: {beta2, beta4} | feedforward | max_valence=1 | no auto | single arrow-type
+  [EIE]  Aguiar REI class: {beta1, gamma2} | feedforward | max_valence=1 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta2, gamma1} | feedforward | max_valence=1 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta2, gamma1} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, gamma2} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta2, beta4} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern C: 2 edges
+  [EEI]  Aguiar REI class: {beta1, beta2} | feedforward | max_valence=1 | no auto | single arrow-type
+  [EIE]  Aguiar REI class: {beta1, beta2} | feedforward | max_valence=1 | no auto | single arrow-type
+  [IEE]  Aguiar REI class: {gamma1, gamma2} | feedforward | max_valence=1 | no auto | single arrow-type
+  [EII]  Aguiar REI class: {gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+  [IEI]  Aguiar REI class: {beta1, beta2} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+  [IIE]  Aguiar REI class: {beta1, beta2} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern D: 3 edges
+  [EEI]  Aguiar REI class: {beta2, beta4, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EIE]  Aguiar REI class: {beta1, beta4, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta2, beta3, gamma1} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta2, beta3, gamma1} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta4, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta2, beta4, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern E: 3 edges
+  [EEI]  Aguiar REI class: {beta1, beta2, beta4} | feedforward | max_valence=2 | no auto | single arrow-type
+  [EIE]  Aguiar REI class: {beta1, beta2, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta2, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta2, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta2, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta1, beta2, beta4} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | single arrow-type
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern F: 3 edges
+  [EEI]  Aguiar REI class: {beta1, beta2, beta3} | feedforward | max_valence=1 | no auto | single arrow-type
+  [EIE]  Aguiar REI class: {beta1, beta2, gamma1} | feedforward | max_valence=1 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta1, gamma1, gamma2} | feedforward | max_valence=1 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta1, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta2, gamma1} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta1, beta2, beta3} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | single arrow-type
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern G: 3 edges
+  [EEI]  Aguiar REI class: {beta2, beta4, gamma1} | feedforward | max_valence=1 | no auto | E+I arrows
+  [EIE]  Aguiar REI class: {beta1, beta3, gamma2} | feedforward | max_valence=1 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta2, beta4, gamma1} | feedforward | max_valence=1 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta2, beta4, gamma1} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta3, gamma2} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta2, beta4, gamma1} [dual: 2I/1E] | feedforward | max_valence=1 | no auto | E+I arrows
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern H: 4 edges
+  [EEI]  Aguiar REI class: {beta1, beta2, beta4, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EIE]  Aguiar REI class: {beta1, beta2, beta4, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta2, beta3, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta2, beta3, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta2, beta4, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta1, beta2, beta4, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern I: 4 edges
+  [EEI]  Aguiar REI class: {beta2, beta3, beta4, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EIE]  Aguiar REI class: {beta1, beta4, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta1, beta2, beta3, gamma1} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta1, beta2, beta3, gamma1} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta4, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta2, beta3, beta4, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern J: 4 edges
+  [EEI]  Aguiar REI class: {beta1, beta2, beta3, gamma1} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EIE]  Aguiar REI class: {beta1, beta2, beta3, gamma1} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta1, beta4, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta1, beta4, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta2, beta3, gamma1} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta1, beta2, beta3, gamma1} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern K: 4 edges
+  [EEI]  Aguiar REI class: {beta1, beta2, beta3, beta4} | feedforward | max_valence=2 | no auto | single arrow-type
+  [EIE]  Aguiar REI class: {beta1, beta2, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta1, beta2, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta1, beta2, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta2, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta1, beta2, beta3, beta4} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | single arrow-type
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern L: 5 edges
+  [EEI]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EIE]  Aguiar REI class: {beta1, beta2, beta4, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta1, beta2, beta3, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta1, beta2, beta3, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta2, beta4, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+
+──────────────────────────────────────────────────────────────────────────────────────────
+Superpattern M: 6 edges
+  [EEI]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EIE]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEE]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma1, gamma2} | feedforward | max_valence=2 | no auto | E+I arrows
+  [EII]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IEI]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+  [IIE]  Aguiar REI class: {beta1, beta2, beta3, beta4, gamma1, gamma2} [dual: 2I/1E] | feedforward | max_valence=2 | no auto | E+I arrows
+
+
+CELL 3
+# ── 4. Focus: E1→I1→E2 dynamics comparison ──────────────────────────────────
+
+print("\n" + "=" * 90)
+print("FOCUS: E1 → I1 → E2  (Rees B3 / Aguiar {beta1, gamma2})")
+print("=" * 90)
+
+# Rees perspective
+print("\n── Rees (2016) perspective ──────────────────────────────────────")
+print("  Superpattern: B (three-node chain, 2 edges)")
+print("  Pattern:      B3 (EIE composition)")
+print("  Topology:     feedforward, non-transitive")
+print("  ES_rees:      E1=+1 (no inputs), I1=-1×1.1=-1.1 (1 E input),")
+print("                E2=+1×0.9=+0.9 (1 I input)  →  ES = +0.8")
+print("  ES category:  Mildly excitatory")
+print("  Motif status: B is a mixture of motifs/antimotifs in HC")
+print("  Biological:   Classic feedforward inhibition (FFI) circuit")
+print("                E1 activates I1 which suppresses E2")
+print("                Net effect: delayed, transient suppression of E2")
+
+# Aguiar perspective
+print("\n── Aguiar et al. (2025) perspective ─────────────────────────────")
+mults_b3, class_b3, ode_b3, _ = rees_to_aguiar('B', ('E','I','E'))
+nonzero_b3 = frozenset(k for k,v in mults_b3.items() if v > 0)
+print(f"  Arrow multiplicities: beta1=1 (E1→I3), gamma2=1 (I3→E2)")
+print(f"  All others: 0  (no autoregulation, no reciprocal connections)")
+print(f"  Valence:    E1=0, E2=1, I3=1  (max valence = 1 < 2)")
+print(f"  Class:      {class_b3}")
+print(f"\n  Admissible ODE system:")
+print(f"    ẋ1⁺ = f( x1⁺ )            # E1 evolves autonomously")
+print(f"    ẋ2⁺ = g( x2⁺ ; x3⁻ )      # E2 receives inhibition from I3")
+print(f"    ẋ3⁻ = h( x3⁻ ; x1⁺ )      # I3 receives excitation from E1")
+print(f"\n  Synchrony subspaces: NONE")
+print(f"  (All three nodes are in different input-equivalence classes)")
+print(f"  No node can synchronize robustly with any other.")
+print(f"\n  This is the MINIMAL representative of its ODE-class.")
+print(f"  (Removing any arrow disconnects the network.)")
+
+# Key comparison
+print("\n── Dynamical comparison ──────────────────────────────────────────")
+print("""
+  Rees framework:          Aguiar framework:
+  ─────────────────────    ──────────────────────────────────────────────
+  Topology label only      Full ODE structure specified
+  ES = +0.8 (scalar)       Admissible family f,g,h (infinite-dim space)
+  Treats edges as ±1       Treats edges as arrow-type (E vs I)
+  Pattern among 104        ODE-class: unique minimal network
+  Tells you: net E/I bias  Tells you: which dynamics are POSSIBLE
+  Motif/antimotif stat.    Synchrony subspaces + bifurcation type
+  No admissible ODE        Specific Hill/sigmoid ODE can be plugged in
+  ─────────────────────    ──────────────────────────────────────────────
+  Complementary: Rees quantifies prevalence & E/I balance;
+  Aguiar identifies structurally distinct dynamical behaviors.
+""")
+
+==========================================================================================
+FOCUS: E1 → I1 → E2  (Rees B3 / Aguiar {beta1, gamma2})
+==========================================================================================
+
+── Rees (2016) perspective ──────────────────────────────────────
+  Superpattern: B (three-node chain, 2 edges)
+  Pattern:      B3 (EIE composition)
+  Topology:     feedforward, non-transitive
+  ES_rees:      E1=+1 (no inputs), I1=-1×1.1=-1.1 (1 E input),
+                E2=+1×0.9=+0.9 (1 I input)  →  ES = +0.8
+  ES category:  Mildly excitatory
+  Motif status: B is a mixture of motifs/antimotifs in HC
+  Biological:   Classic feedforward inhibition (FFI) circuit
+                E1 activates I1 which suppresses E2
+                Net effect: delayed, transient suppression of E2
+
+── Aguiar et al. (2025) perspective ─────────────────────────────
+  Arrow multiplicities: beta1=1 (E1→I3), gamma2=1 (I3→E2)
+  All others: 0  (no autoregulation, no reciprocal connections)
+  Valence:    E1=0, E2=1, I3=1  (max valence = 1 < 2)
+  Class:      Aguiar REI class: {beta1, gamma2} | feedforward | max_valence=1 | no auto | E+I arrows
+
+  Admissible ODE system:
+    ẋ1⁺ = f( x1⁺ )            # E1 evolves autonomously
+    ẋ2⁺ = g( x2⁺ ; x3⁻ )      # E2 receives inhibition from I3
+    ẋ3⁻ = h( x3⁻ ; x1⁺ )      # I3 receives excitation from E1
+
+  Synchrony subspaces: NONE
+  (All three nodes are in different input-equivalence classes)
+  No node can synchronize robustly with any other.
+
+  This is the MINIMAL representative of its ODE-class.
+  (Removing any arrow disconnects the network.)
+
+── Dynamical comparison ──────────────────────────────────────────
+
+  Rees framework:          Aguiar framework:
+  ─────────────────────    ──────────────────────────────────────────────
+  Topology label only      Full ODE structure specified
+  ES = +0.8 (scalar)       Admissible family f,g,h (infinite-dim space)
+  Treats edges as ±1       Treats edges as arrow-type (E vs I)
+  Pattern among 104        ODE-class: unique minimal network
+  Tells you: net E/I bias  Tells you: which dynamics are POSSIBLE
+  Motif/antimotif stat.    Synchrony subspaces + bifurcation type
+  No admissible ODE        Specific Hill/sigmoid ODE can be plugged in
+  ─────────────────────    ──────────────────────────────────────────────
+  Complementary: Rees quantifies prevalence & E/I balance;
+  Aguiar identifies structurally distinct dynamical behaviors.
+
+
+
+CELL 4
+# ── 5. Side-by-side ODE simulation ──────────────────────────────────────────
+
+def sigmoid(x, gain=3.0):
+    return 1.0 / (1.0 + np.exp(-gain * x))
+
+def ei_chain_ode(t, state, w_ei, w_ie, tau_e=1.0, tau_i=0.5):
+    """
+    Admissible ODE for E1→I1→E2 (Aguiar {beta1, gamma2}).
+    State: [r_E1, r_I1, r_E2]
+    w_ei: E1→I1 weight (positive; inhibitory neuron activated)
+    w_ie: I1→E2 weight (positive magnitude; inhibitory effect via -w_ie)
+    """
+    rE1, rI1, rE2 = state
+    drE1 = (-rE1 + sigmoid(0.5))            / tau_e   # autonomous tonic drive
+    drI1 = (-rI1 + sigmoid(w_ei * rE1))     / tau_i   # driven by E1
+    drE2 = (-rE2 + sigmoid(0.5 - w_ie*rI1)) / tau_e   # suppressed by I1
+    return [drE1, drI1, drE2]
+
+# Simulate for several w_ei, w_ie combinations
+t_span = (0, 15)
+t_eval = np.linspace(0, 15, 600)
+r0     = [0.1, 0.05, 0.5]   # E1 low, I1 low, E2 initially active
+
+param_sets = [
+    (0.5, 0.5, 'Weak E→I, weak I→E'),
+    (2.0, 0.5, 'Strong E→I, weak I→E'),
+    (0.5, 3.0, 'Weak E→I, strong I→E'),
+    (3.0, 3.0, 'Strong E→I, strong I→E'),
+]
+
+fig, axes = plt.subplots(2, 2, figsize=(13, 9), sharex=True)
+axes = axes.flatten()
+
+node_colors = {'E1': '#2ECC71', 'I1': '#E74C3C', 'E2': '#3498DB'}
+
+for ax, (w_ei, w_ie, label) in zip(axes, param_sets):
+    sol = solve_ivp(ei_chain_ode, t_span, r0, t_eval=t_eval,
+                    args=(w_ei, w_ie), method='RK45', rtol=1e-8)
+
+    ax.plot(sol.t, sol.y[0], color=node_colors['E1'], lw=2.0,
+            label='E1 (autonomous)', ls='-')
+    ax.plot(sol.t, sol.y[1], color=node_colors['I1'], lw=2.0,
+            label='I1 (driven by E1)', ls='--')
+    ax.plot(sol.t, sol.y[2], color=node_colors['E2'], lw=2.0,
+            label='E2 (suppressed by I1)', ls='-.')
+
+    # Mark steady states
+    for i, (color, name) in enumerate(zip(
+        [node_colors['E1'], node_colors['I1'], node_colors['E2']],
+        ['E1', 'I1', 'E2']
+    )):
+        ax.axhline(sol.y[i, -1], color=color, lw=0.8, ls=':', alpha=0.5)
+
+    ax.set_title(f'w_E→I={w_ei}, w_I→E={w_ie}\n{label}', fontsize=10)
+    ax.set_ylim(-0.05, 1.05)
+    ax.set_ylabel('Activity r', fontsize=9)
+    ax.set_xlabel('Time (τ)', fontsize=9)
+    ax.legend(fontsize=8, loc='right')
+
+    # Annotate Rees ES
+    ax.text(0.02, 0.06, f'Rees ES_rees = +0.80 (mildly E)\n'
+            f'Aguiar: {{beta1, gamma2}}, feedforward',
+            transform=ax.transAxes, fontsize=7.5,
+            bbox=dict(boxstyle='round,pad=0.3', fc='#FFFDE7', alpha=0.8))
+
+plt.suptitle(
+    'E1→I1→E2: Feedforward Inhibition Circuit\n'
+    'Admissible ODE dynamics (Aguiar REI class {β₁, γ₂})\n'
+    'Rees superpattern B3 — ES_rees = +0.8',
+    fontsize=12, y=1.01
+)
+plt.tight_layout()
+plt.savefig(FIG_DIR / 'aguiar_b3_dynamics.png', bbox_inches='tight')
+plt.show()
+
+<Figure size 1300x900 with 4 Axes>
+CELL 5
+# ── 6. Summary: unique Aguiar ODE-classes across all Rees patterns ───────────
+
+import pandas as pd
+
+df = pd.DataFrame(mapping_records)
+df['nonzero_str'] = df['nonzero'].apply(lambda s: '{' + ', '.join(sorted(s)) + '}')
+
+print("\n" + "=" * 90)
+print("Summary: Unique Aguiar REI ODE-classes across all 13 superpatterns × 6 EI combos")
+print("=" * 90)
+
+unique_classes = df.groupby('nonzero_str').agg(
+    n_patterns=('rees_sp', 'count'),
+    rees_superpatterns=('rees_sp', lambda x: sorted(set(x))),
+    n_arrows=('n_arrows', 'min'),
+).sort_values('n_arrows')
+
+print(f"\nTotal (sp × EI) combinations mapped: {len(df)}")
+print(f"Unique Aguiar ODE-classes:            {len(unique_classes)}\n")
+print(f"{'Aguiar class (nonzero arrows)':<40} {'# Rees patterns':>16}  {'Rees SPs':>20}")
+print('─' * 82)
+for cls, row in unique_classes.iterrows():
+    print(f"  {cls:<38} {row['n_patterns']:>16}  "
+          f"{str(row['rees_superpatterns']):>20}")
+
+# Save summary
+df[['rees_sp','ei_pattern','nonzero_str','class_str']].to_csv(
+    'rees_to_aguiar_mapping.csv', index=False)
+print(f"\nFull mapping saved to: rees_to_aguiar_mapping.csv")
+
+==========================================================================================
+Summary: Unique Aguiar REI ODE-classes across all 13 superpatterns × 6 EI combos
+==========================================================================================
+
+Total (sp × EI) combinations mapped: 78
+Unique Aguiar ODE-classes:            30
+
+Aguiar class (nonzero arrows)             # Rees patterns              Rees SPs
+──────────────────────────────────────────────────────────────────────────────────
+  {gamma1}                                              2                 ['A']
+  {beta2}                                               2                 ['A']
+  {beta1}                                               2                 ['A']
+  {beta2, gamma1}                                       2                 ['B']
+  {beta1, gamma2}                                       2                 ['B']
+  {beta2, beta4}                                        2                 ['B']
+  {gamma1, gamma2}                                      2                 ['C']
+  {beta1, beta2}                                        4                 ['C']
+  {beta1, gamma1, gamma2}                               2                 ['F']
+  {beta1, beta4, gamma2}                                2                 ['D']
+  {beta1, beta3, gamma2}                                2                 ['G']
+  {beta2, beta3, gamma1}                                2                 ['D']
+  {beta1, beta2, gamma1}                                2                 ['F']
+  {beta1, beta2, beta4}                                 2                 ['E']
+  {beta2, beta4, gamma1}                                4                 ['G']
+  {beta2, beta4, gamma2}                                2                 ['D']
+  {beta1, beta2, beta3}                                 2                 ['F']
+  {beta2, gamma1, gamma2}                               2                 ['E']
+  {beta1, beta2, gamma2}                                2                 ['E']
+  {beta2, beta3, gamma1, gamma2}                        2                 ['H']
+  {beta1, beta4, gamma1, gamma2}                        4            ['I', 'J']
+  {beta1, beta2, gamma1, gamma2}                        4                 ['K']
+  {beta1, beta2, beta4, gamma2}                         4                 ['H']
+  {beta1, beta2, beta3, gamma1}                         6            ['I', 'J']
+  {beta1, beta2, beta3, beta4}                          2                 ['K']
+  {beta2, beta3, beta4, gamma2}                         2                 ['I']
+  {beta1, beta2, beta4, gamma1, gamma2}                 2                 ['L']
+  {beta1, beta2, beta3, gamma1, gamma2}                 2                 ['L']
+  {beta1, beta2, beta3, beta4, gamma2}                  2                 ['L']
+  {beta1, beta2, beta3, beta4, gamma1, gamma2}                6                 ['M']
+
+Full mapping saved to: rees_to_aguiar_mapping.csv
+
+
+CELL 6

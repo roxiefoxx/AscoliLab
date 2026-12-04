@@ -1,0 +1,399 @@
+[
+  {
+    "slide": 2,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 3,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 3,
+    "media": "ppt/media/image10.png",
+    "matches": []
+  },
+  {
+    "slide": 4,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 4,
+    "media": "ppt/media/image11.png",
+    "matches": []
+  },
+  {
+    "slide": 5,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 6,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 7,
+    "media": "ppt/media/image12.jpg",
+    "matches": []
+  },
+  {
+    "slide": 8,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 9,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 10,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 11,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 12,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 14,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 15,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 16,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 17,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 18,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 18,
+    "media": "ppt/media/image14.png",
+    "matches": []
+  },
+  {
+    "slide": 18,
+    "media": "ppt/media/image13.png",
+    "matches": []
+  },
+  {
+    "slide": 19,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 19,
+    "media": "ppt/media/image15.png",
+    "matches": [
+      "notebook_templates/02_inhibitory_modulation_analysis.ipynb cell 13",
+      "wij_analysis/02-1_inhibitory_modulation_analysis.ipynb cell 13",
+      "inhib_modulation/notebooks/02_inhibitory_modulation_analysis.ipynb cell 13",
+      "inhib_modulation/outputs/02_inhibitory_modulation_analysis/block_removal_delta_dominant_real_by_variant.png"
+    ]
+  },
+  {
+    "slide": 20,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 20,
+    "media": "ppt/media/image16.png",
+    "matches": [
+      "notebook_templates/02_inhibitory_modulation_analysis.ipynb cell 19",
+      "wij_analysis/02-1_inhibitory_modulation_analysis.ipynb cell 19",
+      "inhib_modulation/notebooks/02_inhibitory_modulation_analysis.ipynb cell 19",
+      "inhib_modulation/outputs/02_inhibitory_modulation_analysis/motif_enrichment_and_stability_by_variant.png"
+    ]
+  },
+  {
+    "slide": 21,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 21,
+    "media": "ppt/media/image17.png",
+    "matches": [
+      "notebook_templates/02_inhibitory_modulation_analysis.ipynb cell 23",
+      "wij_analysis/02-1_inhibitory_modulation_analysis.ipynb cell 23",
+      "inhib_modulation/notebooks/02_inhibitory_modulation_analysis.ipynb cell 23",
+      "schur_decomp/archive/inhibitory_schur_modulation.ipynb cell 21",
+      "inhib_modulation/outputs/02_inhibitory_modulation_analysis/neumann_ii_model_selection_by_variant.png"
+    ]
+  },
+  {
+    "slide": 22,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 22,
+    "media": "ppt/media/image18.png",
+    "matches": [
+      "notebook_templates/02_inhibitory_modulation_analysis.ipynb cell 25",
+      "wij_analysis/02-1_inhibitory_modulation_analysis.ipynb cell 25",
+      "inhib_modulation/notebooks/02_inhibitory_modulation_analysis.ipynb cell 25",
+      "schur_decomp/archive/inhibitory_schur_modulation.ipynb cell 24",
+      "inhib_modulation/outputs/02_inhibitory_modulation_analysis/top_disinhibitory_sources_by_variant.png"
+    ]
+  },
+  {
+    "slide": 24,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 25,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 26,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 27,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 29,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 30,
+    "media": "ppt/media/image19.png",
+    "matches": []
+  },
+  {
+    "slide": 30,
+    "media": "ppt/media/image20.png",
+    "matches": []
+  },
+  {
+    "slide": 30,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 31,
+    "media": "ppt/media/image25.png",
+    "matches": []
+  },
+  {
+    "slide": 31,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 31,
+    "media": "ppt/media/image24.png",
+    "matches": []
+  },
+  {
+    "slide": 31,
+    "media": "ppt/media/image23.png",
+    "matches": []
+  },
+  {
+    "slide": 31,
+    "media": "ppt/media/image22.png",
+    "matches": []
+  },
+  {
+    "slide": 31,
+    "media": "ppt/media/image21.png",
+    "matches": []
+  },
+  {
+    "slide": 32,
+    "media": "ppt/media/image29.png",
+    "matches": []
+  },
+  {
+    "slide": 32,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 32,
+    "media": "ppt/media/image28.png",
+    "matches": []
+  },
+  {
+    "slide": 32,
+    "media": "ppt/media/image27.png",
+    "matches": []
+  },
+  {
+    "slide": 32,
+    "media": "ppt/media/image26.png",
+    "matches": []
+  },
+  {
+    "slide": 33,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 33,
+    "media": "ppt/media/image30.png",
+    "matches": []
+  },
+  {
+    "slide": 34,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 35,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 35,
+    "media": "ppt/media/image31.png",
+    "matches": []
+  },
+  {
+    "slide": 35,
+    "media": "ppt/media/image26.png",
+    "matches": []
+  },
+  {
+    "slide": 36,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 36,
+    "media": "ppt/media/image32.png",
+    "matches": []
+  },
+  {
+    "slide": 37,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 37,
+    "media": "ppt/media/image33.png",
+    "matches": []
+  },
+  {
+    "slide": 37,
+    "media": "ppt/media/image26.png",
+    "matches": []
+  },
+  {
+    "slide": 38,
+    "media": "ppt/media/image36.png",
+    "matches": []
+  },
+  {
+    "slide": 38,
+    "media": "ppt/media/image34.png",
+    "matches": []
+  },
+  {
+    "slide": 38,
+    "media": "ppt/media/image35.png",
+    "matches": []
+  },
+  {
+    "slide": 38,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 39,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 39,
+    "media": "ppt/media/image36.png",
+    "matches": []
+  },
+  {
+    "slide": 39,
+    "media": "ppt/media/image37.png",
+    "matches": []
+  },
+  {
+    "slide": 39,
+    "media": "ppt/media/image35.png",
+    "matches": []
+  },
+  {
+    "slide": 40,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 41,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 41,
+    "media": "ppt/media/image38.png",
+    "matches": []
+  },
+  {
+    "slide": 42,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 42,
+    "media": "ppt/media/image39.png",
+    "matches": []
+  },
+  {
+    "slide": 43,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 44,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 45,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  },
+  {
+    "slide": 46,
+    "media": "ppt/media/image5.png",
+    "matches": []
+  }
+]

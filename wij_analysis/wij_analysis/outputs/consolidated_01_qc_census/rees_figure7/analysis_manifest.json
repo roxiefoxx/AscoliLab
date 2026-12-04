@@ -1,0 +1,36 @@
+{
+  "source_doi": "10.1523/ENEURO.0205-16.2016",
+  "inputs": {
+    "matrix": {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\wij_analysis\\data\\wij_matrix.csv",
+      "sha256": "8f38255c11739e9d917a22b9cca046a0e7b675a3ea8322cb90f55fd4b00f14c4"
+    },
+    "netlist": {
+      "path": "C:\\Users\\ranic\\Documents\\GitHub\\AscoliLab\\wij_analysis\\wij_analysis\\data\\wij_netlist.csv",
+      "sha256": "91889bf19b41c5fe25f70dd123d9f15359ecc94d2d5d676984f54bdec2c89ede"
+    }
+  },
+  "nodes": 85,
+  "triads": 98770,
+  "region_aliases": {
+    "LEC": "EC",
+    "MEC": "EC",
+    "CA3c": "CA3"
+  },
+  "ratio_scope": "within_ca1",
+  "ratio_normalization": "per_type",
+  "dependencies": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.6",
+    "networkx": "3.5"
+  },
+  "notes": [
+    "Rees Figure 7-style reanalysis; published numerical results are not reference inputs.",
+    "Binary A[pre,post] != 0, unordered distinct triples, induced edges, no self-loops.",
+    "Panel C uses supplied/inferred anatomical regions, not detected graph communities.",
+    "Panel D is an operational reconstruction; scope and normalization are explicit.",
+    "Ratios have no null model or significance interpretation. Zero denominators are missing, not zero.",
+    "1 CA1 types are unassigned and excluded from group ratios; review node_metadata.csv."
+  ]
+}

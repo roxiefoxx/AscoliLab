@@ -1,0 +1,695 @@
+CELL 1
+# Graph Substructure Networks on the Hippocampome neuron-type connectome
+
+Recreation of the workflow in **Bouritsas, Frasca, Zafeiriou & Bronstein (2022), *Improving Graph
+Neural Network Expressivity via Subgraph Isomorphism Counting*, IEEE TPAMI**, applied to the
+`mij_netlist.csv` connectivity and to the linear neural mass model of the CN3 poster
+(*Data-Driven Functional Analysis of a Mammalian Neuron Type Connectome*, Santa Cruz Yabarrena &
+Ascoli).
+
+### How the paper maps onto this data
+
+| Paper | Here |
+|---|---|
+| graph $G$ | 85 hippocampal/entorhinal neuron types, signed directed coupling $M_{ij}$ |
+| substructure collection $\mathcal H$ | the 13 connected directed triads (Davis–Holland–Leinhardt classes) |
+| vertex structural features $x^V_v$, Eq. (2) | 30 vertex-orbit counts per node |
+| edge structural features $x^E_{u,v}$, Eq. (3) | 30 edge-orbit counts per directed edge |
+| GSN-v / GSN-e message passing, Eq. (4)–(5) | `GSN(variant='v')` / `GSN(variant='e')` |
+| downstream task | node-level regression of a neural mass model observable |
+
+The paper's benchmarks are graph-level (molecules, social networks). There is only one connectome
+here, so the task is **transductive node regression**: predict a global observable of the neural
+mass dynamics for held-out neuron types from structure alone. That keeps the paper's actual
+question intact — *does explicit substructure counting buy expressivity that message passing
+cannot reach on its own?* — while making it answerable on a single graph.
+
+All of the machinery lives in `gsn_connectome.py`; this notebook drives it and reports.
+
+**Sections**
+1. Data and the signed coupling matrix
+2. Unrolling within-type connections into twin nodes
+3. The substructure collection $\mathcal{H}$: 13 directed triads
+4. Structural features and vertex disambiguation
+5. The neural mass model and its observables
+6. The GSN experiment
+7. Which orbits carry the signal
+8. Caveats
+CELL 2
+import warnings, time
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import networkx as nx
+
+import gsn_connectome as gc
+
+warnings.filterwarnings("ignore")
+plt.rcParams.update({"figure.dpi": 110, "font.size": 9, "axes.spines.top": False,
+                     "axes.spines.right": False, "figure.facecolor": "white"})
+
+NETLIST = "mij_netlist.csv"   # same folder as this notebook
+ALPHA   = 0.90                # loop gain of the neural mass model, rho(S) = ALPHA
+SEEDS   = range(10)           # repeats of the train/val/test split
+TARGET  = "steady_state"      # 'steady_state' | 'participation' | 'total_gain'
+rng = np.random.default_rng(0)
+print("networkx", nx.__version__, "| torch available:", gc._HAS_TORCH)
+networkx 3.6.1 | torch available: True
+
+
+CELL 3
+## 1. Data and the signed coupling matrix
+
+`mij_netlist.csv` is the edge list of the Hippocampome neuron-type circuit. Per directed pair:
+
+- `w_ij` — the connection weight, already signed by the presynaptic class (Dale's law),
+- `kappa_j` — a gain belonging to the **postsynaptic** type (one value per postsynaptic type),
+- `m_ij = w_ij * kappa_j` — the effective coupling entering the neural mass model.
+
+`load_netlist` asserts all three of those relations rather than assuming them.
+CELL 4
+df = gc.load_netlist(NETLIST)
+print(f"{len(df)} directed pairs")
+display(df.head())
+display(df[["w_ij", "kappa_j", "m_ij"]].describe().T)
+1641 directed pairs
+
+
+
+   pre_neuron               post_neuron pre_ei post_ei          w_ij  kappa_j  \
+0  DG Granule                  DG Mossy      e       e  1.548576e+06  0.02900   
+1  DG Granule  DG Total Molecular Layer      e       i  6.010114e+05  0.07440   
+2  DG Granule                  DG MOLAX      e       i  6.271790e+05  0.07440   
+3  DG Granule                  DG HICAP      e       i  4.183161e+05  0.21477   
+4  DG Granule             DG Axo Axonic      e       i  7.085299e+05  0.27069   
+
+            m_ij  
+0   44908.709979  
+1   44715.245336  
+2   46662.119453  
+3   89841.741823  
+4  191791.971122  
+
+          count          mean            std           min         25%  \
+w_ij     1641.0  57032.419095  252227.629529 -88240.648965 -404.556774   
+kappa_j  1641.0      0.118717       0.143481      0.001830    0.031920   
+m_ij     1641.0   7326.146773   52075.300829  -4691.989955  -33.411342   
+
+               50%           75%           max  
+w_ij    -12.994858  11783.986569  2.982732e+06  
+kappa_j   0.074400      0.124830  8.989600e-01  
+m_ij     -0.786296    538.100072  1.227403e+06  
+CELL 5
+collapsed = gc.Connectome.from_netlist(df)
+print("collapsed graph:", collapsed.summary())
+print(f"density (excl. diagonal): {collapsed.A_nodiag.sum() / (collapsed.n * (collapsed.n - 1)):.3f}")
+print(f"|m_ij| spans {df.m_ij.abs().min():.2e} .. {df.m_ij.abs().max():.2e}"
+      "  ->  everything downstream uses a sign-preserving log")
+collapsed graph: 85 nodes, 1570 edges (excl. self), 71 self-loops, 32 E / 53 I
+density (excl. diagonal): 0.220
+|m_ij| spans 1.33e-02 .. 1.23e+06  ->  everything downstream uses a sign-preserving log
+
+
+CELL 6
+fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), gridspec_kw={"width_ratios": [1.25, 1]})
+Ml = gc.signed_log(collapsed.M)
+v = np.abs(Ml).max()
+im = axes[0].imshow(Ml, cmap="RdBu_r", vmin=-v, vmax=v, interpolation="nearest")
+axes[0].set(xlabel="postsynaptic type", ylabel="presynaptic type",
+            title="signed log coupling  sign(m)·log(1+|m|)")
+plt.colorbar(im, ax=axes[0], fraction=0.046)
+
+exc = df.m_ij[df.pre_ei == "e"]
+inh = df.m_ij[df.pre_ei == "i"]
+bins = np.linspace(-8, 15, 60)
+axes[1].hist(np.log(exc.abs()), bins=bins, alpha=.7, label=f"excitatory (n={len(exc)})", color="#c0392b")
+axes[1].hist(np.log(inh.abs()), bins=bins, alpha=.7, label=f"inhibitory (n={len(inh)})", color="#2471a3")
+axes[1].set(xlabel="log |m_ij|", ylabel="edges", title="coupling magnitude by class")
+axes[1].legend(frameon=False)
+plt.tight_layout(); plt.show()
+
+<Figure size 1210x484 with 3 Axes>
+CELL 7
+## 2. Unrolling within-type connections into twin nodes
+
+The diagonal of $M$ is **not autaptic**: it is the coupling between distinct cells of the same
+type — the within-block term of a stochastic block model. 71 of the 85 types carry one.
+
+The 13 DHL triad classes are defined over three *distinct* nodes, so a self-loop contributes
+nothing to a 3-node census and the within-type structure would be invisible to $\mathcal{H}$.
+Each self-connected type is therefore split into two exchangeable instances (`Type #1`,
+`Type #2`) joined by a reciprocal dyad carrying the within-type weight in both directions; each
+twin inherits the type's full external connectivity, so between-type edges expand over every
+instance pair.
+
+Concretely, this is what makes a motif like *CA3 Pyramidal → CA3 Pyramidal → CA1 Axo-axonic*
+resolve to a real triad class (120U) instead of vanishing.
+CELL 8
+G = gc.unroll_self_connections(collapsed)
+print("collapsed:", collapsed.summary())
+print("unrolled :", G.summary())
+assert G.n_self_loops() == 0
+
+twins = [i for i in range(G.n) if (G.type_of == G.type_of[i]).sum() == 2]
+print(f"\n{len(twins)//2} types unrolled into twins, {G.n - len(twins)} left as single instances")
+print("example:", [G.names[i] for i in twins[:4]])
+collapsed: 85 nodes, 1570 edges (excl. self), 71 self-loops, 32 E / 53 I
+unrolled : 156 nodes, 5562 edges (excl. self), 0 self-loops, 59 E / 97 I
+
+71 types unrolled into twins, 14 left as single instances
+example: ['CA1 Back Projection #1', 'CA1 Back Projection #2', 'CA1 Basket #1', 'CA1 Basket #2']
+
+
+CELL 9
+## 3. The substructure collection $\mathcal{H}$: the 13 connected directed triads
+
+The paper leaves the choice of $\mathcal{H}$ open (§3.4) and uses cycles, paths and cliques on
+undirected graphs. A directed connectome calls for the directed 3-node vocabulary instead: the
+13 connected Davis–Holland–Leinhardt classes, which are also the superpatterns A–M of
+**Rees et al. 2016** (eNeuro) on the same Hippocampome data.
+
+Counting is *induced* — the second bullet of the paper's Theorem 3.1 — so each 3-node subset
+falls into exactly one class and the vertex-orbit counts sum to the triad census.
+
+**Implementation note.** The obvious route, `nx.subgraph_isomorphisms_iter`, emits one mapping
+per element of $\mathrm{Aut}(H)$, which inflates raw orbit counts 6× for `300`, 3× for `030C`
+and 2× for several others. `gsn_connectome` avoids this entirely: every 3-node subset carries
+one of 64 possible directed adjacency patterns, and a precomputed 64-entry table gives that
+pattern's class and the orbit of each of its three positions. Exact, no automorphism correction
+needed, and ~0.4 s instead of ~30 s.
+CELL 10
+rows = []
+for ck in gc.CONNECTED_TRIAD_CLASSES:
+    name = gc.TRIAD_CLASS_NAMES[ck]
+    rows.append({
+        "DHL code": name,
+        "Rees letter": gc.REES_SUPERPATTERN[name],
+        "edges": len(gc._edges_of(ck)),
+        "|Aut(H)|": sum(1 for p in gc._PERMS if gc._permute(ck, p) == ck),
+        "vertex orbits": sum(1 for c, _ in gc._V_COLS if c == ck),
+        "edge orbits": sum(1 for c, _ in gc._E_COLS if c == ck),
+    })
+H = pd.DataFrame(rows)
+print(f"|H| = {len(H)} classes, {H['vertex orbits'].sum()} vertex orbits, "
+      f"{H['edge orbits'].sum()} edge orbits")
+display(H)
+|H| = 13 classes, 30 vertex orbits, 30 edge orbits
+
+
+
+   DHL code Rees letter  edges  |Aut(H)|  vertex orbits  edge orbits
+0      021D           C      2         2              2            1
+1      021U           A      2         2              2            1
+2      021C           B      2         1              3            2
+3      111D           D      3         1              3            3
+4      111U           F      3         1              3            3
+5      030T           E      3         1              3            3
+6      030C           G      3         3              1            1
+7       201           I      4         2              2            2
+8      120D           H      4         2              2            2
+9      120U           K      4         2              2            2
+10     120C           J      4         1              3            4
+11      210           L      5         1              3            5
+12      300           M      6         6              1            1
+CELL 11
+t = time.time()
+Xv, census = gc.count_vertex_orbits(G.A_nodiag, return_census=True)
+print(f"vertex orbits {Xv.shape} in {time.time()-t:.1f}s")
+
+t = time.time()
+e_src, e_dst, Xe = gc.count_edge_orbits(G.A_nodiag)
+print(f"edge orbits   {Xe.shape} in {time.time()-t:.1f}s")
+vertex orbits (156, 30) in 0.3s
+
+
+edge orbits   (5562, 30) in 0.3s
+
+
+CELL 12
+# validation: the orbit counts must reproduce networkx's triadic census exactly
+Gnx = nx.DiGraph(); Gnx.add_nodes_from(range(G.n))
+s_, d_, _ = G.edge_list(); Gnx.add_edges_from(zip(s_.tolist(), d_.tolist()))
+nx_census = nx.triadic_census(Gnx)
+
+check = pd.DataFrame({"gsn_connectome": census,
+                      "networkx": {k: nx_census[k] for k in census}})
+check["match"] = check.gsn_connectome == check.networkx
+assert check.match.all(), check[~check.match]
+print(f"all 13 classes agree; {sum(census.values()):,} connected triads out of "
+      f"{G.n*(G.n-1)*(G.n-2)//6:,} node triples")
+display(check.T)
+all 13 classes agree; 119,342 connected triads out of 620,620 node triples
+
+
+
+                 021D  021U   021C  111D   111U   030T  030C   201   120D  \
+gsn_connectome  15971  8082  10056  6685  22020  12767    92  2804  12157   
+networkx        15971  8082  10056  6685  22020  12767    92  2804  12157   
+match            True  True   True  True   True   True  True  True   True   
+
+                120U  120C   210   300  
+gsn_connectome  8433  2216  9563  8496  
+networkx        8433  2216  9563  8496  
+match           True  True  True  True  
+CELL 13
+order = [gc.TRIAD_CLASS_NAMES[k] for k in gc.CONNECTED_TRIAD_CLASSES]
+vals = [census[k] for k in order]
+fig, ax = plt.subplots(figsize=(8, 3.2))
+bars = ax.bar(order, vals, color="#34495e")
+ax.set_yscale("log"); ax.set_ylabel("count (log)")
+ax.set_title("Triad census of the unrolled connectome")
+for b, k in zip(bars, order):
+    ax.text(b.get_x() + b.get_width()/2, b.get_height()*1.15,
+            gc.REES_SUPERPATTERN[k], ha="center", fontsize=8, color="#7f8c8d")
+plt.tight_layout(); plt.show()
+
+<Figure size 880x352 with 1 Axes>
+CELL 14
+## 4. Structural features and vertex disambiguation
+
+$x^V_v \in \mathbb{N}^{30}$ is the paper's Eq. (2): how often node $v$ appears in each orbit of
+each triad class. The paper's §3.4 argues that the useful substructure collections are the ones
+that **disambiguate vertices**, and measures this by how many distinct structural signatures the
+collection induces. `disambiguation_delta` reports that fraction.
+
+Two numbers are worth separating:
+
+- **per instance** — over all 156 nodes. Twins of the same type are exchangeable by construction,
+  so they share a signature and this is bounded below 1.
+- **per type** — pooling each type's instances into one signature. This is the quantity that
+  matters: it says how many of the 85 neuron types the triad vocabulary can tell apart.
+CELL 15
+Xv_df = pd.DataFrame(Xv, index=G.names, columns=gc.vertex_orbit_columns())
+display(Xv_df.head())
+
+delta_inst = gc.disambiguation_delta(Xv, None)
+delta_type = gc.disambiguation_delta(Xv, G.type_of)
+Xv_collapsed = gc.count_vertex_orbits(collapsed.A_nodiag)   # self-loops simply dropped
+delta_collapsed = gc.disambiguation_delta(Xv_collapsed, None)
+
+print(f"delta, collapsed graph (self-loops dropped) : {delta_collapsed:.4f} "
+      f"({len(set(map(tuple, Xv_collapsed)))}/{collapsed.n} unique)")
+print(f"delta, unrolled, per instance               : {delta_inst:.4f} "
+      f"({len(set(map(tuple, Xv)))}/{G.n})")
+print(f"delta, unrolled, per type                   : {delta_type:.4f}")
+
+                        021D:v1  021D:v2  021U:v1  021U:v2  021C:v1  021C:v2  \
+CA1 Axo Axonic                0      340      374        0        0        0   
+CA1 Back Projection #1     1229        0        8      268      174       40   
+CA1 Back Projection #2     1229        0        8      268      174       40   
+CA1 Basket #1                 0      334      293        0        0        0   
+CA1 Basket #2                 0      334      293        0        0        0   
+
+                        021C:v3  111D:v1  111D:v2  111D:v3  ...  120D:v2  \
+CA1 Axo Axonic              136        0        0        0  ...        0   
+CA1 Back Projection #1       36       24       52       80  ...      293   
+CA1 Back Projection #2       36       24       52       80  ...      293   
+CA1 Basket #1               136       81        0        0  ...        0   
+CA1 Basket #2               136       81        0        0  ...        0   
+
+                        120U:v1  120U:v2  120C:v1  120C:v2  120C:v3  210:v1  \
+CA1 Axo Axonic                0      544       14        0        0       2   
+CA1 Back Projection #1      510        7       16      102       12     162   
+CA1 Back Projection #2      510        7       16      102       12     162   
+CA1 Basket #1                12      304       42        0        0       8   
+CA1 Basket #2                12      304       42        0        0       8   
+
+                        210:v2  210:v3  300:v1  
+CA1 Axo Axonic               0      83       1  
+CA1 Back Projection #1     297      12     273  
+CA1 Back Projection #2     297      12     273  
+CA1 Basket #1                3     212      97  
+CA1 Basket #2                3     212      97  
+
+[5 rows x 30 columns]
+delta, collapsed graph (self-loops dropped) : 0.9529 (81/85 unique)
+delta, unrolled, per instance               : 0.5192 (81/156)
+delta, unrolled, per type                   : 0.9529
+
+
+CELL 16
+# which types the triad vocabulary still cannot separate
+sig = {}
+for t, row in zip(G.type_of, map(tuple, Xv)):
+    sig.setdefault(t, set()).add(row)
+byk = {}
+for t, s in sig.items():
+    byk.setdefault(frozenset(s), []).append(collapsed.names[t])
+ties = [v for v in byk.values() if len(v) > 1]
+print(f"{len(ties)} tied groups covering {sum(map(len, ties))} types:")
+for t in ties:
+    print("   ", " | ".join(t))
+4 tied groups covering 8 types:
+    CA1 Basket | CA1 Basket CCK+
+    CA1 Bistratified | CA1 Ivy
+    CA3 Basket | CA3 Basket CCK+
+    MEC LIII Superficial Multipolar Interneuron | MEC LIII Superficial Trilayered Interneuron
+
+
+CELL 17
+fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), gridspec_kw={"width_ratios": [1, 1.4]})
+cols = gc.vertex_orbit_columns()
+tot = Xv.sum(0)
+axes[0].barh(range(len(cols)), tot, color="#34495e")
+axes[0].set_yticks(range(len(cols))); axes[0].set_yticklabels(cols, fontsize=6)
+axes[0].invert_yaxis(); axes[0].set_xscale("log")
+axes[0].set(xlabel="total count (log)", title="Vertex-orbit frequency")
+
+Z = np.log1p(Xv)
+Z = (Z - Z.mean(0)) / (Z.std(0) + 1e-9)
+o = np.argsort(Xv.sum(1))
+im = axes[1].imshow(Z[o].T, aspect="auto", cmap="magma", interpolation="nearest")
+axes[1].set_yticks(range(len(cols))); axes[1].set_yticklabels(cols, fontsize=6)
+axes[1].set(xlabel="node instances (sorted by total triad participation)",
+            title="Structural features $x^V$ (z-scored log counts)")
+plt.colorbar(im, ax=axes[1], fraction=0.03)
+plt.tight_layout(); plt.show()
+
+<Figure size 1320x462 with 3 Axes>
+CELL 18
+# GSN-e features (Eq. 3), one row per directed edge
+Xe_df = pd.DataFrame(Xe, columns=gc.edge_orbit_columns())
+Xe_df.insert(0, "post", [G.names[i] for i in e_dst])
+Xe_df.insert(0, "pre",  [G.names[i] for i in e_src])
+print(f"{Xe.shape[0]} directed edges x {Xe.shape[1]} edge orbits; "
+      f"edge signature uniqueness = {len(set(map(tuple, Xe)))/len(Xe):.3f}")
+display(Xe_df.head())
+5562 directed edges x 30 edge orbits; edge signature uniqueness = 0.268
+
+
+
+                      pre                    post  021D:e1  021U:e1  021C:e1  \
+0          CA1 Axo Axonic        CA1 Pyramidal #1        0        0        0   
+1          CA1 Axo Axonic        CA1 Pyramidal #2        0        0        0   
+2          CA1 Axo Axonic      CA1 Radiatum Giant        0        0        0   
+3  CA1 Back Projection #1          CA1 Axo Axonic       38        4        0   
+4  CA1 Back Projection #1  CA1 Back Projection #2        0        0        0   
+
+   021C:e2  111D:e1  111D:e2  111D:e3  111U:e1  ...  120C:e1  120C:e2  \
+0        0        0        0        0        0  ...        2        0   
+1        0        0        0        0        0  ...        2        0   
+2        0        0        0        0        0  ...       10        0   
+3        0        0        0        0        0  ...        0        0   
+4        0        0        0        0        0  ...        0        0   
+
+   120C:e3  120C:e4  210:e1  210:e2  210:e3  210:e4  210:e5  300:e1  
+0        0        0       0       1       0      31       0       1  
+1        0        0       0       1       0      31       0       1  
+2        0        0       2       0       0      21       0       0  
+3        0        0       0       0       0       0       3       0  
+4        0        0       0       0       0       0       0      29  
+
+[5 rows x 32 columns]
+CELL 19
+## 5. The neural mass model and its observables
+
+The poster reduces each neuron type to a population with a transfer function that is linear in
+its operating regime, and then to a linear Markov model for graph-theoretic analysis. Written as
+a discrete map,
+
+$$a(t+1) = S\,a(t) + b, \qquad S = \alpha \cdot \frac{M^{\mathsf T}}{\rho(M^{\mathsf T})}$$
+
+$M^{\mathsf T}$ because $M_{ij}$ is the coupling *from* $i$ *onto* $j$, so the transpose maps
+presynaptic activity onto postsynaptic drive. The spectral normalisation is a modelling choice
+and worth being explicit about: the raw $m_{ij}$ are in units that make $\rho(M)\sim 4\times10^4$,
+and the poster's Markov reduction is only meaningful for a contractive operator. $\alpha$ sets
+the loop gain; $\alpha = 0.9$ puts the circuit near, but below, criticality.
+
+Three observables come out of this, all **global** functions of the whole matrix:
+
+| target | meaning |
+|---|---|
+| `steady_state` | $a^\* = (I-S)^{-1}b$ under a unit drive on DG Granule — where activity settles |
+| `participation` | each type's share of the leading eigenvector of $S$, i.e. of the slowest mode |
+| `total_gain` | row sums of $(I-S)^{-1}$ — total signed influence a type receives |
+
+That globality is the point. A 2-layer message-passing network sees a 2-hop neighbourhood; the
+target depends on the entire matrix. This is exactly the regime where the paper claims structural
+identifiers help.
+CELL 20
+nm = gc.NeuralMassModel(G, alpha=ALPHA)
+print(f"rho(M^T) raw = {nm.rho_raw:.3e}  ->  rho(S) = {nm.rho:.3f}")
+targets = nm.targets()
+y = targets[TARGET]
+print(f"target '{TARGET}': range {y.min():.2f} .. {y.max():.2f}, std {y.std():.3f}")
+
+top = np.argsort(y)[::-1][:8]
+display(pd.DataFrame({"type": [G.names[i] for i in top],
+                      "E/I": G.ei[top],
+                      TARGET: y[top]}))
+rho(M^T) raw = 3.805e+04  ->  rho(S) = 0.900
+target 'steady_state': range -0.15 .. 1.93, std 0.404
+
+
+
+                                     type E/I  steady_state
+0                            DG AIPRIM #1   i      1.932647
+1                            DG AIPRIM #2   i      1.932647
+2                           DG Axo Axonic   i      1.802703
+3  CA1 Perforant Path Associated QuadD #2   i      1.401467
+4  CA1 Perforant Path Associated QuadD #1   i      1.401467
+5                       CA1 Trilaminar #1   i      1.256283
+6                       CA1 Trilaminar #2   i      1.256283
+7        CA1 Perforant Path Associated #2   i      1.226003
+CELL 21
+traj = nm.simulate(T=80)
+astar = nm.steady_state()
+watch = np.argsort(np.abs(astar))[::-1][:6]
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+for i in watch:
+    axes[0].plot(traj[:, i], lw=1.4, label=G.names[i][:28])
+axes[0].set(xlabel="iteration", ylabel="population activity a(t)",
+            title=f"Relaxation to the fixed point (alpha={ALPHA})")
+axes[0].legend(frameon=False, fontsize=7)
+
+axes[1].plot(np.abs(traj - astar).max(1), color="#c0392b")
+axes[1].set_yscale("log")
+axes[1].set(xlabel="iteration", ylabel="max |a(t) - a*|", title="Convergence")
+plt.tight_layout(); plt.show()
+
+<Figure size 1210x396 with 2 Axes>
+CELL 22
+region = np.array([n.split()[0] for n in G.names])
+order = np.argsort(y)
+fig, ax = plt.subplots(figsize=(11, 3.4))
+colors = {r: c for r, c in zip(sorted(set(region)), plt.cm.tab20.colors * 3)}
+ax.bar(range(G.n), y[order], color=[colors[r] for r in region[order]])
+ax.set(ylabel=f"{TARGET} (signed log)", xlabel="node instances sorted by target",
+       title="Neural mass observable across neuron types, coloured by region")
+handles = [plt.Rectangle((0, 0), 1, 1, color=colors[r]) for r in sorted(set(region))]
+ax.legend(handles, sorted(set(region)), frameon=False, fontsize=7, ncol=6,
+          loc="upper left")
+plt.tight_layout(); plt.show()
+
+<Figure size 1210x374 with 1 Axes>
+CELL 23
+## 6. The GSN experiment
+
+**Task.** Transductive node regression: every model sees the whole graph, but the target is only
+supervised on the training types. Splits are drawn over **neuron types**, not node instances, so
+a type's twins never straddle the train/test boundary — otherwise a twin in the training set
+would leak its partner's label.
+
+**Inputs shared by every model** (`base_node_features`, deliberately local and first-order):
+E/I identity, $\log \kappa$, in/out degree, in/out total coupling, excitatory and inhibitory
+drive received. Edge attribute: the sign-preserving log of $m_{ij}$. Nothing here encodes the
+dynamics, so any advantage must come from the substructure counts.
+
+**Models.**
+
+| | message passing | $x^V$ | $x^E$ |
+|---|---|---|---|
+| `MLP (base only)` | – | – | – |
+| `MLP (base+orbits)` | – | ✓ | – |
+| `MPNN` | ✓ | – | – |
+| `GSN-v` | ✓ | ✓ | – |
+| `GSN-e` | ✓ | – | ✓ |
+
+`MPNN` is the paper's ablation: same architecture, structural identifiers removed from the
+message function. `MLP (base+orbits)` is the complementary ablation — structural features but no
+message passing — which tells you how much of any GSN gain is just the counts as extra features.
+
+First, a linear probe, before any network is trained.
+CELL 24
+from sklearn.linear_model import RidgeCV
+from sklearn.model_selection import KFold, cross_val_score
+
+Xb, base_names = gc.base_node_features(G)
+Xb_s, Xv_s = gc.standardize(Xb), gc.standardize(np.log1p(Xv))
+cv = KFold(5, shuffle=True, random_state=0)
+
+probe = []
+for tname, tvals in targets.items():
+    t = (tvals - tvals.mean()) / tvals.std()
+    probe.append({
+        "target": tname,
+        "base": cross_val_score(RidgeCV(), Xb_s, t, cv=cv, scoring="r2").mean(),
+        "orbits": cross_val_score(RidgeCV(), Xv_s, t, cv=cv, scoring="r2").mean(),
+        "base+orbits": cross_val_score(RidgeCV(), np.hstack([Xb_s, Xv_s]), t, cv=cv, scoring="r2").mean(),
+    })
+print("Ridge probe, 5-fold CV R^2 (no message passing, no training tricks):")
+display(pd.DataFrame(probe).set_index("target").round(3))
+Ridge probe, 5-fold CV R^2 (no message passing, no training tricks):
+
+
+
+                base  orbits  base+orbits
+target                                   
+steady_state   0.485   0.307        0.615
+participation  0.874   0.284        0.934
+total_gain     0.826   0.214        0.762
+CELL 25
+configs = [
+    ("MLP (base only)",   gc.StructureOnlyMLP, "none"),
+    ("MLP (base+orbits)", gc.StructureOnlyMLP, "v"),
+    ("MPNN",              gc.MPNN,             "none"),
+    ("GSN-v",             gc.GSN,              "v"),
+    ("GSN-e",             gc.GSN,              "e"),
+]
+
+results = []
+for tag, cls, variant in configs:
+    t0 = time.time()
+    r = gc.run_experiment(G, Xv, e_src, e_dst, Xe, y, cls, variant=variant, seeds=SEEDS)
+    r["tag"] = tag
+    results.append(r)
+    print(f"{tag:20s} R2 = {r.r2.mean():+.3f} ± {r.r2.std():.3f}   "
+          f"rho = {r.spearman.mean():.3f} ± {r.spearman.std():.3f}   [{time.time()-t0:.0f}s]")
+res = pd.concat(results, ignore_index=True)
+MLP (base only)      R2 = +0.209 ± 0.528   rho = 0.706 ± 0.120   [5s]
+
+
+MLP (base+orbits)    R2 = +0.437 ± 0.420   rho = 0.735 ± 0.163   [6s]
+
+
+MPNN                 R2 = +0.218 ± 0.941   rho = 0.732 ± 0.080   [91s]
+
+
+GSN-v                R2 = +0.436 ± 0.294   rho = 0.715 ± 0.099   [104s]
+
+
+GSN-e                R2 = +0.568 ± 0.230   rho = 0.734 ± 0.130   [94s]
+
+
+CELL 26
+summary = (res.groupby("tag")[["r2", "spearman", "rmse"]]
+             .agg(["mean", "std"]).round(3)
+             .reindex([c[0] for c in configs]))
+display(summary)
+
+fig, axes = plt.subplots(1, 2, figsize=(11, 3.6), sharey=False)
+tags = [c[0] for c in configs]
+palette = ["#95a5a6", "#7f8c8d", "#2471a3", "#c0392b", "#e67e22"]
+for ax, metric, label in zip(axes, ["r2", "spearman"], ["test $R^2$", "test Spearman $\\rho$"]):
+    data = [res.loc[res.tag == t, metric].values for t in tags]
+    bp = ax.boxplot(data, positions=range(len(tags)), patch_artist=True, widths=.6, showmeans=True)
+    for patch, c in zip(bp["boxes"], palette):
+        patch.set_facecolor(c); patch.set_alpha(.65)
+    for med in bp["medians"]:
+        med.set_color("black")
+    ax.set_ylabel(label)
+    ax.set_xticks(range(len(tags)))
+    ax.set_xticklabels(tags, rotation=30, ha="right")
+    ax.axhline(0, color="k", lw=.5, ls=":")
+axes[0].set_title(f"target = {TARGET}, {len(list(SEEDS))} splits over neuron types")
+plt.tight_layout(); plt.show()
+
+                      r2        spearman          rmse       
+                    mean    std     mean    std   mean    std
+tag                                                          
+MLP (base only)    0.209  0.528    0.706  0.120  0.710  0.178
+MLP (base+orbits)  0.437  0.420    0.735  0.163  0.573  0.095
+MPNN               0.218  0.941    0.732  0.080  0.653  0.206
+GSN-v              0.436  0.294    0.715  0.099  0.601  0.122
+GSN-e              0.568  0.230    0.734  0.130  0.542  0.189
+
+<Figure size 1210x396 with 2 Axes>
+CELL 27
+$R^2$ is noisy here — with 85 types and a 20% test split, a single fold holds ~17 types, and
+one badly-predicted outlier moves $R^2$ a long way. Spearman $\rho$ is the more stable read on
+whether a model has the ordering right. Both are reported.
+CELL 28
+## 7. Which orbits carry the signal
+
+The paper's §3.4 leaves substructure selection as an open problem and suggests motif frequencies
+or feature-selection heuristics. A permutation-importance pass over the ridge probe is the cheap
+version of that: shuffle one orbit column, see how much CV $R^2$ drops.
+CELL 29
+from sklearn.linear_model import Ridge
+from sklearn.model_selection import cross_val_predict
+
+X_all = np.hstack([Xb_s, Xv_s])
+names_all = base_names + gc.vertex_orbit_columns()
+t = (y - y.mean()) / y.std()
+
+base_r2 = cross_val_score(RidgeCV(), X_all, t, cv=cv, scoring="r2").mean()
+imp = []
+for j, nm_ in enumerate(names_all):
+    drops = []
+    for rep in range(3):
+        Xp = X_all.copy()
+        Xp[:, j] = rng.permutation(Xp[:, j])
+        drops.append(base_r2 - cross_val_score(RidgeCV(), Xp, t, cv=cv, scoring="r2").mean())
+    imp.append({"feature": nm_, "r2_drop": float(np.mean(drops)),
+                "kind": "orbit" if j >= len(base_names) else "base"})
+imp = pd.DataFrame(imp).sort_values("r2_drop", ascending=False)
+print(f"full-model CV R^2 = {base_r2:.3f}")
+display(imp.head(12).round(4))
+full-model CV R^2 = 0.615
+
+
+
+      feature  r2_drop   kind
+19    111U:v2   0.0621  orbit
+9     021D:v2   0.0257  orbit
+26     201:v2   0.0224  orbit
+32    120C:v2   0.0174  orbit
+16    111D:v2   0.0169  orbit
+15    111D:v1   0.0153  orbit
+1   log_kappa   0.0147   base
+25     201:v1   0.0144  orbit
+36     210:v3   0.0120  orbit
+12    021C:v1   0.0095  orbit
+14    021C:v3   0.0094  orbit
+8     021D:v1   0.0085  orbit
+CELL 30
+top = imp.head(15).iloc[::-1]
+fig, ax = plt.subplots(figsize=(6.5, 4.2))
+ax.barh(top.feature, top.r2_drop,
+        color=["#c0392b" if k == "orbit" else "#7f8c8d" for k in top.kind])
+ax.set(xlabel="drop in CV $R^2$ when permuted", title=f"Feature importance for {TARGET}")
+ax.axvline(0, color="k", lw=.5)
+plt.tight_layout(); plt.show()
+
+<Figure size 715x462 with 1 Axes>
+CELL 31
+## 8. Caveats
+
+- **The normalisation is a modelling decision.** $S = \alpha M^{\mathsf T}/\rho$ makes the linear
+  map contractive so a fixed point exists. The poster's Markov model presumably fixes the scale
+  from membrane time constants and firing-rate ranges; substituting that calibration would change
+  the targets, though not the machinery. Sweep `ALPHA` to see how sensitive the conclusions are.
+- **Twin unrolling is one choice among several.** Splitting into two exchangeable instances makes
+  within-type connectivity visible to a 3-node vocabulary at the cost of doubling 71 types. Three
+  instances, or an explicit within-type weight as a node feature, are defensible alternatives.
+- **One graph, 85 types.** Everything is transductive and the error bars are wide. The paper's
+  claims are about families of graphs; a single connectome cannot settle them, only illustrate.
+- **Orbit counts and weights overlap.** The edge attribute already carries $m_{ij}$, which is most
+  of what determines the dynamics, so the headroom for structural features is smaller here than
+  in the paper's unweighted benchmarks. Setting the edge attribute to a constant is the cleaner
+  test of pure topological expressivity.
+- **E/I colouring is not used in the features.** Dale's law makes the E/I labelling of the three
+  nodes fix every edge sign, so a coloured census is well defined (86 patterns), but in earlier
+  work on this data it added no disambiguation. It is available as a node feature instead.
+CELL 32
+out = pd.DataFrame(Xv, index=G.names, columns=gc.vertex_orbit_columns())
+out.insert(0, "target_" + TARGET, y)
+out.insert(0, "ei", G.ei)
+out.insert(0, "neuron_type", [collapsed.names[t] for t in G.type_of])
+out.to_csv("gsn_vertex_features.csv")
+res.to_csv("gsn_results.csv", index=False)
+Xe_df.to_csv("gsn_edge_features.csv", index=False)
+print("wrote gsn_vertex_features.csv, gsn_edge_features.csv, gsn_results.csv")
+wrote gsn_vertex_features.csv, gsn_edge_features.csv, gsn_results.csv
+
